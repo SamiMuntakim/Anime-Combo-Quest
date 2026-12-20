@@ -1,6 +1,6 @@
 # Game Design Document (working title: TBD)
 
-> Status: Draft v0.6 · Last updated: 2026-12-20
+> Status: Draft v0.8 · Last updated: 2026-12-20
 > Owner: Sami · Contributors: add your name here
 
 ---
@@ -9,11 +9,11 @@
 
 A pixel-art anime gacha RPG on Roblox. The meta-game works like Anime Pixel Legends (summons, gear, pets, stages, auction house), but battles are **turn-based** with **Naruto Online-style chase combos**.
 
-**What makes it different:** APL battles are real-time and play themselves. Ours are turn-based: you pick targets, time your ults and build a team around chase chains. Auto mode keeps it accessible for casual players.
+**What makes it different:** APL battles are real-time and play themselves. Ours are turn-based: you pick targets, time your ults and build a team whose kits and chases work together. Auto mode keeps it accessible for casual players.
 
 ## 2. Design Pillars
 
-1. **Chains are the fantasy.** Setting up a combo and watching it go off is the core thrill. Every system should feed it.
+1. **Fights should feel like an anime fight.** Chases are the signature moment: setting up a chain and watching it go off is a big part of the fun. But like Naruto Online, chains are one layer of the battle, not the whole game. Team-building, ult timing, targeting, buffs/debuffs and elements matter just as much, and a team with no chain plan should still be viable.
 2. **Simple to read, deep to build.** Each unit fits on one card. Depth comes from team-building and formation, not from complicated turns.
 3. **Fair turns.** No speed stat. Both sides always get to act.
 4. **Auto-first, manual-optional.** Everything has to work on auto. Manual play is for players who want the extra edge.
@@ -80,7 +80,81 @@ Opener slot 1 → Other slot 1 → Opener slot 2 → Other slot 2 → ... → sl
 | Async PvP (arena) | **Defender**. The attacker has the info advantage (sees the defense and counter-picks); the defender gets the tempo advantage. |
 | Real-time PvP (later) | Coin-flip loser gets first draft pick; the other player opens. |
 
-### 5.3 Unit kit (5 parts)
+### 5.3 Unit stats
+
+Every unit has five stats. That's the whole list.
+
+| Stat | What it does |
+|---|---|
+| **HP** | Health. The unit dies at 0. |
+| **ATK** | Scales damage, Burn, and most heals/shields (the skill text says which stat it scales off). |
+| **DEF** | Reduces damage taken. |
+| **Crit Rate** | Chance for a hit to crit. **Varies by character, from 0%.** |
+| **Crit Damage** | Damage multiplier on a crit. **150% for every character**; only gear raises it. |
+
+**Damage formula (starting point, tunable):**
+
+```
+damage = ATK × skill multiplier × K / (K + DEF) × element modifier × crit
+```
+
+- `K` is a tuning constant (e.g. 1000). With this shape, DEF always helps but never makes a unit immune.
+- Element advantage / disadvantage: see 5.8.
+- Attack Up / Down and Defense Up / Down (5.7) are % changes to ATK and DEF.
+
+**Where stats come from:** character's stat profile (below) × rarity → level → awakening → gear (flat or %) → pets → buffs/debuffs in battle.
+
+#### Stat profiles (per-character base stats)
+
+Every character has its own base stats that fit who they are: an assassin crits a lot and breaks easily, a medic is sturdy and rarely crits. To keep this fair and easy to author, stats are built from **grades on a shared budget**, not hand-picked numbers.
+
+**1. Grade each stat D–S.** HP, ATK, DEF and Crit Rate each get a grade:
+
+| Grade | Cost | HP | ATK | DEF | Crit Rate |
+|---|---|---|---|---|---|
+| **S** | 5 | 1600 | 160 | 120 | 25% |
+| **A** | 4 | 1400 | 140 | 100 | 15% |
+| **B** | 3 | 1200 | 120 | 80 | 10% |
+| **C** | 2 | 1000 | 100 | 60 | 5% |
+| **D** | 1 | 800 | 80 | 40 | 0% |
+
+Numbers are level-1 placeholders at Rare. Tune after simulation.
+
+**2. Every character spends the same budget: 12 points.** Being great at one thing means being weak at another. Two characters of the same rarity are always equal in raw stat total, so no unit is "just better."
+
+**3. Rarity multiplies HP / ATK / DEF, never the grades.** Suggested: Rare ×1.0, Epic ×1.1, Legendary ×1.2, Mythic ×1.3. Crit Rate isn't multiplied. Rarity mostly buys better kits (6.1), so a Rare can still be a top pick in the right team.
+
+**4. Levels keep the shape.** Every stat grows by the same % per level, so an S-ATK unit stays S-ATK forever. Gear lets players push a unit further in its strength or patch a weakness (e.g. crit gear on a D-crit unit works, but less well than on an S-crit unit).
+
+**5. The kit can pay for stats.** A unit with an unusually strong kit (e.g. a chase that triggers on two states) may run 1 point under budget. A unit with a weak kit may run 1 over. Any exception is written down with the reason. Never more than ±1.
+
+**Unit cards show the grades** (e.g. HP A · ATK B · DEF A · Crit D), not raw numbers, so players can read a character at a glance.
+
+**Launch roster grades** (units from 6.9; all at exactly 12 points, no kit exceptions yet):
+
+| Unit | HP | ATK | DEF | Crit | Why |
+|---|---|---|---|---|---|
+| **Orange Fox Ninja** | **S** | B | C | C | Endless stamina. Outlasts people rather than one-shotting them. |
+| **Lightning Avenger** | C | A | D | **S** | Precision assassin. Hits hard and crits often, goes down fast. |
+| **Sand Gourd Guardian** | A | C | **S** | D | The sand wall. Almost never crits. |
+| **Crow Eye Prodigy** | C | A | C | A | Calm, exact and lethal, but physically fragile. |
+| **Copy Eye Sensei** | B | B | B | B | Does a bit of everything, like the techniques he copies. |
+| **Cherry Blossom Medic** | A | B | A | D | Sturdy healer with real punching power, no precision. |
+| **Rubber Captain** | A | A | B | D | Rubber body soaks hits; huge, wild punches that rarely land clean. |
+| **Three Blade Swordsman** | C | **S** | D | A | Raw sword damage, slightly less precise than the Avenger. |
+| **Water Breath Swordsman** | B | B | C | A | Precise sword forms; keeps getting back up. |
+| **Bamboo Muzzle Demon** | **S** | B | B | D | Demon toughness and strong kicks, no finesse. |
+| **Blindfolded Strongest** | D | A | **S** | C | Almost nothing gets through his barrier, but he's frail if it does. |
+| **Spiky Gold Warrior** | A | **S** | C | D | Pure power and takes a beating; doesn't aim for weak points. |
+| **Hairpin Healer** | B | A | A | D | Heals and barriers scale off ATK, so she needs it. |
+
+**Stats we deliberately don't have:**
+
+- **Speed:** turn order comes from slot number (5.1).
+- **Accuracy or status resistance:** debuffs land as the skill text says (5.7).
+- **Energy / mana:** combat is cooldown-only (5.4).
+
+### 5.4 Unit kit (5 parts)
 
 Every unit has exactly these five. No unit gets extras at any rarity.
 
@@ -89,12 +163,12 @@ Every unit has exactly these five. No unit gets extras at any rarity.
 | **Attack** | No cooldown. Some units' attacks apply a combo state or status effect. |
 | **Skill** | Cooldown 3 (tunable). **Ready on turn 1.** The unit's main job. |
 | **Ult** | Cooldown 5 (tunable). **Starts on cooldown for both sides.** Should usually apply a combo state (chain starter). |
-| **Chase** | Triggers automatically: "On [combo state] → hit and apply [combo state or nothing]." See 5.5. |
+| **Chase** | Triggers automatically: "On [combo state] → hit and apply [combo state or nothing]." See 5.6. |
 | **Passive** | Always on. Stats or rules. **Never applies combo states.** |
 
 Combat is **cooldown-only**: no energy, rage, mana or skill points.
 
-### 5.4 Targeting
+### 5.5 Targeting
 
 - The player picks the target for every action (Summoners War style).
 - Every action has a **primary target**:
@@ -104,12 +178,12 @@ Combat is **cooldown-only**: no energy, rage, mana or skill points.
 - **Taunt:** enemies must target this unit for X turns.
 - **Guard (optional):** this unit takes a share of damage aimed at a specific ally.
 
-### 5.5 Combo states & chases
+### 5.6 Combo states & chases
 
 There are two kinds of effects, and they must stay separate:
 
 - **Combo states** (this section): short physical states that only exist to trigger chases. They're built to look good in animation.
-- **Status effects** (5.6): normal buffs/debuffs with durations.
+- **Status effects** (5.7): normal buffs/debuffs with durations.
 
 **Combo states (4):**
 
@@ -147,21 +221,21 @@ A unit can chase on a state and apply the **same** state (e.g. High Float → Hi
 **Limits:**
 
 - Each unit chases **once per round**, including the unit that started the chain. This is the only limit on chain length: at most 4 chases (one per unit) per chain.
-- **No chain cap and no damage falloff.** Every chase does full damage. Big openings are controlled through damage tuning (5.11), not by weakening chains.
+- **No chain cap and no damage falloff.** Every chase does full damage. Big openings are controlled through damage tuning, not by weakening chains.
 - A unit has only one combo state at a time; a new one replaces the old one.
 - A unit **clears its combo state at the start of its own turn**, so it can't be held in a chain forever.
-- Combo states can't be resisted by stats. Counter-play is **Super Armor** (below) and a few units immune to one specific state.
+- Combo states can't be resisted by stats. MVP counter-play is a few units immune to one specific state. **Super Armor** (below) comes post-MVP.
 - **Stunned units can't chase.** Silenced units can.
 
-**Super Armor** (passive keyword, Naruto Online style):
+**Super Armor** (passive keyword, Naruto Online style) — **post-MVP, not in the first release:**
 
 - The unit **can't receive combo states**, so chains can't be started or continued on it.
-- It still takes full damage and **can** receive status effects (Burn, Poison, Stun, Silence). Poison and Silence are its natural counters.
+- It still takes full damage and **can** receive status effects (Burn, Poison, Stun, Silence, stat debuffs). Poison, Silence and Defense Down are its natural counters.
 - **No unit may have both Super Armor and Taunt.** Taunt + Super Armor would force attackers onto an unchainable target and shut down the core system, especially on PvP defense.
 - Rare: Legendary+ only, and no more than ~1 in 10 units in the roster.
 - Variants allowed for design space: "Super Armor while Shielded", "Super Armor above 50% HP".
 
-### 5.6 Status effects
+### 5.7 Status effects
 
 | Effect | Type | Rule |
 |---|---|---|
@@ -169,33 +243,31 @@ A unit can chase on a state and apply the **same** state (e.g. High Float → Hi
 | **Poison** | Debuff | Damage at the start of the target's turn, based on the target's **max HP** (good against tanks). Stacks up to 3. Lasts 2 turns. |
 | **Stun** | Debuff | Target skips its next turn and can't chase. After a stun ends, the unit is **immune to Stun for 1 turn** (stops stun-locks). |
 | **Silence** | Debuff | Target can only use Attack (no Skill or Ult). Cooldowns still tick down. Chases still work. Lasts 1–2 turns. |
+| **Attack Down** | Debuff | Target's ATK −X% (suggested 30%). Lasts 2 turns. |
+| **Defense Down** | Debuff | Target's DEF −X% (suggested 50%). Lasts 2 turns. Good setup before a chain. |
 | **Shield** | Buff | Absorbs damage up to a set amount. Lasts 2 turns or until broken. Doesn't stack; the bigger shield is kept. |
+| **Attack Up** | Buff | ATK +X% (suggested 30%). Lasts 2 turns. |
+| **Defense Up** | Buff | DEF +X% (suggested 50%). Lasts 2 turns. |
+| **Regen** | Buff | Heals a % of the unit's **max HP** at the start of its turn (suggested 10%). Lasts 2 turns. Doesn't stack; reapplying refreshes duration. |
+| **Counterattack** | Buff | When an enemy action hits this unit, it strikes back with its basic Attack (reduced damage, suggested 75%). Lasts 2 turns. See rules below. |
 
 **Rules:**
 
 - Durations tick down at the start of the affected unit's turn.
-- Debuffs roll against **Status Chance** (caster) vs **Status Resist** (target).
+- Debuffs land as the skill text says: either always ("applies Stun") or with a fixed chance ("50% chance to Stun"). No stat rolls.
+- Up/Down effects on the same stat don't stack with themselves (reapplying refreshes duration). An Up and a Down on the same stat can both be active and cancel out.
+- **Counterattack rules:**
+  - Triggers **at most once per enemy turn**, after that turn's action and its whole chain finish (it doesn't interrupt chains).
+  - It **never applies combo states**, so it can't start a chain on the enemy's turn. It does apply any status effect on the unit's Attack.
+  - Stunned units can't counter. A counter can't trigger another counter.
 - Healers can **cleanse** debuffs.
 - Same as combo states: keep this list short. New effects need a strong reason.
 
-### 5.7 Elements
+### 5.8 Elements
 
 - Fire > Wind > Water > Fire. Light and Dark beat each other.
-- Advantage: bonus damage and higher crit chance.
+- Advantage: bonus damage and **+15% Crit Rate (flat)**, so even a 0%-crit unit can crit on advantage.
 - Disadvantage: **glancing hits** (reduced damage, can't crit).
-
-### 5.8 Roles
-
-| Role | Job |
-|---|---|
-| **Tank** | High HP. Taunt, guard, self-shields. |
-| **Support** | Control and utility: Stun, Silence, ally Shields, buffs. |
-| **Healer** | Heals, cleanses, team sustain. |
-| **DPS** | Damage. Burn and Poison live here. |
-
-**Chases are separate from roles.** Any role can start, extend or end a chain. A unit card shows its role *and* its chase link (e.g. "High Float → Knockdown"), and team-building means balancing both.
-
-Higher rarity = **better links and passives** (e.g. a chase that triggers on two combo states), not just bigger stats.
 
 ### 5.9 Auto mode & AI
 
@@ -216,35 +288,35 @@ Used for player auto mode **and** PvP defenses.
 
 > These are original placeholder units for explaining mechanics. The anime-inspired launch roster is in 6.9.
 
-> **Gale Ronin** — Rare · Wind · DPS
+> **Gale Ronin** — Rare · Wind
 > Attack (2 hits): Rising Slash, applies High Float
 > Skill (3) (4 hits): Crosswind, single-target, applies Knockback
 > Ult (5) (8 hits): Tempest Draw, AoE, primary target gets High Float
 > Chase (3 hits): on Low Float → spinning uppercut, applies High Float
 > Passive: +15% crit chance against targets in a combo state
 
-> **Flame Fist** — Epic · Fire · DPS
+> **Flame Fist** — Epic · Fire
 > Attack (3 hits): Jab combo, applies Burn
 > Skill (3) (5 hits): Blazing Combo, single-target, applies Knockdown + Burn
 > Ult (5) (10 hits): Inferno Rush, AoE Burn, primary target gets High Float
 > Chase (6 hits): on High Float → leaps up, air barrage, spikes target → applies Knockdown
 > Passive: +20% damage to Burning enemies
 
-> **Iron Monk** — Rare · Water · Tank
+> **Iron Monk** — Rare · Water
 > Attack (1 hit): Palm Strike
 > Skill (3): Stone Vow, taunt all enemies for 2 turns + Shield self
 > Ult (5): Tidal Wall, Shield all allies
 > Chase (3 hits): on Knockdown → ground shockwave, applies Knockback
 > Passive: +20% max HP
 
-> **Venom Shade** — Rare · Dark · Support
+> **Venom Shade** — Rare · Dark
 > Attack (2 hits): Needle, applies Poison
 > Skill (3): Hush, single-target Silence for 2 turns
 > Ult (5) (6 hits): Nightfall, AoE Poison + Stun primary target
 > Chase (2 hits): on Knockback → dashes after it, kunai flurry, applies Low Float + Poison
 > Passive: Poison stacks up to 4 instead of 3
 
-> **Lotus Sage** — Epic · Light · Healer
+> **Lotus Sage** — Epic · Light
 > Attack (1 hit): Spirit Palm
 > Skill (3): Bloom, heal lowest-HP ally + cleanse 1 debuff
 > Ult (5): Sacred Garden, heal all allies + Shield all allies
@@ -264,13 +336,7 @@ Used for player auto mode **and** PvP defenses.
 
 One basic attack, 16 hits, and it reads like a fight scene: launch, spike, blast away, chase it down, launch again.
 
-### 5.11 Balance targets
-
-- A full opening turn (one skill + a full 4-chase chain) deals **~30–40% of a team's total HP** at most. Nobody loses before they act. With no chain cap or falloff, this is tuned through chase damage values: chases are flashy but each one should hit for less than a skill.
-- Async PvP: well-built attackers win **~55–70%**. Below 55%, give attackers a small edge (e.g. skills start with one less turn of cooldown).
-- Battle length target: TBD after first playtest.
-
-### 5.12 Presentation
+### 5.11 Presentation
 
 - Battle speed 1x / 2x (3x as a possible game pass).
 - Option to skip chain/ult animations.
@@ -287,6 +353,7 @@ One basic attack, 16 hits, and it reads like a fight scene: launch, spike, blast
 ### 6.1 Units & progression
 
 - Rarities: Rare, Epic, Legendary, Mythic (names TBD).
+- Higher rarity = **better chase links and passives** (e.g. a chase that triggers on two combo states), not just bigger base stats.
 - **Leveling:** XP items.
 - **Awakening:** upgrades a unit's passive and/or ult. The unit keeps its 5-part kit.
 
@@ -300,7 +367,7 @@ One basic attack, 16 hits, and it reads like a fight scene: launch, spike, blast
 ### 6.3 Gear
 
 - Slots per unit: TBD (APL uses 2).
-- Stats: ATK, HP, DEF, Crit Rate, Crit Damage, Status Chance, Status Resist. **No speed.**
+- Stats: ATK, HP, DEF, Crit Rate, Crit Damage (see 5.3). **No speed.**
 - Reforging / upgrading as a resource sink.
 - Tradeable on the auction house.
 
@@ -330,7 +397,7 @@ One basic attack, 16 hits, and it reads like a fight scene: launch, spike, blast
 - Daily attack tickets.
 - Rating-based matchmaking (Elo).
 - Monthly seasons with rank rewards and a soft rating reset.
-- Counter-play: Status Resist gear, cleansing healers, units immune to one combo state, element triangle.
+- Counter-play: cleansing healers, units immune to one combo state, Defense Up / Attack Down, element triangle.
 
 **Real-time PvP (later):** draft with bans, 15-second turn timer, coin flip for draft/opener. Same combat rules.
 
@@ -348,32 +415,33 @@ One basic attack, 16 hits, and it reads like a fight scene: launch, spike, blast
 
 Parody names, inspired by well-known characters. Kits are based on each character's signature abilities. Rarity, elements and kits are first drafts.
 
-| Unit | Inspired by | Rarity | Element | Role | Signature idea |
-|---|---|---|---|---|---|
-| **Orange Fox Ninja** | Naruto | Legendary | Wind | DPS | Clone barrage chase (high hit count); spiraling-orb ult causes Knockback |
-| **Lightning Avenger** | Sasuke | Legendary | Dark | DPS | Lightning-blade skill with Stun; black-flame Burn ult |
-| **Sand Gourd Guardian** | Gaara | Legendary | Wind | Tank | **Super Armor**; sand shields; sand coffin ult Stuns |
-| **Crow Eye Prodigy** | Itachi | Mythic | Dark | Support | Illusion Silence/Stun; crows; black-flame Burn |
-| **Copy Eye Sensei** | Kakashi | Epic | Wind | Support | Copies the last enemy combo state; lightning hit |
-| **Cherry Blossom Medic** | Sakura | Epic | Light | Healer | Heals; ground-smash skill applies Knockdown |
-| **Rubber Captain** | Luffy | Legendary | Fire | DPS | Stretchy-arm uppercut chase applies Low Float; giant-fist ult causes Knockback |
-| **Three Blade Swordsman** | Zoro | Epic | Wind | DPS | Multi-slash; tornado-slash skill applies High Float |
-| **Water Breath Swordsman** | Tanjiro | Epic | Water | DPS | Flowing slashes; High Float → High Float air-juggle chase |
-| **Bamboo Muzzle Demon** | Nezuko | Rare | Fire | Support | Kick causes Knockback; blood-flame Burn |
-| **Blindfolded Strongest** | Gojo | Mythic | Light | Support | **Super Armor above 50% HP**; AoE Stun ult |
-| **Spiky Gold Warrior** | Goku | Mythic | Light | DPS | Teleport-behind chase: on Knockback → kick into Low Float; energy-wave ult causes Knockback |
-| **Hairpin Healer** | Orihime | Rare | Light | Healer | Barrier Shields; reverses one debuff |
+| Unit | Inspired by | Rarity | Element | Signature idea |
+|---|---|---|---|---|
+| **Orange Fox Ninja** | Naruto | Legendary | Wind | Clone barrage chase (high hit count); spiraling-orb ult causes Knockback |
+| **Lightning Avenger** | Sasuke | Legendary | Dark | Lightning-blade skill with Stun; black-flame Burn ult |
+| **Sand Gourd Guardian** | Gaara | Legendary | Wind | Sand shields and Counterattack; sand coffin ult Stuns. Gets **Super Armor** post-MVP |
+| **Crow Eye Prodigy** | Itachi | Mythic | Dark | Illusion Silence/Stun; crows; black-flame Burn |
+| **Copy Eye Sensei** | Kakashi | Epic | Wind | Copies the last enemy combo state; lightning hit |
+| **Cherry Blossom Medic** | Sakura | Epic | Light | Heals; ground-smash skill applies Knockdown |
+| **Rubber Captain** | Luffy | Legendary | Fire | Stretchy-arm uppercut chase applies Low Float; giant-fist ult causes Knockback |
+| **Three Blade Swordsman** | Zoro | Epic | Wind | Multi-slash; tornado-slash skill applies High Float |
+| **Water Breath Swordsman** | Tanjiro | Epic | Water | Flowing slashes; High Float → High Float air-juggle chase |
+| **Bamboo Muzzle Demon** | Nezuko | Rare | Fire | Kick causes Knockback; blood-flame Burn |
+| **Blindfolded Strongest** | Gojo | Mythic | Light | AoE Stun ult; Defense Up on self. Gets **Super Armor above 50% HP** post-MVP |
+| **Spiky Gold Warrior** | Goku | Mythic | Light | Teleport-behind chase: on Knockback → kick into Low Float; energy-wave ult causes Knockback |
+| **Hairpin Healer** | Orihime | Rare | Light | Barrier Shields; reverses one debuff |
 
 Note: everyone wants their favorite at Mythic. Keep Mythic to a handful at launch and save the rest for later banners.
 
 **Full kit example:**
 
-> **Sand Gourd Guardian** — Legendary · Wind · Tank
+> **Sand Gourd Guardian** — Legendary · Wind
 > Attack: Sand Lash, single-target hit
 > Skill (3): Sand Armor, Shield self + Guard the lowest-HP ally for 2 turns
 > Ult (5): Desert Coffin, AoE damage + Stun primary target
 > Chase (4 hits): on High Float → sand grip catches it midair and crushes it into the ground, applies Knockdown
-> Passive: **Super Armor.** Can't receive combo states.
+> Passive: Auto Sand. Starts each battle with Counterattack for 2 turns.
+> *(Post-MVP: Passive becomes **Super Armor**, can't receive combo states.)*
 
 ---
 
@@ -431,7 +499,7 @@ docs/
 - [ ] `BattleSim`: turn order, kit, cooldowns, targeting, combo states & chases, status effects, elements, caps
 - [ ] Battle playback UI (sprites, turn order bar, 1x/2x, skip)
 - [ ] Auto mode + AI targeting
-- [ ] ~6–10 units across all roles
+- [ ] ~6–10 units
 - [ ] Summoning with odds + pity
 - [ ] Leveling + awakening
 - [ ] Gear (basic)
@@ -440,6 +508,7 @@ docs/
 
 ### Update 1
 - [ ] Pets
+- [ ] Super Armor keyword (5.6) + the units that use it
 - [ ] Async PvP arena + seasons
 - [ ] More units and stages
 
@@ -455,7 +524,8 @@ docs/
 
 - [ ] Game title and setting
 - [ ] Exact cooldown values and chase damage values
-- [ ] Status effect numbers (Burn/Poison damage, Shield size, Silence 1 or 2 turns)
+- [ ] Status effect numbers (Burn/Poison damage, Shield size, Silence 1 or 2 turns, Attack/Defense Up/Down %, Regen %, Counterattack damage)
+- [ ] Stat grade numbers, grade costs (is an S in Crit worth the same as an S in ATK?), the 12-point budget, rarity multipliers and the damage constant `K`. Validate with BattleSim runs.
 - [ ] Should chases reduce ult cooldown by 1? (makes chain teams ult more often)
 - [ ] Duplicate units: what do they do? (fodder, awakening material, or power upgrades)
 - [ ] Gear slot count
