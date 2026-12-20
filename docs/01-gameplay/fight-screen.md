@@ -1,0 +1,82 @@
+# Sub-Plan: Fight Screen (Battle Playback & Controls UX)
+
+> **Status:** Skeleton v0.1 · **Planning Wave:** Wave 1A  
+> **Parent:** [01-gameplay/OVERVIEW.md](./OVERVIEW.md)  
+> **Depends On:** [combat-system.md](./combat-system.md), [move-and-vfx-design.md](../02-visuals-and-audio/move-and-vfx-design.md)  
+> **Feeds Into:** [ui-kit-and-audio.md](../02-visuals-and-audio/ui-kit-and-audio.md), [quests-and-onboarding.md](./quests-and-onboarding.md), [battle-sim-and-playback.md](../05-technical-architecture/battle-sim-and-playback.md)
+
+---
+
+## 1. Purpose & Scope
+
+**Owns:** Everything the player sees, taps, and feels during combat—4v4 arena screen layout, turn-order bar, unit HP/shield/status overhead widgets, skill/ult buttons, target selection, chase-chain visual choreography & combo counter escalation, speed/auto/skip controls, results screen, and phone ergonomics.  
+**Does NOT own:** Pure combat rules ([combat-system.md](./combat-system.md)), sprite creation ([character-design-batching.md](../02-visuals-and-audio/character-design-batching.md)), or post-battle menu flows ([menu-architecture-and-flows.md](../03-menus-and-shop/menu-architecture-and-flows.md)).
+
+---
+
+## 2. Locked Foundations
+
+- **Turn order bar always visible** (slots 1–4 alternating both sides; highlights active unit & upcoming order).
+- **Combo states clearly animated on screen** (`High Float`, `Low Float`, `Knockdown`, `Knockback`) with chasers dashing/teleporting to the target's live position.
+- **Big escalating Combo Counter** during chains (e.g., `16 HITS!`), escalating VFX/audio intensity at **10 hits** and **20 hits**.
+- **Status icons + turn counters** displayed cleanly above each unit.
+- **Controls:** Auto toggle, Focus Target tap (during Auto), 1x / 2x speed (free!), potential 3x speed pass (`TBD` per PRD D-04), optional Skip Ult/Chain animation toggle (**free QoL**—avoid APL's 99 R skip-animation backlash!).
+- **Monetization UX rule (from `POLICY_AND_ETHICS.md`):** **NEVER** show a purchase pop-up on defeat! Results screen on victory is a clean contextual moment for Starter Pack (after first win) or Next Stage / Replay.
+- **Phone-first:** Thumb-friendly bottom action bar, readable damage/combo text at small mobile screens, safe-area margins for notches/Roblox topbar.
+
+---
+
+## 3. Structured Gaps to Fill
+
+### 3.1 Screen Layout & Safe-Area Zones *(TBD)*
+Define the exact spatial map (landscape 16:9 mobile + desktop):
+- [ ] **Top Bar:** Wave/Stage indicator, Round counter, Turn Order Strip, Pause/Settings, Speed (`1x/2x/3x`), Auto toggle, Skip-Anim toggle.
+- [ ] **Center Stage (Battlefield):** 4 Player Units (left) vs. 4 Enemy Units (right), slot numbering (`1–4`), foreground/background depth staging, vertical airspace headroom for `HIGH_FLOAT` juggles, horizontal room for `KNOCKBACK`.
+- [ ] **Combo Counter & Chain Banner Zone:** Where the giant `16 HITS!` counter + chaser portrait cut-in banner appear without blocking HP bars.
+- [ ] **Bottom Action Dock (Manual Mode):** Active unit portrait, 3 action buttons (`Attack`, `Skill` + CD badge, `Ult` + CD badge), chase-link preview indicator ("This move starts a 4-hit chain!").
+
+### 3.2 Targeting & Input Ergonomics *(TBD)*
+- [ ] **Manual Targeting Flow:** Tap move → valid targets highlight with **Element Advantage/Disadvantage arrow** AND a **"CHAIN READY (x3)"** badge if the move's combo state links into available ally chases! Tap enemy (or tap move twice for default target) to execute.
+- [ ] **Auto Focus-Target Flow:** Single tap on any enemy places a crosshair reticle; tapping again clears it.
+- [ ] **Inspecting Units Mid-Battle:** Tap-and-hold (mobile) or hover (PC) on any unit to inspect active buffs/debuffs, cooldowns, and Super Armor without leaving combat.
+- [ ] **Taunt Feedback:** Visual lock icon + dim non-taunt enemies so players instantly understand why they must hit the Tank.
+
+### 3.3 Chase Chain Playback Pacing & Escalation *(TBD)*
+| Combo Milestone | Visual / Audio Escalation | Playback Timing Rule |
+|---|---|---|
+| Chain Start (Hit 1) | Starter move impact + combo-state icon flash (`↑ HIGH FLOAT`) | `TBD ms` |
+| Each Chase Link | Brief chaser portrait flash / callout + dash/teleport + hit-sparks | `TBD ms` (scales cleanly at 2x / 3x) |
+| 10+ Hits | Combo counter color shift, screen edge speed-lines, rising pitch SFX | `TBD` |
+| 20+ Hits | Gold/fiery combo burst, camera zoom punch, finisher freeze-frame (hitstop) | `TBD` |
+| Super Armor Block | Metallic clang + `"SUPER ARMOR"` text pop (no launch) | `TBD` |
+
+### 3.4 Battle Results & Retry / Next Loop *(TBD)*
+- [ ] **Victory Screen:** Star rating (`1–3★`?), MVP / Highest Combo achieved badge, Rewards strip (XP, Gold, Gems, Gear drops), **Next Stage** / **Replay** / **Hub** buttons (≤ 1 tap to keep session rolling!).
+- [ ] **Defeat Screen:** Zero guilt / zero purchase pop-up. Show *why* you lost + 1 actionable tip ("Level up units", "Try linking High Float → Knockdown", "Watch out for Water vs. Fire") + quick jump to Team/Upgrade screen.
+- [ ] **Infinite Waves Continue / Revive UX:** If Revive SKU (49 R, max 2/run, DOORS/APL style) is enabled in Endless/Boss Rush, specify calm non-panicked prompt (≥ 15s, no loss-screen ambush).
+
+---
+
+## 4. Cross-Plan Interfaces
+
+- **Consumes from `combat-system.md`:** `BattleLogEvent` stream, target validity rules, chase-chain preview calculator.
+- **Consumes from `move-and-vfx-design.md`:** Exact animation durations, hitstop ms, projectile/dash anchors, and combo-state vertical/horizontal offsets.
+- **Consumes from `ui-kit-and-audio.md`:** Pixel HUD frames, element/status/combo icons, font hierarchy, damage-number styles, SFX cues.
+- **Outputs to `battle-sim-and-playback.md`:** Client playback state machine (how `1x/2x/3x` and `Skip` fast-forward the deterministic `BattleLog` without desyncing).
+
+---
+
+## 5. Open Questions
+
+- [ ] How does manual input interact with server-authoritative `BattleSim.run()`? (Turn-by-turn client choice → server validates & returns turn's `BattleLog` slice, while full Auto/Async PvP can simulate either per-turn or upfront — coordinate with `battle-sim-and-playback.md`!)
+- [ ] Should "Chain Preview" show exact chase count when hovering/selecting a target in Manual Mode? (Huge teaching tool that makes Manual feel rewarding without reading!)
+- [ ] Should 3D/2.5D stage perspective use angled side-view sprites in Roblox `ViewportFrame` / `ScreenGui` OR 2D sprites on BillboardGuis in a real 3D arena camera? *(Critical tech + visuals decision — link to `02-visuals-and-audio/OVERVIEW.md` and `05-technical-architecture/OVERVIEW.md`!)*
+
+---
+
+## 6. Planning Definition of Done
+
+- [ ] Annotated wireframe layout completed for 16:9 mobile and desktop safe areas.
+- [ ] Manual targeting, Auto focus, Inspect, and Speed/Skip state flows fully documented.
+- [ ] Timing budget defined for 1x, 2x, (3x), and Skip modes so average stage duration hits target pacing.
+- [ ] Results screens (Win / Loss / Endless) checked against `POLICY_AND_ETHICS.md` lines 6 & 10.
