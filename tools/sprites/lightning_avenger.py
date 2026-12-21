@@ -254,5 +254,6 @@ POSES = {
 
 
 if __name__ == '__main__':
-    from pack import main
-    main('lightning_avenger', POSES, frame)
+    from lightning_avenger_pack import main
+
+    main()
