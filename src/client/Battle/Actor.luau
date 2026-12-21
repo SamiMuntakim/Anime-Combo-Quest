@@ -4,6 +4,7 @@
 -- Everything else (position, poses, HP bar, statuses) is the same for both.
 
 local Clock = require("./Clock")
+local MoveClip = require("./MoveClip")
 local Sprites = require("./Sprites")
 local Theme = require("./Theme")
 
@@ -19,6 +20,7 @@ export type Pose =
 	| "KNOCKDOWN"
 	| "KNOCKBACK"
 	| "KO"
+	| "MOVE" -- playing one of the unit's own move clips
 
 local Actor = {}
 Actor.__index = Actor
@@ -45,6 +47,7 @@ export type Actor = typeof(setmetatable(
 		image: ImageLabel?,
 		white: ImageLabel?,
 		poseAt: number,
+		clip: MoveClip.Clip?, -- set while pose is "MOVE"
 		spotlit: boolean,
 		shown: boolean,
 		home: Vector2,
@@ -231,6 +234,7 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		image = image,
 		white = white,
 		poseAt = clock.now,
+		clip = nil :: MoveClip.Clip?,
 		spotlit = true,
 		shown = true,
 		home = home,
@@ -263,13 +267,23 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 	return self
 end
 
+-- Standing height on the canvas.
+function Actor.height(self: Actor): number
+	return if self.sprite then self.sprite.bodyHeight or HEIGHT else HEIGHT
+end
+
+-- Just above the name label, where callouts go.
+function Actor.labelTop(self: Actor): Vector2
+	return self.pos - Vector2.new(0, self:height() + 44)
+end
+
 function Actor.setPos(self: Actor, pos: Vector2)
 	self.pos = pos
 	local lying = self.pose == "KNOCKDOWN" or self.pose == "KO"
 	self.root.Position = UDim2.fromOffset(pos.X, pos.Y + (if lying and not self.sprite then 22 else 0))
 	self.root.ZIndex = 10 + math.floor(pos.Y / 8) + (if self.spotlit then 100 else 0)
 	self.shadow.Position = UDim2.fromOffset(pos.X, self.home.Y)
-	local overlayY = if lying then pos.Y - 50 else pos.Y - HEIGHT - 4
+	local overlayY = if lying then pos.Y - 50 else pos.Y - self:height() - 4
 	self.overlay.Position = UDim2.fromOffset(pos.X, overlayY)
 	-- Names only while standing at home, so units mid-chain don't pile up labels.
 	local nameLabel = self.overlay:FindFirstChild("Name") :: TextLabel?
@@ -292,10 +306,12 @@ local POSE_ROTATION: { [Pose]: number } = {
 	KNOCKDOWN = -90,
 	KNOCKBACK = -22,
 	KO = -90,
+	MOVE = 0,
 }
 
 function Actor.setPose(self: Actor, pose: Pose)
 	self.pose = pose
+	self.clip = nil
 	self.poseAt = self.clock.now
 	if self.sprite then
 		self:updateFrame()
@@ -306,6 +322,13 @@ function Actor.setPose(self: Actor, pose: Pose)
 	self.arm.Visible = pose == "ATTACK" or pose == "CAST" or pose == "CHASE"
 	self.arm.Size = if pose == "CAST" then UDim2.fromOffset(26, 26) else UDim2.fromOffset(40, 12)
 	self:setPos(self.pos)
+end
+
+-- Plays one of the unit's own move clips. Any later setPose ends it.
+function Actor.playClip(self: Actor, clip: MoveClip.Clip)
+	self:setPose("MOVE")
+	self.clip = clip
+	self:updateFrame()
 end
 
 -- Tween to a position over `duration` seconds of battle time.
@@ -352,16 +375,10 @@ function Actor.updateFrame(self: Actor)
 	if not sheet then
 		return
 	end
-	local anim = sheet.poses[self.pose] or sheet.poses.IDLE
-	local index = math.floor((self.clock.now - self.poseAt) * anim.fps)
-	index = if anim.loop then index % anim.count else math.min(index, anim.count - 1)
-	local cellIndex = anim.start + index
-	local x = (cellIndex % sheet.columns) * sheet.cell
-	local y = math.floor(cellIndex / sheet.columns) * sheet.cell
+	local clip = self.clip or sheet.poses[self.pose] or sheet.poses.IDLE
+	local cellIndex = clip.start + MoveClip.frameAt(clip, self.clock.now - self.poseAt) - 1
 	for _, label in { self.image, self.white } :: { ImageLabel } do
-		-- A negative width mirrors the frame. Sprites are drawn facing right.
-		label.ImageRectOffset = Vector2.new(if self.look > 0 then x else x + sheet.cell, y)
-		label.ImageRectSize = Vector2.new(sheet.cell * self.look, sheet.cell)
+		Sprites.show(label, cellIndex, sheet.cell, sheet.columns, self.look)
 	end
 end
 

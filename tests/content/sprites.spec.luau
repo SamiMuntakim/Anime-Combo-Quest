@@ -1,0 +1,91 @@
+--!strict
+-- Checks imported character sprites against the combat data.
+
+local fs = require("@lune/fs")
+
+local MoveClip = require("../../src/client/Battle/MoveClip")
+local Moves = require("../../src/shared/Data/Moves")
+local Units = require("../../src/shared/Data/Units")
+
+local ROOT = "src/client/Battle/SpriteData"
+local POSES = { "IDLE", "DASH", "HURT", "AIR", "KNOCKDOWN", "KNOCKBACK", "KO" }
+
+local function load(path: string): any
+	return (require :: any)(`../../{ROOT}/{path}`)
+end
+
+local function checkSheet(id: string, name: string, cell: number, cells: number)
+	local sheet = load(`{id}/{name}`)
+	local total = 0
+	for run in string.gmatch(sheet.pixels, "(%d+)%a") do
+		total += tonumber(run) :: number
+	end
+	assert(total == sheet.width * sheet.height, `{id}/{name}: {total} pixels don't fill the sheet`)
+	assert(sheet.width <= 1024 and sheet.height <= 1024, `{id}/{name}: bigger than 1024x1024`)
+	assert(sheet.width // cell * (sheet.height // cell) >= cells, `{id}/{name}: missing cells`)
+end
+
+return function(t: any)
+	t.describe("character sprites", function()
+		for _, id in fs.readDir(ROOT) do
+			if not fs.isDir(`{ROOT}/{id}`) then
+				continue
+			end
+			local data = load(id)
+
+			t.it(`{id}: sheets are complete`, function()
+				local last, lastEffect = 0, 0
+				for _, group in { data.poses, data.moves } do
+					for _, clip in group do
+						last = math.max(last, clip.start + #clip.frames)
+					end
+				end
+				for _, effect in data.effects do
+					lastEffect = math.max(lastEffect, effect.start + effect.count)
+				end
+				checkSheet(id, "Body", data.cell, last)
+				checkSheet(id, "Effects", data.cell, lastEffect)
+			end)
+
+			t.it(`{id}: has every pose and a clip for every move`, function()
+				for _, pose in POSES do
+					assert(data.poses[pose], `missing {pose}`)
+				end
+				for slot, moveId in Units.byId[id].kit :: any do
+					local clip = data.moves[slot]
+					assert(clip, `missing {slot}`)
+					local hits = math.max(Moves[moveId].hits, 1)
+					local times = MoveClip.hitTimes(clip, hits)
+					assert(#times == hits, `{slot}: {#times} hit times for {hits} hits`)
+					for i, at in times do
+						assert(clip.frames[MoveClip.frameAt(clip, at)].hit, `{slot}: hit {i} is off the contact frame`)
+						assert(i == 1 or at > times[i - 1], `{slot}: hits out of order`)
+					end
+				end
+			end)
+		end
+	end)
+
+	t.describe("move clip timing", function()
+		local function frame(ms: number, hit: boolean?): MoveClip.ClipFrame
+			return { ms = ms, hit = hit }
+		end
+		local clip: MoveClip.Clip =
+			{ start = 0, loop = false, frames = { frame(100), frame(100, true), frame(200, true) }, events = {} }
+
+		t.it("holds the last frame, or wraps when looping", function()
+			assert(MoveClip.frameAt(clip, 0) == 1)
+			assert(MoveClip.frameAt(clip, 0.15) == 2)
+			assert(MoveClip.frameAt(clip, 9) == 3)
+			local loop = table.clone(clip)
+			loop.loop = true
+			assert(MoveClip.frameAt(loop, 0.45) == 1)
+		end)
+
+		t.it("gives leftover hits to the last contact", function()
+			local one, three = MoveClip.hitTimes(clip, 1), MoveClip.hitTimes(clip, 3)
+			assert(#one == 1 and one[1] == 0.2)
+			assert(#three == 3 and three[1] == 0.1 and three[2] == 0.2)
+		end)
+	end)
+end

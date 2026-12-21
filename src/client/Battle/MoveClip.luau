@@ -1,0 +1,87 @@
+--!strict
+-- Timing rules for sprite clips. Every frame has its own length, and contact
+-- frames decide when hits land. Pure functions, so they can be tested headless.
+
+export type Point = { number }
+export type ClipFrame = {
+	ms: number,
+	hit: boolean?, -- contact frame
+	angle: number?, -- blade angle, clockwise degrees
+	hand: Point?,
+	offhand: Point?,
+	tip: Point?,
+	blade: Point?,
+}
+export type EffectEvent = {
+	effect: string,
+	first: number, -- frames, counted from 1
+	last: number,
+	pin: string | Point, -- a named point on the body, or a fixed point in the cell
+	angle: number,
+}
+export type Clip = {
+	start: number, -- first cell in the sheet
+	loop: boolean,
+	frames: { ClipFrame },
+	events: { EffectEvent },
+}
+
+local MAX_HIT_SPACING = 0.06
+
+local MoveClip = {}
+
+-- Seconds from the start of the clip until frame `index` begins.
+function MoveClip.frameStart(clip: Clip, index: number): number
+	local ms = 0
+	for i = 1, math.min(index - 1, #clip.frames) do
+		ms += clip.frames[i].ms
+	end
+	return ms / 1000
+end
+
+function MoveClip.duration(clip: Clip): number
+	return MoveClip.frameStart(clip, #clip.frames + 1)
+end
+
+-- Frame shown `seconds` into the clip. Clips that don't loop hold the last frame.
+function MoveClip.frameAt(clip: Clip, seconds: number): number
+	local ms = math.max(seconds, 0) * 1000
+	if clip.loop then
+		ms %= MoveClip.duration(clip) * 1000
+	end
+	for i, frame in clip.frames do
+		if ms < frame.ms then
+			return i
+		end
+		ms -= frame.ms
+	end
+	return #clip.frames
+end
+
+-- When each of `hits` hits lands. The combat data owns the hit count, the art
+-- owns the contact frames: extra hits are spread quickly over those frames, and
+-- later contacts take the remainder so the finisher is never the smallest.
+function MoveClip.hitTimes(clip: Clip, hits: number): { number }
+	local contacts = {}
+	for i, frame in clip.frames do
+		if frame.hit then
+			table.insert(contacts, i)
+		end
+	end
+	assert(#contacts > 0, "clip has no contact frame")
+	local times = {}
+	for k, index in contacts do
+		local share = hits // #contacts
+		if k > #contacts - hits % #contacts then
+			share += 1
+		end
+		local start = MoveClip.frameStart(clip, index)
+		local spacing = math.min(MAX_HIT_SPACING, clip.frames[index].ms / 1000 * 0.8 / math.max(share, 1))
+		for i = 0, share - 1 do
+			table.insert(times, start + i * spacing)
+		end
+	end
+	return times
+end
+
+return MoveClip

@@ -6,6 +6,8 @@
 -- impact (freeze + flash) → launch into the next combo state. A chase takes
 -- about 0.8–1.0 s at 1x.
 
+local MoveClip = require("./MoveClip")
+local MoveStaging = require("./MoveStaging")
 local Theme = require("./Theme")
 
 local Templates = {}
@@ -483,6 +485,52 @@ local function groundQuake(d: any, beat: any)
 	d:returnHome(c)
 end
 
+---------------------------------------------------------------------------
+-- Moves with their own animation
+---------------------------------------------------------------------------
+
+-- The clip runs the show: travel, hits and effects all follow its frames.
+local function authored(d: any, beat: any, clip: MoveClip.Clip)
+	local c, t = beat.caster, beat.primary
+	local staging: MoveStaging.Staging = MoveStaging[beat.moveId] or {}
+	local distance = staging.distance or 70
+	if staging.dashIn then
+		c:setPose("DASH")
+		d.clock:await(c:moveTo(d:front(c, t, distance), 0.13, "outQuad"))
+	end
+	if staging.dim then
+		d:dim(staging.dim, 0.12)
+	end
+
+	local began = d.clock.now
+	local function waitUntil(seconds: number)
+		d.clock:wait(began + seconds - d.clock.now)
+	end
+	c:playClip(clip)
+	d.fx:attach(c, clip, beat.targets, staging.effects or {})
+
+	local travel = staging.travel
+	if travel then
+		local from, to = MoveClip.frameStart(clip, travel[1]), MoveClip.frameStart(clip, travel[2] + 1)
+		waitUntil(from)
+		c:moveTo(d:front(c, t, distance), to - from, "inQuad")
+	end
+
+	local hits = d:hitCount(beat)
+	for i, at in MoveClip.hitTimes(clip, math.max(hits, 1)) do
+		waitUntil(at)
+		if hits > 0 then
+			d:playHits(beat, i, i == hits)
+		end
+	end
+	d:finish(beat)
+	waitUntil(MoveClip.duration(clip))
+	if staging.dim then
+		d:dim(0, 0.15)
+	end
+	d:returnHome(c)
+end
+
 local REGISTRY: { [string]: Template } = {
 	MELEE_DASH_STRIKE = melee,
 	AIR_INTERCEPT_JUGGLE = airJuggle,
@@ -506,6 +554,10 @@ local REGISTRY: { [string]: Template } = {
 }
 
 function Templates.play(d: any, beat: any)
+	if beat.clip then
+		authored(d, beat, beat.clip)
+		return
+	end
 	local template = REGISTRY[beat.template] or melee
 	template(d, beat)
 end

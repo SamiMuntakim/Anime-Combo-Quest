@@ -4,6 +4,9 @@
 -- pixel VFX library replaces the visuals later, not the calls.
 
 local Clock = require("./Clock")
+local MoveClip = require("./MoveClip")
+local MoveStaging = require("./MoveStaging")
+local Sprites = require("./Sprites")
 local Theme = require("./Theme")
 
 local Fx = {}
@@ -151,6 +154,75 @@ function Fx.afterimage(self: Fx, pos: Vector2, color: Color3)
 			ghost:Destroy()
 		end
 	end)
+end
+
+-- Plays a clip's effect sprites, attached to the unit. Looping effects follow
+-- the hand or blade frame by frame; one-shots stay where they started. Effects
+-- placed on TARGETS play on the ground under each target. Everything stops if
+-- the unit's clip is interrupted.
+function Fx.attach(
+	self: Fx,
+	actor: any,
+	clip: MoveClip.Clip,
+	targets: { any },
+	placements: { [string]: MoveStaging.EffectPlacement }
+)
+	local sheet: Sprites.Sheet = actor.sprite
+	local scale = sheet.displaySize / sheet.cell
+	for _, event in clip.events do
+		local anim = sheet.effects[event.effect]
+		local placement: MoveStaging.EffectPlacement = placements[event.effect] or {}
+		local offset = placement.offset or Vector2.zero
+		local onTargets = placement.at == "TARGETS"
+		local from = MoveClip.frameStart(clip, event.first)
+		local to = MoveClip.frameStart(clip, event.last + 1)
+
+		local labels: { ImageLabel } = {}
+		for i = 1, if onTargets then #targets else 1 do
+			local label = Instance.new("ImageLabel")
+			label.Name = event.effect
+			label.AnchorPoint = Vector2.new(0.5, 0.5)
+			label.BackgroundTransparency = 1
+			label.ImageContent = sheet.effectContent
+			label.ResampleMode = Enum.ResamplerMode.Pixelated
+			label.Size = UDim2.fromOffset(sheet.displaySize, sheet.displaySize)
+			label.Visible = false
+			label.ZIndex = 5
+			label.Parent = self.layer
+			labels[i] = label
+		end
+
+		local began = self.clock.now
+		self.clock:animate(to, "linear", function(a)
+			local now = self.clock.now - began
+			local index = math.floor((now - from) * 1000 / anim.ms)
+			if anim.loop then
+				index %= anim.count
+			end
+			local visible = now >= from and index < anim.count and actor.clip == clip
+			local frame = clip.frames[if anim.loop then MoveClip.frameAt(clip, now) else event.first]
+			local pin = event.pin
+			local point = (if type(pin) == "string" then (frame :: any)[pin] else pin) :: MoveClip.Point
+			local angle = if pin == "blade" then frame.angle or 0 else event.angle
+			for i, label in labels do
+				label.Visible = visible
+				if visible then
+					local pos = if onTargets
+						then Vector2.new(targets[i].pos.X, targets[i].home.Y)
+						else actor.pos + Vector2.new(
+							(point[1] - sheet.cell / 2) * actor.look,
+							point[2] - sheet.feetY
+						) * scale
+					label.Position = UDim2.fromOffset(pos.X + offset.X * actor.look, pos.Y + offset.Y)
+					label.Rotation = angle * actor.look
+					Sprites.show(label, anim.start + index, sheet.cell, sheet.effectColumns, actor.look)
+				end
+				if a >= 1 then
+					label:Destroy()
+				end
+			end
+		end)
+	end
 end
 
 function Fx.callout(self: Fx, pos: Vector2, text: string, color: Color3?)

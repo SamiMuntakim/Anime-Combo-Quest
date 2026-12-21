@@ -13,6 +13,7 @@ local Actor = require("./Actor")
 local Clock = require("./Clock")
 local Fx = require("./Fx")
 local Hud = require("./Hud")
+local MoveClip = require("./MoveClip")
 local Stage = require("./Stage")
 local Templates = require("./Templates")
 local Theme = require("./Theme")
@@ -28,6 +29,8 @@ export type Beat = {
 	targets: { Actor.Actor },
 	moveName: string,
 	template: string,
+	moveId: string?,
+	clip: MoveClip.Clip?, -- the caster's own animation for this move, if it has one
 	hits: { Event },
 	after: { Event },
 }
@@ -126,6 +129,11 @@ function Player.returnHome(_self: Player, actor: Actor.Actor)
 	if not actor.alive then
 		return
 	end
+	if (actor.pos - actor.home).Magnitude < 1 then
+		actor:setLook(actor.facing)
+		actor:setPose("IDLE")
+		return
+	end
 	actor:setLook(-actor.facing)
 	actor:setPose("DASH")
 	actor:moveTo(actor.home, 0.18, "outQuad", function()
@@ -181,7 +189,10 @@ function Player.applyHit(self: Player, beat: Beat, e: Event)
 	target:flash()
 	local lying = target.pose == "KNOCKDOWN" or target.pose == "KO"
 	local impact = target.pos - Vector2.new(0, if lying then 20 else 55)
-	self.fx:spark(impact, if e.isCrit then Theme.CRIT else Color3.new(1, 1, 1), if e.isCrit then 34 else 24)
+	-- Moves with their own art bring their own impact effects.
+	if not beat.clip then
+		self.fx:spark(impact, if e.isCrit then Theme.CRIT else Color3.new(1, 1, 1), if e.isCrit then 34 else 24)
+	end
 	self.fx:number(
 		impact - Vector2.new(0, 30),
 		e.damage,
@@ -331,16 +342,16 @@ function Player.handle(self: Player, e: Event)
 		if e.status == "SHIELD" then
 			actor:setShield(e.value)
 		elseif e.status == "STUN" or e.status == "SILENCE" or e.status == "TAUNT" then
-			self.fx:callout(actor.pos - Vector2.new(0, 120), e.status, Color3.fromRGB(255, 220, 120))
+			self.fx:callout(actor:labelTop(), e.status, Color3.fromRGB(255, 220, 120))
 		end
 	elseif STATUS_OFF[t] then
 		self.actors[e.target]:setStatus(e.status, false)
 	elseif t == "STATUS_BLOCKED" or t == "COMBO_STATE_BLOCKED" then
 		local actor = self.actors[e.target]
-		self.fx:callout(actor.pos - Vector2.new(0, 120), "IMMUNE", Color3.fromRGB(180, 220, 255))
+		self.fx:callout(actor:labelTop(), "IMMUNE", Color3.fromRGB(180, 220, 255))
 	elseif t == "STUN_SKIPPED_TURN" then
 		local actor = self.actors[e.unit]
-		self.fx:callout(actor.pos - Vector2.new(0, 120), "STUNNED", Color3.fromRGB(255, 220, 120))
+		self.fx:callout(actor:labelTop(), "STUNNED", Color3.fromRGB(255, 220, 120))
 		self:pause(0.4)
 	elseif t == "UNIT_DEFEATED" then
 		self.actors[e.unit]:kill()
@@ -380,6 +391,8 @@ function Player.buildBeat(self: Player, start: Event, rest: { Event }): Beat
 	local casterId = start.caster or start.chaser or start.unit
 	local primaryId = start.primary or start.target
 	local name, template = moveName(start.moveId)
+	local move = if start.moveId then Moves[start.moveId] else nil
+	local sheet = self.actors[casterId].sprite
 	local beat: Beat = {
 		kind = start.type,
 		caster = self.actors[casterId],
@@ -387,6 +400,8 @@ function Player.buildBeat(self: Player, start: Event, rest: { Event }): Beat
 		targets = {},
 		moveName = name,
 		template = template,
+		moveId = start.moveId,
+		clip = if sheet and move then sheet.moves[move.slot] else nil,
 		hits = {},
 		after = {},
 	}
@@ -416,11 +431,11 @@ function Player.playBeat(self: Player, beat: Beat)
 	self:spotlight(if #beat.hits > 0 then beat else nil)
 	self.lastCaster = beat.caster
 	if beat.kind == "ACTION_CAST" then
-		self.fx:callout(beat.caster.pos - Vector2.new(0, 130), beat.moveName)
+		self.fx:callout(beat.caster:labelTop(), beat.moveName)
 	elseif beat.kind == "CHASE_TRIGGERED" then
 		self.hud:setBanner(`{string.upper(beat.caster.info.name)}  >>  {string.upper(beat.moveName)}!`)
 	elseif beat.kind == "COUNTERATTACK_TRIGGERED" then
-		self.fx:callout(beat.caster.pos - Vector2.new(0, 130), "COUNTER!", Color3.fromRGB(255, 160, 120))
+		self.fx:callout(beat.caster:labelTop(), "COUNTER!", Color3.fromRGB(255, 160, 120))
 	end
 
 	if self.skip then
