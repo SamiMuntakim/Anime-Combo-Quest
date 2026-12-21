@@ -174,6 +174,13 @@ function Turn.new(
 			end
 		end
 	end
+	local shield = opts.secondSideShield or 0
+	if shield > 0 then
+		for _, id in state.sides[Query.other(state.opener)] do
+			local unit = state.units[id]
+			Statuses.apply(state, unit, "SHIELD", { value = math.floor(unit.maxHp * shield) })
+		end
+	end
 	checkEnd(state)
 	return state
 end

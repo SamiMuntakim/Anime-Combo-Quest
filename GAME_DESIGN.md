@@ -99,7 +99,7 @@ Every unit has five stats. That's the whole list.
 damage = ATK × skill multiplier × K / (K + DEF) × element modifier × crit
 ```
 
-- `K` is a tuning constant (e.g. 1000). With this shape, DEF always helps but never makes a unit immune.
+- `K` is a tuning constant (currently 200). With this shape, DEF always helps but never makes a unit immune.
 - Element advantage / disadvantage: see 5.8.
 - Attack Up / Down and Defense Up / Down (5.7) are % changes to ATK and DEF.
 
@@ -113,11 +113,11 @@ Every character has its own base stats that fit who they are: an assassin crits 
 
 | Grade | Cost | HP | ATK | DEF | Crit Rate |
 |---|---|---|---|---|---|
-| **S** | 5 | 1600 | 160 | 120 | 25% |
-| **A** | 4 | 1400 | 140 | 100 | 15% |
-| **B** | 3 | 1200 | 120 | 80 | 10% |
-| **C** | 2 | 1000 | 100 | 60 | 5% |
-| **D** | 1 | 800 | 80 | 40 | 0% |
+| **S** | 5 | 640 | 160 | 120 | 25% |
+| **A** | 4 | 590 | 140 | 100 | 15% |
+| **B** | 3 | 540 | 120 | 80 | 10% |
+| **C** | 2 | 490 | 100 | 60 | 5% |
+| **D** | 1 | 440 | 80 | 40 | 0% |
 
 Numbers are level-1 placeholders at Rare. Tune after simulation.
 

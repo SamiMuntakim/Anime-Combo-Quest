@@ -71,6 +71,25 @@ return function(t)
 			t.expect(state.units.B1.comboState).toBe("HIGH_FLOAT")
 		end)
 
+		t.it("the playable four chase in a full loop from any starting state", function()
+			local ids = { "yellow_flash", "cherry_blossom_medic", "lightning_avenger", "orange_fox_ninja" }
+			local state = BattleSim.new(Snapshot.team(ids), F.dummies(4), 1, { manual = { A = true } })
+			F.stepUntilAwaiting(state, "A1")
+			local events = BattleSim.step(state, { slot = "SKILL", targetId = "B1" })
+			t.expect(table.concat(chaseOrder(events), ",")).toBe("A3,A4,A2,A1")
+			for _, id in { "A2", "A3", "A4" } do
+				for _, slot in { "ATTACK", "SKILL", "ULT" } do
+					local fresh = BattleSim.new(Snapshot.team(ids), F.dummies(4), 1)
+					local starts = false
+					for _, effect in fresh.units[id].kit[slot].effects do
+						starts = starts or effect.op == "COMBO"
+					end
+					local n = #BattleSim.previewChain(fresh, id, slot :: any, "B1").chasers
+					t.expect(n).toBe(if starts then 4 else 0)
+				end
+			end
+		end)
+
 		t.it("lowest slot wins when two units chase the same state", function()
 			local team = {
 				F.unit({ kit = { ATTACK = starter("HIGH_FLOAT") } }),

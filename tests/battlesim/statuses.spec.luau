@@ -94,10 +94,10 @@ return function(t)
 			local a, b = state.units.A1, state.units.B1
 			a.statuses.ATTACK_UP = { id = "ATTACK_UP", duration = 2, stacks = 1, value = 0 }
 			a.statuses.ATTACK_DOWN = { id = "ATTACK_DOWN", duration = 2, stacks = 1, value = 0 }
-			b.stats.def = 1000
+			b.stats.def = Config.K
 			b.statuses.DEFENSE_DOWN = { id = "DEFENSE_DOWN", duration = 2, stacks = 1, value = 0 }
 			local hit = F.ofType(BattleSim.step(state, { slot = "ATTACK", targetId = "B1" }), "HIT_LANDED")[1]
-			-- 100 ATK × 1000 / (1000 + 500)
+			-- 100 ATK × K / (K + K/2)
 			t.expect(hit.damage).toBe(66)
 		end)
 

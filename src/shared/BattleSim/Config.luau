@@ -4,7 +4,8 @@
 
 local Config = {
 	-- Damage: ATK × mult × K / (K + DEF) × element × crit
-	K = 1000,
+	-- K = 200 makes DEF 100 block a third of a hit (K = 1000 made DEF nearly worthless).
+	K = 200,
 	MIN_DAMAGE = 1,
 	CRIT_DMG_BASE = 1.5,
 
@@ -28,6 +29,13 @@ local Config = {
 	DEFENSE_MOD = 0.5, -- Defense Up / Down
 	COUNTER_MULT = 0.75,
 	GUARD_SHARE = 0.5, -- share of damage the guardian takes for its ally
+
+	-- Auto mode only heals when someone is below this share of max HP
+	AI_HEAL_THRESHOLD = 0.8,
+
+	-- Fair turns: in even fights the team that acts second starts with this
+	-- shield (share of max HP). Modes opt in through options.secondSideShield.
+	SECOND_SIDE_SHIELD = 0.12,
 
 	-- Stall prevention: battle ends as a draw after this many rounds
 	MAX_ROUNDS = 30,

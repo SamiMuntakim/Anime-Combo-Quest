@@ -1,19 +1,31 @@
 --!strict
--- One unit on the battlefield. For now the body is a placeholder built from
--- Frames (element-coloured body, head, eye, striking arm); later it becomes an
--- ImageLabel sprite sheet driven by the unit's VisualManifest. Everything else
--- (position, poses, HP bar, statuses, combo-state tag) stays the same.
+-- One unit on the battlefield. Units with a sprite sheet (see Sprites) are
+-- animated ImageLabels; the rest fall back to a placeholder built from Frames.
+-- Everything else (position, poses, HP bar, statuses) is the same for both.
 
 local Clock = require("./Clock")
+local Sprites = require("./Sprites")
 local Theme = require("./Theme")
 
-export type Pose = "IDLE" | "DASH" | "ATTACK" | "CAST" | "HURT" | "AIR" | "KNOCKDOWN" | "KNOCKBACK" | "KO"
+export type Pose =
+	"IDLE"
+	| "DASH"
+	| "ATTACK"
+	| "WINDUP"
+	| "CHASE"
+	| "CAST"
+	| "HURT"
+	| "AIR"
+	| "KNOCKDOWN"
+	| "KNOCKBACK"
+	| "KO"
 
 local Actor = {}
 Actor.__index = Actor
 
 export type Info = {
 	id: string,
+	defId: string,
 	side: string,
 	slot: number,
 	name: string,
@@ -26,7 +38,15 @@ export type Actor = typeof(setmetatable(
 	{} :: {
 		info: Info,
 		clock: Clock.Clock,
-		facing: number, -- +1 faces right (side A), -1 faces left (side B)
+		facing: number, -- side direction: +1 for side A, -1 for side B
+		look: number, -- which way the sprite looks right now (usually = facing)
+		style: Theme.Style,
+		sprite: Sprites.Sheet?,
+		image: ImageLabel?,
+		white: ImageLabel?,
+		poseAt: number,
+		spotlit: boolean,
+		shown: boolean,
 		home: Vector2,
 		pos: Vector2,
 		pose: Pose,
@@ -137,7 +157,7 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 	Theme.label(overlay, {
 		Name = "Name",
 		Size = UDim2.new(1, 0, 0, 12),
-		Text = info.name,
+		Text = string.match(info.name, "%S+$") or info.name, -- last word; full names overlap
 		TextSize = 12,
 	})
 	local hpBack = Theme.frame(overlay, {
@@ -180,10 +200,39 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		Visible = false,
 	})
 
+	local sheet = Sprites.get(info.defId)
+	local image: ImageLabel?, white: ImageLabel? = nil, nil
+	if sheet then
+		body.Visible, head.Visible = false, false
+		local function layer(content: any, z: number): ImageLabel
+			local label = Instance.new("ImageLabel")
+			label.BackgroundTransparency = 1
+			label.AnchorPoint = Vector2.new(0.5, sheet.feetY / sheet.cell)
+			label.Position = UDim2.fromScale(0.5, 1)
+			label.Size = UDim2.fromOffset(sheet.displaySize, sheet.displaySize)
+			label.ResampleMode = Enum.ResamplerMode.Pixelated
+			label.ImageContent = content
+			label.ZIndex = z
+			label.Parent = root
+			return label
+		end
+		image = layer(sheet.content, 1)
+		white = layer(sheet.whiteContent, 2);
+		(white :: ImageLabel).Visible = false
+	end
+
 	local self = setmetatable({
 		info = info,
 		clock = clock,
 		facing = facing,
+		look = facing,
+		style = Theme.style(info.defId, info.element),
+		sprite = sheet,
+		image = image,
+		white = white,
+		poseAt = clock.now,
+		spotlit = true,
+		shown = true,
 		home = home,
 		pos = home,
 		pose = "IDLE" :: Pose,
@@ -217,8 +266,8 @@ end
 function Actor.setPos(self: Actor, pos: Vector2)
 	self.pos = pos
 	local lying = self.pose == "KNOCKDOWN" or self.pose == "KO"
-	self.root.Position = UDim2.fromOffset(pos.X, pos.Y + (if lying then 22 else 0))
-	self.root.ZIndex = 10 + math.floor(pos.Y / 8)
+	self.root.Position = UDim2.fromOffset(pos.X, pos.Y + (if lying and not self.sprite then 22 else 0))
+	self.root.ZIndex = 10 + math.floor(pos.Y / 8) + (if self.spotlit then 100 else 0)
 	self.shadow.Position = UDim2.fromOffset(pos.X, self.home.Y)
 	local overlayY = if lying then pos.Y - 50 else pos.Y - HEIGHT - 4
 	self.overlay.Position = UDim2.fromOffset(pos.X, overlayY)
@@ -235,6 +284,8 @@ local POSE_ROTATION: { [Pose]: number } = {
 	IDLE = 0,
 	DASH = 14,
 	ATTACK = -6,
+	WINDUP = -16,
+	CHASE = 10,
 	CAST = 0,
 	HURT = -10,
 	AIR = -30,
@@ -245,8 +296,14 @@ local POSE_ROTATION: { [Pose]: number } = {
 
 function Actor.setPose(self: Actor, pose: Pose)
 	self.pose = pose
-	self.root.Rotation = POSE_ROTATION[pose] * self.facing
-	self.arm.Visible = pose == "ATTACK" or pose == "CAST"
+	self.poseAt = self.clock.now
+	if self.sprite then
+		self:updateFrame()
+		self:setPos(self.pos)
+		return
+	end
+	self.root.Rotation = POSE_ROTATION[pose] * self.look
+	self.arm.Visible = pose == "ATTACK" or pose == "CAST" or pose == "CHASE"
 	self.arm.Size = if pose == "CAST" then UDim2.fromOffset(26, 26) else UDim2.fromOffset(40, 12)
 	self:setPos(self.pos)
 end
@@ -289,11 +346,78 @@ function Actor.arcTo(self: Actor, to: Vector2, duration: number, height: number)
 	return anim
 end
 
+-- Shows the sprite frame for the current pose and time. Called every frame.
+function Actor.updateFrame(self: Actor)
+	local sheet = self.sprite
+	if not sheet then
+		return
+	end
+	local anim = sheet.poses[self.pose] or sheet.poses.IDLE
+	local index = math.floor((self.clock.now - self.poseAt) * anim.fps)
+	index = if anim.loop then index % anim.count else math.min(index, anim.count - 1)
+	local cellIndex = anim.start + index
+	local x = (cellIndex % sheet.columns) * sheet.cell
+	local y = math.floor(cellIndex / sheet.columns) * sheet.cell
+	for _, label in { self.image, self.white } :: { ImageLabel } do
+		-- A negative width mirrors the frame. Sprites are drawn facing right.
+		label.ImageRectOffset = Vector2.new(if self.look > 0 then x else x + sheet.cell, y)
+		label.ImageRectSize = Vector2.new(sheet.cell * self.look, sheet.cell)
+	end
+end
+
+function Actor.setLook(self: Actor, look: number)
+	self.look = if look >= 0 then 1 else -1
+	self:setPose(self.pose)
+end
+
+function Actor.destroy(self: Actor)
+	if self.motion then
+		self.motion.cancelled = true
+	end
+	for _, inst in { self.root, self.shadow, self.overlay, self.stateLabel, self.marker } :: { Instance } do
+		inst:Destroy()
+	end
+end
+
+function Actor.refreshOverlay(self: Actor)
+	local visible = self.shown and self.alive and self.spotlit
+	self.overlay.Visible = visible
+	self.stateLabel.Visible = visible
+end
+
+-- Units outside the current action darken and drop their labels, so the eye
+-- stays on the fighters.
+function Actor.setSpotlit(self: Actor, spotlit: boolean)
+	if self.spotlit == spotlit then
+		return
+	end
+	self.spotlit = spotlit
+	local shade = if spotlit then 1 else 0.38
+	if self.image then
+		self.image.ImageColor3 = Color3.new(shade, shade, shade)
+	else
+		self.body.BackgroundColor3 = Color3.new():Lerp(self.color, shade)
+		self.head.BackgroundColor3 = Color3.new():Lerp(Color3.fromRGB(250, 220, 190), shade)
+	end
+	self:refreshOverlay()
+	self:setPos(self.pos)
+end
+
 function Actor.setVisible(self: Actor, visible: boolean)
+	self.shown = visible
 	self.root.Visible = visible
+	self:refreshOverlay()
 end
 
 function Actor.flash(self: Actor)
+	local white = self.white
+	if white then
+		white.Visible = true
+		self.clock:animate(0.07, "linear", function(a)
+			white.Visible = a < 1
+		end)
+		return
+	end
 	local body, head = self.body, self.head
 	body.BackgroundColor3 = Color3.new(1, 1, 1)
 	head.BackgroundColor3 = Color3.new(1, 1, 1)
@@ -361,11 +485,14 @@ function Actor.kill(self: Actor)
 	-- Units KO'd mid-air fall to the ground.
 	self:moveTo(Vector2.new(self.pos.X, self.home.Y), 0.25, "inQuad")
 	self:setComboState(nil)
-	self.overlay.Visible = false
-	local body, head = self.body, self.head
+	self:refreshOverlay()
+	local body, head, image = self.body, self.head, self.image
 	self.clock:animate(0.4, "linear", function(a)
 		body.BackgroundTransparency = a * 0.6
 		head.BackgroundTransparency = a * 0.6
+		if image then
+			image.ImageTransparency = a * 0.6
+		end
 	end)
 	self.shadow.Visible = false
 end

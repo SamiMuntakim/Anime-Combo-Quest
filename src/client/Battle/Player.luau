@@ -45,6 +45,7 @@ export type Player = typeof(setmetatable(
 		skip: boolean,
 		combo: number,
 		lastCaster: Actor.Actor?,
+		clones: { Actor.Actor },
 	},
 	Player
 ))
@@ -53,7 +54,7 @@ local BEAT_START = { ACTION_CAST = true, CHASE_TRIGGERED = true, COUNTERATTACK_T
 local BEAT_END = { TURN_START = true, TURN_END = true, CHAIN_END = true, BATTLE_END = true, ROUND_START = true }
 
 function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx.Fx): Player
-	return setmetatable({
+	local self = setmetatable({
 		clock = clock,
 		stage = stage,
 		hud = hud,
@@ -61,8 +62,18 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 		actors = {},
 		skip = false,
 		combo = 0,
-		lastCaster = nil,
+		lastCaster = nil :: Actor.Actor?,
+		clones = {},
 	}, Player)
+	table.insert(clock.onStep, function()
+		for _, actor in self.actors do
+			actor:updateFrame()
+		end
+		for _, clone in self.clones do
+			clone:updateFrame()
+		end
+	end)
+	return self
 end
 
 -- Waits that get much shorter in skip mode.
@@ -112,17 +123,33 @@ function Player.dim(self: Player, to: number, duration: number)
 end
 
 function Player.returnHome(_self: Player, actor: Actor.Actor)
-	if not actor.alive or actor.comboState then
+	if not actor.alive then
 		return
 	end
+	actor:setLook(-actor.facing)
 	actor:setPose("DASH")
 	actor:moveTo(actor.home, 0.18, "outQuad", function()
+		actor:setLook(actor.facing)
 		actor:setPose("IDLE")
 	end)
 end
 
--- Plays every hit with this hitIndex (several targets for AoE moves).
-function Player.playHits(self: Player, beat: Beat, index: number)
+-- A temporary copy of a unit (smoke clones). The template destroys it.
+function Player.spawnClone(self: Player, actor: Actor.Actor, pos: Vector2): Actor.Actor
+	local clone = Actor.new(self.clock, self.stage.world, self.stage.overlays, actor.info, pos)
+	clone.overlay.Visible = false
+	for i = #self.clones, 1, -1 do
+		if not self.clones[i].root.Parent then
+			table.remove(self.clones, i)
+		end
+	end
+	table.insert(self.clones, clone)
+	return clone
+end
+
+-- Plays every hit with this hitIndex (several targets for AoE moves). Only the
+-- heavy hit of a move freezes the screen; light hits stay quick.
+function Player.playHits(self: Player, beat: Beat, index: number, heavy: boolean?)
 	local crit = false
 	for _, e in beat.hits do
 		if (e.hitIndex or 1) == index then
@@ -130,8 +157,12 @@ function Player.playHits(self: Player, beat: Beat, index: number)
 			crit = crit or e.isCrit == true
 		end
 	end
-	self.clock:hitstop(if crit then 0.04 else 0.02)
-	self.stage:shake(if crit then 4 else 2)
+	if heavy then
+		self.clock:hitstop(if crit then 0.11 else 0.08)
+		self.stage:shake(if crit then 12 else 9)
+	else
+		self.stage:shake(if crit then 3 else 1.5)
+	end
 end
 
 function Player.applyHit(self: Player, beat: Beat, e: Event)
@@ -174,7 +205,7 @@ end
 function Player.strike(self: Player, beat: Beat, spacing: number)
 	local n = self:hitCount(beat)
 	for i = 1, n do
-		self:playHits(beat, i)
+		self:playHits(beat, i, i == n)
 		if i < n then
 			self.clock:wait(spacing)
 		end
@@ -202,7 +233,7 @@ function Player.applyComboState(self: Player, target: Actor.Actor, state: string
 		target.airborne = false
 		target:setPose("KNOCKBACK")
 		self.stage:shake(4)
-		local newX = math.clamp(x + away * offset.X, 40, Theme.CANVAS.X - 40)
+		local newX = math.clamp(x + away * offset.X, 80, Theme.CANVAS.X - 80)
 		return target:moveTo(Vector2.new(newX, ground), 0.15, "outQuad")
 	end
 end
@@ -228,9 +259,11 @@ end
 function Player.setupUnits(self: Player, units: { Event })
 	self.stage:clearWorld()
 	table.clear(self.actors)
+	table.clear(self.clones)
 	for _, u in units do
 		local info: Actor.Info = {
 			id = u.id,
+			defId = u.defId,
 			side = u.side,
 			slot = u.slot,
 			name = u.name,
@@ -317,6 +350,7 @@ function Player.handle(self: Player, e: Event)
 		self.hud:setBanner(`{e.comboCount} HIT CHAIN!`)
 		self:pause(0.35)
 	elseif t == "TURN_END" then
+		self:spotlight(nil)
 		self:settle()
 		local caster = self.lastCaster
 		if caster then
@@ -369,13 +403,22 @@ function Player.buildBeat(self: Player, start: Event, rest: { Event }): Beat
 	return beat
 end
 
+function Player.spotlight(self: Player, beat: Beat?)
+	for _, actor in self.actors do
+		actor:setSpotlit(
+			beat == nil or actor == beat.caster or actor == beat.primary or table.find(beat.targets, actor) ~= nil
+		)
+	end
+end
+
 function Player.playBeat(self: Player, beat: Beat)
+	-- Support moves light everyone; attacks light only the fighters.
+	self:spotlight(if #beat.hits > 0 then beat else nil)
 	self.lastCaster = beat.caster
 	if beat.kind == "ACTION_CAST" then
 		self.fx:callout(beat.caster.pos - Vector2.new(0, 130), beat.moveName)
 	elseif beat.kind == "CHASE_TRIGGERED" then
-		local state = beat.primary.comboState
-		self.hud:setBanner(`CHASE!  {beat.caster.info.name}  on {Theme.STATE_LABEL[state or ""] or ""}`)
+		self.hud:setBanner(`{string.upper(beat.caster.info.name)}  >>  {string.upper(beat.moveName)}!`)
 	elseif beat.kind == "COUNTERATTACK_TRIGGERED" then
 		self.fx:callout(beat.caster.pos - Vector2.new(0, 130), "COUNTER!", Color3.fromRGB(255, 160, 120))
 	end
@@ -383,7 +426,7 @@ function Player.playBeat(self: Player, beat: Beat)
 	if self.skip then
 		-- Fast resolve: every hit at once, states snap into place.
 		for i = 1, self:hitCount(beat) do
-			self:playHits(beat, i)
+			self:playHits(beat, i, false)
 		end
 		self:finish(beat)
 		self.clock:wait(0.12)

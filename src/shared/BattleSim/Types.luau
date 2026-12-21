@@ -136,6 +136,7 @@ export type BattleOptions = {
 	manual: { [Side]: boolean }?, -- sides that wait for TurnInput
 	focus: { [Side]: string }?, -- auto-mode focus target per side
 	maxRounds: number?,
+	secondSideShield: number?, -- share of max HP the non-opening side starts shielded for
 }
 
 export type Phase = "TURN_START" | "AWAIT_ACTION" | "ENDED"

@@ -1,7 +1,7 @@
 --!strict
 -- Balance harness: plays every 4-unit formation from the roster against every
 -- other (auto vs auto) and prints the numbers the PRD cares about.
---   lune run tools/sim_matrix [seedsPerMatchup=1] [level=1]
+--   lune run tools/sim_matrix [seedsPerMatchup=20] [level=1]
 
 local process = require("@lune/process")
 
@@ -9,13 +9,13 @@ local BattleSim = require("../src/shared/BattleSim")
 local Snapshot = require("../src/shared/Content/Snapshot")
 local Units = require("../src/shared/Data/Units")
 
-local seedsPer = tonumber(process.args[1]) or 1
+local seedsPer = tonumber(process.args[1]) or 20
 local level = tonumber(process.args[2]) or 1
 
 -- All ordered 4-unit formations without repeats.
 local formations: { { string } } = {}
 local function permute(pool: { string }, current: { string })
-	if #current == math.min(4, #Units.order) then
+	if #current == math.min(4, #Units.roster) then
 		table.insert(formations, table.clone(current))
 		return
 	end
@@ -27,7 +27,7 @@ local function permute(pool: { string }, current: { string })
 		table.remove(current)
 	end
 end
-permute(table.clone(Units.order), {})
+permute(table.clone(Units.roster), {})
 
 local snapshots = {}
 for i, f in formations do
@@ -55,7 +55,7 @@ for ai, a in snapshots do
 		if ai ~= bi then
 			for _ = 1, seedsPer do
 				seed += 1
-				local state, log = BattleSim.run(a, b, seed)
+				local state, log = BattleSim.run(a, b, seed, { secondSideShield = BattleSim.Config.SECOND_SIDE_SHIELD })
 				battles += 1
 				totalRounds += state.round
 
@@ -120,8 +120,8 @@ print(string.format("Chains per battle          %.2f", chainsSum / battles))
 print(string.format("Avg best combo per battle  %.1f hits   (target 10–20+)", maxComboSum / battles))
 print("")
 print("Unit win rate when fielded:")
-for _, id in Units.order do
-	print(string.format("  %-14s %s", id, pct(unitWins[id] or 0, unitPlays[id] or 0)))
+for _, id in Units.roster do
+	print(string.format("  %-22s %s", id, pct(unitWins[id] or 0, unitPlays[id] or 0)))
 end
 
 local ranked = {}

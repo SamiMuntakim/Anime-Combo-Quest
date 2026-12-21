@@ -15,11 +15,11 @@ export type GradeValues = { hp: number, atk: number, def: number, crit: number }
 StatGrades.COST = table.freeze({ S = 5, A = 4, B = 3, C = 2, D = 1 }) :: { [Grade]: number }
 
 StatGrades.VALUES = table.freeze({
-	S = table.freeze({ hp = 1600, atk = 160, def = 120, crit = 0.25 }),
-	A = table.freeze({ hp = 1400, atk = 140, def = 100, crit = 0.15 }),
-	B = table.freeze({ hp = 1200, atk = 120, def = 80, crit = 0.10 }),
-	C = table.freeze({ hp = 1000, atk = 100, def = 60, crit = 0.05 }),
-	D = table.freeze({ hp = 800, atk = 80, def = 40, crit = 0.0 }),
+	S = table.freeze({ hp = 640, atk = 160, def = 120, crit = 0.25 }),
+	A = table.freeze({ hp = 590, atk = 140, def = 100, crit = 0.15 }),
+	B = table.freeze({ hp = 540, atk = 120, def = 80, crit = 0.10 }),
+	C = table.freeze({ hp = 490, atk = 100, def = 60, crit = 0.05 }),
+	D = table.freeze({ hp = 440, atk = 80, def = 40, crit = 0.0 }),
 }) :: { [Grade]: GradeValues }
 
 -- Rarity multiplies HP / ATK / DEF (never crit, never the grades).

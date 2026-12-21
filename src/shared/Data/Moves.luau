@@ -1,7 +1,8 @@
 --!strict
--- Move definitions. These five kits are the original example units from
+-- Move definitions. The first five kits are the original example units from
 -- GAME_DESIGN.md §5.10, used to build and test the combat engine. Multipliers
--- are starting points (Attack 1.0, Skill ~1.8, AoE Ult ~1.6, Chase 1.0).
+-- are starting points (Attack 1.0, Skill ~1.8, AoE Ult ~1.6, Chase 0.45;
+-- the example units still use Chase 1.0).
 
 local Types = require("../BattleSim/Types")
 
@@ -256,6 +257,207 @@ local list: { MoveDef } = {
 		effects = {
 			{ op = "DAMAGE", mult = 0.8 },
 			{ op = "HEAL", scale = "ATK", mult = 0.6, scope = "LOWEST_HP_ALLY" },
+		},
+	},
+	------------------------------------------------------ Cherry Blossom Medic
+	{
+		id = "cherry_blossom_medic_attack",
+		name = "Petal Breaker",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 2,
+		template = "POWER_PUNCH",
+		effects = {
+			{ op = "DAMAGE", mult = 1.0 },
+			{ op = "COMBO", state = "HIGH_FLOAT" },
+		},
+	},
+	{
+		id = "cherry_blossom_medic_skill",
+		name = "Mending Palm",
+		slot = "SKILL",
+		target = "LOWEST_HP_ALLY",
+		hits = 0,
+		template = "SUPPORT_AURA_PULSE",
+		effects = {
+			{ op = "HEAL", scale = "ATK", mult = 2.2 },
+			{ op = "CLEANSE", count = 1 },
+		},
+	},
+	{
+		id = "cherry_blossom_medic_ult",
+		name = "Blossom Quake",
+		slot = "ULT",
+		target = "AOE_ENEMY",
+		hits = 3,
+		template = "GROUND_QUAKE",
+		effects = {
+			{ op = "DAMAGE", mult = 1.5 },
+			{ op = "STATUS", status = "REGEN", scope = "ALLIES" },
+			{ op = "COMBO", state = "KNOCKDOWN" },
+		},
+	},
+	{
+		id = "cherry_blossom_medic_chase",
+		name = "Sky Splitter",
+		slot = "CHASE",
+		hits = 2,
+		triggers = { "LOW_FLOAT" },
+		template = "POWER_PUNCH",
+		effects = {
+			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "COMBO", state = "HIGH_FLOAT" },
+		},
+	},
+
+	--------------------------------------------------------------- Yellow Flash
+	{
+		id = "yellow_flash_attack",
+		name = "Marked Knives",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 3,
+		template = "KNIFE_THROW",
+		effects = {
+			{ op = "DAMAGE", mult = 0.9 },
+			{ op = "STATUS", status = "DEFENSE_DOWN" },
+		},
+	},
+	{
+		id = "yellow_flash_skill",
+		name = "Blink Waltz",
+		slot = "SKILL",
+		target = "SINGLE_ENEMY",
+		hits = 5,
+		template = "BLINK_SLASHES",
+		effects = {
+			{ op = "DAMAGE", mult = 1.6 },
+			{ op = "COMBO", state = "KNOCKDOWN" },
+		},
+	},
+	{
+		id = "yellow_flash_ult",
+		name = "Golden Afterglow",
+		slot = "ULT",
+		target = "AOE_ENEMY",
+		hits = 7,
+		template = "BLINK_STORM",
+		effects = {
+			{ op = "DAMAGE", mult = 1.5 },
+			{ op = "COMBO", state = "HIGH_FLOAT" },
+		},
+	},
+	{
+		id = "yellow_flash_chase",
+		name = "Falling Star Orb",
+		slot = "CHASE",
+		hits = 4,
+		triggers = { "HIGH_FLOAT" },
+		template = "ORB_DIVE",
+		effects = {
+			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "COMBO", state = "KNOCKDOWN" },
+		},
+	},
+
+	--------------------------------------------------------- Lightning Avenger
+	{
+		id = "lightning_avenger_attack",
+		name = "Arc Slash",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 3,
+		template = "SWORD_SLASHES",
+		effects = {
+			{ op = "DAMAGE", mult = 1.1 },
+		},
+	},
+	{
+		id = "lightning_avenger_skill",
+		name = "Storm Lance",
+		slot = "SKILL",
+		target = "SINGLE_ENEMY",
+		hits = 4,
+		template = "LIGHTNING_RUSH",
+		effects = {
+			{ op = "DAMAGE", mult = 1.8 },
+			{ op = "STATUS", status = "STUN", chance = 0.5 },
+			{ op = "COMBO", state = "KNOCKBACK" },
+		},
+	},
+	{
+		id = "lightning_avenger_ult",
+		name = "Midnight Pyre",
+		slot = "ULT",
+		target = "AOE_ENEMY",
+		hits = 6,
+		template = "BLACK_FLAME",
+		effects = {
+			{ op = "DAMAGE", mult = 1.5 },
+			{ op = "STATUS", status = "BURN" },
+			{ op = "COMBO", state = "KNOCKDOWN" },
+		},
+	},
+	{
+		id = "lightning_avenger_chase",
+		name = "Thunder Rush",
+		slot = "CHASE",
+		hits = 4,
+		triggers = { "KNOCKDOWN" },
+		template = "LIGHTNING_RUSH",
+		effects = {
+			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "COMBO", state = "KNOCKBACK" },
+		},
+	},
+
+	---------------------------------------------------------- Orange Fox Ninja
+	{
+		id = "orange_fox_ninja_attack",
+		name = "Tag-Team Kick",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 3,
+		template = "CLONE_BARRAGE",
+		effects = {
+			{ op = "DAMAGE", mult = 1.0 },
+		},
+	},
+	{
+		id = "orange_fox_ninja_skill",
+		name = "Clone Stampede",
+		slot = "SKILL",
+		target = "SINGLE_ENEMY",
+		hits = 8,
+		template = "CLONE_BARRAGE",
+		effects = {
+			{ op = "DAMAGE", mult = 1.6 },
+			{ op = "STATUS", status = "REGEN", scope = "SELF" },
+			{ op = "COMBO", state = "LOW_FLOAT" },
+		},
+	},
+	{
+		id = "orange_fox_ninja_ult",
+		name = "Spiral Tempest",
+		slot = "ULT",
+		target = "SINGLE_ENEMY",
+		hits = 10,
+		template = "ORB_RUSH",
+		effects = {
+			{ op = "DAMAGE", mult = 2.8 },
+			{ op = "COMBO", state = "KNOCKBACK" },
+		},
+	},
+	{
+		id = "orange_fox_ninja_chase",
+		name = "Clone Launcher",
+		slot = "CHASE",
+		hits = 5,
+		triggers = { "KNOCKBACK" },
+		template = "CLONE_BARRAGE",
+		effects = {
+			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "COMBO", state = "LOW_FLOAT" },
 		},
 	},
 }

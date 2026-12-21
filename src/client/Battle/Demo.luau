@@ -1,10 +1,12 @@
 --!strict
--- M2 combat proof: simulates an auto battle locally (no server yet) and plays
--- it back. M3 replaces BattleSim.run here with events streamed from the server.
+-- M2 combat demo: runs a battle locally, one turn at a time, and plays each
+-- turn back. Side A is the player (manual, or Auto when toggled). M3 replaces
+-- the BattleSim.step calls here with requests to the server.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Clock = require("./Clock")
+local Controls = require("./Controls")
 local Fx = require("./Fx")
 local Hud = require("./Hud")
 local Player = require("./Player")
@@ -15,8 +17,8 @@ local Snapshot = require(ReplicatedStorage.Shared.Content.Snapshot)
 
 local Demo = {}
 
-local TEAM_A = { "gale_ronin", "flame_fist", "iron_monk", "venom_shade" } -- the GDD §5.10 chain team
-local TEAM_B = { "lotus_sage", "iron_monk", "venom_shade", "flame_fist" }
+local TEAM_A = { "yellow_flash", "cherry_blossom_medic", "lightning_avenger", "orange_fox_ninja" }
+local TEAM_B = { "orange_fox_ninja", "lightning_avenger", "cherry_blossom_medic", "yellow_flash" }
 
 function Demo.start()
 	local clock = Clock.new()
@@ -24,18 +26,42 @@ function Demo.start()
 	local hud = Hud.new(clock, stage.hud)
 	local fx = Fx.new(clock, stage.fx, stage.hud)
 	local player = Player.new(clock, stage, hud, fx)
+	local controls = Controls.new(clock, stage.hud)
 
 	local seed = 1
+	local generation = 0
 
-	local function run()
+	local function battle()
+		generation += 1
+		local mine = generation
 		clock:reset() -- abandons any battle still playing
+		controls:cancel()
 		hud:reset()
-		local _, log = BattleSim.run(Snapshot.team(TEAM_A), Snapshot.team(TEAM_B), seed)
-		task.spawn(function()
-			player:play(log)
-		end)
+
+		local state = BattleSim.new(Snapshot.team(TEAM_A), Snapshot.team(TEAM_B), seed, {
+			manual = { A = true },
+			secondSideShield = BattleSim.Config.SECOND_SIDE_SHIELD,
+		})
+		-- Show the units before the first turn, so targets exist to tap.
+		local events, awaiting = BattleSim.step(state)
+		player:play(events)
+		controls:setActors(player.actors)
+
+		while state.phase ~= "ENDED" and generation == mine do
+			local input = if awaiting then controls:request(state, awaiting) else nil
+			if generation ~= mine then
+				return
+			end
+			events, awaiting = BattleSim.step(state, input)
+			player:play(events)
+			controls:refresh()
+		end
 	end
 
+	hud.autoButton.Activated:Connect(function()
+		controls:setAuto(not controls.auto)
+		hud.autoButton.Text = if controls.auto then "AUTO:ON" else "AUTO:OFF"
+	end)
 	hud.speedButton.Activated:Connect(function()
 		clock.timeScale = if clock.timeScale == 1 then 2 else 1
 		hud.speedButton.Text = `{clock.timeScale}X`
@@ -46,10 +72,10 @@ function Demo.start()
 	end)
 	hud.replayButton.Activated:Connect(function()
 		seed += 1
-		run()
+		task.spawn(battle)
 	end)
 
-	run()
+	task.spawn(battle)
 end
 
 return Demo

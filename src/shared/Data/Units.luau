@@ -1,6 +1,7 @@
 --!strict
--- Unit definitions. The five below are the original example units from
--- GAME_DESIGN.md §5.10 (engine test roster). Launch parody units come next.
+-- Unit definitions. The first five are the original example units from
+-- GAME_DESIGN.md §5.10, kept as engine-test fixtures. The rest are the playable
+-- roster; its first four chase in a full loop: HF → KD → KB → LF → HF.
 
 local StatGrades = require("./StatGrades")
 local Types = require("../BattleSim/Types")
@@ -18,6 +19,7 @@ export type UnitDef = {
 	budgetException: string?, -- reason, if grades are ±1 off the 12-point budget
 	kit: { ATTACK: string, SKILL: string, ULT: string, CHASE: string },
 	passive: string,
+	isFixture: boolean?, -- engine-test unit, never shown to players
 	visualManifestId: string,
 }
 
@@ -40,6 +42,7 @@ local list: { UnitDef } = {
 		grades = { hp = "C", atk = "A", def = "C", crit = "A" },
 		kit = kit("gale_ronin"),
 		passive = "gale_ronin_passive",
+		isFixture = true,
 		visualManifestId = "placeholder_agile",
 	},
 	{
@@ -51,6 +54,7 @@ local list: { UnitDef } = {
 		grades = { hp = "B", atk = "A", def = "C", crit = "B" },
 		kit = kit("flame_fist"),
 		passive = "flame_fist_passive",
+		isFixture = true,
 		visualManifestId = "placeholder_agile",
 	},
 	{
@@ -62,6 +66,7 @@ local list: { UnitDef } = {
 		grades = { hp = "A", atk = "C", def = "S", crit = "D" },
 		kit = kit("iron_monk"),
 		passive = "iron_monk_passive",
+		isFixture = true,
 		visualManifestId = "placeholder_heavy",
 	},
 	{
@@ -73,6 +78,7 @@ local list: { UnitDef } = {
 		grades = { hp = "B", atk = "B", def = "B", crit = "B" },
 		kit = kit("venom_shade"),
 		passive = "venom_shade_passive",
+		isFixture = true,
 		visualManifestId = "placeholder_agile",
 	},
 	{
@@ -84,19 +90,69 @@ local list: { UnitDef } = {
 		grades = { hp = "A", atk = "A", def = "B", crit = "D" },
 		kit = kit("lotus_sage"),
 		passive = "lotus_sage_passive",
+		isFixture = true,
 		visualManifestId = "placeholder_caster",
+	},
+	{
+		id = "yellow_flash",
+		name = "Yellow Flash",
+		rarity = "LEGENDARY",
+		element = "LIGHT",
+		role = "DPS",
+		grades = { hp = "C", atk = "A", def = "C", crit = "A" },
+		kit = kit("yellow_flash"),
+		passive = "yellow_flash_passive",
+		visualManifestId = "yellow_flash",
+	},
+	{
+		id = "lightning_avenger",
+		name = "Lightning Avenger",
+		rarity = "LEGENDARY",
+		element = "DARK",
+		role = "DPS",
+		grades = { hp = "C", atk = "A", def = "D", crit = "S" },
+		kit = kit("lightning_avenger"),
+		passive = "lightning_avenger_passive",
+		visualManifestId = "lightning_avenger",
+	},
+	{
+		id = "orange_fox_ninja",
+		name = "Orange Fox Ninja",
+		rarity = "LEGENDARY",
+		element = "WIND",
+		role = "DPS",
+		grades = { hp = "S", atk = "B", def = "C", crit = "C" },
+		kit = kit("orange_fox_ninja"),
+		passive = "orange_fox_ninja_passive",
+		visualManifestId = "orange_fox_ninja",
+	},
+	{
+		id = "cherry_blossom_medic",
+		name = "Cherry Blossom Medic",
+		rarity = "EPIC",
+		element = "LIGHT",
+		role = "HEALER",
+		grades = { hp = "A", atk = "B", def = "A", crit = "D" },
+		kit = kit("cherry_blossom_medic"),
+		passive = "cherry_blossom_medic_passive",
+		visualManifestId = "cherry_blossom_medic",
 	},
 }
 
 local Units: { [string]: UnitDef } = {}
 local order: { string } = {}
+local roster: { string } = {}
 for _, unit in list do
 	assert(Units[unit.id] == nil, `duplicate unit id {unit.id}`)
 	Units[unit.id] = unit
 	table.insert(order, unit.id)
+	if not unit.isFixture then
+		table.insert(roster, unit.id)
+	end
 end
 
 return table.freeze({
 	byId = table.freeze(Units),
-	order = table.freeze(order), -- stable roster order for tools and UI
+	order = table.freeze(order), -- every unit, fixtures included
+	roster = table.freeze(roster), -- playable units only
 })

@@ -309,6 +309,14 @@ Battle screen with placeholder sprites: canvas, `SpriteActor`, `Clock`, 4 templa
 
 **Status (2026-12-21): built, not yet tested on people or phones.** `src/client/Battle/`: `Clock` (time scale, hitstop, cancellable motions), `Stage` (960×540 letterboxed canvas, shake), `Actor` (placeholder Frame-built units — swapped for sprite sheets later without touching the rest), `Fx`, `Hud` (turn strip, combo counter with 10/20 escalation, chase banner, 1X/2X, SKIP, REPLAY, result panel), `Templates` (all 8 move templates; melee, air juggle, teleport kick and ground slam are the four from the plan) and `Player` (groups the event log into beats and plays them). Verified in Studio: the opening 18-hit chain reads as launch → chase → juggle → slam; 2X, Skip, KO and Victory screens and Replay work. Still open for the exit gate: Experiment A with fresh testers and a real-phone frame-rate check.
 
+**M2 refinement (2026-12-21), waiting on art approval:**
+- **Roster:** Yellow Flash, Cherry Blossom Medic, Lightning Avenger and Orange Fox Ninja chase in a closed loop (HF → KD → KB → LF → HF). The five GDD example units are now test fixtures (`isFixture`).
+- **Balance:** K 200, HP grades 640/590/540/490/440, chase multiplier 0.45, and `secondSideShield` (12% max HP) for the side that goes second in even fights. Opener win rate 98% → 56%; ~7 rounds. `tools/skill_gap.luau` measures whether manual play beats Auto.
+- **Auto:** pure heals wait until an ally is below 80% HP.
+- **Manual mode:** `Controls.luau`; the demo now steps one turn at a time. Auto toggle and focus target included.
+- **Animation:** 11 signature templates, colours from `Theme.style`, one heavy impact per move, spotlight on the fighters.
+- **Sprites:** `tools/sprites/rig.py` + one file per character; previewed through EditableImage (no upload needed in Studio). Lightning Avenger is done as the art test; the other three still use blocks.
+
 ### M3 — Server authority + manual play (1 week)
 `BattleService` + remotes + pull protocol, manual targeting UI with `legalActions` and chain preview, Auto/Focus toggle, anti-speedhack settle check, rate limits.
 **Exit:** same battle, now server-run; manual and auto both work; client cannot alter outcomes. Run *Experiment B* (formation order matters) with a 5th competing unit.

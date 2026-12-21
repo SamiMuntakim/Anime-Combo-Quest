@@ -17,12 +17,14 @@ export type Hud = typeof(setmetatable(
 		cells: { [string]: Frame },
 		combo: Frame,
 		comboNumber: TextLabel,
+		comboScale: UIScale,
 		comboWord: TextLabel,
 		comboValue: number,
 		banner: TextLabel,
 		speedButton: TextButton,
 		skipButton: TextButton,
 		replayButton: TextButton,
+		autoButton: TextButton,
 		result: Frame,
 		resultLabel: TextLabel,
 		colors: { [string]: Color3 },
@@ -65,7 +67,7 @@ function Hud.new(clock: Clock.Clock, parent: Frame): Hud
 	local strip = Theme.frame(root, {
 		Name = "TurnStrip",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromOffset(440, 10),
+		Position = UDim2.fromOffset(372, 10),
 		Size = UDim2.fromOffset(8 * 40, 36),
 		BackgroundTransparency = 1,
 	})
@@ -90,6 +92,8 @@ function Hud.new(clock: Clock.Clock, parent: Frame): Hud
 		TextSize = 64,
 		TextXAlignment = Enum.TextXAlignment.Right,
 	})
+	local comboScale = Instance.new("UIScale")
+	comboScale.Parent = combo
 	local comboWord = Theme.label(combo, {
 		Position = UDim2.fromScale(0.58, 0),
 		Size = UDim2.fromScale(0.42, 1),
@@ -107,6 +111,7 @@ function Hud.new(clock: Clock.Clock, parent: Frame): Hud
 		TextColor3 = Color3.fromRGB(255, 236, 160),
 	})
 
+	local autoButton = button(root, "AUTO:OFF", 940 - 258)
 	local skipButton = button(root, "SKIP:OFF", 940 - 172)
 	local speedButton = button(root, "1X", 940 - 86)
 	local replayButton = button(root, "REPLAY", 940)
@@ -144,12 +149,14 @@ function Hud.new(clock: Clock.Clock, parent: Frame): Hud
 		cells = {},
 		combo = combo,
 		comboNumber = comboNumber,
+		comboScale = comboScale,
 		comboWord = comboWord,
 		comboValue = 0,
 		banner = banner,
 		speedButton = speedButton,
 		skipButton = skipButton,
 		replayButton = replayButton,
+		autoButton = autoButton,
 		result = result,
 		resultLabel = resultLabel,
 		colors = {},
@@ -215,7 +222,8 @@ function Hud.setCombo(self: Hud, value: number)
 	local milestone = (previous < 10 and value >= 10) or (previous < 20 and value >= 20)
 	local punch = if milestone then 1.6 else 1.15
 	self.clock:animate(0.12, "outQuad", function(a)
-		self.comboNumber.TextSize = math.floor(64 * (punch + (1 - punch) * a))
+		-- Scaling (not TextSize) so the font never has to load a new size mid-chain.
+		self.comboScale.Scale = punch + (1 - punch) * a
 	end)
 end
 

@@ -38,6 +38,12 @@ return function(t)
 			t.expect(turnOrder(runRound(state))).toBe("B1,A1,B2,A2")
 		end)
 
+		t.it("the second side can start shielded to offset going second", function()
+			local state = BattleSim.new(F.dummies(1), F.dummies(1), 1, { secondSideShield = 0.15 })
+			t.expect(state.units.A1.statuses.SHIELD).toBe(nil)
+			t.expect(state.units.B1.statuses.SHIELD.value).toBe(15000)
+		end)
+
 		t.it("skips dead units and handles uneven team sizes", function()
 			local state = BattleSim.new(F.dummies(3), F.dummies(1), 1)
 			state.units.A2.alive = false

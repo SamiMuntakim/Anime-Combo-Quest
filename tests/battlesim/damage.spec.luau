@@ -15,8 +15,8 @@ end
 return function(t)
 	t.describe("Damage", function()
 		t.it("follows ATK × mult × K/(K+DEF)", function()
-			local hit = firstHit(F.unit(), F.unit({ stats = { def = 1000 } }))
-			t.expect(hit.damage).toBe(50) -- 100 × 1000/2000
+			local hit = firstHit(F.unit(), F.unit({ stats = { def = Config.K } }))
+			t.expect(hit.damage).toBe(50) -- DEF = K halves damage
 		end)
 
 		t.it("DEF always helps but never makes a unit immune", function()
@@ -85,6 +85,15 @@ return function(t)
 			t.expect(BattleSim.suggest(state, "A1").slot).toBe("ULT")
 			a.cooldowns.ULT, a.cooldowns.SKILL = 2, 2
 			t.expect(BattleSim.suggest(state, "A1").slot).toBe("ATTACK")
+		end)
+
+		t.it("holds pure heals until an ally is hurt", function()
+			local heal =
+				F.move("SKILL", { target = "LOWEST_HP_ALLY", hits = 0, effects = { { op = "HEAL", mult = 1 } } })
+			local state = BattleSim.new({ F.unit({ kit = { SKILL = heal } }) }, F.dummies(1), 1)
+			t.expect(BattleSim.suggest(state, "A1").slot).toBe("ATTACK")
+			state.units.A1.hp = state.units.A1.maxHp * 0.5
+			t.expect(BattleSim.suggest(state, "A1").slot).toBe("SKILL")
 		end)
 
 		t.it("respects the focus target, else prefers element advantage, then lowest HP", function()

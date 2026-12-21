@@ -13,7 +13,7 @@ Theme.SLOT_DEPTH = { 0, -14, -28, -42 }
 
 -- Combo-state positions relative to the target's home (x is away from attacker).
 local STATE_OFFSET: { [string]: Vector2 } = {
-	HIGH_FLOAT = Vector2.new(0, -170),
+	HIGH_FLOAT = Vector2.new(0, -140),
 	LOW_FLOAT = Vector2.new(0, -70),
 	KNOCKDOWN = Vector2.new(0, 0),
 	KNOCKBACK = Vector2.new(110, 0),
@@ -49,6 +49,38 @@ local STATUS_SHORT: { [string]: string } = {
 	TAUNT = "TNT",
 	GUARD = "GRD",
 }
+
+-- Effect colours per unit: templates read these, so one template can look like
+-- different characters' powers.
+export type Style = { main: Color3, dark: Color3, burst: { Color3 } }
+local STYLES: { [string]: Style } = {
+	yellow_flash = {
+		main = Color3.fromRGB(255, 214, 70),
+		dark = Color3.fromRGB(90, 190, 255),
+		burst = { Color3.fromRGB(255, 236, 140), Color3.fromRGB(255, 200, 50), Color3.new(1, 1, 1) },
+	},
+	lightning_avenger = {
+		main = Color3.fromRGB(110, 170, 255),
+		dark = Color3.fromRGB(24, 14, 36),
+		burst = { Color3.fromRGB(190, 220, 255), Color3.fromRGB(110, 170, 255), Color3.new(1, 1, 1) },
+	},
+	orange_fox_ninja = {
+		main = Color3.fromRGB(90, 190, 255),
+		dark = Color3.fromRGB(255, 140, 40),
+		burst = { Color3.fromRGB(150, 220, 255), Color3.new(1, 1, 1), Color3.fromRGB(255, 160, 60) },
+	},
+	cherry_blossom_medic = {
+		main = Color3.fromRGB(255, 130, 170),
+		dark = Color3.fromRGB(110, 230, 160),
+		burst = { Color3.fromRGB(255, 170, 200), Color3.fromRGB(255, 120, 160), Color3.fromRGB(255, 225, 235) },
+	},
+}
+
+function Theme.style(defId: string, element: string): Style
+	local color = ELEMENT_COLOR[element] or Color3.new(1, 1, 1)
+	return STYLES[defId]
+		or { main = color, dark = color:Lerp(Color3.new(), 0.6), burst = { color, Color3.new(1, 1, 1) } }
+end
 
 Theme.STATE_OFFSET = STATE_OFFSET
 Theme.STATE_LABEL = STATE_LABEL
