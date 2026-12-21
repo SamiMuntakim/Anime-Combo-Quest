@@ -1,0 +1,76 @@
+--!strict
+-- Content validators: catch broken data before it reaches a battle.
+
+local Moves = require("../../src/shared/Data/Moves")
+local Passives = require("../../src/shared/Data/Passives")
+local Snapshot = require("../../src/shared/Content/Snapshot")
+local StatGrades = require("../../src/shared/Data/StatGrades")
+local Units = require("../../src/shared/Data/Units")
+
+local COMBO_STATES = { HIGH_FLOAT = true, LOW_FLOAT = true, KNOCKDOWN = true, KNOCKBACK = true }
+local KIT_SLOTS = { "ATTACK", "SKILL", "ULT", "CHASE" }
+
+return function(t)
+	t.describe("Content data", function()
+		t.it("every unit has a complete 5-part kit with matching slots", function()
+			for _, id in Units.order do
+				local unit = Units.byId[id]
+				for _, slot in KIT_SLOTS do
+					local move = Moves[(unit.kit :: any)[slot]]
+					if not move then
+						error(`{id}: missing {slot} move {(unit.kit :: any)[slot]}`)
+					end
+					if move.slot ~= slot then
+						error(`{id}: {move.id} is a {move.slot}, used as {slot}`)
+					end
+				end
+				if not Passives[unit.passive] then
+					error(`{id}: missing passive {unit.passive}`)
+				end
+				Snapshot.unit(id) -- builds without error
+			end
+		end)
+
+		t.it("chases trigger on valid combo states and only chases have triggers", function()
+			for id, move in Moves do
+				if move.slot == "CHASE" then
+					if not move.triggers or #move.triggers == 0 then
+						error(`{id}: chase without triggers`)
+					end
+					for _, s in move.triggers do
+						if not COMBO_STATES[s] then
+							error(`{id}: unknown trigger {s}`)
+						end
+					end
+				elseif move.triggers then
+					error(`{id}: only CHASE moves may have triggers`)
+				end
+				for _, effect in move.effects do
+					if effect.op == "COMBO" and not COMBO_STATES[effect.state :: string] then
+						error(`{id}: unknown combo state`)
+					end
+				end
+			end
+		end)
+
+		t.it("passives never apply combo states", function()
+			for id, passive in Passives do
+				for _, effect in passive.onBattleStart or {} do
+					if effect.op == "COMBO" then
+						error(`{id}: passive applies a combo state`)
+					end
+				end
+			end
+		end)
+
+		t.it("stat grades spend the 12-point budget (±1 only with a written reason)", function()
+			for _, id in Units.order do
+				local unit = Units.byId[id]
+				local diff = StatGrades.cost(unit.grades) - StatGrades.BUDGET
+				if diff ~= 0 and not (math.abs(diff) == 1 and unit.budgetException) then
+					error(`{id}: grade cost off budget by {diff}`)
+				end
+			end
+		end)
+	end)
+end

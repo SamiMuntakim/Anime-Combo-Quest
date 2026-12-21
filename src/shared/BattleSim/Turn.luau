@@ -1,0 +1,400 @@
+--!strict
+-- Battle setup and the one-turn state machine (implementation-plan.md §3.2).
+--
+-- TURN_START(unit)
+--   1. clear the unit's combo state
+--   2. Burn / Poison / Regen ticks           (may kill)
+--   3. cooldowns −1
+--   4. status durations −1, expire at 0      (STUN excluded)
+--   5. Stunned → consume Stun, gain 1-turn Stun immunity, skip turn
+--   6. manual side → wait for TurnInput (phase AWAIT_ACTION); else AI picks
+-- ACTION
+--   7. ACTION_CAST, run effects
+--   8. a combo state landed on the primary target → chase chain
+--   9. Counterattacks (once per defender per enemy turn, never combo states)
+-- TURN_END → win check
+
+local AI = require("./AI")
+local Chains = require("./Chains")
+local Config = require("./Config")
+local Effects = require("./Effects")
+local Log = require("./Log")
+local Query = require("./Query")
+local Rng = require("./Rng")
+local Statuses = require("./Statuses")
+local Targeting = require("./Targeting")
+local Types = require("./Types")
+
+type BattleState = Types.BattleState
+type Unit = Types.Unit
+type Side = Types.Side
+
+local Turn = {}
+
+---------------------------------------------------------------------------
+-- Setup
+---------------------------------------------------------------------------
+
+local function makeUnit(snapshot: Types.UnitSnapshot, side: Side, slot: number): Unit
+	local stats = table.clone(snapshot.stats)
+	local passive = snapshot.passive
+	if passive and passive.maxHpPct then
+		stats.hp = math.floor(stats.hp * (1 + passive.maxHpPct))
+	end
+	local ult = snapshot.kit.ULT
+	return {
+		id = side .. tostring(slot),
+		side = side,
+		slot = slot,
+		defId = snapshot.defId,
+		name = snapshot.name,
+		element = snapshot.element,
+		stats = stats,
+		maxHp = stats.hp,
+		hp = stats.hp,
+		alive = true,
+		kit = snapshot.kit,
+		passive = passive,
+		cooldowns = {
+			ATTACK = 0,
+			SKILL = snapshot.kit.SKILL.initialCooldown or 0,
+			ULT = ult.initialCooldown or Config.ULT_INITIAL_COOLDOWN,
+		},
+		statuses = {},
+		comboState = nil,
+		chasedThisRound = false,
+	}
+end
+
+-- Marks the battle over. BATTLE_END itself is logged by `logEnd` once the
+-- current turn has finished, so it is always the last event of the battle.
+local function endBattle(state: BattleState, winner: Side?, reason: string)
+	state.phase = "ENDED"
+	state.winner = winner
+	state.endReason = reason
+end
+
+local function logEnd(state: BattleState)
+	if state.phase ~= "ENDED" or state.endLogged then
+		return
+	end
+	state.endLogged = true
+	state.activeId = nil
+	local hp = {}
+	for _, side in { "A", "B" } :: { Side } do
+		for _, id in state.sides[side] do
+			hp[id] = state.units[id].hp
+		end
+	end
+	Log.emit(state, "BATTLE_END", { winner = state.winner, reason = state.endReason, round = state.round, hp = hp })
+end
+
+-- Ends the battle if a side is wiped. Returns true if the battle is over.
+local function checkEnd(state: BattleState): boolean
+	if state.phase == "ENDED" then
+		return true
+	end
+	local aAlive = #Query.living(state, "A") > 0
+	local bAlive = #Query.living(state, "B") > 0
+	if not aAlive or not bAlive then
+		local winner: Side? = if aAlive then "A" elseif bAlive then "B" else nil
+		endBattle(state, winner, "DEFEAT")
+		return true
+	end
+	return false
+end
+
+function Turn.new(
+	teamA: Types.TeamSnapshot,
+	teamB: Types.TeamSnapshot,
+	seed: number,
+	options: Types.BattleOptions?
+): BattleState
+	local opts: Types.BattleOptions = options or {}
+	local state: BattleState = {
+		units = {},
+		sides = { A = {}, B = {} },
+		opener = opts.opener or "A",
+		options = opts,
+		round = 0,
+		turnOrder = {},
+		cursor = 0,
+		activeId = nil,
+		phase = "TURN_START",
+		rng = Rng.new(seed),
+		winner = nil,
+		endReason = nil,
+		endLogged = false,
+		events = {},
+	}
+	for side, team in { A = teamA, B = teamB } :: { [Side]: Types.TeamSnapshot } do
+		for slot, snapshot in team do
+			local unit = makeUnit(snapshot, side, slot)
+			state.units[unit.id] = unit
+			state.sides[side][slot] = unit.id
+		end
+	end
+
+	local roster = {}
+	for _, side in { "A", "B" } :: { Side } do
+		for _, id in state.sides[side] do
+			local u = state.units[id]
+			table.insert(roster, { id = id, defId = u.defId, name = u.name, hp = u.hp, maxHp = u.maxHp })
+		end
+	end
+	Log.emit(state, "BATTLE_START", { seed = seed, opener = state.opener, units = roster })
+
+	-- Battle-start passives, opener side first, slot order.
+	for _, side in { state.opener, Query.other(state.opener) } do
+		for _, id in state.sides[side] do
+			local unit = state.units[id]
+			local passive = unit.passive
+			if passive and passive.onBattleStart then
+				local move: Types.MoveDef = {
+					id = passive.id,
+					name = passive.name,
+					slot = "ATTACK",
+					target = "SELF",
+					hits = 0,
+					effects = passive.onBattleStart,
+				}
+				local ctx = Effects.newContext()
+				ctx.skipCombo = true
+				ctx.hitBy = nil
+				Effects.executeMove(state, unit, move, unit, ctx)
+			end
+		end
+	end
+	checkEnd(state)
+	return state
+end
+
+---------------------------------------------------------------------------
+-- Turn order
+---------------------------------------------------------------------------
+
+-- Opener slot 1 → other slot 1 → opener slot 2 → ... → slot 4.
+local function buildOrder(state: BattleState): { string }
+	local order = {}
+	local first, second = state.opener, Query.other(state.opener)
+	for slot = 1, 4 do
+		for _, side in { first, second } do
+			local id = state.sides[side][slot]
+			if id then
+				table.insert(order, id)
+			end
+		end
+	end
+	return order
+end
+
+local function nextActor(state: BattleState): Unit?
+	local maxRounds = state.options.maxRounds or Config.MAX_ROUNDS
+	while true do
+		state.cursor += 1
+		if state.cursor > #state.turnOrder then
+			if state.round >= maxRounds then
+				endBattle(state, nil, "ROUND_LIMIT")
+				return nil
+			end
+			state.round += 1
+			state.turnOrder = buildOrder(state)
+			state.cursor = 1
+			for _, unit in state.units do
+				unit.chasedThisRound = false
+			end
+			Log.emit(state, "ROUND_START", { round = state.round })
+		end
+		local unit = state.units[state.turnOrder[state.cursor]]
+		if unit.alive then
+			return unit
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- Turn phases
+---------------------------------------------------------------------------
+
+-- Steps 1–5. Returns true if the unit still gets to act.
+local function startTurn(state: BattleState, unit: Unit): boolean
+	state.activeId = unit.id
+	Log.emit(state, "TURN_START", { unit = unit.id, round = state.round })
+
+	if unit.comboState then
+		Log.emit(state, "COMBO_STATE_CLEARED", { target = unit.id, state = unit.comboState })
+		unit.comboState = nil
+	end
+
+	for _, tick in Statuses.startOfTurnTicks(unit) do
+		if tick.isHeal then
+			Effects.heal(state, unit, tick.amount, unit.id)
+		else
+			Effects.applyTickDamage(state, unit, tick.amount, tick.status)
+		end
+		if not unit.alive then
+			return false
+		end
+	end
+
+	unit.cooldowns.SKILL = math.max(0, unit.cooldowns.SKILL - 1)
+	unit.cooldowns.ULT = math.max(0, unit.cooldowns.ULT - 1)
+	Statuses.decrementDurations(state, unit)
+
+	if unit.statuses.STUN then
+		unit.statuses.STUN = nil
+		Log.emit(state, "STUN_SKIPPED_TURN", { unit = unit.id })
+		Statuses.apply(state, unit, "STUN_IMMUNE", { duration = 1 })
+		return false
+	end
+	return true
+end
+
+local function endTurn(state: BattleState, unit: Unit)
+	Log.emit(state, "TURN_END", { unit = unit.id })
+	if state.phase ~= "ENDED" then
+		state.phase = "TURN_START"
+	end
+	state.activeId = nil
+end
+
+local function runCounterattacks(state: BattleState, actingSide: Side, ctx: Effects.Context)
+	local hitBy = ctx.hitBy
+	if not hitBy then
+		return
+	end
+	for _, defender in Query.living(state, Query.other(actingSide)) do
+		if checkEnd(state) then
+			return
+		end
+		local attackerId = hitBy[defender.id]
+		if attackerId and defender.alive and defender.statuses.COUNTERATTACK and not defender.statuses.STUN then
+			local attacker = state.units[attackerId]
+			if attacker.alive then
+				Log.emit(state, "COUNTERATTACK_TRIGGERED", { unit = defender.id, target = attacker.id })
+				local counterCtx = Effects.newContext()
+				counterCtx.hitBy = nil -- a counter can't trigger another counter
+				counterCtx.skipCombo = true
+				counterCtx.multScale = Config.COUNTER_MULT
+				Effects.executeMove(state, defender, defender.kit.ATTACK, attacker, counterCtx)
+			end
+		end
+	end
+end
+
+-- Returns an error string if the input is illegal.
+local function validate(state: BattleState, unit: Unit, input: Types.TurnInput): string?
+	for _, action in Targeting.legalActions(state, unit) do
+		if action.slot == input.slot then
+			if #action.targets == 0 or (input.targetId and table.find(action.targets, input.targetId)) then
+				return nil
+			end
+			return "ILLEGAL_TARGET"
+		end
+	end
+	return "ILLEGAL_ACTION"
+end
+
+local function performAction(state: BattleState, unit: Unit, input: Types.TurnInput)
+	local move = unit.kit[input.slot]
+	if input.slot == "SKILL" then
+		unit.cooldowns.SKILL = move.cooldown or Config.SKILL_COOLDOWN
+	elseif input.slot == "ULT" then
+		unit.cooldowns.ULT = move.cooldown or Config.ULT_COOLDOWN
+	end
+
+	local primary: Unit = if input.targetId
+		then state.units[input.targetId]
+		else Targeting.autoPrimary(state, unit, move)
+	local targets = Effects.resolveTargets(state, unit, move, primary)
+	local targetIds = {}
+	for _, t in targets do
+		table.insert(targetIds, t.id)
+	end
+	Log.emit(state, "ACTION_CAST", {
+		caster = unit.id,
+		slot = input.slot,
+		moveId = move.id,
+		primary = primary.id,
+		targets = targetIds,
+	})
+
+	local ctx = Effects.newContext()
+	ctx.combo = move.hits
+	local applied = Effects.executeMove(state, unit, move, primary, ctx)
+
+	if applied and not checkEnd(state) then
+		local chases = Chains.resolve(state, unit.side, primary, applied, ctx, function()
+			return checkEnd(state)
+		end)
+		if chases > 0 then
+			Log.emit(state, "CHAIN_END", { target = primary.id, chases = chases, comboCount = ctx.combo })
+		end
+	end
+
+	if not checkEnd(state) then
+		runCounterattacks(state, unit.side, ctx)
+	end
+	checkEnd(state)
+end
+
+local function isManual(state: BattleState, side: Side): boolean
+	local manual = state.options.manual
+	return manual ~= nil and manual[side] == true
+end
+
+---------------------------------------------------------------------------
+-- Public step
+---------------------------------------------------------------------------
+
+-- Advances exactly one turn (or resumes the one waiting for input).
+-- Returns the events produced, the pending input request (manual turns), and
+-- an error code if `input` was illegal.
+function Turn.step(state: BattleState, input: Types.TurnInput?): ({ Types.Event }, Types.Awaiting?, string?)
+	local function flush(): { Types.Event }
+		logEnd(state)
+		local events = state.events
+		state.events = {}
+		return events
+	end
+
+	if state.phase == "ENDED" then
+		return flush(), nil, nil
+	end
+
+	if state.phase == "AWAIT_ACTION" then
+		local unit = state.units[state.activeId :: string]
+		local awaiting = { unitId = unit.id, actions = Targeting.legalActions(state, unit) }
+		if not input then
+			return flush(), awaiting, nil
+		end
+		local err = validate(state, unit, input)
+		if err then
+			return flush(), awaiting, err
+		end
+		performAction(state, unit, input)
+		endTurn(state, unit)
+		return flush(), nil, nil
+	end
+
+	local unit = nextActor(state)
+	if not unit then
+		return flush(), nil, nil -- round limit reached
+	end
+	local canAct = startTurn(state, unit)
+	if checkEnd(state) or not canAct then
+		endTurn(state, unit)
+		return flush(), nil, nil
+	end
+
+	if isManual(state, unit.side) then
+		state.phase = "AWAIT_ACTION"
+		return flush(), { unitId = unit.id, actions = Targeting.legalActions(state, unit) }, nil
+	end
+
+	performAction(state, unit, AI.choose(state, unit))
+	endTurn(state, unit)
+	return flush(), nil, nil
+end
+
+return Turn

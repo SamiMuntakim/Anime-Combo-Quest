@@ -1,0 +1,197 @@
+--!strict
+local BattleSim = require("../../src/shared/BattleSim")
+local Fixtures = require("../lib/Fixtures")
+local Snapshot = require("../../src/shared/Content/Snapshot")
+
+local F = Fixtures
+
+local function chaser(name: string, trigger: string, applies: string?, hits: number?)
+	local effects: { any } = { { op = "DAMAGE", mult = 1 } }
+	if applies then
+		table.insert(effects, { op = "COMBO", state = applies })
+	end
+	return F.unit({
+		name = name,
+		kit = {
+			CHASE = F.move(
+				"CHASE",
+				{ id = name .. "_chase", triggers = { trigger }, hits = hits or 1, effects = effects }
+			),
+		},
+	})
+end
+
+local function starter(applies: string, fields: { [string]: any }?)
+	local attack = F.move("ATTACK", {
+		id = "starter_attack",
+		hits = 2,
+		effects = { { op = "DAMAGE", mult = 1 }, { op = "COMBO", state = applies } },
+	})
+	if fields then
+		for k, v in fields do
+			(attack :: any)[k] = v
+		end
+	end
+	return attack
+end
+
+local function chaseOrder(events): { string }
+	local out = {}
+	for _, e in F.ofType(events, "CHASE_TRIGGERED") do
+		table.insert(out, e.chaser)
+	end
+	return out
+end
+
+return function(t)
+	t.describe("Chase chains", function()
+		t.it("GDD §5.10 golden chain: one basic attack becomes a 16-hit combo", function()
+			local teamA = Snapshot.team({ "gale_ronin", "flame_fist", "iron_monk", "venom_shade" })
+			local state = BattleSim.new(teamA, F.dummies(4), 1, { manual = { A = true } })
+			F.stepUntilAwaiting(state, "A1")
+			local events = BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+
+			local chases = F.ofType(events, "CHASE_TRIGGERED")
+			t.expect(#chases).toBe(4)
+			local expected = {
+				{ "A2", "HIGH_FLOAT", 8 }, -- Flame Fist spikes it down
+				{ "A3", "KNOCKDOWN", 11 }, -- Iron Monk blasts it away
+				{ "A4", "KNOCKBACK", 13 }, -- Venom Shade pops it up
+				{ "A1", "LOW_FLOAT", 16 }, -- Gale Ronin launches it again
+			}
+			for i, exp in expected do
+				t.expect(chases[i].chaser).toBe(exp[1])
+				t.expect(chases[i].trigger).toBe(exp[2])
+				t.expect(chases[i].comboCount).toBe(exp[3])
+			end
+			local chainEnd = F.ofType(events, "CHAIN_END")[1]
+			t.expect(chainEnd.comboCount).toBe(16)
+			t.expect(#F.ofType(events, "HIT_LANDED")).toBe(16)
+			-- The target ends the chain in High Float (Flame Fist already chased this round).
+			t.expect(state.units.B1.comboState).toBe("HIGH_FLOAT")
+		end)
+
+		t.it("lowest slot wins when two units chase the same state", function()
+			local team = {
+				F.unit({ kit = { ATTACK = starter("HIGH_FLOAT") } }),
+				chaser("early", "HIGH_FLOAT", nil),
+				chaser("late", "HIGH_FLOAT", nil),
+			}
+			local state = BattleSim.new(team, F.dummies(1), 1, { manual = { A = true } })
+			F.stepUntilAwaiting(state, "A1")
+			local events = BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+			t.expect(table.concat(chaseOrder(events), ",")).toBe("A2")
+		end)
+
+		t.it("each unit chases at most once per round, the starter included", function()
+			-- A1 starts HIGH_FLOAT and chases LOW_FLOAT -> HIGH_FLOAT; A2 chases HIGH_FLOAT -> LOW_FLOAT.
+			local team = {
+				F.unit({
+					kit = {
+						ATTACK = starter("HIGH_FLOAT"),
+						CHASE = F.move("CHASE", {
+							triggers = { "LOW_FLOAT" },
+							effects = { { op = "DAMAGE" }, { op = "COMBO", state = "HIGH_FLOAT" } },
+						}),
+					},
+				}),
+				chaser("b", "HIGH_FLOAT", "LOW_FLOAT"),
+			}
+			local state = BattleSim.new(team, F.dummies(1), 1, { manual = { A = true } })
+			F.stepUntilAwaiting(state, "A1")
+			local events = BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+			t.expect(table.concat(chaseOrder(events), ",")).toBe("A2,A1")
+		end)
+
+		t.it("chase eligibility resets at the start of each round", function()
+			local team = { F.unit({ kit = { ATTACK = starter("HIGH_FLOAT") } }), chaser("b", "HIGH_FLOAT", nil) }
+			local state = BattleSim.new(team, F.dummies(1), 1, { manual = { A = true } })
+			F.stepUntilAwaiting(state, "A1")
+			t.expect(#F.ofType(BattleSim.step(state, { slot = "ATTACK", targetId = "B1" }), "CHASE_TRIGGERED")).toBe(1)
+			-- A2's own turn: plain attack, no chain.
+			F.stepUntilAwaiting(state, "A2")
+			BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+			F.stepUntilAwaiting(state, "A1")
+			t.expect(state.round).toBe(2)
+			t.expect(#F.ofType(BattleSim.step(state, { slot = "ATTACK", targetId = "B1" }), "CHASE_TRIGGERED")).toBe(1)
+		end)
+
+		t.it("AoE: only the primary target gets the combo state and the chase", function()
+			local aoe = starter("KNOCKDOWN", { target = "AOE_ENEMY" })
+			local team = { F.unit({ kit = { ATTACK = aoe } }), chaser("b", "KNOCKDOWN", nil) }
+			local state = BattleSim.new(team, F.dummies(3), 1, { manual = { A = true } })
+			F.stepUntilAwaiting(state, "A1")
+			local events = BattleSim.step(state, { slot = "ATTACK", targetId = "B2" })
+			local applied = F.ofType(events, "COMBO_STATE_APPLIED")
+			t.expect(#applied).toBe(1)
+			t.expect(applied[1].target).toBe("B2")
+			t.expect(F.ofType(events, "CHASE_TRIGGERED")[1].target).toBe("B2")
+			-- ...but every enemy took damage.
+			local hit = {}
+			for _, e in F.ofType(events, "HIT_LANDED") do
+				hit[e.target] = true
+			end
+			t.expect(hit.B1 and hit.B2 and hit.B3).toBeTruthy()
+		end)
+
+		t.it("the chain stops when the target dies", function()
+			local team = {
+				F.unit({ kit = { ATTACK = starter("HIGH_FLOAT") } }),
+				chaser("b", "HIGH_FLOAT", "KNOCKDOWN"),
+				chaser("c", "KNOCKDOWN", nil),
+			}
+			local enemies = { F.unit({ stats = { hp = 150 } }), F.unit() }
+			local state = BattleSim.new(team, enemies, 1, { manual = { A = true } })
+			F.stepUntilAwaiting(state, "A1")
+			local events = BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+			t.expect(#F.ofType(events, "UNIT_DEFEATED")).toBe(1)
+			t.expect(table.concat(chaseOrder(events), ",")).toBe("A2")
+			t.expect(state.units.A3.chasedThisRound).toBe(false)
+		end)
+
+		t.it("stunned units can't chase; silenced units can", function()
+			local team = { F.unit({ kit = { ATTACK = starter("HIGH_FLOAT") } }), chaser("b", "HIGH_FLOAT", nil) }
+			local state = BattleSim.new(team, F.dummies(1), 1, { manual = { A = true } })
+			F.stepUntilAwaiting(state, "A1")
+			state.units.A2.statuses.STUN = { id = "STUN", duration = 1, stacks = 1, value = 0 }
+			t.expect(#F.ofType(BattleSim.step(state, { slot = "ATTACK", targetId = "B1" }), "CHASE_TRIGGERED")).toBe(0)
+
+			local state2 = BattleSim.new(team, F.dummies(1), 1, { manual = { A = true } })
+			F.stepUntilAwaiting(state2, "A1")
+			state2.units.A2.statuses.SILENCE = { id = "SILENCE", duration = 2, stacks = 1, value = 0 }
+			t.expect(#F.ofType(BattleSim.step(state2, { slot = "ATTACK", targetId = "B1" }), "CHASE_TRIGGERED")).toBe(1)
+		end)
+
+		t.it("a unit's combo state clears at the start of its own turn", function()
+			local team = { F.unit({ kit = { ATTACK = starter("KNOCKBACK") } }) }
+			local state = BattleSim.new(team, F.dummies(1), 1, { manual = { A = true, B = true } })
+			F.stepUntilAwaiting(state, "A1")
+			BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+			t.expect(state.units.B1.comboState).toBe("KNOCKBACK")
+			local events = F.stepUntilAwaiting(state, "B1")
+			t.expect(state.units.B1.comboState).toBe(nil)
+			t.expect(F.ofType(events, "COMBO_STATE_CLEARED")[1].target).toBe("B1")
+		end)
+
+		t.it("state-immune targets block the combo state and the chain", function()
+			local team = { F.unit({ kit = { ATTACK = starter("KNOCKDOWN") } }), chaser("b", "KNOCKDOWN", nil) }
+			local immune = F.unit({ passive = { id = "p", name = "p", immuneComboStates = { "KNOCKDOWN" } } })
+			local state = BattleSim.new(team, { immune }, 1, { manual = { A = true } })
+			F.stepUntilAwaiting(state, "A1")
+			local events = BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+			t.expect(#F.ofType(events, "COMBO_STATE_BLOCKED")).toBe(1)
+			t.expect(#F.ofType(events, "CHASE_TRIGGERED")).toBe(0)
+		end)
+
+		t.it("previewChain predicts the real chain", function()
+			local teamA = Snapshot.team({ "gale_ronin", "flame_fist", "iron_monk", "venom_shade" })
+			local state = BattleSim.new(teamA, F.dummies(4), 1, { manual = { A = true } })
+			F.stepUntilAwaiting(state, "A1")
+			local preview = BattleSim.previewChain(state, "A1", "ATTACK", "B1")
+			t.expect(table.concat(preview.chasers, ",")).toBe("A2,A3,A4,A1")
+			t.expect(preview.totalHits).toBe(16)
+			local events = BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+			t.expect(table.concat(chaseOrder(events), ",")).toBe("A2,A3,A4,A1")
+		end)
+	end)
+end

@@ -1,0 +1,6 @@
+# Roblox standard library (generated into roblox.yml by `selene generate-roblox-std`).
+std = "roblox"
+
+[lints]
+# Luau type annotations and generics trip these up.
+shadowing = "allow"

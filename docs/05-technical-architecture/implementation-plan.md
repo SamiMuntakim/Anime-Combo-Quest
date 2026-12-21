@@ -286,6 +286,23 @@ Rokit/Rojo/Wally/StyLua/Selene/luau-lsp configured, `default.project.json`, Lune
 `BattleSim` with turn order, 5-part kit, cooldowns, effect interpreter, damage/elements/crit, all MVP statuses, combo states + chains, AI, log events. The 5 example units from GDD §5.10 as data. Golden 16-hit test, rule specs, fuzz test, balance harness printing a win-rate matrix.
 **Exit:** `lune run tests` passes; the example chain resolves exactly as in the GDD.
 
+**Status (2026-12-21): done.** 50 tests pass (incl. the golden 16-hit chain, 1,000-battle fuzz, replay determinism); the same battle gives identical results in Lune and in Studio. Rule calls made while building it (all tunable in `BattleSim/Config.luau` or easy to change):
+
+| Question the docs left open | What the engine does now |
+|---|---|
+| Does Stun pause cooldowns? | No — cooldowns and durations tick on the skipped turn. |
+| Ult start | First usable on the unit's 3rd turn (`ULT_INITIAL_COOLDOWN = 3`). |
+| Burn value | Snapshot of caster ATK × 0.3 when applied (not live). |
+| Poison | 5% of target max HP per stack (review suggested 3%; raised so it matters vs. ~1,000 HP units). |
+| Element numbers | Advantage ×1.2 damage + 15% crit; glancing ×0.85, no crit. |
+| Guard | Guardian takes 50% of damage aimed at its ally. |
+| Cleanse order | Stun → Silence → Poison → Burn → Defense Down → Attack Down. |
+| Counterattack target | The first enemy that hit the unit that turn. |
+| Stalemates | Draw after 30 rounds. |
+| AI rule "target with a combo state the team can chase" | Interpreted as "the target where this move's chain would be longest" (only *applying* a state starts a chain). |
+
+**Balance harness first read** (`lune run tools/sim_matrix`, level 1, 5 example units): battles average **9.5 rounds** (target 4–6), opening turn deals 5% avg / 21% max of enemy team HP, average best combo 19 hits, formation order swings win rate from ~7% to ~84%. Experiment: HP grades at 60% → 6.2 rounds, opening turn 8% avg / 33% max. HP values not changed yet — a tuning decision.
+
 ### M2 — Combat proof on screen (1–2 weeks)
 Battle screen with placeholder sprites: canvas, `SpriteActor`, `Clock`, 4 templates (melee, air juggle, teleport kick, ground slam), combo-state motion, combo counter, HP bars, turn strip, 1×/2×/skip. Run the battle **locally on the client** from `BattleSim.run` (no networking yet) to iterate on feel fast.
 **Exit:** review's *Experiment A* — fresh testers understand the chain; it feels good on a real phone at 2×.

@@ -1,0 +1,69 @@
+--!strict
+-- Which actions and targets are legal for a unit right now. Shared by the
+-- server (to validate player input), the AI and the client UI.
+
+local Query = require("./Query")
+local Types = require("./Types")
+
+type BattleState = Types.BattleState
+type Unit = Types.Unit
+type MoveDef = Types.MoveDef
+
+local Targeting = {}
+
+local ACTION_SLOTS: { Types.ActionSlot } = { "ATTACK", "SKILL", "ULT" }
+
+function Targeting.needsTarget(move: MoveDef): boolean
+	local rule = move.target or "SINGLE_ENEMY"
+	return rule == "SINGLE_ENEMY" or rule == "AOE_ENEMY" or rule == "SINGLE_ALLY"
+end
+
+-- Ids the player may pick as primary target. Taunting enemies must be targeted.
+function Targeting.validTargets(state: BattleState, unit: Unit, move: MoveDef): { string }
+	local rule = move.target or "SINGLE_ENEMY"
+	local pool: { Unit }
+	if rule == "SINGLE_ENEMY" or rule == "AOE_ENEMY" then
+		local enemySide = Query.other(unit.side)
+		pool = Query.taunters(state, enemySide)
+		if #pool == 0 then
+			pool = Query.living(state, enemySide)
+		end
+	elseif rule == "SINGLE_ALLY" then
+		pool = Query.allies(state, unit)
+	else
+		return {}
+	end
+	local ids = {}
+	for _, u in pool do
+		table.insert(ids, u.id)
+	end
+	return ids
+end
+
+function Targeting.legalActions(state: BattleState, unit: Unit): { Types.LegalAction }
+	local out = {}
+	for _, slot in ACTION_SLOTS do
+		if slot ~= "ATTACK" then
+			if unit.statuses.SILENCE or unit.cooldowns[slot] > 0 then
+				continue
+			end
+		end
+		local move = unit.kit[slot]
+		local targets = Targeting.validTargets(state, unit, move)
+		if Targeting.needsTarget(move) and #targets == 0 then
+			continue
+		end
+		table.insert(out, { slot = slot, moveId = move.id, targets = targets })
+	end
+	return out
+end
+
+-- Primary target for moves that choose it themselves (SELF, LOWEST_HP_ALLY, AOE_ALLY).
+function Targeting.autoPrimary(state: BattleState, unit: Unit, move: MoveDef): Unit
+	if move.target == "LOWEST_HP_ALLY" then
+		return Query.lowestHpAlly(state, unit) or unit
+	end
+	return unit
+end
+
+return Targeting

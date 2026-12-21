@@ -1,0 +1,90 @@
+--!strict
+-- Auto mode and PvP defense AI (GAME_DESIGN.md §5.9).
+--   Action: Ult if ready → Skill if ready → Attack.
+--   Enemy target: Taunt (enforced by legal targets) → focus target → longest
+--   chain → element advantage → lowest HP → lowest slot.
+--   Ally target: lowest HP %.
+
+local Chains = require("./Chains")
+local Query = require("./Query")
+local Targeting = require("./Targeting")
+local Types = require("./Types")
+
+type BattleState = Types.BattleState
+type Unit = Types.Unit
+
+local AI = {}
+
+local PRIORITY: { Types.ActionSlot } = { "ULT", "SKILL", "ATTACK" }
+
+local function pickEnemyTarget(state: BattleState, unit: Unit, action: Types.LegalAction): string
+	local focusTable = state.options.focus
+	local focus = if focusTable then focusTable[unit.side] else nil
+	if focus and table.find(action.targets, focus) then
+		return focus
+	end
+
+	local bestId = action.targets[1]
+	local bestKey: { number }? = nil
+	for _, id in action.targets do
+		local target = state.units[id]
+		local chain = #Chains.preview(state, unit, action.slot, target).chasers
+		local advantage = Query.elementRelation(unit.element, target.element)
+		-- Lexicographic: higher is better for each component.
+		local key = { chain, advantage, -target.hp, -target.slot }
+		local better = bestKey == nil
+		if bestKey then
+			for i = 1, #key do
+				if key[i] ~= bestKey[i] then
+					better = key[i] > bestKey[i]
+					break
+				end
+			end
+		end
+		if better then
+			bestId, bestKey = id, key
+		end
+	end
+	return bestId
+end
+
+local function pickAllyTarget(state: BattleState, action: Types.LegalAction): string
+	local bestId = action.targets[1]
+	local bestFrac = math.huge
+	for _, id in action.targets do
+		local ally = state.units[id]
+		local frac = ally.hp / ally.maxHp
+		if frac < bestFrac then
+			bestId, bestFrac = id, frac
+		end
+	end
+	return bestId
+end
+
+function AI.choose(state: BattleState, unit: Unit): Types.TurnInput
+	local bySlot: { [Types.ActionSlot]: Types.LegalAction } = {}
+	for _, action in Targeting.legalActions(state, unit) do
+		bySlot[action.slot] = action
+	end
+	local chosen: Types.LegalAction? = nil
+	for _, slot in PRIORITY do
+		chosen = bySlot[slot]
+		if chosen then
+			break
+		end
+	end
+	assert(chosen, "no legal action") -- ATTACK is always legal while an enemy lives
+
+	local move = unit.kit[chosen.slot]
+	local targetId: string? = nil
+	if #chosen.targets > 0 then
+		if move.target == "SINGLE_ALLY" then
+			targetId = pickAllyTarget(state, chosen)
+		else
+			targetId = pickEnemyTarget(state, unit, chosen)
+		end
+	end
+	return { slot = chosen.slot, targetId = targetId }
+end
+
+return AI

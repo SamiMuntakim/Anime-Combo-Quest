@@ -1,0 +1,163 @@
+--!strict
+-- Applying, ticking, expiring and cleansing statuses (GAME_DESIGN.md §5.7).
+
+local Config = require("./Config")
+local Log = require("./Log")
+local Types = require("./Types")
+
+type BattleState = Types.BattleState
+type Unit = Types.Unit
+type StatusId = Types.StatusId
+
+local Statuses = {}
+
+-- Fixed order so ticking/expiring/cleansing is deterministic.
+local ALL: { StatusId } = {
+	"BURN",
+	"POISON",
+	"REGEN",
+	"STUN",
+	"STUN_IMMUNE",
+	"SILENCE",
+	"ATTACK_DOWN",
+	"DEFENSE_DOWN",
+	"ATTACK_UP",
+	"DEFENSE_UP",
+	"SHIELD",
+	"COUNTERATTACK",
+	"TAUNT",
+	"GUARD",
+}
+
+-- Cleanse removes the most disruptive debuff first.
+local CLEANSE_ORDER: { StatusId } = { "STUN", "SILENCE", "POISON", "BURN", "DEFENSE_DOWN", "ATTACK_DOWN" }
+
+local DEBUFFS: { [StatusId]: boolean } = {
+	BURN = true,
+	POISON = true,
+	STUN = true,
+	SILENCE = true,
+	ATTACK_DOWN = true,
+	DEFENSE_DOWN = true,
+}
+
+Statuses.ORDER = ALL
+
+function Statuses.isDebuff(id: StatusId): boolean
+	return DEBUFFS[id] == true
+end
+
+export type ApplyOptions = {
+	duration: number?,
+	value: number?,
+	sourceId: string?,
+	allyId: string?,
+	maxStacks: number?,
+}
+
+-- Applies (or refreshes) a status. Returns false if it didn't land.
+function Statuses.apply(state: BattleState, target: Unit, id: StatusId, opts: ApplyOptions): boolean
+	if not target.alive then
+		return false
+	end
+	if id == "STUN" and target.statuses.STUN_IMMUNE then
+		Log.emit(state, "STATUS_BLOCKED", { target = target.id, status = id, reason = "STUN_IMMUNE" })
+		return false
+	end
+
+	local duration = opts.duration or (if id == "STUN" then 1 else Config.DEFAULT_STATUS_DURATION)
+	local value = opts.value or 0
+	local existing = target.statuses[id]
+
+	if id == "SHIELD" and existing and existing.value >= value then
+		-- Shields don't stack: the bigger one is kept.
+		return false
+	end
+
+	local stacks = 1
+	if id == "POISON" then
+		local maxStacks = opts.maxStacks or Config.POISON_MAX_STACKS
+		stacks = math.min((if existing then existing.stacks else 0) + 1, maxStacks)
+	end
+
+	target.statuses[id] = {
+		id = id,
+		duration = duration,
+		stacks = stacks,
+		value = value,
+		sourceId = opts.sourceId,
+		allyId = opts.allyId,
+	}
+	Log.emit(state, if existing then "STATUS_REFRESHED" else "STATUS_APPLIED", {
+		target = target.id,
+		status = id,
+		duration = duration,
+		stacks = stacks,
+		value = value,
+		source = opts.sourceId,
+		ally = opts.allyId,
+	})
+	return true
+end
+
+function Statuses.remove(state: BattleState, unit: Unit, id: StatusId, eventType: string)
+	if unit.statuses[id] then
+		unit.statuses[id] = nil
+		Log.emit(state, eventType, { target = unit.id, status = id })
+	end
+end
+
+-- Removes up to `count` debuffs. Returns how many were removed.
+function Statuses.cleanse(state: BattleState, unit: Unit, count: number): number
+	local removed = 0
+	for _, id in CLEANSE_ORDER do
+		if removed >= count then
+			break
+		end
+		if unit.statuses[id] then
+			Statuses.remove(state, unit, id, "STATUS_CLEANSED")
+			removed += 1
+		end
+	end
+	return removed
+end
+
+-- Burn / Poison / Regen at the start of the unit's turn. Returns the HP change
+-- requests in order; the caller applies damage so shields/death stay in one place.
+export type Tick = { status: string, amount: number, isHeal: boolean }
+
+function Statuses.startOfTurnTicks(unit: Unit): { Tick }
+	local ticks: { Tick } = {}
+	local burn = unit.statuses.BURN
+	if burn then
+		table.insert(ticks, { status = "BURN", amount = math.max(1, math.floor(burn.value)), isHeal = false })
+	end
+	local poison = unit.statuses.POISON
+	if poison then
+		local amount = math.max(1, math.floor(unit.maxHp * Config.POISON_MAX_HP_PCT * poison.stacks))
+		table.insert(ticks, { status = "POISON", amount = amount, isHeal = false })
+	end
+	local regen = unit.statuses.REGEN
+	if regen then
+		table.insert(
+			ticks,
+			{ status = "REGEN", amount = math.floor(unit.maxHp * Config.REGEN_MAX_HP_PCT), isHeal = true }
+		)
+	end
+	return ticks
+end
+
+-- Counts down every duration except STUN (consumed when the turn is skipped).
+function Statuses.decrementDurations(state: BattleState, unit: Unit)
+	for _, id in ALL do
+		local status = unit.statuses[id]
+		if status and id ~= "STUN" then
+			status.duration -= 1
+			if status.duration <= 0 then
+				Statuses.remove(state, unit, id, "STATUS_EXPIRED")
+			end
+		end
+	end
+end
+
+return Statuses

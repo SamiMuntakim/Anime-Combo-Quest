@@ -26,3 +26,20 @@ This repository is currently in **Phase 0 (Top-Down Product Planning)**. All pro
 
 ### Founding Seed Document
 - [GAME_DESIGN.md](./GAME_DESIGN.md) — Original Draft v0.6 concept document that seeded this planning tree.
+
+## Development
+
+The game code lives in `src/` and syncs into Roblox Studio with Rojo. Plan: [docs/05-technical-architecture/implementation-plan.md](./docs/05-technical-architecture/implementation-plan.md).
+
+| Folder | Goes to (in Studio) | What it is |
+|---|---|---|
+| `src/shared` | `ReplicatedStorage.Shared` | Pure code used by both sides, incl. `BattleSim` (no Roblox APIs) |
+| `src/server` | `ServerScriptService.Server` | Server services |
+| `src/client` | `StarterPlayerScripts.Client` | 2D client app |
+| `tests` | — | Headless tests run with Lune |
+
+Setup (once): install [Rokit](https://github.com/rojo-rbx/rokit), then `rokit install` in this folder.
+
+- **Sync to Studio:** `rojo serve`, then click Connect in Studio's Rojo plugin.
+- **Run all checks** (format, lint, types, tests): `bash scripts/check.sh` — CI runs the same script on every push and PR.
+- **Tests only:** `lune run tests/run` (optional filter: `lune run tests/run rng`).
