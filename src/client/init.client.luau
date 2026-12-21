@@ -1,7 +1,7 @@
 --!strict
--- Client entry point. The 2D app shell (screen router) will start from here.
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+-- Client entry point. For M2 this starts the local combat demo; the 2D app
+-- shell (screen router: hub, menus, battle) replaces it later.
 
-local Version = require(ReplicatedStorage.Shared.Version)
+local Demo = require(script.Battle.Demo)
 
-print(`[Client] {Version.game} started`)
+Demo.start()

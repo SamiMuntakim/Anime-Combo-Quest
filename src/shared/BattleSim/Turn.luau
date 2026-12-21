@@ -139,7 +139,16 @@ function Turn.new(
 	for _, side in { "A", "B" } :: { Side } do
 		for _, id in state.sides[side] do
 			local u = state.units[id]
-			table.insert(roster, { id = id, defId = u.defId, name = u.name, hp = u.hp, maxHp = u.maxHp })
+			table.insert(roster, {
+				id = id,
+				side = u.side,
+				slot = u.slot,
+				defId = u.defId,
+				name = u.name,
+				element = u.element,
+				hp = u.hp,
+				maxHp = u.maxHp,
+			})
 		end
 	end
 	Log.emit(state, "BATTLE_START", { seed = seed, opener = state.opener, units = roster })
@@ -203,7 +212,7 @@ local function nextActor(state: BattleState): Unit?
 			for _, unit in state.units do
 				unit.chasedThisRound = false
 			end
-			Log.emit(state, "ROUND_START", { round = state.round })
+			Log.emit(state, "ROUND_START", { round = state.round, order = table.clone(state.turnOrder) })
 		end
 		local unit = state.units[state.turnOrder[state.cursor]]
 		if unit.alive then
@@ -271,7 +280,11 @@ local function runCounterattacks(state: BattleState, actingSide: Side, ctx: Effe
 		if attackerId and defender.alive and defender.statuses.COUNTERATTACK and not defender.statuses.STUN then
 			local attacker = state.units[attackerId]
 			if attacker.alive then
-				Log.emit(state, "COUNTERATTACK_TRIGGERED", { unit = defender.id, target = attacker.id })
+				Log.emit(state, "COUNTERATTACK_TRIGGERED", {
+					unit = defender.id,
+					target = attacker.id,
+					moveId = defender.kit.ATTACK.id,
+				})
 				local counterCtx = Effects.newContext()
 				counterCtx.hitBy = nil -- a counter can't trigger another counter
 				counterCtx.skipCombo = true

@@ -1,0 +1,414 @@
+--!strict
+-- Plays a BattleSim event log on screen. The log is the single source of truth:
+-- HP, states and deaths shown here come straight from events, never from local
+-- simulation, so playback can't disagree with the server.
+--
+-- Events are grouped into "beats": an ACTION_CAST, CHASE_TRIGGERED or
+-- COUNTERATTACK_TRIGGERED plus the hits and effects that follow it. A move
+-- template animates each beat; other events are handled one by one.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Actor = require("./Actor")
+local Clock = require("./Clock")
+local Fx = require("./Fx")
+local Hud = require("./Hud")
+local Stage = require("./Stage")
+local Templates = require("./Templates")
+local Theme = require("./Theme")
+
+local Moves = require(ReplicatedStorage.Shared.Data.Moves)
+
+type Event = { [string]: any }
+
+export type Beat = {
+	kind: string,
+	caster: Actor.Actor,
+	primary: Actor.Actor,
+	targets: { Actor.Actor },
+	moveName: string,
+	template: string,
+	hits: { Event },
+	after: { Event },
+}
+
+local Player = {}
+Player.__index = Player
+
+export type Player = typeof(setmetatable(
+	{} :: {
+		clock: Clock.Clock,
+		stage: Stage.Stage,
+		hud: Hud.Hud,
+		fx: Fx.Fx,
+		actors: { [string]: Actor.Actor },
+		skip: boolean,
+		combo: number,
+		lastCaster: Actor.Actor?,
+	},
+	Player
+))
+
+local BEAT_START = { ACTION_CAST = true, CHASE_TRIGGERED = true, COUNTERATTACK_TRIGGERED = true }
+local BEAT_END = { TURN_START = true, TURN_END = true, CHAIN_END = true, BATTLE_END = true, ROUND_START = true }
+
+function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx.Fx): Player
+	return setmetatable({
+		clock = clock,
+		stage = stage,
+		hud = hud,
+		fx = fx,
+		actors = {},
+		skip = false,
+		combo = 0,
+		lastCaster = nil,
+	}, Player)
+end
+
+-- Waits that get much shorter in skip mode.
+function Player.pause(self: Player, seconds: number)
+	self.clock:wait(if self.skip then seconds * 0.25 else seconds)
+end
+
+---------------------------------------------------------------------------
+-- Director API used by Templates
+---------------------------------------------------------------------------
+
+-- Spot right in front of the target, on the caster's side.
+function Player.front(_self: Player, caster: Actor.Actor, target: Actor.Actor, distance: number): Vector2
+	return target.pos - Vector2.new(caster.facing * distance, 0)
+end
+
+function Player.behind(_self: Player, caster: Actor.Actor, target: Actor.Actor, distance: number): Vector2
+	return target.pos + Vector2.new(caster.facing * distance, 0)
+end
+
+function Player.hitCount(_self: Player, beat: Beat): number
+	local n = 0
+	for _, e in beat.hits do
+		n = math.max(n, e.hitIndex or 1)
+	end
+	return n
+end
+
+function Player.recipients(self: Player, beat: Beat): { Actor.Actor }
+	local seen, out = {}, {}
+	for _, e in beat.after do
+		local id = e.target
+		if id and self.actors[id] and not seen[id] then
+			seen[id] = true
+			table.insert(out, self.actors[id])
+		end
+	end
+	return out
+end
+
+function Player.dim(self: Player, to: number, duration: number)
+	local dim = self.stage.dim
+	local from = 1 - dim.BackgroundTransparency
+	self.clock:animate(duration, "linear", function(a)
+		dim.BackgroundTransparency = 1 - (from + (to - from) * a)
+	end)
+end
+
+function Player.returnHome(_self: Player, actor: Actor.Actor)
+	if not actor.alive or actor.comboState then
+		return
+	end
+	actor:setPose("DASH")
+	actor:moveTo(actor.home, 0.18, "outQuad", function()
+		actor:setPose("IDLE")
+	end)
+end
+
+-- Plays every hit with this hitIndex (several targets for AoE moves).
+function Player.playHits(self: Player, beat: Beat, index: number)
+	local crit = false
+	for _, e in beat.hits do
+		if (e.hitIndex or 1) == index then
+			self:applyHit(beat, e)
+			crit = crit or e.isCrit == true
+		end
+	end
+	self.clock:hitstop(if crit then 0.04 else 0.02)
+	self.stage:shake(if crit then 4 else 2)
+end
+
+function Player.applyHit(self: Player, beat: Beat, e: Event)
+	if e.type == "GUARD_REDIRECT" then
+		local guardian = self.actors[e.guardian]
+		guardian:setHp(e.hp)
+		guardian:flash()
+		self.fx:number(guardian.pos - Vector2.new(0, 110), e.damage, "glance")
+		return
+	end
+	local target = self.actors[e.target]
+	target:setHp(e.hp)
+	if (e.shieldAbsorbed or 0) > 0 then
+		target:setShield(math.max(0, target.shield - e.shieldAbsorbed))
+	end
+	target:flash()
+	local lying = target.pose == "KNOCKDOWN" or target.pose == "KO"
+	local impact = target.pos - Vector2.new(0, if lying then 20 else 55)
+	self.fx:spark(impact, if e.isCrit then Theme.CRIT else Color3.new(1, 1, 1), if e.isCrit then 34 else 24)
+	self.fx:number(
+		impact - Vector2.new(0, 30),
+		e.damage,
+		if e.isCrit then "crit" elseif e.isGlancing then "glance" else "damage"
+	)
+	if target.pose == "IDLE" then
+		target:setPose("HURT")
+		self.clock:animate(0.12, "linear", function(a)
+			if a >= 1 and (target.pose :: string) == "HURT" then
+				target:setPose("IDLE")
+			end
+		end)
+	end
+	if target == beat.primary then
+		self.combo += 1
+		self.hud:setCombo(self.combo)
+	end
+end
+
+-- Lands all hits, spaced `spacing` seconds apart.
+function Player.strike(self: Player, beat: Beat, spacing: number)
+	local n = self:hitCount(beat)
+	for i = 1, n do
+		self:playHits(beat, i)
+		if i < n then
+			self.clock:wait(spacing)
+		end
+	end
+end
+
+-- Moves a unit into its combo-state position (launched, popped, slammed, blasted).
+function Player.applyComboState(self: Player, target: Actor.Actor, state: string, by: Actor.Actor?): any
+	target:setComboState(state)
+	local x = target.pos.X
+	local ground = target.home.Y
+	local away = if by then by.facing else -target.facing
+	local offset = Theme.STATE_OFFSET[state]
+	if state == "HIGH_FLOAT" or state == "LOW_FLOAT" then
+		target.airborne = true
+		target:setPose("AIR")
+		return target:moveTo(Vector2.new(x, ground + offset.Y), if state == "HIGH_FLOAT" then 0.16 else 0.1, "outQuad")
+	elseif state == "KNOCKDOWN" then
+		target.airborne = false
+		target:setPose("KNOCKDOWN")
+		self.fx:ring(Vector2.new(x, ground), Color3.fromRGB(200, 180, 150), 70, 0.25)
+		self.stage:shake(6)
+		return target:moveTo(Vector2.new(x, ground), 0.1, "inQuad")
+	else -- KNOCKBACK
+		target.airborne = false
+		target:setPose("KNOCKBACK")
+		self.stage:shake(4)
+		local newX = math.clamp(x + away * offset.X, 40, Theme.CANVAS.X - 40)
+		return target:moveTo(Vector2.new(newX, ground), 0.15, "outQuad")
+	end
+end
+
+-- Applies the non-hit results of a beat in log order (states, statuses, heals, deaths).
+function Player.finish(self: Player, beat: Beat)
+	for _, e in beat.after do
+		if e.type == "COMBO_STATE_APPLIED" then
+			local anim = self:applyComboState(self.actors[e.target], e.state, self.actors[e.by])
+			if not self.skip then
+				self.clock:await(anim)
+			end
+		else
+			self:handle(e)
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- Event handling
+---------------------------------------------------------------------------
+
+function Player.setupUnits(self: Player, units: { Event })
+	self.stage:clearWorld()
+	table.clear(self.actors)
+	for _, u in units do
+		local info: Actor.Info = {
+			id = u.id,
+			side = u.side,
+			slot = u.slot,
+			name = u.name,
+			element = u.element,
+			hp = u.hp,
+			maxHp = u.maxHp,
+		}
+		self.actors[u.id] =
+			Actor.new(self.clock, self.stage.world, self.stage.overlays, info, Stage.home(u.side, u.slot))
+	end
+	self.hud:setUnits(units :: any)
+end
+
+-- Units still airborne when a turn ends drop to the ground (they keep the state
+-- until their own turn starts, which is when they get back up).
+function Player.settle(self: Player)
+	for _, actor in self.actors do
+		if actor.alive and actor.airborne then
+			actor.airborne = false
+			actor:setPose("KNOCKDOWN")
+			actor:moveTo(Vector2.new(actor.pos.X, actor.home.Y), 0.2, "inQuad")
+		end
+	end
+end
+
+local STATUS_ON = { STATUS_APPLIED = true, STATUS_REFRESHED = true }
+local STATUS_OFF = { STATUS_EXPIRED = true, STATUS_CLEANSED = true, SHIELD_BROKEN = true }
+
+function Player.handle(self: Player, e: Event)
+	local t = e.type
+	if t == "BATTLE_START" then
+		self:setupUnits(e.units)
+	elseif t == "ROUND_START" then
+		self.hud:setRound(e.round, e.order)
+		self:pause(0.2)
+	elseif t == "TURN_START" then
+		for id, actor in self.actors do
+			actor:setActive(id == e.unit)
+		end
+		self.hud:setActive(e.unit)
+		self.combo = 0
+		self:pause(0.15)
+	elseif t == "COMBO_STATE_CLEARED" then
+		local actor = self.actors[e.target]
+		actor:setComboState(nil)
+		actor.airborne = false
+		actor:setPose("IDLE")
+		actor:moveTo(actor.home, 0.2, "outQuad")
+		self:pause(0.15)
+	elseif t == "STATUS_TICK" then
+		local actor = self.actors[e.target]
+		actor:setHp(e.hp)
+		actor:flash()
+		self.fx:number(actor.pos - Vector2.new(0, 90), e.damage, if e.status == "BURN" then "burn" else "poison")
+		self:pause(0.3)
+	elseif t == "HEAL_APPLIED" then
+		local actor = self.actors[e.target]
+		actor:setHp(e.hp)
+		if e.amount > 0 then
+			self.fx:number(actor.pos - Vector2.new(0, 90), e.amount, "heal")
+		end
+	elseif STATUS_ON[t] then
+		local actor = self.actors[e.target]
+		actor:setStatus(e.status, true)
+		if e.status == "SHIELD" then
+			actor:setShield(e.value)
+		elseif e.status == "STUN" or e.status == "SILENCE" or e.status == "TAUNT" then
+			self.fx:callout(actor.pos - Vector2.new(0, 120), e.status, Color3.fromRGB(255, 220, 120))
+		end
+	elseif STATUS_OFF[t] then
+		self.actors[e.target]:setStatus(e.status, false)
+	elseif t == "STATUS_BLOCKED" or t == "COMBO_STATE_BLOCKED" then
+		local actor = self.actors[e.target]
+		self.fx:callout(actor.pos - Vector2.new(0, 120), "IMMUNE", Color3.fromRGB(180, 220, 255))
+	elseif t == "STUN_SKIPPED_TURN" then
+		local actor = self.actors[e.unit]
+		self.fx:callout(actor.pos - Vector2.new(0, 120), "STUNNED", Color3.fromRGB(255, 220, 120))
+		self:pause(0.4)
+	elseif t == "UNIT_DEFEATED" then
+		self.actors[e.unit]:kill()
+		self.hud:markDead(e.unit)
+		self:pause(0.2)
+	elseif t == "CHAIN_END" then
+		self.hud:setBanner(`{e.comboCount} HIT CHAIN!`)
+		self:pause(0.35)
+	elseif t == "TURN_END" then
+		self:settle()
+		local caster = self.lastCaster
+		if caster then
+			self:returnHome(caster)
+		end
+		self:pause(0.25)
+		self.hud:hideCombo()
+	elseif t == "BATTLE_END" then
+		self:pause(0.4)
+		self.hud:showResult(if e.winner == "A" then "VICTORY" elseif e.winner == "B" then "DEFEAT" else "DRAW")
+	end
+end
+
+---------------------------------------------------------------------------
+-- Beats
+---------------------------------------------------------------------------
+
+local function moveName(moveId: string?): (string, string)
+	local move = if moveId then Moves[moveId] else nil
+	if move then
+		return move.name, move.template or "MELEE_DASH_STRIKE"
+	end
+	return moveId or "?", "MELEE_DASH_STRIKE"
+end
+
+function Player.buildBeat(self: Player, start: Event, rest: { Event }): Beat
+	local casterId = start.caster or start.chaser or start.unit
+	local primaryId = start.primary or start.target
+	local name, template = moveName(start.moveId)
+	local beat: Beat = {
+		kind = start.type,
+		caster = self.actors[casterId],
+		primary = self.actors[primaryId],
+		targets = {},
+		moveName = name,
+		template = template,
+		hits = {},
+		after = {},
+	}
+	for _, id in start.targets or { primaryId } do
+		table.insert(beat.targets, self.actors[id])
+	end
+	for _, e in rest do
+		if e.type == "HIT_LANDED" or e.type == "GUARD_REDIRECT" then
+			table.insert(beat.hits, e)
+		else
+			table.insert(beat.after, e)
+		end
+	end
+	return beat
+end
+
+function Player.playBeat(self: Player, beat: Beat)
+	self.lastCaster = beat.caster
+	if beat.kind == "ACTION_CAST" then
+		self.fx:callout(beat.caster.pos - Vector2.new(0, 130), beat.moveName)
+	elseif beat.kind == "CHASE_TRIGGERED" then
+		local state = beat.primary.comboState
+		self.hud:setBanner(`CHASE!  {beat.caster.info.name}  on {Theme.STATE_LABEL[state or ""] or ""}`)
+	elseif beat.kind == "COUNTERATTACK_TRIGGERED" then
+		self.fx:callout(beat.caster.pos - Vector2.new(0, 130), "COUNTER!", Color3.fromRGB(255, 160, 120))
+	end
+
+	if self.skip then
+		-- Fast resolve: every hit at once, states snap into place.
+		for i = 1, self:hitCount(beat) do
+			self:playHits(beat, i)
+		end
+		self:finish(beat)
+		self.clock:wait(0.12)
+		return
+	end
+	Templates.play(self, beat)
+end
+
+-- Plays a whole log. Call from a thread spawned with task.spawn.
+function Player.play(self: Player, events: { Event })
+	local i = 1
+	while i <= #events do
+		local e = events[i]
+		if BEAT_START[e.type] then
+			local j = i + 1
+			while j <= #events and not BEAT_START[events[j].type] and not BEAT_END[events[j].type] do
+				j += 1
+			end
+			self:playBeat(self:buildBeat(e, table.move(events, i + 1, j - 1, 1, {})))
+			i = j
+		else
+			self:handle(e)
+			i += 1
+		end
+	end
+end
+
+return Player

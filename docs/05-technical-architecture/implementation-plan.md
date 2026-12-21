@@ -307,6 +307,8 @@ Rokit/Rojo/Wally/StyLua/Selene/luau-lsp configured, `default.project.json`, Lune
 Battle screen with placeholder sprites: canvas, `SpriteActor`, `Clock`, 4 templates (melee, air juggle, teleport kick, ground slam), combo-state motion, combo counter, HP bars, turn strip, 1×/2×/skip. Run the battle **locally on the client** from `BattleSim.run` (no networking yet) to iterate on feel fast.
 **Exit:** review's *Experiment A* — fresh testers understand the chain; it feels good on a real phone at 2×.
 
+**Status (2026-12-21): built, not yet tested on people or phones.** `src/client/Battle/`: `Clock` (time scale, hitstop, cancellable motions), `Stage` (960×540 letterboxed canvas, shake), `Actor` (placeholder Frame-built units — swapped for sprite sheets later without touching the rest), `Fx`, `Hud` (turn strip, combo counter with 10/20 escalation, chase banner, 1X/2X, SKIP, REPLAY, result panel), `Templates` (all 8 move templates; melee, air juggle, teleport kick and ground slam are the four from the plan) and `Player` (groups the event log into beats and plays them). Verified in Studio: the opening 18-hit chain reads as launch → chase → juggle → slam; 2X, Skip, KO and Victory screens and Replay work. Still open for the exit gate: Experiment A with fresh testers and a real-phone frame-rate check.
+
 ### M3 — Server authority + manual play (1 week)
 `BattleService` + remotes + pull protocol, manual targeting UI with `legalActions` and chain preview, Auto/Focus toggle, anti-speedhack settle check, rate limits.
 **Exit:** same battle, now server-run; manual and auto both work; client cannot alter outcomes. Run *Experiment B* (formation order matters) with a 5th competing unit.
