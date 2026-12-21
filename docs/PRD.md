@@ -47,7 +47,7 @@ Synthesizing `roblox-game-research` (`PLAYBOOK.md`, `GENRES.md`, `POLICY_AND_ETH
 |---|---|---|
 | Session length (target 13–18+ min) | 2 / 2 | Stage clears + team tweaks + summons + infinite waves naturally sustain 15–30 min sessions (also hits 10-min Creator Rewards threshold). |
 | Reason to return tomorrow | 2 / 2 | Unfinished story chapters, awakening/gear builds, daily quests, arena seasons, rotating skins. |
-| Who can pay (16+ first audience) | 2 / 2 | Turn-based anime RPGs skew 13–18+. Fits Roblox's 16+ launch gate and unlocks the **+42% US 18+ DevEx rate ($0.0054/R)** if we avoid R6 characters. |
+| Who can pay (16+ first audience) | 2 / 2 | Turn-based anime RPGs skew 13–18+. Fits Roblox's 16+ launch gate and unlocks the **+42% US 18+ DevEx rate ($0.0054/R)** if we avoid R6 (we show no 3D avatar at all and leave the experience on R15). |
 | What do I own? | 2 / 2 | Growing roster of units, skins, gear, pets, titles, hub cosmetics. |
 | Who sees what I own? | 2 / 2 | **Only if we build the Social Hub** (follower unit/pet, Mythic summon server announcements, VIP tags, Arena podiums). *Without a hub, this drops to 0.* |
 | Fair friction / pacing | 2 / 2 | Multiple fair sinks: unit leveling, gear crafting/reforging, storage space, battle speed, cosmetic collecting. |
@@ -63,7 +63,7 @@ Why `GENRES.md` warned solo devs away from Anime RPGs (47/100 owner score despit
 |---|---|---|---|
 | **1. Art & Animation Bottleneck** | Anime RPGs need large rosters (APL advertises 90+); hand-animating unique frames per move breaks small teams. | **Batched modular pixel-art pipeline:** shared humanoid pixel base rig/template, limited canonical pose sheets (idle, attack, hit, float, knockdown, dash), procedural motion (tweens, hitstop, smears, screen shake), and a reusable elemental VFX library. | [character-design-batching.md](./02-visuals-and-audio/character-design-batching.md), [move-and-vfx-design.md](./02-visuals-and-audio/move-and-vfx-design.md) |
 | **2. Paid Random Item (Gacha) Regulation & Backlash** | Paid chance is blocked for **all of Australia**, **under-18 UK**, **under-18/unverified Brazil**, regulated in **Belgium/Netherlands**; Roblox Home (Aug 2026) penalizes buyer regret; APL's 99R summon-skip drew top player complaints. | **Compliant & fair shop architecture:** server-enforced `PolicyService` checks; live 100% odds; **Direct-Purchase / Deterministic Shelf** for restricted regions (or strictly separating free-earned summon currency from paid direct-purchase items); never lock basic animation-skip QoL behind Robux; lead with repeatable **Developer Products**, Skins, Bundles, Gifts, and honest Passes. | [summon-and-acquisition.md](./03-menus-and-shop/summon-and-acquisition.md), [shop-catalog-and-pricing.md](./03-menus-and-shop/shop-catalog-and-pricing.md), [compliance-and-risk.md](./06-production-and-launch/compliance-and-risk.md) |
-| **3. Anime IP / DMCA Exposure** | Roblox prohibits unauthorized IP; takedowns (*Vox Seas*, alleged *Anime Adventures*) disrupt live games for weeks or permanently. | **Swappable sprite architecture + "vibe over costume" art rules:** 100% original pixel art, zero franchise names/logos/symbols/move names, 1-to-1 swappable sprite-sheet manifest per unit ID so any flagged design can be swapped in minutes without touching code. | [02-visuals-and-audio/OVERVIEW.md](./02-visuals-and-audio/OVERVIEW.md), [compliance-and-risk.md](./06-production-and-launch/compliance-and-risk.md) |
+| **3. Anime IP / DMCA Exposure** | Roblox prohibits unauthorized IP; takedowns (*Vox Seas*, alleged *Anime Adventures*) disrupt live games for weeks or permanently. | **Swappable sprite architecture + parody art rules ([CONTRACTS.md](./CONTRACTS.md) §7):** recognizable homage designs drawn 100% by us (no tracing), mandatory fallback sprite per unit, zero franchise names/logos/symbols/move names, 1-to-1 swappable sprite-sheet manifest per unit ID so any flagged design can be swapped in minutes without touching code. | [02-visuals-and-audio/OVERVIEW.md](./02-visuals-and-audio/OVERVIEW.md), [compliance-and-risk.md](./06-production-and-launch/compliance-and-risk.md) |
 
 ---
 
@@ -71,7 +71,7 @@ Why `GENRES.md` warned solo devs away from Anime RPGs (47/100 owner score despit
 
 | Metric | Target | Notes (from `NUMBERS.md` & `PLAYBOOK.md`) |
 |---|---|---|
-| **Launch Audience** | 16+ first (Roblox default) → Kids & Select after 100 Highly Engaged Players | Avoid R6 avatars so US 18+ purchases earn **$0.0054/R** (+42%). |
+| **Launch Audience** | 16+ first (Roblox default) → Kids & Select after 100 Highly Engaged Players | No 3D avatar (fully 2D); experience Avatar setting left on R15 so US 18+ purchases can earn **$0.0054/R** (+42%) — re-verify before launch. |
 | **First-60s Bounce** | Minimize (<25% target) | Gameplay video on game page (+39% RFY playtime); instant playable battle. |
 | **Average Session** | **13–18+ min** (minimum 10 min for Creator Rewards) | Below 7 min, shops barely convert. |
 | **D1 / D7 Retention** | **D1 ≥ 10%** (public test gate: 8%+) · **D7 ≥ 3%** (Season Pass gate) | Middle top game is 10.3% D1 / 1.6% D7. |
@@ -174,7 +174,7 @@ Before filling out detailed leaf sub-plans, these **8 root decisions** must be l
 - [ ] **D-03 Team Size & Art Production Reality:** Who creates pixel art (in-house vs. commissioned vs. hybrid), target sprite resolution (e.g., 32×32 vs. 48×48 vs. 64×64), and launch roster count (10 vs. 13 vs. 16 units).
 - [ ] **D-04 Core Monetization Red Lines:** Confirm our strict ethical guardrails (e.g., free 1x/2x battle speed & summon animation skip? Paid 3x speed OK? Zero paid PvP stat advantage? Max SKU price ceiling ~1,299–1,999 R?).
 - [ ] **D-05 Duplicate Unit Rule:** What happens when a player pulls a duplicate unit? (Awakening shards / star promotion / universal shop currency — affects Roster, Summon odds, Economy, and Persistence.)
-- [ ] **D-06 Social Hub Scope for MVP:** 2.5D/3D Roblox R15 Hub with pixel-art unit followers + summon altar + leaderboards, OR lightweight 2D lobby + minimal 3D showcase plaza? (Must stay non-R6 for US 18+ DevEx rate!)
+- [x] **D-06 Social Hub Scope for MVP — LOCKED 2026-12-21:** The **whole game is 2D**, Anime Pixel Legends-style. The Hub is a 2D side-view pixel plaza where every player appears as their showcase unit sprite, with Summon Altar, Battle Gate, Shop and Leaderboard stations (also on HUD buttons). No 3D world or avatar. See [CONTRACTS.md](./CONTRACTS.md) §6.
 - [ ] **D-07 Gear & Pet MVP Boundary:** Confirm Gear is simplified in MVP (e.g., 2 slots matching APL) and Pets ship in Update 1 (or light MVP version?).
 - [ ] **D-08 Platform & Target Device Baseline:** Confirm **Mobile Portrait vs. Landscape** (landscape is standard for Roblox + 4v4 side-view fight scenes) and minimum phone spec target.
 

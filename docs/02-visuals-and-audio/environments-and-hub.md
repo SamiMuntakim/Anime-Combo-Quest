@@ -20,7 +20,8 @@
   1. Raises **"Who sees what I own?"** to 2/2 (players see followers, skins, pets, VIP tags, and podiums).
   2. Enables **natural walk-path shop placement** (dev report `Y7`: putting shop/showcase kiosks along the main path players walk lifts discovery without intrusive pop-ups).
   3. Enables **Whole-Server Purchases** (Mechanic 16: server-wide boost banner + visual celebration in the Hub) and **VIP Lounge / Tag** (Mechanic 2).
-- **Non-R6 Requirement (`PLATFORM_TOOLS.md` §2):** Hub player avatars MUST be **R15 or Custom Characters** so US 18+ spend earns the +42% DevEx rate.
+- **Fully 2D Hub (Locked 2026-12-21):** The Social Hub is a **2D side-view pixel plaza** drawn in `ScreenGui`, Anime Pixel Legends-style. Each player is shown as their equipped showcase unit sprite (in its skin) walking left/right; no 3D world, no 3D avatar.
+- **No 3D avatar (fully 2D, [CONTRACTS.md](../CONTRACTS.md) §6):** The game runs with `CharacterAutoLoads = false`; players appear as their showcase unit's pixel sprite. Leave the experience's Avatar setting on R15 (Roblox default) so no R6-based DevEx rule can apply, and re-verify current DevEx terms before launch.
 - **No Waiting / Zero Friction:** Every Hub station (Play, Summon, Shop, Arena, Upgrade) is ALSO reachable via instant HUD buttons so mobile players never have to walk slowly just to enter a fight.
 
 ---
@@ -28,7 +29,7 @@
 ## 3. Structured Gaps to Fill
 
 ### 3.1 Social Hub Spatial Map & Landmarks *(TBD)*
-Design a compact, vibrant anime-village / floating-citadel plaza (stylized low-poly/voxel-pixel hybrid so it loads fast on phones):
+Design a compact, vibrant anime-village / floating-citadel plaza as a **2D side-scrolling pixel scene** (parallax background layers + a walkable ground lane, roughly 2–3 screen widths wide):
 - [ ] **Spawn Sightline (First Impression):** What does the player see the instant they load into the Hub? (Clear glowing **Battle Portal**, dramatic **Summon Altar**, **Top Combo / Arena Podiums**, and other players' pixel units!)
 - [ ] **Hub Functional Zones:**
   | Landmark | Purpose | Contextual Commerce / Social Hook |
@@ -42,8 +43,8 @@ Design a compact, vibrant anime-village / floating-citadel plaza (stylized low-p
   | **Auction Board** *(Phase 5 — reserved footprint)* | Placeholder construction/coming-soon spot or clean expansion wing | Signals future community economy |
 
 ### 3.2 Follower Display Spec in Hub *(TBD)*
-- [ ] How a player's equipped **Showcase Unit** (pixel billboard sprite in equipped Skin + Awakening aura) and **Pet** (Update 1) trail behind their R15 avatar without cluttering a 20-player server.
-- [ ] Distance LOD / cull setting for low-end mobile performance.
+- [ ] How a player's equipped **Showcase Unit** (pixel sprite in equipped Skin + Awakening aura, with name tag/VIP tag above it) — which *is* the player's on-screen body — and their **Pet** (Update 1) trailing behind it stay readable without cluttering a 20-player 2D plaza (depth lanes, name-tag fading, max visible players).
+- [ ] Off-screen culling + max animated players on screen for low-end mobile performance.
 
 ### 3.3 Battle Arena Backdrops (Batched & Reusable) *(TBD)*
 Design **4–5 crisp pixel-art parallax stage backdrops** (reusable across Story chapters, Waves, and PvP via palette/time-of-day variants!):
@@ -68,12 +69,12 @@ Design **4–5 crisp pixel-art parallax stage backdrops** (reusable across Story
 ## 5. Open Questions
 
 - [ ] Target max players per Hub server (e.g., `16–20` players — lively enough to feel social & trigger server boosts/Mythic announcements, small enough to keep mobile FPS locked at 60)?
-- [ ] Are Battle Arenas separate local visual overlays (player stays connected in Hub server while fighting seamlessly in local camera/UI) OR separate teleport places? *(Keeping battles inside the same Hub server avoids Roblox teleport loading screens, preserves server chat/boosts/gifts, and keeps bounce rates low!)*
+- [x] Battles are a separate 2D screen inside the same server (no teleport). The client swaps from the Hub screen to the Battle screen; server chat, boosts and gifts keep working.
 
 ---
 
 ## 6. Planning Definition of Done
 
 - [ ] Annotated Hub blockout map covering all 6–7 zones & sightlines.
-- [ ] Hub server player cap, R15 avatar setting, and follower LOD budget locked.
+- [ ] Hub server player cap and on-screen sprite budget locked.
 - [ ] Launch Battle Arena backdrop list (4–5 bases + time-of-day variants) approved with foreground-contrast rules.

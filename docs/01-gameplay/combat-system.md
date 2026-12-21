@@ -23,7 +23,8 @@
 - **4 Combo States:** `HIGH_FLOAT`, `LOW_FLOAT`, `KNOCKDOWN`, `KNOCKBACK`. Cannot be resisted by stats; cleared at start of affected unit's turn; blocked only by `Super Armor` (or single-state immunity passive).
 - **Chain resolution:** Highest priority tie-breaker = lowest slot number among eligible units on acting side who haven't chased this round. Max 1 chase per unit per round (max 4 chases per chain). **No chain cap, no damage falloff.** Stunned units cannot chase; Silenced units can.
 - **Super Armor rule:** Never combined with `Taunt`. Legendary+ only; ≤ ~10% of roster. Conditional variants allowed (e.g., while Shielded, above 50% HP).
-- **5 Status Effects:** `BURN`, `POISON` (max HP %, stacks to 3), `STUN` (grants 1-turn Stun Immunity after), `SILENCE`, `SHIELD` (keep larger).
+- **11 Status Effects (GDD §5.7, [CONTRACTS.md](../CONTRACTS.md) §1.2):** Debuffs `BURN`, `POISON` (max HP %, stacks to 3), `STUN` (grants 1-turn Stun Immunity after), `SILENCE`, `ATTACK_DOWN`, `DEFENSE_DOWN`; Buffs `SHIELD` (keep larger), `ATTACK_UP`, `DEFENSE_UP`, `REGEN`, `COUNTERATTACK`.
+- **5 Stats only:** `HP`, `ATK`, `DEF`, `CRIT_RATE`, `CRIT_DMG`. No speed, no accuracy, no status chance/resist — debuffs land as the skill text says (always, or a fixed % written on the skill).
 - **Elements:** `FIRE > WIND > WATER > FIRE`; `LIGHT <-> DARK` mutual bonus. Disadvantage = glancing hits (reduced DMG, cannot crit).
 - **Auto & Defense AI:** Action priority `Ult → Skill → Attack`. Target priority: (1) Taunt, (2) enemy with combo state team can chase, (3) element-weak enemy, (4) lowest HP. Focus target overrides 2–4.
 - **Balance anchor:** Full opening turn (1 skill + 4-chase chain) deals **≤ 30–40% of a team's total HP**. Async PvP well-built attacker win rate target: **55–70%**.
@@ -42,7 +43,6 @@
   | `ULT` | `TBD` | `TBD` | Starts on CD |
   | `CHASE` | `TBD` (lower than Skill to keep 4-chain ≤ 35% team HP) | `N/A` | Full damage, no falloff |
 - [ ] **Crit & Glancing Formulas:** Base Crit Rate (`TBD%`), Base Crit DMG (`TBD%`), Element Advantage (`+TBD%` DMG, `+TBD%` Crit), Glancing (`-TBD%` DMG, 0% Crit, reduced status chance?).
-- [ ] **Status Chance vs. Status Resist Formula:** Exact clamp bounds (e.g., floor 15% resist? ceiling 85% apply?) so Status Resist gear matters without nullifying kits.
 
 ### 3.2 Status Effect Exact Tuning *(TBD)*
 | Status | Exact Scaling / Formula | Duration | Edge Cases to Specify |

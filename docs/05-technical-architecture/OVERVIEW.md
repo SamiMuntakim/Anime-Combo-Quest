@@ -20,7 +20,7 @@ Own the **engineering architecture, deterministic combat simulation engine, data
    - `PolicyService:GetPolicyInfoForPlayerAsync()` called once on join in `pcall` (safe-restricted default on failure) and enforced on the server.
    - Live prices read at runtime (never hard-coded in UI).
 5. **2026–2027 Platform Essentials:**
-   - **R15 or Custom Characters ONLY (NEVER R6)** so US 18+ spend earns **$0.0054/R (+42%)**.
+   - **Fully 2D client:** `CharacterAutoLoads = false`, everything in `ScreenGui` ([CONTRACTS.md](../CONTRACTS.md) §6). Experience Avatar setting left on R15 (default) so no R6 DevEx rule can apply; re-verify DevEx terms before launch.
    - **`Player.Presence` safe-hold on join** for Roblox's mandatory Pre-Roll Ads (expanding Feb 15, 2027) so players never load into active combat/timers mid-ad.
    - **Modern Repo Stack:** Rojo + Wally + StyLua + Selene + automated `BattleSim` unit tests in Git CI, feature branches + PR review.
 

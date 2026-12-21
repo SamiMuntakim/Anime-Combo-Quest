@@ -44,7 +44,7 @@ Finalize exact compact table structure for every event listed in [CONTRACTS.md](
 - [ ] `BATTLE_START`, `WAVE_START`, `ROUND_START`, `TURN_START`
 - [ ] `COMBO_STATE_CLEARED`, `STATUS_TICK`, `STATUS_EXPIRE`
 - [ ] `ACTION_CAST`, `HIT_LANDED` (with per-hit split array), `COMBO_STATE_APPLIED`, `CHASE_TRIGGERED`, `SUPER_ARMOR_BLOCKED`
-- [ ] `STATUS_APPLIED`, `STATUS_RESISTED`, `HEAL_APPLIED`, `SHIELD_APPLIED`, `UNIT_DEFEATED`
+- [ ] `STATUS_APPLIED`, `STATUS_REFRESHED`, `STATUS_CLEANSED`, `HEAL_APPLIED`, `SHIELD_APPLIED`, `SHIELD_BROKEN`, `COUNTERATTACK_TRIGGERED`, `UNIT_DEFEATED` *(no `STATUS_RESISTED` — there is no resist stat; a failed fixed-chance roll simply emits nothing)*
 - [ ] `TURN_END`, `BATTLE_END`
 
 ### 3.3 Client Playback State Machine (`BattlePlaybackController`) *(TBD)*

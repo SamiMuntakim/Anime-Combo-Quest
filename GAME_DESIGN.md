@@ -42,7 +42,8 @@ Rules:
 Mitigations:
 
 - Keep each character's art swappable (one sprite sheet per unit), so a single unit can be redesigned without touching the rest of the game.
-- Lean on the character's *vibe* and abilities more than exact costume details.
+- **Decided 2026-12-21:** characters should look like the character they're based on (hair, colors, outfit, props) and fight with movesets modeled on that character's signature abilities. Only names and move names are ours. See [docs/CONTRACTS.md](docs/CONTRACTS.md) §7.
+- Every unit ships with a pre-made fallback sprite set so it can be swapped out quickly if a complaint comes in.
 - If the game gets big, review the roster again before investing in marketing.
 
 ## 4. Core Loop

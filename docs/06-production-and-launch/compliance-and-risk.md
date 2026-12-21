@@ -43,7 +43,7 @@
 ### 3.1 Studio Player Emulator Test Matrix *(Mandatory Before Phase 2 Public Test!)*
 | Test Persona | Region / Age Setting | Expected Shop, Summon, Ad & Trade Behavior | Pass? |
 |---|---|---|---|
-| **US Adult (18+)** | US, 18+, R15 avatar | Full eligible shop; qualifies for $0.0054/R DevEx rate; 13+ Rewarded Video eligible | [ ] |
+| **US Adult (18+)** | US, 18+ (no 3D avatar; experience set to R15 default) | Full eligible shop; qualifies for $0.0054/R DevEx rate; 13+ Rewarded Video eligible | [ ] |
 | **US Child (12)** | US, Age 12 | Zero Rewarded Video buttons (sees free play equivalent instead); plain non-pushy UI wording | [ ] |
 | **Australia (Any Age)** | AU (`ArePaidRandomItemsRestricted = true`) | Paid random pulls server-blocked; Direct-Purchase Shelf / Earnable-Only Summons cleanly accessible | [ ] |
 | **UK Minor (15)** | UK, Age 15 | Same restricted-region server enforcement + Direct Shelf | [ ] |
@@ -58,7 +58,7 @@
 - [ ] **100 Highly Engaged Players (HEP) Launch Plan:** Track hourly progress in Creator Hub → Publish Settings → Manage Audience during 16+ trial phase.
 
 ### 3.3 IP / DMCA Risk Mitigation & Rapid-Response SOP *(TBD)*
-- [ ] **Pre-Release Unit IP Audit:** Every launch unit passes 4 checks before upload: (1) epithet-only parody name, (2) original skill names, (3) 100% original non-traced pixel art leaning on *vibe* over exact costume, (4) zero franchise logos/headbands/crests.
+- [ ] **Pre-Release Unit IP Audit:** Every launch unit passes 4 checks before upload: (1) epithet-only parody name, (2) original skill names, (3) 100% our own non-traced pixel art (recognizable homage design allowed per [CONTRACTS.md](../CONTRACTS.md) §7), plus a ready fallback manifest, (4) zero franchise logos/headbands/crests.
 - [ ] **Emergency Takedown / Swap Runbook:** If Roblox Rights Manager or a DMCA notice flags a unit sprite:
   1. Immediately swap `VisualManifests.luau` entry to a clean original fallback silhouette (ready in standby!).
   2. Never strip a player's paid unit/stats—keep unit ID, stats, and kit intact while updating visuals cleanly.

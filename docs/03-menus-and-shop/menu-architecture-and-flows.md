@@ -19,7 +19,7 @@
 - **3-Tap Phone Rule (`PLAYBOOK.md` Launch Checklist):** Any core action (Enter Battle, Edit Team, Summon, Buy a Shop Item, Claim Quest) MUST take **≤ 3 taps** on a phone screen.
 - **Currency Counter `+` Button (`PLAYBOOK.md` Step 3 & `Y4`/`Y7`):** Every currency pill in the top bar has a clean `+` shortcut to its relevant acquisition/shop view (zero intrusive pop-ups, instant voluntary access).
 - **Always-Visible Shop Button + Roblox Native Shop Icon:** Persistent unobtrusive Shop icon in Hub HUD + Roblox's native Shop icon enabled in Creator Hub.
-- **Zero-Clutter Mobile HUD:** Keep Hub HUD lean so the 3D/2.5D Social Hub, player avatar, and follower pixel units remain the star of the screen.
+- **Zero-Clutter Mobile HUD:** Keep Hub HUD lean so the 2D Social Hub plaza and players' pixel units remain the star of the screen.
 - **Visual Chase-Link Highlighting (`GAME_DESIGN.md` §5.12):** On the Team Builder screen, units whose chase triggers match another slotted unit's applied combo state MUST visually connect with glowing arrows/badges AND show the team's **"Max Chain Preview (e.g., 4-Chase · 16 HITS!)"**!
 
 ---

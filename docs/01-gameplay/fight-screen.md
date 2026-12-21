@@ -70,7 +70,7 @@ Define the exact spatial map (landscape 16:9 mobile + desktop):
 
 - [ ] How does manual input interact with server-authoritative `BattleSim.run()`? (Turn-by-turn client choice → server validates & returns turn's `BattleLog` slice, while full Auto/Async PvP can simulate either per-turn or upfront — coordinate with `battle-sim-and-playback.md`!)
 - [ ] Should "Chain Preview" show exact chase count when hovering/selecting a target in Manual Mode? (Huge teaching tool that makes Manual feel rewarding without reading!)
-- [ ] Should 3D/2.5D stage perspective use angled side-view sprites in Roblox `ViewportFrame` / `ScreenGui` OR 2D sprites on BillboardGuis in a real 3D arena camera? *(Critical tech + visuals decision — link to `02-visuals-and-audio/OVERVIEW.md` and `05-technical-architecture/OVERVIEW.md`!)*
+- [x] Render approach: flat 2D side-view in `ScreenGui` (no 3D arena, no BillboardGuis). Locked 2026-12-21 — see [CONTRACTS.md](../CONTRACTS.md) §6.
 
 ---
 

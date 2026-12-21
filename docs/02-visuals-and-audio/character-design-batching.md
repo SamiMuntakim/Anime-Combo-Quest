@@ -19,7 +19,7 @@
 - **One Sprite Sheet Per Unit (`GAME_DESIGN.md` §3):** Every unit packs into a single uniform sprite sheet (+ portrait crop) referenced by one `visualManifestId`, allowing hot-swaps for IP safety or quality upgrades without code changes.
 - **Roblox Texture Constraints:** Roblox caps single Decal/Image assets at **1024×1024 px** (auto-downscaled above that!). Every unit's entire animation sheet MUST fit cleanly inside `1024×1024` (or `512×512`) with pixel-exact integer grid cells and `ResamplerMode.Pixelated`.
 - **Cheap Weekly Monetization Dependency (`PLAYBOOK.md` & APL Store):** APL sells hero skins at **399–599 R** and seasonal 5-skin bundles at **1,999 R**. Our character pipeline MUST make creating **Skin Editions** (palette swap + headgear/aura/weapon tweak) take **~15–25% of the effort** of a brand-new unit!
-- **IP-Safe Design Rules:** Original silhouettes/outfits capturing *vibe*; zero copyrighted crests, headbands, kanji logos, or traced frames.
+- **Parody Design Rules ([CONTRACTS.md](../CONTRACTS.md) §7):** Recognizable homage designs (signature hair, color scheme, outfit, weapon/prop) drawn 100% by us; zero copyrighted crests, headband symbols, kanji logos, or traced frames. Every unit also gets a pre-approved fallback manifest.
 
 ---
 
@@ -58,7 +58,7 @@ Group all units into **3–4 reusable base pixel silhouettes/rigs** so artists n
 
 ### 3.4 Batch Production Workflow (How We Ship 4–6 Units per Batch) *(TBD)*
 Define the assembly-line stages for a batch of units (e.g., Batch 1 = 4 Free Starters; Batch 2 = 6 Core Rare/Epics; Batch 3 = 6 Legendaries/Mythics):
-1. **Batch Brief Table:** Silhouette hook, vibe reference (internal only), element color palette, weapon/prop, archetype base, IP-safety differentiation notes.
+1. **Batch Brief Table:** Silhouette hook, vibe reference (internal only), element color palette, weapon/prop, archetype base, which symbols/logos must be replaced with original stand-ins.
 2. **Stage 1 — Silhouette & Color Blockout (All units in batch side-by-side):** Verify instant readability at phone scale and zero overlap between silhouettes.
 3. **Stage 2 — Idle + Portrait Sign-off + IP Risk Check:** Approve before animating!
 4. **Stage 3 — Canonical Pose Sheet Pass:** Fill rows 0–8 using archetype base + character layers.

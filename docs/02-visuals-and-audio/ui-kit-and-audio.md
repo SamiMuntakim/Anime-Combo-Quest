@@ -39,7 +39,7 @@ Batch all icons onto one crisp pixel-icon sheet:
   - `KNOCKBACK`: horizontal blast-away arrow
 - [ ] **5 Element Icons** (`FIRE`, `WIND`, `WATER`, `LIGHT`, `DARK`)
 - [ ] **4 Role Icons** (`TANK` shield, `DPS` crossed blades, `SUPPORT` star/eye, `HEALER` lotus/cross)
-- [ ] **5 Status Effect + Special Icons** (`BURN`, `POISON`, `STUN`, `SILENCE`, `SHIELD`, `TAUNT`, `GUARD`, `SUPER_ARMOR`)
+- [ ] **11 Status Effect + Special Icons** (`BURN`, `POISON`, `STUN`, `SILENCE`, `ATTACK_DOWN`, `DEFENSE_DOWN`, `SHIELD`, `ATTACK_UP`, `DEFENSE_UP`, `REGEN`, `COUNTERATTACK`, plus `TAUNT`, `GUARD`, `SUPER_ARMOR`)
 - [ ] **Currency & Navigation Icons** (Gold, Free Gems, Paid Gems/Tokens, XP, Ore, Tickets, Shop, Summon, Team, Quests, Hub, Gift).
 
 ### 3.3 The Unit Card & Chase-Link Visual Spec *(TBD)*

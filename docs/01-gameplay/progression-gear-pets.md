@@ -18,7 +18,7 @@
 
 - **Leveling:** Consumes XP items (`UNIT_XP`) + Gold (`GOLD`) to raise base stats smoothly.
 - **Awakening:** Upgrades a unit's `Passive` and/or `Ult` without breaking the 5-part kit structure.
-- **Gear Stats (NO Speed!):** `HP`, `ATK`, `DEF`, `CRIT_RATE`, `CRIT_DMG`, `STATUS_CHANCE`, `STATUS_RESIST`. Tradeable on the Auction House later (so every gear instance needs a unique immutable server UUID from day 1!).
+- **Gear Stats (NO Speed!):** `HP`, `ATK`, `DEF`, `CRIT_RATE`, `CRIT_DMG` (the 5 canonical stats; no status chance/resist exists). Tradeable on the Auction House later (so every gear instance needs a unique immutable server UUID from day 1!).
 - **Pets (Update 1):** Do NOT take one of the 4 combat slots. Each pet provides **1 team-wide passive** + **1 battle-start effect** (e.g., apply status, team shield). Also visible following the player in the Social Hub!
 - **Policy Guardrail (from `POLICY_AND_ETHICS.md` §3):** **Upgrades that can fail** and **random stat rerolls bought with Robux (or Robux-buyable currency)** count as **Paid Random Items**! Gear upgrading MUST NOT fail for paid currency, and Gear Reforging must use **free earnable ore only** (or deterministic stat selection) to stay clean!
 - **Storage Fair-Limit Rule (from `MECHANICS_CATALOG.md` #21):** Extra Gear/Pet/Unit storage slots are strong, fair sellers (APL sells +250 gear bag / +100 pet bag at 149 R, +1 team/roster slots escalating 99/199/349/499), **provided the free base limit is generous and never punishes early play**.
@@ -41,7 +41,7 @@
 ### 3.3 Gear System (MVP Basic → Full) *(TBD)*
 - [ ] **Slot Count per Unit:** Decide (`2 slots` like APL: e.g., Weapon + Charm/Relic, OR `4 slots`). *Recommendation: start with 2 clean slots for phone readability & low menu friction.*
 - [ ] **Gear Rarities & Main/Substats:** Define fixed main stat per slot + 1–3 substats from the 7 legal stats.
-- [ ] **Set Bonuses? (Optional):** Decide whether 2-piece sets exist (e.g., `+15% Status Resist`, `+15% Crit Rate`) to add team-building counter-play for Async PvP.
+- [ ] **Set Bonuses? (Optional):** Decide whether 2-piece sets exist (e.g., `+15% DEF`, `+15% Crit Rate`) to add team-building counter-play for Async PvP.
 - [ ] **Upgrading & Reforging:** Deterministic upgrade levels (+0 to +10, 100% success rate, no failure frustration) + free-ore Reforge rules (explicitly isolated from Robux so it never triggers paid-random-item laws).
 - [ ] **Salvage / Auto-Sell:** Converting spare low-rarity gear into upgrade ore/gold; free bag size (e.g., 150–250 slots) vs. paid expansion.
 

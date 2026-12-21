@@ -10,7 +10,7 @@
 ## 1. Purpose & Scope
 
 **Owns:** The gameplay rules, pacing, rewards structure, and social loops of every playable mode: **Story Chapters**, **Infinite Waves**, **Social Hub**, **Async PvP Arena** (Update 1 / Phase 3), and post-MVP hooks for **Co-op Raids / Guild Bosses** and **Real-Time Draft PvP** (Update 2+).  
-**Does NOT own:** Hub 3D/2.5D visual architecture ([environments-and-hub.md](../02-visuals-and-audio/environments-and-hub.md)) or Matchmaking infrastructure internals ([persistence-and-commerce-infra.md](../05-technical-architecture/persistence-and-commerce-infra.md)).
+**Does NOT own:** Hub 2D visual layout ([environments-and-hub.md](../02-visuals-and-audio/environments-and-hub.md)) or Matchmaking infrastructure internals ([persistence-and-commerce-infra.md](../05-technical-architecture/persistence-and-commerce-infra.md)).
 
 ---
 
@@ -44,7 +44,7 @@
 
 ### 3.3 Social Hub Loop ("Owned & Seen") *(TBD — MVP → Expanded)*
 Define the **non-combat social gameplay** that makes players care about skins, Mythics, and VIP:
-- [ ] **Equipped Follower(s):** Player walks around the Hub (R15 or custom avatar—NO R6!) with their favorite unit (in equipped Skin!) + Pet following behind them.
+- [ ] **Equipped Follower(s):** Player walks around the 2D Hub plaza *as* their favorite unit's pixel sprite (in equipped Skin!), with their Pet following behind them (no 3D avatar — fully 2D).
 - [ ] **Interactive Hub Stations:** Summon Altar (global/server celebration banner + VFX burst when someone pulls Legendary/Mythic!), Battle Portal, Training Dummy (test your 4-unit team's max chase combo live in the Hub and broadcast your record!), Leaderboard Podiums (Top Combo, Deepest Wave, Top Arena Rank — **NEVER top Robux spent** per `POLICY_AND_ETHICS.md` line 10!), Shop / Showcase Pedestals.
 - [ ] **Hub Social Events:** Whole-server boosts (2x Drops / +25% XP / Confetti Party for 15 min) with buyer spotlight banner (opt-out toggle).
 

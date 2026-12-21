@@ -1,6 +1,6 @@
 # Shared Cross-Domain Contracts (Single Source of Truth)
 
-> **Status:** Skeleton v0.1 (Partially seeded from [GAME_DESIGN.md](../GAME_DESIGN.md); lock all `TBD` fields in Wave 0–1)  
+> **Status:** Skeleton v0.2 · Last updated 2026-12-21 — combat taxonomy reconciled with [GAME_DESIGN.md](../GAME_DESIGN.md) v0.8 (11 statuses, 5 stats, no status chance/resist); rendering and IP-art contracts added (§6–7). Lock remaining `TBD` fields in Wave 0–1.  
 > **Parent:** [PRD.md](./PRD.md) · **Governance:** [PLANNING_PROCESS.md](./PLANNING_PROCESS.md)
 
 Every domain (`01-gameplay` through `06-production-and-launch`) **must** reference these canonical IDs, taxonomies, and cross-domain interfaces rather than inventing local definitions.
@@ -19,25 +19,36 @@ Every domain (`01-gameplay` through `06-production-and-launch`) **must** referen
 
 *Rule:* Physical states only; trigger chases; never resisted by stats; cleared at start of affected unit's own turn; blocked only by `Super Armor` or explicit state-immunity passive.
 
-### 1.2 Status Effects (5 — Keep Short)
-| Canonical ID | Kind | Stack Rule | Default Duration | Resistable? |
-|---|---|---|---|---|
-| `BURN` | Debuff | Refresh only (no stack) | 2 turns | Yes (Status Chance vs. Resist) |
-| `POISON` | Debuff | Stacks up to 3 (4 via passive) | 2 turns | Yes |
-| `STUN` | Debuff | Skip turn + no chase; grants 1-turn Stun Immunity after | 1 turn | Yes |
-| `SILENCE` | Debuff | Attack-only (chases still trigger; CDs tick) | `TBD (1 or 2 turns)` | Yes |
-| `SHIELD` | Buff | Keep larger shield (no stack) | 2 turns or until broken | N/A |
+### 1.2 Status Effects (11 — Keep Short)
 
-*Special targeting/mitigation tags (non-debuff):* `TAUNT`, `GUARD`, `SUPER_ARMOR` (Passive only; **NEVER combined with `TAUNT`**).
+*Source: [GAME_DESIGN.md](../GAME_DESIGN.md) §5.7 (v0.8). There is **no** status chance / status resist stat: a debuff lands exactly as the skill text says — always, or with a fixed chance written on the skill (e.g. "50% chance to Stun"). No stat rolls.*
+
+| Canonical ID | Kind | Effect | Stack Rule | Default Duration |
+|---|---|---|---|---|
+| `BURN` | Debuff | Damage at start of target's turn, scales off **caster ATK** | Refresh only (no stack) | 2 turns |
+| `POISON` | Debuff | Damage at start of target's turn, scales off **target max HP** | Stacks up to 3 (4 via passive) | 2 turns |
+| `STUN` | Debuff | Skip next turn, can't chase; grants 1-turn Stun Immunity after it ends | Refresh only | 1 turn |
+| `SILENCE` | Debuff | Attack only (no Skill/Ult); cooldowns still tick; chases still work | Refresh only | `TBD (1 or 2 turns)` |
+| `ATTACK_DOWN` | Debuff | ATK −X% (suggested 30%) | Refresh only | 2 turns |
+| `DEFENSE_DOWN` | Debuff | DEF −X% (suggested 50%) | Refresh only | 2 turns |
+| `SHIELD` | Buff | Absorbs damage up to an amount | Keep the larger shield (no stack) | 2 turns or until broken |
+| `ATTACK_UP` | Buff | ATK +X% (suggested 30%) | Refresh only | 2 turns |
+| `DEFENSE_UP` | Buff | DEF +X% (suggested 50%) | Refresh only | 2 turns |
+| `REGEN` | Buff | Heals % of own **max HP** at start of turn (suggested 10%) | Refresh only | 2 turns |
+| `COUNTERATTACK` | Buff | Strikes back with basic Attack (suggested 75% dmg) when hit by an enemy action | Refresh only | 2 turns |
+
+*Rules:* Durations tick at the start of the affected unit's turn. An Up and a Down on the same stat can both be active and cancel out. Counterattack triggers at most once per enemy turn, after that turn's action and whole chain resolve, never applies combo states, can't trigger another counter, and doesn't fire while Stunned. Healers can **cleanse** debuffs.
+
+*Special targeting/mitigation tags (not status effects):* `TAUNT` (enemies must target this unit for X turns), `GUARD` (takes a share of damage aimed at a specific ally), `SUPER_ARMOR` (passive keyword, **post-MVP**; can't receive combo states but takes full damage and statuses; Legendary+ only, ≤ ~1 in 10 units; **NEVER combined with `TAUNT`**). Single-state immunity passives (e.g. immune to `KNOCKDOWN`) are the MVP counter-play.
 
 ### 1.3 Elements (5)
 | Canonical ID | Strong Against | Weak Against | Advantage Effect | Disadvantage Effect |
 |---|---|---|---|---|
-| `FIRE` | `WIND` | `WATER` | `+TBD%` DMG, `+TBD%` Crit | Glancing hit (`-TBD%` DMG, cannot crit) |
+| `FIRE` | `WIND` | `WATER` | `+TBD%` DMG, **+15% Crit Rate (flat)** — so even a 0%-crit unit can crit | Glancing hit (`-TBD%` DMG, cannot crit) |
 | `WIND` | `WATER` | `FIRE` | Same | Same |
 | `WATER` | `FIRE` | `WIND` | Same | Same |
-| `LIGHT` | `DARK` | `DARK` | Mutual bonus (`+TBD%` DMG/Crit) | None (mutual glass cannon) |
-| `DARK` | `LIGHT` | `LIGHT` | Mutual bonus (`+TBD%` DMG/Crit) | None |
+| `LIGHT` | `DARK` | `DARK` | Mutual bonus (`+TBD%` DMG, +15% Crit Rate) | None (mutual glass cannon) |
+| `DARK` | `LIGHT` | `LIGHT` | Mutual bonus (`+TBD%` DMG, +15% Crit Rate) | None |
 
 ### 1.4 Unit Roles (4) & Kit Slots (5 — Hard Cap)
 - **Roles:** `TANK`, `SUPPORT`, `HEALER`, `DPS`
@@ -51,8 +62,12 @@ Every domain (`01-gameplay` through `06-production-and-launch`) **must** referen
 | `LEGENDARY` | Legendary (`TBD`) | ~20–25% | Multi-link chases / signature passives / rare Super Armor |
 | `MYTHIC` | Mythic (`TBD`) | ~5–10% (handful at launch) | Headline chase-enablers & banner centerpieces |
 
-### 1.6 Combat Stats (7 — Strictly NO Speed Stat)
-`HP`, `ATK`, `DEF`, `CRIT_RATE`, `CRIT_DMG`, `STATUS_CHANCE`, `STATUS_RESIST`
+### 1.6 Combat Stats (5 — the whole list)
+`HP`, `ATK`, `DEF`, `CRIT_RATE`, `CRIT_DMG`
+
+*Source: [GAME_DESIGN.md](../GAME_DESIGN.md) §5.3.* Deliberately **no** Speed (turn order = slot), **no** Accuracy / Status Chance / Status Resist (debuffs land as written), **no** Energy/Mana (cooldown-only). `CRIT_DMG` is 150% for every unit and only gear raises it. HP/ATK/DEF/Crit Rate come from a per-unit grade profile (D–S on a 12-point budget) × rarity multiplier; see GDD §5.3.
+
+**Damage (starting point, tunable):** `ATK × skillMultiplier × K / (K + DEF) × elementModifier × crit`, with `K` a tuning constant (e.g. 1000).
 
 ---
 
@@ -119,7 +134,9 @@ Pure ordered stream emitted by `BattleSim.run(teamA, teamB, seed, options)`:
 - `HIT_LANDED` (hitIndex, totalHits, damage, isCrit, isGlancing, shieldAbsorbed)
 - `COMBO_STATE_APPLIED` (target, state)
 - `CHASE_TRIGGERED` (chaser, triggerState, moveId, resultingState, runningComboCount)
-- `STATUS_APPLIED`, `HEAL_APPLIED`, `UNIT_DEFEATED`
+- `STATUS_APPLIED`, `STATUS_REFRESHED`, `STATUS_CLEANSED`, `HEAL_APPLIED`, `SHIELD_APPLIED`, `SHIELD_BROKEN`
+- `COUNTERATTACK_TRIGGERED` (unit, attacker — resolves after the enemy's action + chain), `STUN_SKIPPED_TURN`
+- `UNIT_DEFEATED`
 - `TURN_END`, `BATTLE_END` (winner, summaryStats)
 
 ---
@@ -135,7 +152,7 @@ Pure ordered stream emitted by `BattleSim.run(teamA, teamB, seed, options)`:
 | `04-economy` (Currency) | `03-menus-and-shop` (Catalog/Summon) | Free vs. Paid currency wall, expected pull cost, Direct-Shelf expected-value pricing |
 | `03-menus-and-shop` (Catalog) | `05-technical` (Commerce Infra) | Every SKU classified as Pass vs. Dev Product, gift product mapping, refund rollback rule |
 | `03-menus-and-shop` (Summon) | `06-production` (Compliance) | `PolicyService` flags (`ArePaidRandomItemsRestricted`, `IsPaidItemTradingAllowed`), live 100% odds formula |
-| `05-technical` (Core) | `06-production` (Launch/Growth) | Non-R6 avatar setting (US 18+ DevEx), `Player.Presence` pre-roll safe-hold, analytics event payload |
+| `05-technical` (Core) | `06-production` (Launch/Growth) | Fully-2D client with `CharacterAutoLoads = false`; experience Avatar setting left on R15 (Roblox default) so no R6 rule can apply — re-verify current DevEx terms before launch; `Player.Presence` pre-roll safe-hold, analytics event payload |
 
 ---
 
@@ -143,6 +160,52 @@ Pure ordered stream emitted by `BattleSim.run(teamA, teamB, seed, options)`:
 
 - [ ] Lock exact rarity display names (`Rare / Epic / Legendary / Mythic` vs. custom anime rank names).
 - [ ] Lock free vs. paid currency separation (PRD D-02).
-- [ ] Lock exact canonical animation pose list per character sprite sheet (e.g., 8–12 canonical states).
+- [ ] Lock exact canonical animation pose list per character sprite sheet (proposed 31-frame packed contract in §6.2).
 - [ ] Lock BattleSim deterministic RNG seed & manual-input turn protocol (step-by-step server turns vs. full-battle sim for auto/async PvP).
 - [ ] Lock Analytics Event Naming Convention (`event_name`, required properties: `placement`, `session_num`, `player_stage`).
+
+---
+
+## 6. Rendering Contract — Fully 2D (Locked 2026-12-21)
+
+The **entire game is 2D**, Anime Pixel Legends-style: battles, menus **and the Social Hub** are drawn with `ScreenGui` / `ImageLabel` pixel sprites. There is no 3D world, no 3D avatar and no 3D camera.
+
+### 6.1 Rules every domain builds against
+- `Players.CharacterAutoLoads = false`; the client is a full-screen `ScreenGui` app on a **960×540 reference canvas**, landscape, scaled to the device with `UIScale` and letterboxing.
+- All sprites use `ResamplerMode.Pixelated`. Unit sprite cells are **64×64 px**, displayed at 2× (128 reference px) in battle.
+- All positions in data (combo-state offsets, emitter sockets, hub stations) are in reference-canvas pixels.
+- **Social Hub = 2D side-view plaza.** Each player appears as their chosen showcase unit sprite (in its equipped skin), walking left/right; positions are relayed by the server at low rate and interpolated. Every station (Battle, Summon, Shop, Quests, Leaderboard) is also a HUD button (3-tap rule).
+
+### 6.2 Sprite sheet frame contract (per unit, 512×512 sheet, packed indices)
+| Pose | Frames | Indices |
+|---|---:|---|
+| `IDLE` | 4 | 0–3 |
+| `DASH` (also hub walk) | 2 | 4–5 |
+| `ATTACK_LIGHT` | 4 | 6–9 |
+| `SKILL_CAST` | 5 | 10–14 |
+| `ULT_CHARGE` | 3 | 15–17 |
+| `ULT_RELEASE` | 3 | 18–20 |
+| `HURT` | 2 | 21–22 |
+| `AIR_FLOAT` | 2 | 23–24 |
+| `KNOCKDOWN` | 1 | 25 |
+| `KNOCKBACK` | 2 | 26–27 |
+| `VICTORY` | 2 | 28–29 |
+| `KO` | 1 | 30 |
+
+Pivots: feet `(32,56)`, hit center `(32,34)`, default hand emitter `(45,32)`; per-unit overrides live in the unit's `VisualManifest`. Plus one 96×96 bust portrait per unit/skin.
+
+---
+
+## 7. Character Art & Naming Contract (Locked 2026-12-21)
+
+Launch characters are **anime parodies**: each one should be immediately recognizable as the character it's based on — signature hair, color scheme, silhouette, outfit vibe — and its moveset should follow that character's famous abilities. Only the names are changed.
+
+| Allowed | Not allowed |
+|---|---|
+| Recognizable look (hair, colors, outfit style, weapons/props) drawn **100% by us** | Tracing, ripping or editing official art, screenshots or other games' sprites |
+| Movesets modeled on the character's signature abilities (clone barrage, sand coffin, rubber fist…) | The real technique names — every move name is our own |
+| Epithet-style parody names ("Sand Gourd Guardian") | Real names, nicknames, clan/village names, franchise-specific titles |
+| Generic stand-ins for symbols (a blank headband plate, an original emblem) | Logos, crests, clan symbols, village marks, or any text from the original series |
+
+**Accepted risk:** recognizable parody designs carry real DMCA/takedown risk (see GDD §3). The mitigation is architectural: every unit's art sits behind one `visualManifestId` with a pre-made fallback manifest, and a server-side disabled-manifest list can swap any unit to its fallback without a code release.
+
