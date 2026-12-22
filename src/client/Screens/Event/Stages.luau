@@ -212,7 +212,7 @@ function EventStages.draw(parent: Frame, view: Events.View, chosen: number, tone
 		TextYAlignment = Enum.TextYAlignment.Center,
 		fit = true,
 	})
-	local mine = Snapshot.teamPower(Store.profile, Teams.active(Store.profile, Store.session.passes).slots)
+	local mine = Snapshot.teamPower(Store.profile, Teams.active(Store.profile).slots)
 	local strong = mine >= stage.recommendedPower
 	Kit.heading(label, `POWER {Text.number(stage.recommendedPower)}`, {
 		Name = "Power",

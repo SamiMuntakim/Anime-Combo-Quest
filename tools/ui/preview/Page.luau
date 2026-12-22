@@ -332,7 +332,9 @@ function Page.problems(self: Page): { string }
 				left, top, right, bottom = safeAt.X - 2, safeAt.Y - 2, safeEnd.X + 2, safeEnd.Y + 2
 			end
 			local wide = x < left - 0.5 or x + w > right + 0.5
-			if wide or (not inScroll and (y < top - 0.5 or y + h > bottom + 0.5)) then
+			-- Tap areas on the fighters follow them, partly off the screen at times.
+			local onFighter = node:FindFirstAncestor("Targets") ~= nil
+			if not onFighter and (wide or (not inScroll and (y < top - 0.5 or y + h > bottom + 0.5))) then
 				table.insert(
 					out,
 					string.format("button off the canvas: %s at %.0f,%.0f size %.0fx%.0f", name, x, y, w, h)

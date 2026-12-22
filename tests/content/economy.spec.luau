@@ -6,6 +6,7 @@ local Banners = require("../../src/shared/Data/Banners")
 local Cosmetics = require("../../src/shared/Data/Cosmetics")
 local Economy = require("../../src/shared/Data/Economy")
 local Gear = require("../../src/shared/Data/Gear")
+local Mobs = require("../../src/shared/Data/Mobs")
 local Snapshot = require("../../src/shared/Content/Snapshot")
 local StageData = require("../../src/shared/Data/Stages")
 local Units = require("../../src/shared/Data/Units")
@@ -65,7 +66,7 @@ return function(t)
 			for _, stage in stages do
 				t.expect(#stage.enemies >= 1 and #stage.enemies <= 4).toBe(true)
 				for _, enemy in stage.enemies do
-					if not Units.byId[enemy.unitId] then
+					if not (Units.byId[enemy.unitId] or Mobs.byId[enemy.unitId]) then
 						error(`{stage.id}: unknown enemy {enemy.unitId}`)
 					end
 				end

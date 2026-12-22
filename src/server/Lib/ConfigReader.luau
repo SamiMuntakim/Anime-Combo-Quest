@@ -1,16 +1,17 @@
 --!strict
 -- Checks the live config someone typed into the DataStore. Pure.
 --
---   { flags = { GIFTS = false }, disabledProducts = { "STARTER_PACK" } }
+--   { flags = { GIFTS = false }, disabledProducts = { "STARTER_PACK" }, disabledArt = { "yellow_flash" } }
 
 export type Config = {
 	flags: { [string]: boolean }, -- overrides for Meta/Flags
 	disabledProducts: { [string]: boolean }, -- skuId -> true
+	disabledArt: { [string]: boolean }, -- unit id -> true
 }
 
 local ConfigReader = {}
 
-ConfigReader.EMPTY = table.freeze({ flags = {}, disabledProducts = {} }) :: Config
+ConfigReader.EMPTY = table.freeze({ flags = {}, disabledProducts = {}, disabledArt = {} }) :: Config
 
 -- nil when any part has the wrong shape: a typo must not half-apply, so the
 -- caller keeps the last good config. No saved value at all means "no changes".
@@ -21,9 +22,9 @@ function ConfigReader.read(raw: any): Config?
 	if type(raw) ~= "table" then
 		return nil
 	end
-	local config: Config = { flags = {}, disabledProducts = {} }
+	local config: any = { flags = {}, disabledProducts = {}, disabledArt = {} }
 	for key, value in raw do
-		if (key ~= "flags" and key ~= "disabledProducts") or type(value) ~= "table" then
+		if config[key] == nil or type(value) ~= "table" then
 			return nil
 		end
 	end
@@ -33,11 +34,13 @@ function ConfigReader.read(raw: any): Config?
 		end
 		config.flags[flag] = value
 	end
-	for _, skuId in raw.disabledProducts or {} do
-		if type(skuId) ~= "string" then
-			return nil
+	for _, list in { "disabledProducts", "disabledArt" } do
+		for _, id in raw[list] or {} do
+			if type(id) ~= "string" then
+				return nil
+			end
+			config[list][id] = true
 		end
-		config.disabledProducts[skuId] = true
 	end
 	return config
 end

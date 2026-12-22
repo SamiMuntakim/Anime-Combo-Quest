@@ -123,11 +123,13 @@ return function(t)
 	end)
 
 	t.describe("ConfigReader", function()
-		t.it("reads flags and disabled products", function()
-			local config: any = ConfigReader.read({ flags = { GIFTS = false }, disabledProducts = { "A" } })
+		t.it("reads flags, disabled products and disabled art", function()
+			local config: any =
+				ConfigReader.read({ flags = { GIFTS = false }, disabledProducts = { "A" }, disabledArt = { "B" } })
 			t.expect(config.flags.GIFTS).toBe(false)
 			t.expect(config.disabledProducts.A).toBe(true)
-			t.expect(ConfigReader.read(nil)).toEqual({ flags = {}, disabledProducts = {} })
+			t.expect(config.disabledArt.B).toBe(true)
+			t.expect(ConfigReader.read(nil)).toEqual({ flags = {}, disabledProducts = {}, disabledArt = {} })
 		end)
 
 		t.it("refuses anything malformed as a whole", function()

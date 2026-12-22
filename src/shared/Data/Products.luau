@@ -28,7 +28,6 @@ export type Category =
 export type Refund =
 	"PASS" -- Roblox takes the pass back; the live check does the rest
 	| "STORAGE_PASS" -- same; gear over the limit stays, no room for more
-	| "PRESETS_PASS" -- same; extra teams stay, read-only
 	| "COSMETIC" -- taken back and unequipped
 	| "XP_HELPER" -- wins not used yet are taken back
 	| "UNIT" -- taken back if it was never upgraded
@@ -42,8 +41,7 @@ export type Grants = {
 	helperWins: number?, -- wins with double base Training XP
 	season: string?, -- opens this season's premium track
 	celebration: number?, -- seconds
-	teamPresets: number?, -- passes; read from Ctx.passes, listed here for the audit
-	gearSlots: number?,
+	gearSlots: number?, -- passes; read from Ctx.passes, listed here for the audit
 }
 
 export type ProductDef = {
@@ -151,15 +149,6 @@ add("PRODUCT_XP_15", 79, {
 	grants = { helperWins = 15 },
 	refund = "XP_HELPER",
 	listed = true,
-})
-add("PASS_PRESETS", 99, {
-	kind = "PASS",
-	category = "SLOTS",
-	name = "More Teams",
-	text = "Save 3 more teams, for 6 in total.",
-	icon = "TEAM",
-	grants = { teamPresets = 3 },
-	refund = "PRESETS_PASS",
 })
 add("PASS_GEAR_BAG", 149, {
 	kind = "PASS",
@@ -273,8 +262,8 @@ bundle(
 	}
 )
 
--- Everyone already has the four starters, so those are never sold. Units
--- without sprites wait here: nobody should pay for a placeholder.
+-- Everyone already has the starters, so those are never sold. Units without their
+-- own sprites wait here: nobody should pay for a stand-in.
 local NO_ART = { "cherry_blossom_medic" }
 local UNLOCK_PRICE: { [string]: number } = { EPIC = 149, LEGENDARY = 399 }
 for _, unitId in Units.roster do

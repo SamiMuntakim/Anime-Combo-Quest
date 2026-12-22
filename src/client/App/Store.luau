@@ -124,6 +124,9 @@ function Store.ctx(): Types.Ctx
 		newId = noDice,
 		flags = session.flags,
 		passes = session.passes,
+		trials = session.trials,
+		restricted = session.policy.paidRandomRestricted,
+		canTrade = session.policy.paidTrading,
 		previewUnits = session.previewUnits,
 		serverXpMult = session.serverXpMult,
 		findCode = function(): any

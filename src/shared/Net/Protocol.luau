@@ -13,13 +13,14 @@ local Types = require("../Meta/Types")
 export type Session = {
 	serverNow: number, -- UTC seconds when sent; the client keeps the offset
 	flags: { [string]: boolean },
-	passes: { [string]: boolean }, -- skuId -> active
+	passes: { [string]: boolean }, -- skuId -> active, gifted ones included
 	trials: { [string]: boolean }, -- skuId -> active only as a free trial, so still for sale
 	previewUnits: boolean,
 	isStudio: boolean, -- products without an asset id can be test-bought
 	serverXpMult: number,
+	disabledArt: { [string]: boolean }, -- unit ids whose art was taken down: show the stand-in
 	celebration: { fromName: string, endsAt: number }?,
-	policy: { ready: boolean, paidRandomRestricted: boolean, ads: boolean },
+	policy: { ready: boolean, paidRandomRestricted: boolean, paidTrading: boolean, ads: boolean },
 }
 
 export type Sync = {

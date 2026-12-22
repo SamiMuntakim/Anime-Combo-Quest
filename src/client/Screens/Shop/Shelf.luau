@@ -66,7 +66,7 @@ function Shelf.card(skuId: string): Card?
 	return nil
 end
 
--- "Free way: 90 Awakening Shards.", if there is one.
+-- "Free way: 90 Summon Points.", if there is one.
 function Shelf.freeWay(card: Card): string?
 	return if card.freeRoute then `Free way: {(string.gsub(card.freeRoute, "^or ", ""))}.` else nil
 end

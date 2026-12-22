@@ -12,26 +12,13 @@ local Teams = {}
 
 Teams.SIZE = 4
 
--- Presets the player can use right now. Any above this stay saved and visible,
--- but can't be edited or fought with.
-function Teams.limit(passes: { [string]: boolean }): number
-	return Economy.TEAM_PRESETS_FREE + (if passes.PASS_PRESETS then Economy.TEAM_PRESETS_PASS else 0)
+-- The team battles use.
+function Teams.active(p: Profile): Types.TeamPreset
+	return p.teams.presets[p.teams.active]
 end
 
--- The team battles use. Falls back to team 1 if the active preset needs a pass
--- that isn't active any more.
-function Teams.active(p: Profile, passes: { [string]: boolean }): Types.TeamPreset
-	local index = if p.teams.active <= Teams.limit(passes) then p.teams.active else 1
-	return p.teams.presets[index]
-end
-
-local function checkIndex(ctx: Ctx, index: number): string?
-	if index < 1 or index ~= math.floor(index) or index > Economy.TEAM_PRESETS_FREE + Economy.TEAM_PRESETS_PASS then
-		return "BAD_ARGS"
-	elseif index > Teams.limit(ctx.passes) then
-		return "PRESET_LOCKED"
-	end
-	return nil
+local function validIndex(index: number): boolean
+	return index >= 1 and index == math.floor(index) and index <= Economy.TEAM_PRESETS
 end
 
 local function reach(p: Profile, index: number)
@@ -40,12 +27,10 @@ local function reach(p: Profile, index: number)
 	end
 end
 
-local function setPreset(p: Profile, ctx: Ctx, args: any): Result
-	local err = checkIndex(ctx, args.index)
-	if err then
-		return { ok = false, err = err }
-	end
-	if not table.find(Economy.TEAM_NAMES, args.name) then
+local function setPreset(p: Profile, _ctx: Ctx, args: any): Result
+	if not validIndex(args.index) then
+		return { ok = false, err = "BAD_ARGS" }
+	elseif not table.find(Economy.TEAM_NAMES, args.name) then
 		return { ok = false, err = "BAD_NAME" }
 	end
 	local slots: { string } = args.slots
@@ -68,10 +53,9 @@ local function setPreset(p: Profile, ctx: Ctx, args: any): Result
 	return { ok = true, data = {} }
 end
 
-local function setActive(p: Profile, ctx: Ctx, args: any): Result
-	local err = checkIndex(ctx, args.index)
-	if err then
-		return { ok = false, err = err }
+local function setActive(p: Profile, _ctx: Ctx, args: any): Result
+	if not validIndex(args.index) then
+		return { ok = false, err = "BAD_ARGS" }
 	end
 	reach(p, args.index)
 	p.teams.active = args.index

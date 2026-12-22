@@ -96,61 +96,6 @@ local function lines(parent: Instance, y: number, rows: { GearText.Line })
 	end
 end
 
--- Picks a new second stat. Nothing is random.
-local function reforge(uid: string)
-	local item = Store.profile.gear[uid]
-	local window = Kit.window({ title = "CHANGE A STAT", tone = "teal", size = Vector2.new(560, 400) })
-	local picked: string? = nil
-	local draw: () -> ()
-	function draw()
-		window.body:ClearAllChildren()
-		Kit.body(window.body, "Pick the second stat. You always get the one you pick.", {
-			Size = UDim2.new(1, 0, 0, 26),
-			fit = true,
-		})
-		for i, stat in GearData.legalSecondaries(item.defId) do
-			local mine = stat == item.secondary
-			Kit.button(window.body, {
-				Name = "Stat_" .. stat,
-				Position = UDim2.fromOffset((i - 1) % 2 * 264, 36 + (i - 1) // 2 * 62),
-				Size = UDim2.fromOffset(256, 56),
-				kind = if picked == stat then "primary" else "quiet",
-				enabled = not mine,
-				text = GearText.stat(stat),
-				note = if mine then "Now" else `+{Text.percent(GearData.bonuses(item.defId, item.level, stat)[stat])}`,
-				onPress = function()
-					picked = stat
-					draw()
-				end,
-			})
-		end
-		local cost = Upgrades.reforgeCost()
-		local prices = Kit.group(window.body, {
-			Position = UDim2.fromOffset(0, 168),
-			Size = UDim2.fromOffset(Parts.SIZE.X, 44),
-		})
-		Parts.costs(prices, 0, cost)
-		local short = Parts.short(cost)
-		Kit.button(window.body, {
-			Name = "Reforge",
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.fromScale(0, 1),
-			Size = UDim2.new(1, 0, 0, 72),
-			kind = if short then "secondary" else "primary",
-			enabled = picked ~= nil or short ~= nil,
-			text = if short then "GET MORE" elseif picked then `CHANGE TO {GearText.stat(picked)}` else "PICK A STAT",
-			onPress = function(button)
-				if short then
-					EarnGuide.open(short)
-				elseif Act.run(button, "Gear.reforge", { uid = uid, stat = picked }, { good = "Changed!" }).ok then
-					window.close()
-				end
-			end,
-		})
-	end
-	draw()
-end
-
 function Bag.open(options: Options)
 	local unitId, slot = options.unitId, options.slot
 	local p = Store.profile
@@ -258,23 +203,10 @@ function Bag.open(options: Options)
 		end
 		y += 112
 		local half = UDim2.new(0.5, -4, 0, 48)
-		if Ftue.unlocked(p, "REFORGE") then
-			Kit.button(detail, {
-				Name = "Reforge",
-				Position = UDim2.fromOffset(0, y),
-				Size = half,
-				kind = "quiet",
-				text = "CHANGE STAT",
-				textSize = Theme.SMALL,
-				onPress = function()
-					reforge(uid)
-				end,
-			})
-		end
 		if canSalvage(uid, wearers) then
 			Kit.button(detail, {
 				Name = "Salvage",
-				Position = UDim2.new(0.5, 4, 0, y),
+				Position = UDim2.fromOffset(0, y),
 				Size = half,
 				kind = "quiet",
 				text = "SALVAGE",

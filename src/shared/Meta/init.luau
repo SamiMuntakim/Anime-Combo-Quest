@@ -8,10 +8,15 @@
 -- half-applied change. `changed` names the top-level sections to send to the
 -- client.
 
+local ArenaDomain = require("@self/Domains/Arena")
+local AuctionDomain = require("@self/Domains/Auction")
 local Counters = require("@self/Counters")
 local LiveOps = require("@self/LiveOps")
+local PetsDomain = require("@self/Domains/Pets")
 local QuestsDomain = require("@self/Domains/Quests")
+local RaidDomain = require("@self/Domains/Raid")
 local SeasonDomain = require("@self/Domains/Season")
+local StoreDomain = require("@self/Domains/Store")
 local Table = require("@self/Table")
 local Types = require("@self/Types")
 
@@ -28,9 +33,13 @@ local DOMAINS: { [string]: Types.Domain } = {
 	Quests = QuestsDomain,
 	CheckIn = require("@self/Domains/CheckIn"),
 	Codes = require("@self/Domains/Codes"),
+	Pets = PetsDomain,
+	Arena = ArenaDomain,
+	Raid = RaidDomain,
+	Auction = AuctionDomain,
 	Events = require("@self/Domains/Events"),
 	Season = SeasonDomain,
-	Store = require("@self/Domains/Store"),
+	Store = StoreDomain,
 	Loadout = require("@self/Domains/Loadout"),
 	Ftue = require("@self/Domains/Ftue"),
 }
@@ -46,6 +55,16 @@ for domain, module in DOMAINS do
 	end
 end
 Meta.actions = table.freeze(registry)
+
+-- Run before every action, on joining and at midnight: new days and seasons.
+-- Each changes nothing when there is nothing to roll over.
+local ROLLERS: { (p: Profile, ctx: Ctx) -> () } = {
+	StoreDomain.refresh,
+	PetsDomain.refresh,
+	ArenaDomain.refresh,
+	RaidDomain.refresh,
+	AuctionDomain.refresh,
+}
 
 local function validString(value: any): boolean
 	return type(value) == "string" and #value <= MAX_STRING and utf8.len(value) ~= nil
@@ -122,6 +141,9 @@ local function refresh(p: Profile, ctx: Ctx)
 		p.season = { id = seasonId, xp = 0, premium = false, free = {}, paid = {} }
 	end
 	Counters.roll(p, ctx.now, eventId, seasonId)
+	for _, roll in ROLLERS do
+		roll(p, ctx)
+	end
 end
 
 local function commit(p: any, draft: any): { string }

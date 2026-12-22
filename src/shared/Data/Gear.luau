@@ -67,7 +67,7 @@ local Gear = {
 	order = table.freeze(order),
 	QUALITY = table.freeze(QUALITY),
 	STATS = table.freeze(STATS),
-	UPGRADE_GROWTH = 0.2, -- each + adds this share of the +0 numbers, so +5 doubles them
+	UPGRADE_GROWTH = 0.1, -- each + adds this share of the +0 numbers, so +10 doubles them
 }
 
 -- Stats an item may have as its secondary: anything but its main stat.

@@ -9,6 +9,7 @@
 
 local AssetService = game:GetService("AssetService")
 
+local Manifests = require("./Manifests")
 local MoveClip = require("./MoveClip")
 
 export type EffectAnim = { start: number, count: number, ms: number, loop: boolean }
@@ -36,7 +37,7 @@ export type Skin = {
 
 local Sprites = {}
 
-local cache: { [string]: Sheet | false } = {} -- by unit, or "unit#skin"
+local cache: { [string]: Sheet | false } = {} -- by sheet, or "sheet#skin"
 
 -- Peach to brown, plus the rosy shade some units have on the dark side of a face
 -- or arm. Hair and clothes in these hues are more saturated.
@@ -155,14 +156,33 @@ local function load(module: Instance): Sheet
 	}
 end
 
-local function moduleOf(defId: string): Instance?
+local function moduleOf(sheetId: string): Instance?
 	local folder = script.Parent:FindFirstChild("SpriteData")
-	return if folder then folder:FindFirstChild(defId) else nil
+	return if folder then folder:FindFirstChild(sheetId) else nil
+end
+
+local function getSheet(sheetId: string): Sheet?
+	local cached = cache[sheetId]
+	if cached ~= nil then
+		return cached or nil
+	end
+	cache[sheetId] = false
+	local module = moduleOf(sheetId)
+	if not module then
+		return nil
+	end
+	local ok, result = pcall(load, module)
+	if not ok then
+		warn(`sprite sheet {sheetId} failed to load, using placeholder: {result}`)
+		return nil
+	end
+	cache[sheetId] = result
+	return result
 end
 
 -- Each recolour is a whole sheet (3.5 MB), so only the latest few are kept.
 -- One that is still on screen stays alive until its last label is gone.
-local MAX_SKINS = 12
+local MAX_SKINS = 16
 local recent: { string } = {} -- skin keys, oldest first
 
 local function keep(key: string)
@@ -178,14 +198,14 @@ end
 
 -- A recoloured body on the unit's own sheet; hit flash and effects are shared.
 -- Without image memory the unit shows its own colours.
-local function getSkin(defId: string, skin: Skin): Sheet?
-	local base = Sprites.get(defId)
+local function getSkin(sheetId: string, skin: Skin): Sheet?
+	local base = getSheet(sheetId)
 	if not base then
 		return nil
 	end
-	local key = `{defId}#{skin.key}`
+	local key = `{sheetId}#{skin.key}`
 	if cache[key] == nil then
-		local module = moduleOf(defId) :: Instance
+		local module = moduleOf(sheetId) :: Instance
 		local body = module:FindFirstChild("Body")
 		local source = (require :: any)(if body then body else module)
 		local image = newImage(source)
@@ -202,27 +222,37 @@ local function getSkin(defId: string, skin: Skin): Sheet?
 	return cache[key] or nil
 end
 
--- `skin` is optional and only changes the body's colours.
+-- A borrowed sheet: the mob's art in other colours. Mobs know one or two moves,
+-- so their attack stands in for the rest.
+local borrowed: { [string]: Sheet } = {}
+
+local function getBorrowed(defId: string, manifest: Manifests.Manifest): Sheet?
+	local sheet = getSkin(manifest.sheet, { key = "as_" .. defId, recolor = manifest.recolor })
+	if not sheet then
+		return nil
+	end
+	local known = borrowed[defId]
+	if known and known.content == sheet.content then
+		return known
+	end
+	local copy = table.clone(sheet)
+	copy.moves = {}
+	for _, slot in { "ATTACK", "SKILL", "ULT", "CHASE" } do
+		copy.moves[slot] = sheet.moves[slot] or sheet.moves.ATTACK
+	end
+	borrowed[defId] = copy
+	return copy
+end
+
+-- `skin` is optional and only changes the body's colours. A unit without its own
+-- art comes back in borrowed art (Manifests).
 function Sprites.get(defId: string, skin: Skin?): Sheet?
-	if skin then
-		return getSkin(defId, skin)
+	local manifest = Manifests.borrowed(defId)
+	if manifest then
+		return getBorrowed(defId, manifest)
 	end
-	local cached = cache[defId]
-	if cached ~= nil then
-		return cached or nil
-	end
-	cache[defId] = false
-	local module = moduleOf(defId)
-	if not module then
-		return nil
-	end
-	local ok, result = pcall(load, module)
-	if not ok then
-		warn(`sprite sheet {defId} failed to load, using placeholder: {result}`)
-		return nil
-	end
-	cache[defId] = result
-	return result
+	local sheetId = Manifests.sheetOf(defId)
+	return if skin then getSkin(sheetId, skin) else getSheet(sheetId)
 end
 
 -- Shows one cell of a sheet. Art faces right; a negative width mirrors it.

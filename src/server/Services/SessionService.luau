@@ -24,14 +24,14 @@ local ProfileStore = require("../Vendor/ProfileStore")
 local Remotes = require("../Lib/Remotes")
 
 type Result = Types.Result
-type Policy = { ready: boolean, paidRandomRestricted: boolean, ads: boolean }
+export type Policy = { ready: boolean, paidRandomRestricted: boolean, paidTrading: boolean, ads: boolean }
 type Celebration = { fromName: string, endsAt: number }
 type Notice = { kind: string, text: string }
 
 export type Session = {
 	player: Player,
 	profile: Types.Profile,
-	passes: { [string]: boolean }, -- skuId -> active right now
+	passes: { [string]: boolean }, -- skuId -> active right now, by Roblox's word
 	trials: { [string]: boolean }, -- the ones active only through a free trial
 }
 
@@ -74,6 +74,23 @@ local function flags(): { [string]: boolean }
 	return Flags.resolve(IS_STUDIO, LiveConfig.flags())
 end
 
+-- Bought on Roblox, or got as a gift or in a bundle.
+local function passesOf(record: Record): { [string]: boolean }
+	local out = table.clone(record.session.passes)
+	for skuId in record.session.profile.commerce.perks do
+		out[skuId] = true
+	end
+	return out
+end
+
+local function trialsOf(record: Record): { [string]: boolean }
+	local out = table.clone(record.session.trials)
+	for skuId in record.session.profile.commerce.perks do
+		out[skuId] = nil
+	end
+	return out
+end
+
 local function context(record: Record): Types.Ctx
 	return {
 		now = now(),
@@ -84,7 +101,10 @@ local function context(record: Record): Types.Ctx
 			return HttpService:GenerateGUID(false)
 		end,
 		flags = flags(),
-		passes = record.session.passes,
+		passes = passesOf(record),
+		trials = trialsOf(record),
+		restricted = record.policy.paidRandomRestricted,
+		canTrade = record.policy.paidTrading,
 		previewUnits = IS_STUDIO,
 		serverXpMult = serverXpMult,
 		findCode = Codes.find,
@@ -96,11 +116,12 @@ local function sessionInfo(record: Record): Protocol.Session
 	return {
 		serverNow = workspace:GetServerTimeNow(),
 		flags = flags(),
-		passes = record.session.passes,
-		trials = record.session.trials,
+		passes = passesOf(record),
+		trials = trialsOf(record),
 		previewUnits = IS_STUDIO,
 		isStudio = IS_STUDIO,
 		serverXpMult = serverXpMult,
+		disabledArt = LiveConfig.disabledArt(),
 		celebration = celebration,
 		policy = record.policy,
 	}
@@ -140,12 +161,16 @@ local function execute(player: Player, name: string, args: any, fromClient: bool
 	end
 	local profile = record.session.profile
 	local ctx = context(record)
+	local perks = profile.commerce.perks
 	local ok, result, changed = pcall(Meta.run, profile, ctx, name, args, fromClient)
 	if not ok then
 		warn(`[SessionService] {name} failed: {result}`)
 		return err("INTERNAL")
 	end
 	sendSections(record, changed)
+	if not Table.equal(perks, profile.commerce.perks) then
+		send(record, { session = sessionInfo(record) })
+	end
 	AnalyticsService.record(player, {
 		action = name,
 		args = args,
@@ -206,7 +231,7 @@ local function load(player: Player)
 	local record: Record = {
 		session = { player = player, profile = profile, passes = {}, trials = {} },
 		saved = saved,
-		policy = { ready = false, paidRandomRestricted = true, ads = false }, -- denied until known
+		policy = { ready = false, paidRandomRestricted = true, paidTrading = false, ads = false }, -- denied until known
 		greeted = false,
 	}
 	records[player] = record
@@ -407,13 +432,13 @@ end
 function SessionService.start()
 	store = openStore()
 
-	local lastFlags = flags()
+	local last = { flags(), LiveConfig.disabledArt() }
 	LiveConfig.onRefresh(function()
-		local newFlags = flags()
-		if Table.equal(newFlags, lastFlags) then
+		local new = { flags(), LiveConfig.disabledArt() }
+		if Table.equal(new, last) then
 			return
 		end
-		lastFlags = newFlags
+		last = new
 		for _, record in records do
 			send(record, { session = sessionInfo(record) })
 			refresh(record)

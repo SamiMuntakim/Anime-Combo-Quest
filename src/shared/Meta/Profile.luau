@@ -1,7 +1,12 @@
 --!strict
 -- The saved player profile: defaults, filling in missing fields, migrations.
 
+local Arena = require("./State/Arena")
+local Auction = require("./State/Auction")
 local Counters = require("./Counters")
+local Hub = require("./State/Hub")
+local Pets = require("./State/Pets")
+local Raid = require("./State/Raid")
 local Table = require("./Table")
 local Types = require("./Types")
 
@@ -11,17 +16,25 @@ local ProfileModule = {}
 
 ProfileModule.SCHEMA_VERSION = 1
 
--- Granted by the prologue, never by a "lucky" scripted pull. Same four as the
--- combat demo, in the order that opens with a chain.
-ProfileModule.STARTERS =
-	table.freeze({ "yellow_flash", "crimson_crow", "lightning_avenger", "orange_fox_ninja" }) :: { string }
+-- The free starter team (PRD D-03), handed over by the prologue and never by a
+-- "lucky" scripted pull. In the order that opens with the longest chain.
+ProfileModule.STARTERS = table.freeze({ "iron_monk", "gale_ronin", "venom_shade", "lotus_sage" }) :: { string }
 
 function ProfileModule.new(now: number): Profile
 	return {
 		schemaVersion = ProfileModule.SCHEMA_VERSION,
 		createdAt = now,
-		wallet = { GOLD = 0, FREE_GEMS = 0, UNIT_XP = 0, AWAKEN_MAT = 0, GEAR_ORE = 0 },
+		wallet = {
+			GOLD = 0,
+			FREE_GEMS = 0,
+			PAID_GEMS = 0,
+			SUMMON_POINTS = 0,
+			UNIT_XP = 0,
+			AWAKEN_MAT = 0,
+			GEAR_ORE = 0,
+		},
 		roster = {},
+		copies = {},
 		gear = {},
 		cosmetics = {},
 		equipped = {},
@@ -35,7 +48,7 @@ function ProfileModule.new(now: number): Profile
 			showcase = "",
 		},
 		story = { stars = {}, chests = {} },
-		waves = { best = 0, checkpoint = 0, run = 0, claimed = {} },
+		waves = { best = 0, checkpoint = 0, run = 0, revives = 0, claimed = {} },
 		pity = {},
 		counters = {
 			life = Counters.bucket("life"),
@@ -54,7 +67,17 @@ function ProfileModule.new(now: number): Profile
 			inbox = {},
 			vouchers = {},
 			wishlist = {},
+			perks = {},
+			bought = {},
+			robuxGems = false,
+			gemDebt = {},
+			vipDay = -1,
 		},
+		pets = Pets.new(),
+		arena = Arena.new(),
+		raid = Raid.new(),
+		auction = Auction.new(),
+		hub = Hub.new(),
 		settings = {
 			music = 0.6,
 			sfx = 0.8,
@@ -95,6 +118,9 @@ function ProfileModule.upgrade(data: any, now: number): Profile
 		data.schemaVersion += 1
 	end
 	fill(data, ProfileModule.new(now))
+	for _, unit in data.roster do
+		unit.grade = unit.grade or 0
+	end
 	return data
 end
 

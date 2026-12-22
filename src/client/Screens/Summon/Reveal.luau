@@ -11,6 +11,7 @@ local CosmeticFx = require("../../UI/CosmeticFx")
 local Icons = require("../../Battle/Icons")
 local Kit = require("../../UI")
 local Paint = require("../../UI/Paint")
+local Text = require("../../App/Text")
 
 local Units = require(ReplicatedStorage.Shared.Data.Units)
 
@@ -18,7 +19,14 @@ local Theme = Kit.Theme
 
 local Reveal = {}
 
-export type Pull = { unitId: string, rarity: string, new: boolean, shards: number }
+export type Pull = {
+	unitId: string,
+	rarity: string,
+	new: boolean,
+	grade: number?, -- a duplicate raised the unit to this grade
+	copy: string?, -- it became a spare copy
+	gold: number?, -- it became Gold
+}
 export type Options = {
 	skip: boolean?, -- straight to the result
 	again: string?, -- words on the second-summon button; nil leaves it out
@@ -199,11 +207,19 @@ local function badge(parent: Instance, pull: Pull, props: { [string]: any })
 	local pill = Kit.pill(spot, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		text = if pull.new then "NEW!" else `+{pull.shards}`,
-		icon = if pull.new then nil else "SHARDS",
+		text = Text.duplicate(pull) or "NEW!",
 		tone = if pull.new then "red" else "raised",
 	})
 	return spot, pill
+end
+
+local function duplicateText(pull: Pull): string
+	if pull.grade then
+		return `Grade up! Now grade {pull.grade}, with a little more HP, ATK and DEF`
+	elseif pull.gold then
+		return `Already at top grade, so you got {pull.gold} Gold`
+	end
+	return "Already at top grade, so you keep a spare copy"
 end
 
 local function oneResult(parent: Frame, pull: Pull)
@@ -240,10 +256,9 @@ local function oneResult(parent: Frame, pull: Pull)
 	if pull.new then
 		Kit.heading(got, "NEW UNIT!", { Size = UDim2.fromScale(1, 1) })
 	else
-		Kit.icon(got, "SHARDS", { Position = UDim2.fromOffset(10, 4) })
-		Kit.body(got, `You have this one, so you got +{pull.shards} shards`, {
-			Position = UDim2.fromOffset(48, 0),
-			Size = UDim2.new(1, -58, 1, 0),
+		Kit.body(got, duplicateText(pull), {
+			Position = UDim2.fromOffset(10, 0),
+			Size = UDim2.new(1, -20, 1, 0),
 			TextYAlignment = Enum.TextYAlignment.Center,
 			fit = true,
 		})
@@ -254,7 +269,7 @@ end
 local GAP, ROW = 14, 184
 
 local function grid(parent: Frame, pulls: { Pull }, options: Options)
-	local count = { new = 0, shards = 0 }
+	local count = { new = 0, grades = 0 }
 	for i, pull in pulls do
 		local column, row = (i - 1) % 5, (i - 1) // 5
 		local width = Kit.UNIT_SIZE.X
@@ -281,7 +296,7 @@ local function grid(parent: Frame, pulls: { Pull }, options: Options)
 			ZIndex = 6,
 		})
 		count.new += if pull.new then 1 else 0
-		count.shards += pull.shards
+		count.grades += if pull.grade then 1 else 0
 		if not Kit.Motion.reduced then
 			Kit.Motion.pop(spot, if pull.new then 0.4 else 0.7, 0.16 + i * 0.02)
 		end
@@ -290,14 +305,14 @@ local function grid(parent: Frame, pulls: { Pull }, options: Options)
 	if count.new > 0 then
 		table.insert(words, `{count.new} NEW`)
 	end
-	if count.shards > 0 then
-		table.insert(words, `+{count.shards} SHARDS`)
+	if count.grades > 0 then
+		table.insert(words, `{count.grades} GRADE UP`)
 	end
 	Kit.plate(parent, {
 		Name = "Summary",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromOffset(480, 8),
-		text = table.concat(words, "   "),
+		text = if #words > 0 then table.concat(words, "   ") else "SUMMONED!",
 		tone = "gold",
 		width = 400,
 		height = 44,

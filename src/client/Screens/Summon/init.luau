@@ -112,7 +112,7 @@ local function exchangeCard(parent: Frame, y: number, open: () -> ())
 		kind = "quiet",
 		onPress = open,
 	})
-	Kit.heading(card.face, "SHARD EXCHANGE", {
+	Kit.heading(card.face, "POINT EXCHANGE", {
 		Position = UDim2.fromOffset(14, 4),
 		Size = UDim2.new(1, -28, 0, 20),
 		TextSize = Theme.SMALL,
@@ -126,7 +126,7 @@ local function exchangeCard(parent: Frame, y: number, open: () -> ())
 		})
 		return
 	end
-	local have, cost = Store.profile.wallet.AWAKEN_MAT, Exchange.cost(goal)
+	local have, cost = Store.profile.wallet.SUMMON_POINTS, Exchange.cost(goal)
 	Kit.portrait(card.face, goal, { Position = UDim2.fromOffset(12, 28), Size = UDim2.fromOffset(52, 52) })
 	Kit.body(card.face, Units.byId[goal].name, {
 		Position = UDim2.fromOffset(74, 28),
@@ -184,7 +184,7 @@ return {
 	title = "SUMMON",
 	tone = "pink",
 	backdrop = "ALTAR",
-	wallet = { "AWAKEN_MAT", "FREE_GEMS" },
+	wallet = { "SUMMON_POINTS", "FREE_GEMS" },
 	build = function(ctx: Screens.Ctx): Screens.Built
 		local root = Kit.group(nil :: any, { Name = "Summon", Size = UDim2.fromScale(1, 1) })
 		local banners = openBanners()
@@ -207,7 +207,7 @@ return {
 		local drawSide: () -> ()
 		local function openExchange()
 			Exchange.open(function(unitId)
-				Reveal.play({ { unitId = unitId, rarity = Units.byId[unitId].rarity, new = true, shards = 0 } }, {
+				Reveal.play({ { unitId = unitId, rarity = Units.byId[unitId].rarity, new = true } }, {
 					skip = Store.profile.settings.skipSummonReveal,
 					canSee = canSee,
 					onSee = seeUnit,

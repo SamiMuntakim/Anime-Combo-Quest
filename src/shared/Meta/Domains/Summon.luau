@@ -169,20 +169,28 @@ local function pull(p: Profile, ctx: Ctx, args: any): Result
 			local kept = tier >= reachable(tiers, g.tier);
 			(pity :: any)[g.key] = if kept then 0 else (pity :: any)[g.key] + 1
 		end
-		local new, shards = Ledger.addUnit(p, ctx, got.unitId, "summon")
-		table.insert(pulls, { unitId = got.unitId, rarity = got.rarity, new = new, shards = shards })
+		local added = Ledger.addUnit(p, ctx, got.unitId, "summon")
+		table.insert(pulls, {
+			unitId = got.unitId,
+			rarity = got.rarity,
+			new = added.new,
+			grade = added.grade,
+			copy = added.copy,
+			gold = added.gold,
+		})
 		table.insert(ctx.log, {
 			name = "summon_pull",
 			fields = {
 				banner = banner.id,
 				unit = got.unitId,
 				rarity = got.rarity,
-				new = new,
+				new = added.new,
 				guaranteed = odds.guaranteed or "",
 			},
 		})
 	end
 	p.pity[banner.family] = pity
+	Ledger.grant(p, ctx, { resources = { SUMMON_POINTS = Economy.POINTS_PER_PULL * args.count } }, "summon")
 	Counters.add(p, "SUMMONS_PERFORMED", args.count)
 	return { ok = true, data = { pulls = pulls, pity = table.clone(pity) } }
 end

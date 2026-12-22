@@ -40,14 +40,55 @@ return function(t)
 			t.expect(#ctx.log).toBe(2)
 		end)
 
-		t.it("turns duplicate units into shards", function()
+		t.it("turns duplicates into grades, then spare copies or Gold", function()
 			local ctx = Fixtures.ctx()
 			local p = Fixtures.profile(ctx)
-			local granted = Ledger.grant(p, ctx, { units = { "yellow_flash", "limitless_frost" } }, "test")
-			t.expect(granted.units[1].new).toBe(false)
-			t.expect(p.wallet.AWAKEN_MAT).toBe(25)
-			t.expect(granted.units[2].new).toBe(true)
+			t.expect(Ledger.addUnit(p, ctx, "limitless_frost", "test").new).toBe(true)
 			t.expect(Counters.get(p, "life", "UNITS_OWNED")).toBe(5)
+			for grade = 1, 5 do
+				t.expect(Ledger.addUnit(p, ctx, "yellow_flash", "test").grade).toBe(grade)
+				Ledger.addUnit(p, ctx, "crimson_crow", "test")
+			end
+			t.expect(next(p.copies)).toBe(nil)
+			t.expect(Ledger.addUnit(p, ctx, "crimson_crow", "test")).toEqual({
+				id = "crimson_crow",
+				new = false,
+				gold = 400,
+			})
+			t.expect(p.wallet.GOLD).toBe(400)
+			local uid = Ledger.addUnit(p, ctx, "yellow_flash", "summon").copy :: string
+			t.expect(p.copies[uid].unitId).toBe("yellow_flash")
+			t.expect(p.copies[uid].paid).toBe(false)
+			p.commerce.robuxGems = true
+			uid = Ledger.addUnit(p, ctx, "yellow_flash", "summon").copy :: string
+			t.expect(p.copies[uid].paid).toBe(true)
+			t.expect(p.roster.yellow_flash.grade).toBe(5)
+			t.expect(p.wallet.AWAKEN_MAT).toBe(0)
+		end)
+
+		t.it("VIP adds gems from playing, and Gold instead where gems from Robux are barred", function()
+			local ctx = Fixtures.ctx({ passes = { PASS_VIP = true } })
+			local p = Fixtures.profile(ctx)
+			t.expect(Ledger.grant(p, ctx, { resources = { FREE_GEMS = 100 } }, "code").resources.FREE_GEMS).toBe(100)
+			t.expect(p.commerce.robuxGems).toBe(false)
+			t.expect(Ledger.grant(p, ctx, { resources = { FREE_GEMS = 100 } }, "quest").resources.FREE_GEMS).toBe(125)
+			t.expect(p.commerce.robuxGems).toBe(true)
+			ctx.trials = { PASS_VIP = true }
+			t.expect(Ledger.grant(p, ctx, { resources = { FREE_GEMS = 100 } }, "quest").resources.FREE_GEMS).toBe(100)
+			ctx.trials, ctx.restricted = {}, true
+			local granted = Ledger.grant(p, ctx, { resources = { FREE_GEMS = 100, GOLD = 40 } }, "quest")
+			t.expect(granted.resources).toEqual({ FREE_GEMS = 100, GOLD = 50 })
+		end)
+
+		t.it("2x Drops doubles gear and ore from battles only", function()
+			local ctx = Fixtures.ctx({ passes = { PASS_DOUBLE_DROPS = true } })
+			local p = Fixtures.profile(ctx)
+			local reward: any = { resources = { GEAR_ORE = 10, GOLD = 5 }, gear = { { defId = "weapon_common" } } }
+			local granted = Ledger.grant(p, ctx, reward, "waves")
+			t.expect(granted.resources).toEqual({ GEAR_ORE = 20, GOLD = 5 })
+			t.expect(#granted.gear).toBe(2)
+			t.expect(#reward.gear).toBe(1)
+			t.expect(#Ledger.grant(p, ctx, reward, "check_in").gear).toBe(1)
 		end)
 
 		t.it("keeps gear that doesn't fit in the inbox", function()

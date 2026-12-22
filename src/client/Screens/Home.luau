@@ -64,7 +64,7 @@ local function lineup(): { string }
 		lead = Profile.STARTERS[1]
 	end
 	local out = { lead }
-	for _, unitId in Teams.active(profile, Store.session.passes).slots do
+	for _, unitId in Teams.active(profile).slots do
 		if unitId ~= "" and unitId ~= lead and #out < #SPOTS then
 			table.insert(out, unitId)
 		end

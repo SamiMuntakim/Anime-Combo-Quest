@@ -152,7 +152,6 @@ local UNLOCKS: { [string]: { stage: number, wave: number? } } = {
 	GEAR_UPGRADE = { stage = 8 },
 	AWAKEN = { stage = 8 },
 	WAVES = { stage = 10 },
-	REFORGE = { stage = 10, wave = 10 },
 }
 
 local function reached(p: Profile, stage: number): boolean

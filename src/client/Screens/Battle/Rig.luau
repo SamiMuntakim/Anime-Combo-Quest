@@ -87,7 +87,7 @@ local function dress(rig: Rig): () -> ()
 	local worn: { [string]: string } = {}
 	table.clear(rig.player.skins)
 	local slot = 0
-	for _, unitId in Teams.active(profile, Store.session.passes).slots do
+	for _, unitId in Teams.active(profile).slots do
 		local unit = profile.roster[unitId]
 		if unit then
 			slot += 1 -- empty slots close up, as in Snapshot.teamFromProfile

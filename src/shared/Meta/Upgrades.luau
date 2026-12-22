@@ -55,7 +55,7 @@ function Upgrades.awakenCost(awakening: number): Costs?
 end
 
 function Upgrades.exchangeCost(unitId: string): Costs
-	return { AWAKEN_MAT = (Economy.EXCHANGE_SHARDS :: any)[Units.byId[unitId].rarity] }
+	return { SUMMON_POINTS = (Economy.EXCHANGE_POINTS :: any)[Units.byId[unitId].rarity] }
 end
 
 -- For the next +; nil at the cap.
@@ -64,10 +64,6 @@ function Upgrades.gearCost(level: number): Costs?
 		return nil
 	end
 	return { GEAR_ORE = Economy.GEAR_UPGRADE_ORE * (level + 1), GOLD = Economy.GEAR_UPGRADE_GOLD * (level + 1) }
-end
-
-function Upgrades.reforgeCost(): Costs
-	return { GEAR_ORE = Economy.REFORGE_ORE, GOLD = Economy.REFORGE_GOLD }
 end
 
 function Upgrades.salvageOre(defId: string): number

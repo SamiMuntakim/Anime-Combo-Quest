@@ -56,27 +56,17 @@ return function(t)
 			t.expect(run(p, ctx, "Gear.equipBest", { unitId = "yellow_flash" }).data.changed).toBe(false)
 		end)
 
-		t.it("upgrades to +5 for exactly 150 ore and 750 gold", function()
-			local p, ctx, uids = setup({ "weapon_common" }, { GEAR_ORE = 150, GOLD = 750 })
-			for level = 1, 5 do
+		t.it("upgrades to +10 for exactly 550 ore and 2,750 gold", function()
+			local p, ctx, uids = setup({ "weapon_common" }, { GEAR_ORE = 550, GOLD = 2750 })
+			for level = 1, 10 do
 				t.expect(run(p, ctx, "Gear.upgrade", { uid = uids[1] }).data.level).toBe(level)
 			end
 			t.expect(p.wallet.GEAR_ORE).toBe(0)
 			t.expect(p.wallet.GOLD).toBe(0)
-			t.expect(Counters.get(p, "life", "GEAR_UPGRADED")).toBe(5)
+			t.expect(Counters.get(p, "life", "GEAR_UPGRADED")).toBe(10)
 			fails(p, ctx, "Gear.upgrade", { uid = uids[1] }, "MAX_LEVEL")
 			local plain = GearData.bonuses("weapon_common", 0, "CRIT_RATE")
-			t.expect(GearData.bonuses("weapon_common", 5, "CRIT_RATE").ATK).toBeCloseTo(plain.ATK * 2)
-		end)
-
-		t.it("reforges to the chosen stat, never the main stat or one that isn't real", function()
-			local p, ctx, uids = setup({ "weapon_common" }, { GEAR_ORE = 50, GOLD = 250 })
-			fails(p, ctx, "Gear.reforge", { uid = uids[1], stat = "ATK" }, "BAD_STAT")
-			fails(p, ctx, "Gear.reforge", { uid = uids[1], stat = "SPEED" }, "BAD_STAT")
-			fails(p, ctx, "Gear.reforge", { uid = uids[1], stat = "CRIT_RATE" }, "SAME_STAT")
-			t.expect(run(p, ctx, "Gear.reforge", { uid = uids[1], stat = "HP" }).data.secondary).toBe("HP")
-			t.expect(p.wallet.GEAR_ORE).toBe(0)
-			fails(p, ctx, "Gear.reforge", { uid = uids[1], stat = "DEF" }, "NOT_ENOUGH_GOLD")
+			t.expect(GearData.bonuses("weapon_common", 10, "CRIT_RATE").ATK).toBeCloseTo(plain.ATK * 2)
 		end)
 
 		t.it("salvages loose items and protects the rest", function()

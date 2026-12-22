@@ -31,10 +31,8 @@ function Draft.new(onChange: () -> ()): Draft
 	local draft: Draft
 
 	local function read()
-		local limit = Teams.limit(Store.session.passes)
-		local active = Store.profile.teams.active
-		local preset = Teams.active(Store.profile, Store.session.passes)
-		draft.index = if active <= limit then active else 1
+		local preset = Teams.active(Store.profile)
+		draft.index = Store.profile.teams.active
 		draft.name = preset.name
 		draft.slots = table.clone(preset.slots)
 	end

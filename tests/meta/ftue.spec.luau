@@ -62,7 +62,7 @@ return function(t)
 			t.expect(advance("TEAM_ORDER").data.step).toBe("STAGE_5")
 			clear(p, 6)
 			t.expect(step()).toBe("GEAR")
-			p.roster.yellow_flash.weapon = "uid"
+			p.roster.iron_monk.weapon = "uid"
 			t.expect(step()).toBe("STAGE_8")
 			clear(p, 8)
 			t.expect(step()).toBe("STAGE_10") -- can't afford an awakening yet
@@ -106,9 +106,6 @@ return function(t)
 			clear(p, 10)
 			t.expect(Ftue.unlocked(p, "WAVES")).toBe(true)
 			t.expect(Ftue.teased(p, "WAVES")).toBe(false)
-			t.expect(Ftue.unlocked(p, "REFORGE")).toBe(false)
-			p.waves.best = 10
-			t.expect(Ftue.unlocked(p, "REFORGE")).toBe(true)
 			t.expect(Ftue.unlocked(p, "PETS")).toBe(false)
 		end)
 	end)

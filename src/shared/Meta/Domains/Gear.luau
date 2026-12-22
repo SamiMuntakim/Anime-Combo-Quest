@@ -1,5 +1,5 @@
 --!strict
--- Equip, upgrade, reforge, salvage, favorite.
+-- Equip, upgrade, salvage, favorite.
 
 local Counters = require("../Counters")
 local GearData = require("../../Data/Gear")
@@ -124,27 +124,6 @@ local function upgrade(p: Profile, ctx: Ctx, args: any): Result
 	return { ok = true, data = { uid = args.uid, level = item.level } }
 end
 
--- The player picks the new stat. Nothing is rolled.
-local function reforge(p: Profile, ctx: Ctx, args: any): Result
-	local item = p.gear[args.uid]
-	if not item then
-		return { ok = false, err = "GEAR_NOT_FOUND" }
-	elseif not table.find(GearData.legalSecondaries(item.defId), args.stat) then
-		return { ok = false, err = "BAD_STAT" }
-	elseif item.secondary == args.stat then
-		return { ok = false, err = "SAME_STAT" }
-	end
-	local costs = Upgrades.reforgeCost()
-	local short = Upgrades.shortOf(p, costs)
-	if short then
-		return { ok = false, err = short }
-	end
-	Ledger.spend(p, ctx, costs, "gear_reforge")
-	item.secondary = args.stat
-	Counters.add(p, "UPGRADES_DONE")
-	return { ok = true, data = { uid = args.uid, secondary = item.secondary } }
-end
-
 -- All of the items or none: one that can't be salvaged stops the whole call.
 local function salvage(p: Profile, ctx: Ctx, args: any): Result
 	local uids: { string } = args.uids
@@ -185,7 +164,6 @@ local actions: { [string]: Types.Action } = {
 	unequip = { args = { unitId = "string", slot = "string" }, run = unequip },
 	equipBest = { args = { unitId = "string" }, run = equipBest },
 	upgrade = { args = { uid = "string" }, run = upgrade },
-	reforge = { args = { uid = "string", stat = "string" }, run = reforge },
 	salvage = { args = { uids = "strings" }, run = salvage },
 	favorite = { args = { uid = "string", on = "boolean" }, run = favorite },
 }

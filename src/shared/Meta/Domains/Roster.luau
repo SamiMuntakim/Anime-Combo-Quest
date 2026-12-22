@@ -1,5 +1,5 @@
 --!strict
--- Leveling and awakening, and the shard exchange for a chosen unit.
+-- Leveling and awakening, and the summon point exchange for a chosen unit.
 
 local Banners = require("../../Data/Banners")
 local Counters = require("../Counters")
@@ -70,8 +70,8 @@ local function exchange(p: Profile, ctx: Ctx, args: any): Result
 	if short then
 		return { ok = false, err = short }
 	end
-	Ledger.spend(p, ctx, costs, "shard_exchange")
-	Ledger.addUnit(p, ctx, unitId, "shard_exchange")
+	Ledger.spend(p, ctx, costs, "point_exchange")
+	Ledger.addUnit(p, ctx, unitId, "point_exchange")
 	return { ok = true, data = { unitId = unitId } }
 end
 

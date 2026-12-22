@@ -59,7 +59,7 @@ local function notes(card: Shelf.Card): { Note }
 	end
 	local freeWay = Shelf.freeWay(card)
 	if freeWay then
-		add("SHARDS", `{freeWay} You have {Text.number(Store.profile.wallet.AWAKEN_MAT)}.`)
+		add("POINTS", `{freeWay} You have {Text.number(Store.profile.wallet.SUMMON_POINTS)}.`)
 	end
 	if card.saving and card.price then
 		add("PRICE", `One by one these cost {card.price + card.saving} Robux. The set saves you {card.saving}.`)

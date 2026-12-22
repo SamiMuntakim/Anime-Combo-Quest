@@ -16,6 +16,7 @@ local Icon = {}
 local ALIAS: { [string]: string } = {
 	FREE_GEMS = "GEMS",
 	UNIT_XP = "XP",
+	SUMMON_POINTS = "POINTS",
 	AWAKEN_MAT = "SHARDS",
 	GEAR_ORE = "ORE",
 	EVENT_TOKENS = "TOKEN",

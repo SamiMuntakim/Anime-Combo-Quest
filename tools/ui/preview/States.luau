@@ -58,7 +58,7 @@ end
 local BUILD: { [string]: (ctx: Types.Ctx) -> Types.Profile } = {
 	-- Just won the prologue: four starters, first gems, nothing cleared.
 	new = function(ctx)
-		local p = MetaFixtures.profile(ctx, { FREE_GEMS = 300 })
+		local p = MetaFixtures.profile(ctx, { FREE_GEMS = 300 }, Profile.STARTERS)
 		p.ftue.step = "SUMMON"
 		return p
 	end,
@@ -69,7 +69,7 @@ local BUILD: { [string]: (ctx: Types.Ctx) -> Types.Profile } = {
 		clearStory(p, 13, 3)
 		p.waves.best, p.waves.checkpoint = 14, 10
 		local level = 16
-		for _, unitId in Profile.STARTERS do
+		for _, unitId in MetaFixtures.TEAM do
 			p.roster[unitId].level = level
 			level -= 3
 		end
@@ -196,7 +196,7 @@ function States.get(name: string, at: number?): State
 		-- "new", "midgame" and "buyer" are what players have at launch.
 		flags = Flags.resolve(name == "everything" or name == "rich"),
 		passes = if name == "everything"
-			then { PASS_VIP = true, PASS_PRESETS = true, PASS_GEAR_BAG = true }
+			then { PASS_VIP = true, PASS_GEAR_BAG = true }
 			elseif name == "buyer" then { PASS_STARTER_STYLE = true, PASS_COMBO_SOUND = true }
 			else {},
 		now = now,

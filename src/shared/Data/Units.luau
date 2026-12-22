@@ -1,8 +1,7 @@
 --!strict
--- Unit definitions. The first five are the original example units from
--- GAME_DESIGN.md §5.10, kept as engine-test fixtures. The rest are the playable
--- roster; with the Cherry Blossom Medic, the first three chase in a full loop:
--- HF → KD → KB → LF → HF.
+-- Unit definitions. The four Rares are the free starter team (PRD D-03); Flame
+-- Fist stays an engine-test unit. Yellow Flash, Lightning Avenger, Orange Fox
+-- Ninja and the Cherry Blossom Medic chase in a full loop: HF → KD → KB → LF → HF.
 
 local StatGrades = require("./StatGrades")
 local Types = require("../BattleSim/Types")
@@ -43,8 +42,7 @@ local list: { UnitDef } = {
 		grades = { hp = "C", atk = "A", def = "C", crit = "A" },
 		kit = kit("gale_ronin"),
 		passive = "gale_ronin_passive",
-		isFixture = true,
-		visualManifestId = "placeholder_agile",
+		visualManifestId = "gale_ronin",
 	},
 	{
 		id = "flame_fist",
@@ -67,8 +65,7 @@ local list: { UnitDef } = {
 		grades = { hp = "A", atk = "C", def = "S", crit = "D" },
 		kit = kit("iron_monk"),
 		passive = "iron_monk_passive",
-		isFixture = true,
-		visualManifestId = "placeholder_heavy",
+		visualManifestId = "iron_monk",
 	},
 	{
 		id = "venom_shade",
@@ -79,8 +76,7 @@ local list: { UnitDef } = {
 		grades = { hp = "B", atk = "B", def = "B", crit = "B" },
 		kit = kit("venom_shade"),
 		passive = "venom_shade_passive",
-		isFixture = true,
-		visualManifestId = "placeholder_agile",
+		visualManifestId = "venom_shade",
 	},
 	{
 		id = "lotus_sage",
@@ -91,8 +87,7 @@ local list: { UnitDef } = {
 		grades = { hp = "A", atk = "A", def = "B", crit = "D" },
 		kit = kit("lotus_sage"),
 		passive = "lotus_sage_passive",
-		isFixture = true,
-		visualManifestId = "placeholder_caster",
+		visualManifestId = "lotus_sage",
 	},
 	{
 		id = "yellow_flash",

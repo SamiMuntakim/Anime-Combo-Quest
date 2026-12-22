@@ -21,6 +21,8 @@ local ERRORS: { [string]: string } = {
 	-- Not enough of something
 	NOT_ENOUGH_GOLD = "You need more Gold.",
 	NOT_ENOUGH_FREE_GEMS = "You need more Gems.",
+	NOT_ENOUGH_PAID_GEMS = "You need more Paid Gems.",
+	NOT_ENOUGH_SUMMON_POINTS = "You need more Summon Points.",
 	NOT_ENOUGH_UNIT_XP = "You need more Training XP.",
 	NOT_ENOUGH_AWAKEN_MAT = "You need more Awakening Shards.",
 	NOT_ENOUGH_GEAR_ORE = "You need more Forge Ore.",
@@ -167,6 +169,8 @@ end
 local RESOURCES: { [string]: string } = {
 	GOLD = "Gold",
 	FREE_GEMS = "Gems",
+	PAID_GEMS = "Paid Gems",
+	SUMMON_POINTS = "Summon Points",
 	UNIT_XP = "Training XP",
 	AWAKEN_MAT = "Awakening Shards",
 	GEAR_ORE = "Forge Ore",
@@ -191,6 +195,9 @@ local EARN: { [string]: { string } } = {
 		"Check in on any day you play.",
 		"Reach new best waves in Infinite Waves.",
 	},
+	SUMMON_POINTS = {
+		"Every summon with Gems gives you 1 point.",
+	},
 	EVENT_TOKENS = {
 		"Win event stages. You can replay them any time.",
 		"Beat an event stage for the first time.",
@@ -200,6 +207,19 @@ local EARN: { [string]: { string } } = {
 
 function Text.earn(id: string): { string }
 	return EARN[id] or { "Play Story stages and finish quests." }
+end
+
+-- What a unit the player already had turned into, short enough for a badge.
+-- `added` is Ledger's Added. nil for a new unit.
+function Text.duplicate(added: any): string?
+	if added.new then
+		return nil
+	elseif added.grade then
+		return `GRADE {added.grade}`
+	elseif added.gold then
+		return `+{added.gold} GOLD`
+	end
+	return "SPARE COPY"
 end
 
 return Text

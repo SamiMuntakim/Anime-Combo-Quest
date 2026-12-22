@@ -430,6 +430,9 @@ local function useVoucher(p: Profile, ctx: Ctx, args: any): Result
 	return { ok = true, data = deliver(p, ctx, product, "PRODUCT", nil) }
 end
 
+-- See ROLLERS in Meta/init.
+function Store.refresh(_p: Profile, _ctx: Ctx) end
+
 local actions: { [string]: Types.Action } = {
 	grantPurchase = {
 		internal = true,
@@ -610,8 +613,8 @@ local function card(p: Profile, ctx: ShopCtx, product: ProductDef, prices: { [st
 	local owned = total > 0 and have == total
 	local freeRoute: string? = nil
 	if product.grants.units and not owned then
-		local shards = (Economy.EXCHANGE_SHARDS :: any)[Units.byId[unitId :: string].rarity]
-		freeRoute = `or {shards} Awakening Shards`
+		local points = (Economy.EXCHANGE_POINTS :: any)[Units.byId[unitId :: string].rarity]
+		freeRoute = `or {points} Summon Points`
 	end
 	local tier = tierFor(product.basePrice)
 	local canVoucher = cosmeticId and Products.byCosmetic[cosmeticId] == product and not owned

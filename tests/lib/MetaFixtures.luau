@@ -30,6 +30,9 @@ function MetaFixtures.ctx(overrides: { [string]: any }?, rolls: { number }?): Ty
 		end,
 		flags = Flags.resolve(true),
 		passes = {},
+		trials = {},
+		restricted = false,
+		canTrade = true,
 		previewUnits = false,
 		serverXpMult = 1,
 		findCode = function(): any
@@ -43,14 +46,19 @@ function MetaFixtures.ctx(overrides: { [string]: any }?, rolls: { number }?): Ty
 	return ctx
 end
 
--- A player past the prologue: four starters in team 1, empty wallet.
-function MetaFixtures.profile(ctx: Types.Ctx, wallet: { [string]: number }?): Types.Profile
+-- Summoned units that chain well together: what most tests play with.
+MetaFixtures.TEAM = table.freeze({ "yellow_flash", "crimson_crow", "lightning_avenger", "orange_fox_ninja" })
+
+-- A player with one team of four, all at level 1, and an empty wallet. `team`
+-- defaults to MetaFixtures.TEAM; a new player has Profile.STARTERS.
+function MetaFixtures.profile(ctx: Types.Ctx, wallet: { [string]: number }?, team: { string }?): Types.Profile
+	local units: { string } = team or MetaFixtures.TEAM
 	local p = Profile.new(ctx.now)
-	for i, id in Profile.STARTERS do
+	for i, id in units do
 		Ledger.addUnit(p, ctx, id, "starter")
 		p.teams.presets[1].slots[i] = id
 	end
-	p.teams.showcase = Profile.STARTERS[1]
+	p.teams.showcase = units[1]
 	for resource, amount in wallet or {} do
 		p.wallet[resource] = amount
 	end

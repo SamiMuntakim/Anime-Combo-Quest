@@ -15,7 +15,7 @@ export type CounterId =
 	| "MAX_COMBO_REACHED"
 	| "UNITS_LEVELED"
 	| "UNITS_AWAKENED"
-	| "UPGRADES_DONE" -- any level, awakening, gear upgrade or reforge
+	| "UPGRADES_DONE" -- any level, awakening or gear upgrade
 	| "SUMMONS_PERFORMED"
 	| "WAVES_CLEARED"
 	| "BEST_WAVE"

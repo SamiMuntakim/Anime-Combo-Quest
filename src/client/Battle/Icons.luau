@@ -6,6 +6,7 @@
 -- multiple of that, so its pixels match the rest of the screen.
 
 local IconData = require("./IconData")
+local Manifests = require("./Manifests")
 local Sprites = require("./Sprites")
 local Theme = require("./Theme")
 
@@ -97,7 +98,7 @@ end
 type Portrait = { x: number, y: number, size: number, faceX: number, faceY: number }
 
 local function setHead(label: ImageLabel, defId: string, element: string, look: number, close: boolean)
-	local at = (IconData.portraits :: { [string]: Portrait })[defId]
+	local at = (IconData.portraits :: { [string]: Portrait })[Manifests.sheetOf(defId)]
 	local sheet = Sprites.get(defId)
 	if not at or not sheet then
 		Icons.setGlyph(label, element)

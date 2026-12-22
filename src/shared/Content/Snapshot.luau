@@ -1,6 +1,6 @@
 --!strict
 -- Builds BattleSim UnitSnapshots from content data (playable units and mobs) and
--- a player's profile (level, awakening, gear). Shared Data tables are never changed; whatever
+-- a player's profile (level, awakening, grade, gear). Shared Data tables are never changed; whatever
 -- awakening alters is copied first. BattleSim itself never reads Data/.
 
 local Awakening = require("./Awakening")
@@ -22,6 +22,7 @@ local Snapshot = {}
 export type UnitOptions = {
 	level: number?,
 	awakening: number?, -- 0..3
+	grade: number?, -- 0..5, from duplicates
 	gear: { [MetaTypes.StatId]: number }?, -- summed bonuses (Data/Gear.bonuses)
 }
 
@@ -46,6 +47,7 @@ function Snapshot.stats(unitId: string, level: number?, opts: UnitOptions?): Typ
 	if (options.awakening or 0) >= 3 then
 		growth *= 1 + Economy.AWAKEN_STATS
 	end
+	growth *= 1 + Economy.GRADE_STATS * (options.grade or 0)
 	return {
 		hp = math.floor(v[def.grades.hp].hp * rarity * growth * (1 + (gear.HP or 0))),
 		atk = math.floor(v[def.grades.atk].atk * rarity * growth * (1 + (gear.ATK or 0))),
@@ -167,6 +169,7 @@ local function options(p: Profile, unitId: string, overrides: Overrides?): UnitO
 	return {
 		level = o.level or (if unit then unit.level else 1),
 		awakening = o.awakening or (if unit then unit.awakening else 0),
+		grade = if unit then unit.grade else 0,
 		gear = gear,
 	}
 end
@@ -193,7 +196,7 @@ end
 -- point.
 ---------------------------------------------------------------------------
 
-local POWER_SCALE = 0.65 -- puts the four starters at level 1 near 1,000
+local POWER_SCALE = 0.79 -- puts the four starters at level 1 near 1,000
 
 function Snapshot.power(stats: Types.Stats): number
 	local toughness = stats.hp * (1 + stats.def / 200)

@@ -7,18 +7,20 @@ local PolicyService = game:GetService("PolicyService")
 
 local SessionService = require("./SessionService")
 
-export type Policy = { ready: boolean, paidRandomRestricted: boolean, ads: boolean }
+type Policy = SessionService.Policy
 
-local ATTEMPTS = 5
+local MAX_WAIT = 60 -- seconds between tries once Roblox keeps failing
 
-local DENIED: Policy = { ready = false, paidRandomRestricted = true, ads = false }
+local DENIED: Policy = { ready = false, paidRandomRestricted = true, paidTrading = false, ads = false }
 
 local PolicyGate = {}
 
 local policies: { [Player]: Policy } = {}
 
 local function fetch(player: Player)
-	for attempt = 1, ATTEMPTS do
+	local attempt = 0
+	while true do
+		attempt += 1
 		local ok, info = pcall(function()
 			return PolicyService:GetPolicyInfoForPlayerAsync(player)
 		end)
@@ -28,19 +30,33 @@ local function fetch(player: Player)
 			local policy: Policy = {
 				ready = true,
 				paidRandomRestricted = info.ArePaidRandomItemsRestricted ~= false,
+				paidTrading = info.IsPaidItemTradingAllowed == true,
 				ads = info.AreAdsAllowed == true,
 			}
 			policies[player] = policy
 			SessionService.setPolicy(player, policy) -- no effect before the save loads; onReady covers that
 			return
 		end
-		task.wait(2 ^ attempt)
+		if attempt == 5 then
+			warn(`[PolicyGate] still no answer for {player.UserId}, keeping restricted features off`)
+		end
+		task.wait(math.min(2 ^ attempt, MAX_WAIT))
 	end
-	warn(`[PolicyGate] no answer for {player.UserId}, keeping restricted features off`)
 end
 
 function PolicyGate.get(player: Player): Policy
 	return policies[player] or DENIED
+end
+
+-- Yields until Roblox has answered for this player. False if they left first.
+function PolicyGate.wait(player: Player): boolean
+	while not policies[player] do
+		if player.Parent ~= Players then
+			return false
+		end
+		task.wait(0.2)
+	end
+	return true
 end
 
 function PolicyGate.start()

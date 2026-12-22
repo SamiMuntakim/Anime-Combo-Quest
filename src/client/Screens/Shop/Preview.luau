@@ -316,13 +316,6 @@ function Preview.new(parent: Instance, skuId: string, size: Vector2, big: boolea
 		hero(box, { unitId = grants.units[1] })
 	elseif grants.helperWins then
 		bigIcon(box, "XP", "DOUBLE XP", `for your next {grants.helperWins} wins`)
-	elseif grants.teamPresets then
-		bigIcon(
-			box,
-			"TEAM",
-			`{Economy.TEAM_PRESETS_FREE} > {Economy.TEAM_PRESETS_FREE + grants.teamPresets}`,
-			"saved teams"
-		)
 	elseif grants.gearSlots then
 		bigIcon(box, "WEAPON", `{Economy.GEAR_SLOTS_FREE} > {Economy.GEAR_SLOTS_FREE + grants.gearSlots}`, "gear slots")
 	elseif grants.celebration then

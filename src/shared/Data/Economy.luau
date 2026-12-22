@@ -5,7 +5,7 @@
 -- `lune run tools/economy_sim`.
 
 local Economy = {
-	RESOURCES = { "GOLD", "FREE_GEMS", "UNIT_XP", "AWAKEN_MAT", "GEAR_ORE" },
+	RESOURCES = { "GOLD", "FREE_GEMS", "PAID_GEMS", "SUMMON_POINTS", "UNIT_XP", "AWAKEN_MAT", "GEAR_ORE" },
 
 	-- Leveling, from level L to L + 1.
 	LEVEL_CAP = 30,
@@ -27,22 +27,28 @@ local Economy = {
 	PULL_COST = 100,
 	RARITY_WEIGHT = { RARE = 60, EPIC = 30, LEGENDARY = 9, MYTHIC = 1 }, -- percent
 	PITY = { EPIC = 10, LEGENDARY = 30, MYTHIC = 75 }, -- guaranteed within N pulls
-	DUPLICATE_SHARDS = { RARE = 5, EPIC = 10, LEGENDARY = 25, MYTHIC = 50 },
-	EXCHANGE_SHARDS = { RARE = 25, EPIC = 75, LEGENDARY = 200, MYTHIC = 500 },
+	POINTS_PER_PULL = 1,
+	EXCHANGE_POINTS = { RARE = 20, EPIC = 60, LEGENDARY = 150, MYTHIC = 300 }, -- pick a missing unit
+
+	-- Duplicates (PRD D-05). Each of the first five raises the unit's grade. After
+	-- that a Legendary or Mythic is kept as a spare copy, and the rest pay Gold.
+	GRADE_MAX = 5,
+	GRADE_STATS = 0.02, -- HP / ATK / DEF per grade
+	DUPLICATE_GOLD = { RARE = 150, EPIC = 400 },
 
 	-- Gear.
-	GEAR_MAX_LEVEL = 5,
+	GEAR_MAX_LEVEL = 10,
 	GEAR_UPGRADE_ORE = 10, -- x next level
 	GEAR_UPGRADE_GOLD = 50, -- x next level
-	REFORGE_ORE = 50,
-	REFORGE_GOLD = 250,
 	GEAR_MAIL_MAX = 20, -- gear waiting for room in the bag; more turns into ore
 	SALVAGE_ORE = { COMMON = 5, REFINED = 10, MASTERWORK = 20 },
 	GEAR_SLOTS_FREE = 150,
 	GEAR_SLOTS_PASS = 250,
 
-	TEAM_PRESETS_FREE = 3,
-	TEAM_PRESETS_PASS = 3,
+	-- Passes.
+	VIP_BONUS = 0.25, -- more gems from playing; Gold for restricted players
+
+	TEAM_PRESETS = 6,
 	-- Team names are picked, not typed: typed text needs Roblox's text filter.
 	TEAM_NAMES = {
 		"Team 1",

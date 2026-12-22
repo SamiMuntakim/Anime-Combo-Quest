@@ -338,7 +338,7 @@ function Detail.draw(parent: Frame, stage: Info.StageDef)
 		TextYAlignment = Enum.TextYAlignment.Center,
 		fit = true,
 	})
-	local slots = Teams.active(p, Store.session.passes).slots
+	local slots = Teams.active(p).slots
 	local team: { string } = {}
 	for _, unitId in slots do
 		if unitId ~= "" then

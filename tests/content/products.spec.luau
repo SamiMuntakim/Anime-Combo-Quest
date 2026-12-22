@@ -19,12 +19,13 @@ local ALLOWED = {
 	helperWins = true,
 	season = true,
 	celebration = true,
-	teamPresets = true,
 	gearSlots = true,
 }
 -- Safe to sell where we can't check anything first.
 local LISTABLE = { XP_HELPER = true }
-local NO_ART = { cherry_blossom_medic = true }
+-- Drawn with stand-in art for now.
+local NO_ART =
+	{ iron_monk = true, gale_ronin = true, venom_shade = true, lotus_sage = true, cherry_blossom_medic = true }
 local PRESSURE = { "hurry", "last chance", "limited", "only today", "don't miss", "best value", "lucky", "chance" }
 
 return function(t)

@@ -1,6 +1,6 @@
 --!strict
--- Settings that can change without a release: feature flag overrides and
--- products taken off sale. Read from one DataStore key every minute. If a read
+-- Settings that can change without a release: feature flag overrides, products
+-- taken off sale and unit art that had to go. Read from one DataStore key every minute. If a read
 -- fails or the value is malformed, the last good config stays.
 
 local DataStoreService = game:GetService("DataStoreService")
@@ -42,6 +42,10 @@ end
 
 function LiveConfig.isDisabled(skuId: string): boolean
 	return current.disabledProducts[skuId] == true
+end
+
+function LiveConfig.disabledArt(): { [string]: boolean }
+	return current.disabledArt
 end
 
 -- Called after every good read, changed or not.

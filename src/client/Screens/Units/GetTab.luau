@@ -1,5 +1,5 @@
 --!strict
--- How to get a unit the player doesn't have: summon, or trade shards for it.
+-- How to get a unit the player doesn't have: summon, or trade summon points for it.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -26,15 +26,15 @@ function GetTab.draw(view: Parts.View)
 	local def = Units.byId[unitId]
 	Parts.stats(area, 0, Snapshot.fromProfile(p, unitId).stats)
 	local cost = Upgrades.exchangeCost(unitId)
-	local need, have = cost.AWAKEN_MAT, p.wallet.AWAKEN_MAT or 0
+	local need, have = cost.SUMMON_POINTS, p.wallet.SUMMON_POINTS or 0
 	local card = Kit.panel(area, {
 		Name = "Exchange",
-		title = "TRADE SHARDS",
+		title = "TRADE POINTS",
 		tone = "raised",
 		Position = UDim2.fromOffset(0, 154),
 		Size = UDim2.new(1, 0, 0, 146),
 	})
-	Kit.icon(card, "AWAKEN_MAT", { Position = UDim2.fromOffset(14, 42), Size = UDim2.fromOffset(32, 32) })
+	Kit.icon(card, "SUMMON_POINTS", { Position = UDim2.fromOffset(14, 42), Size = UDim2.fromOffset(32, 32) })
 	Kit.bar(card, {
 		Position = UDim2.fromOffset(54, 46),
 		Size = UDim2.new(1, -70, 0, 26),
@@ -49,18 +49,18 @@ function GetTab.draw(view: Parts.View)
 		Position = UDim2.fromOffset(12, 84),
 		Size = UDim2.new(1, -24, 0, 52),
 		kind = if enough then "good" else "quiet",
-		text = if enough then "TRADE FOR THIS UNIT" else "HOW TO GET SHARDS",
+		text = if enough then "TRADE FOR THIS UNIT" else "HOW TO GET POINTS",
 		textSize = Theme.SMALL,
 		onPress = function(button)
 			if not enough then
-				EarnGuide.open("AWAKEN_MAT")
+				EarnGuide.open("SUMMON_POINTS")
 				return
 			end
 			local sure = Kit.confirm({
-				title = "TRADE SHARDS?",
-				text = `Trade {Text.number(need)} shards for {def.name}?`,
+				title = "TRADE POINTS?",
+				text = `Trade {Text.number(need)} points for {def.name}?`,
 				yes = "TRADE",
-				icon = "AWAKEN_MAT",
+				icon = "SUMMON_POINTS",
 			})
 			if sure and Act.run(button, "Roster.exchange", { unitId = unitId }).ok then
 				Kit.rewards(

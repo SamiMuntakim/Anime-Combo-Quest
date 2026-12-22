@@ -2,6 +2,7 @@
 -- The only code that adds or removes anything a player owns. Every change
 -- names its source and is logged.
 
+local Boosts = require("./Boosts")
 local Counters = require("./Counters")
 local Economy = require("../Data/Economy")
 local Types = require("./Types")
@@ -12,11 +13,14 @@ type Profile = Types.Profile
 type Ctx = Types.Ctx
 type Reward = Types.Reward
 
+-- What became of one more unit: new, a higher grade, a spare copy or Gold.
+export type Added = { id: string, new: boolean, grade: number?, copy: string?, gold: number? }
+
 -- What a grant really did, for reward popups.
 export type Granted = {
 	resources: { [string]: number },
 	gear: { string }, -- uids
-	units: { { id: string, new: boolean, shards: number } },
+	units: { Added },
 	cosmetics: { string }, -- newly owned
 	eventTokens: number,
 	seasonXp: number,
@@ -84,23 +88,45 @@ function Ledger.removeGear(p: Profile, ctx: Ctx, uid: string, source: string)
 	table.insert(ctx.log, { name = "gear_removed", fields = { uid = uid, item = item.defId, source = source } })
 end
 
--- Adds a unit, or its shards if already owned.
-function Ledger.addUnit(p: Profile, ctx: Ctx, unitId: string, source: string): (boolean, number)
+-- Robux may have paid for this unit: it came from a purchase or a paid summon,
+-- or from gems that may include some a bundle gave.
+local function mayBePaid(p: Profile, source: string, purchaseId: string?): boolean
+	return purchaseId ~= nil or source == "paid_summon" or (source == "summon" and p.commerce.robuxGems)
+end
+
+-- Adds a unit. A duplicate raises its grade up to 5; after that a Legendary or
+-- Mythic becomes a spare copy, and a Rare or Epic becomes Gold.
+function Ledger.addUnit(p: Profile, ctx: Ctx, unitId: string, source: string, purchaseId: string?): Added
 	local def = Units.byId[unitId]
 	assert(def, `unknown unit {unitId}`)
-	if p.roster[unitId] then
-		local shards = (Economy.DUPLICATE_SHARDS :: any)[def.rarity]
-		change(p, ctx, "AWAKEN_MAT", shards, source)
-		return false, shards
+	local owned = p.roster[unitId]
+	if not owned then
+		p.roster[unitId] = { level = 1, awakening = 0, grade = 0, obtainedAt = ctx.now }
+		local count = 0
+		for _ in p.roster do
+			count += 1
+		end
+		Counters.add(p, "UNITS_OWNED", count)
+		table.insert(ctx.log, { name = "unit_obtained", fields = { unit = unitId, source = source } })
+		return { id = unitId, new = true }
+	elseif owned.grade < Economy.GRADE_MAX then
+		owned.grade += 1
+		table.insert(ctx.log, {
+			name = "unit_graded",
+			fields = { unit = unitId, grade = owned.grade, source = source },
+		})
+		return { id = unitId, new = false, grade = owned.grade }
 	end
-	p.roster[unitId] = { level = 1, awakening = 0, obtainedAt = ctx.now }
-	local owned = 0
-	for _ in p.roster do
-		owned += 1
+	local gold = (Economy.DUPLICATE_GOLD :: { [string]: number })[def.rarity]
+	if gold then
+		change(p, ctx, "GOLD", gold, source)
+		return { id = unitId, new = false, gold = gold }
 	end
-	Counters.add(p, "UNITS_OWNED", owned)
-	table.insert(ctx.log, { name = "unit_obtained", fields = { unit = unitId, source = source } })
-	return true, 0
+	local uid = ctx.newId()
+	p.copies[uid] =
+		{ unitId = unitId, originSource = source, paid = mayBePaid(p, source, purchaseId), createdAt = ctx.now }
+	table.insert(ctx.log, { name = "copy_obtained", fields = { uid = uid, unit = unitId, source = source } })
+	return { id = unitId, new = false, copy = uid }
 end
 
 local function gearInMail(p: Profile): number
@@ -117,7 +143,8 @@ export type GrantOptions = {
 	purchaseId: string?,
 }
 
-function Ledger.grant(p: Profile, ctx: Ctx, reward: Reward, source: string, options: GrantOptions?): Granted
+function Ledger.grant(p: Profile, ctx: Ctx, base: Reward, source: string, options: GrantOptions?): Granted
+	local reward, bonus = Boosts.passes(p, ctx, base, source)
 	local opts: GrantOptions = options or {}
 	local out: Granted = {
 		resources = {},
@@ -132,7 +159,14 @@ function Ledger.grant(p: Profile, ctx: Ctx, reward: Reward, source: string, opti
 	for _, resource in Economy.RESOURCES do
 		local amount = resources[resource]
 		if amount and amount > 0 then
-			change(p, ctx, resource, amount, source, if opts.boost then opts.boost[resource] else nil)
+			change(
+				p,
+				ctx,
+				resource,
+				amount,
+				source,
+				(bonus[resource] or 0) + (if opts.boost then opts.boost[resource] or 0 else 0)
+			)
 			out.resources[resource] = amount
 		end
 	end
@@ -173,8 +207,7 @@ function Ledger.grant(p: Profile, ctx: Ctx, reward: Reward, source: string, opti
 		table.insert(out.gear, uid)
 	end
 	for _, unitId in reward.units or {} do
-		local new, shards = Ledger.addUnit(p, ctx, unitId, source)
-		table.insert(out.units, { id = unitId, new = new, shards = shards })
+		table.insert(out.units, Ledger.addUnit(p, ctx, unitId, source, opts.purchaseId))
 	end
 	for _, cosmeticId in reward.cosmetics or {} do
 		if not p.cosmetics[cosmeticId] then

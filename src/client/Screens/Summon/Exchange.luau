@@ -1,5 +1,5 @@
 --!strict
--- The shard exchange: pick any unit you don't have and save up for it. No luck
+-- The point exchange: pick any unit you don't have and save up for it. No luck
 -- involved.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,7 +20,7 @@ local Exchange = {}
 local goal: string? = nil -- the unit this player is saving for, until they leave
 
 function Exchange.cost(unitId: string): number
-	return Upgrades.exchangeCost(unitId).AWAKEN_MAT
+	return Upgrades.exchangeCost(unitId).SUMMON_POINTS
 end
 
 -- Units still missing, cheapest first.
@@ -48,20 +48,20 @@ end
 
 -- `onGot(unitId)` runs after an exchange. `onChange` when another unit is picked.
 function Exchange.open(onGot: (unitId: string) -> (), onChange: () -> ())
-	local window = Kit.window({ title = "SHARD EXCHANGE", tone = "violet", size = Vector2.new(800, 470) })
+	local window = Kit.window({ title = "POINT EXCHANGE", tone = "violet", size = Vector2.new(800, 470) })
 	local body = window.body
 	local missing = Exchange.missing()
 	if #missing == 0 then
 		Kit.empty(body, {
 			icon = "STAR",
 			title = "YOU HAVE EVERYONE!",
-			text = "New units will show up here. Until then, use your shards to awaken your team.",
+			text = "New units will show up here. Keep your points until then!",
 			button = "NICE!",
 			onPress = window.close,
 		})
 		return
 	end
-	Kit.body(body, "Trade Awakening Shards for the unit you want.", {
+	Kit.body(body, "Every summon gives a point. Trade them for the unit you want.", {
 		Position = UDim2.fromOffset(0, 0),
 		Size = UDim2.fromOffset(420, 24),
 		TextColor3 = Theme.MUTED,
@@ -79,7 +79,7 @@ function Exchange.open(onGot: (unitId: string) -> (), onChange: () -> ())
 		inside:ClearAllChildren()
 		local unitId = Exchange.goal() :: string
 		local def = Units.byId[unitId]
-		local have, cost = Store.profile.wallet.AWAKEN_MAT, Exchange.cost(unitId)
+		local have, cost = Store.profile.wallet.SUMMON_POINTS, Exchange.cost(unitId)
 		Kit.plate(inside, {
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.new(0.5, 0, 0, 12),
@@ -89,7 +89,7 @@ function Exchange.open(onGot: (unitId: string) -> (), onChange: () -> ())
 			height = 42,
 		})
 		Kit.figure(inside, { unitId = unitId, scale = 1.5, Position = UDim2.new(0.5, 0, 0, 246) })
-		Kit.icon(inside, "SHARDS", { Position = UDim2.fromOffset(14, 264) })
+		Kit.icon(inside, "POINTS", { Position = UDim2.fromOffset(14, 264) })
 		Kit.bar(inside, {
 			Position = UDim2.fromOffset(52, 268),
 			Size = UDim2.new(1, -68, 0, 26),
@@ -103,12 +103,12 @@ function Exchange.open(onGot: (unitId: string) -> (), onChange: () -> ())
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, -14),
 			Size = UDim2.new(1, -28, 0, 56),
-			text = if enough then `TRADE {cost} SHARDS` else "HOW TO GET SHARDS",
+			text = if enough then `TRADE {cost} POINTS` else "HOW TO GET POINTS",
 			textSize = Theme.LABEL,
 			kind = if enough then "primary" else "secondary",
 			onPress = function(button)
 				if not enough then
-					EarnGuide.open("AWAKEN_MAT")
+					EarnGuide.open("SUMMON_POINTS")
 				elseif Act.run(button, "Roster.exchange", { unitId = unitId }).ok then
 					window.close()
 					onGot(unitId)
@@ -140,9 +140,11 @@ function Exchange.open(onGot: (unitId: string) -> (), onChange: () -> ())
 			Kit.pill(spot, {
 				AnchorPoint = Vector2.new(0.5, 1),
 				Position = UDim2.fromScale(0.5, 1),
-				icon = "SHARDS",
+				icon = "POINTS",
 				text = tostring(Exchange.cost(unitId)),
-				textColor = if Store.profile.wallet.AWAKEN_MAT >= Exchange.cost(unitId) then Theme.GOOD else Theme.TEXT,
+				textColor = if Store.profile.wallet.SUMMON_POINTS >= Exchange.cost(unitId)
+					then Theme.GOOD
+					else Theme.TEXT,
 			})
 			return spot
 		end,

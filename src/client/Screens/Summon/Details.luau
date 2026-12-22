@@ -30,7 +30,7 @@ function Details.promise(rarity: string): string
 	return if rarity == "MYTHIC" then "Mythic" else `{title(rarity)} or better`
 end
 
-local function rules(banner: Banners.Banner, odds: Summon.Odds): { string }
+local function rules(banner: Banners.Banner): { string }
 	local out = {
 		`One pull costs {Economy.PULL_COST} Gems. Ten pulls cost {Text.number(Economy.PULL_COST * 10)}, with the same odds.`,
 		"Gems can't be bought. You only get them by playing.",
@@ -46,13 +46,12 @@ local function rules(banner: Banners.Banner, odds: Summon.Odds): { string }
 	if Store.flag("FEATURED_BANNER") then
 		table.insert(out, "All banners share the same counts, and they carry over.")
 	end
-	local copies = {}
-	for _, rarity in BEST_FIRST do
-		if (odds.rarity :: any)[rarity] > 0 then
-			table.insert(copies, `{title(rarity)} {(Economy.DUPLICATE_SHARDS :: any)[rarity]}`)
-		end
-	end
-	table.insert(out, `A unit you already have turns into Awakening Shards: {table.concat(copies, ", ")}.`)
+	table.insert(
+		out,
+		`A unit you already have goes up a grade, {Economy.GRADE_MAX} times at most: +{Economy.GRADE_STATS * 100}% HP, ATK and DEF each.`
+	)
+	table.insert(out, "After that, Rare and Epic ones become Gold. You keep Legendary and Mythic ones as spare copies.")
+	table.insert(out, `Every pull gives {Economy.POINTS_PER_PULL} Summon Point. Trade points for the unit you want.`)
 	return out
 end
 
@@ -159,7 +158,7 @@ function Details.open(banner: Banners.Banner)
 		Size = UDim2.new(1, -32, 1, -54),
 		gap = 12,
 	})
-	for i, rule in rules(banner, usual) do
+	for i, rule in rules(banner) do
 		local row = Kit.group(stack, {
 			LayoutOrder = i,
 			AutomaticSize = Enum.AutomaticSize.Y,

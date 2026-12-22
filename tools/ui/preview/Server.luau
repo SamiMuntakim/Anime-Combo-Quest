@@ -58,7 +58,8 @@ local function session(self: Server, now: number): Protocol.Session
 		isStudio = true,
 		serverXpMult = self.ctx.serverXpMult,
 		celebration = self.state.celebration,
-		policy = { ready = true, paidRandomRestricted = false, ads = true },
+		disabledArt = {},
+		policy = { ready = true, paidRandomRestricted = false, paidTrading = true, ads = true },
 	}
 end
 

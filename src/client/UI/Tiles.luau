@@ -396,6 +396,8 @@ end
 local RESOURCE_TONE: { [string]: string } = {
 	GOLD = "gold",
 	FREE_GEMS = "blue",
+	PAID_GEMS = "gold",
+	SUMMON_POINTS = "pink",
 	UNIT_XP = "green",
 	AWAKEN_MAT = "violet",
 	GEAR_ORE = "raised",
@@ -503,6 +505,7 @@ export type RewardEntry = {
 	id: string,
 	amount: number,
 	new: boolean?, -- units: first copy
+	extra: string?, -- units: what a duplicate turned into
 	name: string,
 }
 
@@ -521,7 +524,7 @@ function Tiles.rewardEntries(reward: any): { RewardEntry }
 	for _, item in reward.gear or {} do
 		add("gear", item.defId, 1, GearData.byId[item.defId].name)
 	end
-	for _, id in { "FREE_GEMS", "GOLD", "UNIT_XP", "AWAKEN_MAT", "GEAR_ORE" } do
+	for _, id in { "PAID_GEMS", "FREE_GEMS", "GOLD", "SUMMON_POINTS", "UNIT_XP", "AWAKEN_MAT", "GEAR_ORE" } do
 		local amount = reward.resources and reward.resources[id]
 		if amount and amount > 0 then
 			add("resource", id, amount, Text.resource(id))
@@ -556,8 +559,9 @@ function Tiles.grantedEntries(granted: any, gear: { [string]: any }): { RewardEn
 		local entry: RewardEntry = {
 			kind = "unit",
 			id = unit.id,
-			amount = if unit.new then 1 else unit.shards,
+			amount = 1,
 			new = unit.new,
+			extra = Text.duplicate(unit),
 			name = Units.byId[unit.id].name,
 		}
 		table.insert(out, i, entry)
@@ -584,21 +588,13 @@ function Tiles.reward(parent: Instance, props: Props.Props): Tile
 	local def = Units.byId[entry.id]
 	local tile = square("UnitReward", parent, rest, { "done", "dim", "ready", "onPress" }, {
 		tone = def.rarity,
-		text = if entry.new == false then `+{entry.amount}` else def.rarity,
+		text = entry.extra or def.rarity,
 	})
 	Icon.portrait(tile.root, entry.id, {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 6),
 		Size = UDim2.fromOffset(60, 60),
 	})
-	if entry.new == false then
-		-- An extra copy turned into shards.
-		Icon.new(
-			tile.root,
-			"SHARDS",
-			{ Position = UDim2.fromOffset(6, 40), Size = UDim2.fromOffset(32, 32), ZIndex = 3 }
-		)
-	end
 	return tile
 end
 

@@ -1,0 +1,78 @@
+--!strict
+-- Which art a unit is drawn with (docs/CONTRACTS.md §7). Most units have their
+-- own sheet in SpriteData, named by their visualManifestId. Two kinds borrow a
+-- recoloured mob sheet instead: units whose art isn't drawn yet, and units whose
+-- art the live config has switched off (`disabledArt`), which works without a
+-- new release.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Units = require(ReplicatedStorage.Shared.Data.Units)
+
+export type Recolor = { hue: number, saturation: number, value: number, keepSkin: boolean }
+export type Manifest = { sheet: string, recolor: Recolor }
+
+local function borrow(sheet: string, hue: number, saturation: number, value: number): Manifest
+	return {
+		sheet = sheet,
+		recolor = { hue = hue, saturation = saturation, value = value, keepSkin = true },
+	}
+end
+
+-- Take a line out once the unit's own folder is in SpriteData.
+local STAND_INS: { [string]: Manifest } = {
+	iron_monk = borrow("redwake_brute", 200, 1, 1),
+	gale_ronin = borrow("redwake_corsair", -35, 1, 1.3),
+	venom_shade = borrow("redwake_viper", -150, 1.2, 1.2),
+	lotus_sage = borrow("redwake_surgeon", 30, 1.4, 1),
+	cherry_blossom_medic = borrow("redwake_tempest", 160, 0.9, 1.2),
+}
+
+-- For switched-off art: a grey stranger, one per element.
+local FALLBACKS: { [string]: Manifest } = {
+	FIRE = borrow("redwake_marksman", 0, 0.25, 0.8),
+	WIND = borrow("redwake_corsair", 0, 0.25, 0.8),
+	WATER = borrow("redwake_deckhand", 0, 0.25, 0.8),
+	LIGHT = borrow("redwake_surgeon", 0, 0.25, 0.8),
+	DARK = borrow("redwake_viper", 0, 0.25, 0.8),
+}
+
+local Manifests = {}
+
+local disabled: { [string]: boolean } = {}
+
+-- The borrowed art for a unit, or nil when it has its own.
+function Manifests.borrowed(defId: string): Manifest?
+	local unit = Units.byId[defId]
+	if unit and disabled[defId] then
+		return FALLBACKS[unit.element]
+	end
+	return STAND_INS[defId]
+end
+
+-- The folder in SpriteData that a unit or mob is drawn from.
+function Manifests.sheetOf(defId: string): string
+	local manifest = Manifests.borrowed(defId)
+	if manifest then
+		return manifest.sheet
+	end
+	local unit = Units.byId[defId]
+	return if unit then unit.visualManifestId else defId
+end
+
+-- Whether the unit is drawn with its own finished art, skins and all.
+function Manifests.hasOwnArt(defId: string): boolean
+	return Manifests.borrowed(defId) == nil
+end
+
+-- From the live config. True if anything changed.
+function Manifests.setDisabled(ids: { [string]: boolean }): boolean
+	local changed = false
+	for id in Units.byId do
+		changed = changed or disabled[id] ~= ids[id]
+	end
+	disabled = table.clone(ids)
+	return changed
+end
+
+return Manifests

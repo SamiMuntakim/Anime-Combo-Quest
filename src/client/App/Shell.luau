@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Guide = require("./Guide")
 local Kit = require("../UI")
+local Manifests = require("../Battle/Manifests")
 local Net = require("./Net")
 local Overlay = require("../UI/Overlay")
 local Router = require("./Router")
@@ -19,6 +20,11 @@ local function applySettings()
 	local settings = Store.profile.settings
 	Kit.Motion.reduced = settings.reducedMotion
 	Kit.Sound.setVolume(settings.sfx)
+end
+
+-- Art that was taken down shows a stand-in from the next picture on.
+local function applySession()
+	Manifests.setDisabled(Store.session.disabledArt)
 end
 
 local function firstScreen()
@@ -52,6 +58,7 @@ function Shell.start()
 	end)
 	applySettings()
 	Store.on({ "settings" }, applySettings)
+	Store.watch({ "session" }, applySession)
 	Net.notice:connect(function(notice: { kind: string, text: string })
 		Kit.toast(notice.text, "info")
 	end)

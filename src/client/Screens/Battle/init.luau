@@ -375,7 +375,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		end
 		page.fill(data, choices(stage, data.won), held)
 		if not data.won and stage.kind ~= "DUMMY" and stage.kind ~= "PROLOGUE" then
-			local slots = Teams.active(Store.profile, Store.session.passes).slots
+			local slots = Teams.active(Store.profile).slots
 			local tip = Tips.afterDefeat(Store.profile, slots)
 			page.tip(tip, go(tip.screen or "Stages", tip.params))
 		end
@@ -457,7 +457,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		local view: Results.View? = nil
 		rig.hud.onResult = function(text: string, stats: BattleStats.BattleStats)
 			local team = {}
-			local own = Teams.active(Store.profile, Store.session.passes).slots
+			local own = Teams.active(Store.profile).slots
 			for i, snapshot in answer.data.teamA do
 				local unit = if table.find(own, snapshot.defId) then Store.profile.roster[snapshot.defId] else nil
 				team[i] = { id = "A" .. i, unitId = snapshot.defId, skin = if unit then unit.skin else nil }

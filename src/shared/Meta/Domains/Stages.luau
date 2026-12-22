@@ -129,9 +129,7 @@ local function begin(p: Profile, ctx: Ctx, args: any): Result
 	elseif not Stages.unlocked(p, stage) then
 		return { ok = false, err = "STAGE_LOCKED" }
 	end
-	local team = if stage.team
-		then Snapshot.team(stage.team)
-		else Snapshot.teamFromProfile(p, Teams.active(p, ctx.passes).slots)
+	local team = if stage.team then Snapshot.team(stage.team) else Snapshot.teamFromProfile(p, Teams.active(p).slots)
 	if #team == 0 then
 		return { ok = false, err = "EMPTY_TEAM" }
 	end
