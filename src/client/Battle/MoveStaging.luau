@@ -52,7 +52,7 @@ local MoveStaging: { [string]: Staging } = {
 	lightning_avenger_ult = {
 		dim = 0.7,
 		effects = {
-			iris = { at = "SCREEN", offset = Vector2.new(480, 235), scale = 1.62 },
+			iris = { at = "SCREEN", offset = Vector2.new(426, 210), scale = 1.62 },
 			pyre = { at = "TARGETS" },
 		},
 	},
@@ -115,7 +115,7 @@ local MoveStaging: { [string]: Staging } = {
 	crimson_crow_ult = {
 		dim = 0.75,
 		effects = {
-			iris = { at = "SCREEN", offset = Vector2.new(480, 150), titled = true },
+			iris = { at = "SCREEN", offset = Vector2.new(426, 134), titled = true },
 			grasp_back = { at = "TARGETS", offset = Vector2.new(0, -52), behind = true },
 			grasp_front = { at = "TARGETS", offset = Vector2.new(0, -52) },
 		},
@@ -142,8 +142,8 @@ local MoveStaging: { [string]: Staging } = {
 	limitless_frost_ult = {
 		dim = 0.8,
 		effects = {
-			infinity = { at = "SCREEN", offset = Vector2.new(480, 160) },
-			void = { at = "SCREEN", offset = Vector2.new(480, 230) },
+			infinity = { at = "SCREEN", offset = Vector2.new(426, 142) },
+			void = { at = "SCREEN", offset = Vector2.new(426, 204) },
 			beam = { at = "BEAM" },
 			nova = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 0.75 },
 		},

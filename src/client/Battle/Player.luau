@@ -41,6 +41,8 @@ export type Beat = {
 
 type Shot = { a: Actor.Actor, b: Actor.Actor?, zoom: number }
 
+local CALLOUT_TOP = 142 -- callouts start below the HUD's top buttons
+
 local Player = {}
 Player.__index = Player
 
@@ -126,7 +128,17 @@ function Player.callout(self: Player, actor: Actor.Actor, text: string, color: C
 	local last = self.calls[actor]
 	local count = if last and now - last.at < 0.6 then last.count + 1 else 0
 	self.calls[actor] = { at = now, count = count }
-	self.fx:callout(actor:labelTop() - Vector2.new(0, 24 * (count % 5)), text, color, glyph)
+	-- Keep clear of the buttons at the top: with no room above, stack downwards.
+	local stage, offset = self.stage, 24 * (count % 5)
+	local limit = stage.safe.Min.Y + CALLOUT_TOP
+	local highest = -math.huge
+	for _, view in { stage.view, stage.viewGoal } do -- the camera may still be moving
+		highest = math.max(highest, (limit - stage:toScreen(Vector2.zero, view).Y) / view.zoom)
+	end
+	local at = actor:labelTop()
+	local base = math.max(at.Y, highest)
+	local y = if base - offset >= highest then base - offset else base + offset
+	self.fx:callout(Vector2.new(at.X, y), text, color, glyph)
 end
 
 ---------------------------------------------------------------------------

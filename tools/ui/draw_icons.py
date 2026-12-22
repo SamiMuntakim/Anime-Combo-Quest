@@ -3,14 +3,18 @@
     python tools/ui/draw_icons.py [preview.png]
 
 Writes src/client/Battle/IconData.luau. Status, combo-state and element glyphs
-are drawn below; move icons and portraits are crops of each unit's own sprite
-sheets, so they always match the animations.
+are drawn below; move icons and portraits come from each unit's own sprite
+sheets, so they always match the animations. Move icons are shrunk here to the
+size they are shown at, because shrinking pixel art in the game garbles it.
 """
 
-import re
-import sys
+from itertools import groupby
 from pathlib import Path
+import re
+from string import ascii_letters
+import sys
 
+import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -545,6 +549,31 @@ bbbtttttttbbb
 ......B""",
 }
 
+# Small versions (at most 9 x 9, outline not added) for status rows and move cards.
+MINI = 9
+MINIS = {
+    "BURN": "....r....|...rr....|...ror...|..rroor..|.rrooorr.|.rooyoor.|.royyyor.|.rroyyrr.|..rrrrr..",
+    "POISON": "..ppppp..|.ppppppp.|pmppppppp|pkkppkkpp|pkkppkkpp|ppppppppp|.ppkkppp.|..ppppp..|..p.p.p..",
+    "STUN": "....y....|....y....|...yyy...|yyyyYyyyy|.yyYYYyy.|..yyYyy..|..yyyyy..|.yyy.yyy.|.y.....y.",
+    "SILENCE": ".wwwwwww.|wwwwwwwww|wrwwwwwrw|wwrwwwrww|wwwrrrwww|wwwwwwwww|.wwwwwww.|..ww.....|..w......",
+    "SHIELD": "bbbbbbbbb|bwwbbbbBb|bwbbbbbBb|bbbbbbbBb|bbbbbbbBb|.bbbbbBb.|.bbbbbBb.|..bbbBb..|....b....",
+    "REGEN": "...ggg...|...gwg...|...gwg...|ggggwgggg|gwwwwwwwg|ggggwgggg|...gwg...|...gwg...|...ggg...",
+    "COUNTERATTACK": "..o......|.oo......|ooooooo..|.oo....o.|..o....oo|.......oo|......oo.|.ooooo...|.........",
+    "TAUNT": "...rrr...|..rrrrr..|..rrrrr..|..rrrrr..|...rrr...|...rrr...|.........|...rrr...|...rrr...",
+    "GUARD": "yyy.y.yyy|yyyyyyyyy|yyyoooyyy|yyoyyyoyy|yyoyyyoyy|.yyoooyy.|.yyyyyyy.|..yyyyy..|....y....",
+    "DODGE": "b...b....|.b...b...|..b...b..|...b...b.|....b...b|...b...b.|..b...b..|.b...b...|b...b....",
+    "ATTACK_UP": "....g....|...ggg...|..ggggg..|.ggggggg.|ggggggggg|...ggg...|...ggg...|...ggg...|...ggg...",
+    "ATTACK_DOWN": "...rrr...|...rrr...|...rrr...|...rrr...|rrrrrrrrr|.rrrrrrr.|..rrrrr..|...rrr...|....r....",
+    "DEFENSE_UP": "ggggggggg|gggg.gggg|ggg...ggg|gg.....gg|gggg.gggg|.ggg.ggg.|.ggggggg.|..ggggg..|....g....",
+    "DEFENSE_DOWN": "rrrrrrrrr|rrrr.rrrr|rrrr.rrrr|rr.....rr|rrr...rrr|.rrr.rrr.|.rrrrrrr.|..rrrrr..|....r....",
+    "HIGH_FLOAT": "....t....|...ttt...|..tt.tt..|.tt.t.tt.|...ttt...|..tt.tt..|.tt...tt.|.........|ttttttttt",
+    "LOW_FLOAT": ".........|....t....|...ttt...|..ttttt..|.ttttttt.|...ttt...|...ttt...|.........|ttttttttt",
+    "KNOCKDOWN": "...ooo...|...ooo...|...ooo...|.ooooooo.|..ooooo..|...ooo...|....o....|.........|ooooooooo",
+    "KNOCKBACK": "y...y....|yy..yy...|.yy..yy..|..yy..yy.|...yy..yy|..yy..yy.|.yy..yy..|yy..yy...|y...y....",
+    "THEN": ".........|....w....|....ww...|wwwwwww..|wwwwwwww.|wwwwwww..|....ww...|....w....|.........",
+}
+SMALL = 16  # move icons on the cards
+
 # unit -> slot -> (effect, stage from 1, crop or None for the whole shape)
 # A crop is (x, y, size) inside the 128 x 128 cell.
 MOVES = {
@@ -577,7 +606,12 @@ MOVES = {
         "CHASE": ("launch", 1, None), "PASSIVE": ("wake", 3, None),
     },
 }
-PORTRAIT = 30  # sprite pixels
+PORTRAIT = 26  # sprite pixels
+# Top left of each face, 12 pixels square, for the turn order.
+FACES = {
+    "yellow_flash": (56, 62), "lightning_avenger": (58, 62), "orange_fox_ninja": (58, 63), "crimson_crow": (58, 60),
+    "limitless_frost": (58, 61), "shrine_tyrant": (57, 57), "tidebreaker": (57, 61),
+}
 
 
 def read_sheet(path):
@@ -623,6 +657,50 @@ def draw_glyph(name, art):
     return icon
 
 
+def draw_mini(name, art):
+    rows = art.split("|")
+    assert len(rows) == MINI and all(len(row) == MINI for row in rows), name
+    icon = Image.new("RGBA", (MINI, MINI))
+    for y, row in enumerate(rows):
+        for x, key in enumerate(row):
+            if key != ".":
+                icon.putpixel((x, y), COLORS[key] + (255,))
+    return icon
+
+
+def shrink(art):
+    """Averages the art down to an icon, ignoring the empty pixels, with hard edges."""
+    a = np.array(art).astype(float)
+    a[..., :3] *= a[..., 3:] / 255
+    a = np.array(Image.fromarray(a.astype("uint8")).resize((SMALL, SMALL), Image.BOX)).astype(float)
+    solid = a[..., 3] > 90
+    a[solid, :3] = (a[solid, :3] * 255 / a[solid, 3:]).clip(0, 255)
+    a[..., 3] = solid * 255
+    a[~solid] = 0
+    return Image.fromarray(a.astype("uint8"))
+
+
+def encode(image, keys=None):
+    """Run-length pixels plus the palette, in the format Sprites.image reads."""
+    letters = iter(c for c in ascii_letters if c != "Z")
+    keys = dict(keys or {})
+    pixels = [tuple(p) for p in np.array(image).reshape(-1, 4).tolist()]
+    names = []
+    for r, g, b, a in pixels:
+        if a and (r, g, b) not in keys:
+            keys[(r, g, b)] = next(letters)
+        names.append(keys[(r, g, b)] if a else "Z")
+    return "".join(f"{len(list(run))}{key}" for key, run in groupby(names)), keys
+
+
+def sheet_lines(name, image, cell):
+    pixels, keys = encode(image)
+    out = [f"\t{name} = {{", f"\t\tcell = {cell},", f"\t\twidth = {image.width},", f"\t\theight = {image.height},"]
+    out.append("\t\tpalette = {")
+    out += [f"\t\t\t{key} = {{ {r}, {g}, {b} }}," for (r, g, b), key in keys.items()]
+    return out + ["\t\t},", f'\t\tpixels = "{pixels}",']
+
+
 def square(box):
     x0, y0, x1, y1 = box
     size = min(max(x1 - x0, y1 - y0) + 2, 128)
@@ -654,28 +732,45 @@ def main():
         out.append(f"\t\t{key} = {{ {rgb[0]}, {rgb[1]}, {rgb[2]} }},")
     out += ["\t},", f'\tpixels = "{"".join(runs)}",', "\t-- Cell of each glyph, from 0.", "\tglyphs = {"]
     out += [f"\t\t{name} = {i}," for i, name in enumerate(names)]
-    out += ["\t},", "\t-- Crops of each unit's Effects sheet, in sheet pixels.", "\tmoves = {"]
+    out.append("\t},")
+
+    out.append("\t-- Small status, combo-state and arrow icons.")
+    minis = Image.new("RGBA", (MINI * COLUMNS, MINI * -(-len(MINIS) // COLUMNS)))
+    for i, (name, art) in enumerate(MINIS.items()):
+        minis.paste(draw_mini(name, art), (i % COLUMNS * MINI, i // COLUMNS * MINI))
+    out += sheet_lines("minis", minis, MINI) + ["\t\tcells = {"]
+    out += [f"\t\t\t{name} = {i}," for i, name in enumerate(MINIS)] + ["\t\t},", "\t},"]
+
+    out.append("\t-- Move icons: one row per unit, cut from its Effects sheet.")
+    slots = list(next(iter(MOVES.values())))
+    small = Image.new("RGBA", (SMALL * len(slots), SMALL * len(MOVES)))
     shots = []
-    for unit, slots in MOVES.items():
+    for row, (unit, art) in enumerate(MOVES.items()):
         effects = read_sheet(SPRITES / unit / "Effects.luau")
         info = (SPRITES / unit / "init.luau").read_text(encoding="utf-8")
         info = info[info.rindex("\teffects = {"):]
-        out.append(f"\t\t{unit} = {{")
-        for slot, (effect, stage, crop) in slots.items():
+        for column, slot in enumerate(slots):
+            effect, stage, crop = art[slot]
             index = int(re.search(rf"\b{effect} = \{{ start = (\d+)", info)[1]) + stage - 1
-            x, y, size = crop or square(cell_of(effects, index).getbbox())
-            columns = effects.width // 128
-            x, y = x + index % columns * 128, y + index // columns * 128
-            out.append(f"\t\t\t{slot} = {{ x = {x}, y = {y}, size = {size} }},")
-            shots.append(effects.crop((x, y, x + size, y + size)))
-        out.append("\t\t},")
-    out += ["\t},", "\t-- Head crops of each unit's Body sheet (first idle frame).", "\tportraits = {"]
+            cell = cell_of(effects, index)
+            x, y, size = crop or square(cell.getbbox())
+            icon = shrink(cell.crop((x, y, x + size, y + size)))
+            small.paste(icon, (column * SMALL, row * SMALL))
+            shots.append(icon)
+    solid = small.getchannel("A")
+    small = small.convert("RGB").quantize(48, dither=Image.Dither.NONE).convert("RGBA")
+    small.putalpha(solid)
+    out += sheet_lines("moves", small, SMALL)
+    out += ["\t\trows = {"] + [f"\t\t\t{unit} = {i}," for i, unit in enumerate(MOVES)] + ["\t\t},"]
+    out += ["\t\tcolumns = {"] + [f"\t\t\t{slot} = {i}," for i, slot in enumerate(slots)] + ["\t\t},"]
+    out += ["\t},", "\t-- Head of each unit in its Body sheet (first idle frame): shoulders up, and the face alone.", "\tportraits = {"]
     for unit in MOVES:
         body = cell_of(read_sheet(SPRITES / unit / "Body.luau"), 0)
         top = body.getbbox()[1]
         x0, _, x1, _ = body.crop((0, top, 128, top + 16)).getbbox()
         x, y = (x0 + x1 - PORTRAIT) // 2, top - 2
-        out.append(f"\t\t{unit} = {{ x = {x}, y = {y}, size = {PORTRAIT} }},")
+        face_x, face_y = FACES[unit]
+        out.append(f"\t\t{unit} = {{ x = {x}, y = {y}, size = {PORTRAIT}, faceX = {face_x}, faceY = {face_y} }},")
         shots.append(body.crop((x, y, x + PORTRAIT, y + PORTRAIT)))
     out += ["\t},", "}", ""]
     (ROOT / "src/client/Battle/IconData.luau").write_text("\n".join(out), encoding="utf-8", newline="\n")

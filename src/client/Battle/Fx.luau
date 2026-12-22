@@ -7,6 +7,7 @@ local Clock = require("./Clock")
 local Icons = require("./Icons")
 local MoveClip = require("./MoveClip")
 local MoveStaging = require("./MoveStaging")
+local PixelText = require("./PixelText")
 local Sprites = require("./Sprites")
 local Theme = require("./Theme")
 
@@ -52,18 +53,19 @@ local function fadeOut(clock: Clock.Clock, inst: GuiObject, duration: number, ri
 	end)
 end
 
--- Arcade letters are all this wide, as a share of TextSize. Used instead of
--- TextBounds, which is in screen pixels and not ready on a new label.
-local LETTER_WIDTH = 0.545
-
--- Puts an icon just left of a centred label's text.
-local function iconBefore(label: TextLabel, glyph: string, size: number)
-	Icons.glyph(label, glyph, {
+-- Puts an icon just left of a centred label's text: full size beside big text, small beside small.
+local function iconBefore(label: TextLabel, glyph: string)
+	local big = label.TextSize > 22
+	local props = {
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(0.5, -#label.Text * label.TextSize * LETTER_WIDTH / 2 - 4, 0.5, 0),
-		Size = UDim2.fromOffset(size, size),
+		Position = UDim2.new(0.5, -PixelText.measure(label.Text, label.TextSize) / 2 - 4, 0.5, 0),
 		ZIndex = label.ZIndex,
-	})
+	}
+	if big then
+		Icons.glyph(label, glyph, props).Size = Icons.GLYPH
+	else
+		Icons.mini(label, glyph, props)
+	end
 end
 
 local NUMBER_GLYPH: { [string]: string } = { heal = "REGEN", burn = "BURN", poison = "POISON" }
@@ -92,12 +94,12 @@ function Fx.number(self: Fx, pos: Vector2, amount: number, kind: NumberKind)
 		Position = UDim2.fromOffset(pos.X + jitter, pos.Y - lift),
 		Size = UDim2.fromOffset(120, 30),
 		Text = (if kind == "heal" then "+" else "") .. tostring(amount) .. (if kind == "crit" then "!" else ""),
-		TextSize = if kind == "crit" or kind == "burn" or kind == "poison" then 30 else 22,
+		TextSize = if kind == "glance" then 15 else 30,
 		TextColor3 = color,
 		ZIndex = 5,
 	})
 	if NUMBER_GLYPH[kind] then
-		iconBefore(label, NUMBER_GLYPH[kind], 26)
+		iconBefore(label, NUMBER_GLYPH[kind])
 	end
 	fadeOut(self.clock, label, 0.7, 50)
 	self.clock:animate(0.7, "linear", function(a)
@@ -134,10 +136,9 @@ function Fx.tally(self: Fx): Tally
 		label.Position = UDim2.fromOffset(pos.X, pos.Y)
 		label.Text = tostring(total) .. (if crit then "!" else "")
 		label.TextColor3 = if crit then Theme.CRIT elseif allGlance then Theme.GLANCE else Theme.DAMAGE
-		-- Pop on every hit.
-		local size = if crit then 1 else 0.75
+		-- Pop on every hit, then settle at a size where pixels are whole.
 		self.clock:animate(0.12, "outQuad", function(a)
-			scale.Scale = size * (1.35 - 0.35 * a)
+			scale.Scale = 1.35 - 0.35 * a
 		end)
 	end
 	function tally.close(_: Tally)
@@ -295,7 +296,6 @@ function Fx.attach(
 					Position = UDim2.fromScale(0.055, 0.635),
 					Size = UDim2.fromScale(0.42, 0.085),
 					Text = string.upper(title or ""),
-					TextScaled = true,
 					TextXAlignment = Enum.TextXAlignment.Left,
 				})
 			end
@@ -495,12 +495,11 @@ function Fx.callout(self: Fx, pos: Vector2, text: string, color: Color3?, glyph:
 		Position = UDim2.fromOffset(pos.X, pos.Y),
 		Size = UDim2.fromOffset(220, 20),
 		Text = text,
-		TextSize = 16,
 		TextColor3 = color or Theme.TEXT,
 		ZIndex = 6,
 	})
 	if glyph then
-		iconBefore(label, glyph, 22)
+		iconBefore(label, glyph)
 	end
 	fadeOut(self.clock, label, 0.9, 20)
 end

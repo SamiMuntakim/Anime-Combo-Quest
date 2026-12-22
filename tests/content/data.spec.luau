@@ -91,6 +91,12 @@ return function(t)
 			for state in COMBO_STATES do
 				table.insert(needed, state)
 			end
+			local minis = IconData.minis.cells :: { [string]: number }
+			for _, id in needed do
+				if not minis[id] then
+					error(`no small icon for {id}`)
+				end
+			end
 			for _, id in Units.order do
 				table.insert(needed, Units.byId[id].element)
 			end
@@ -99,14 +105,14 @@ return function(t)
 					error(`no icon for {id}`)
 				end
 			end
-			for id, icons in IconData.moves :: { [string]: { [string]: any } } do
+			for id in IconData.moves.rows :: { [string]: number } do
 				if not Units.byId[id] then
 					error(`icons for unknown unit {id}`)
 				end
-				for _, slot in { "ATTACK", "SKILL", "ULT", "CHASE", "PASSIVE" } do
-					if not icons[slot] then
-						error(`{id}: no {slot} icon`)
-					end
+			end
+			for _, slot in { "ATTACK", "SKILL", "ULT", "CHASE", "PASSIVE" } do
+				if not (IconData.moves.columns :: { [string]: number })[slot] then
+					error(`no {slot} icons`)
 				end
 			end
 		end)

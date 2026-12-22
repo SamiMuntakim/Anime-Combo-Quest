@@ -1,7 +1,10 @@
 --!strict
--- The battle ScreenGui: a 960×540 reference canvas scaled to fit any screen, with
+-- The battle ScreenGui: an 852×480 reference canvas scaled to fit any screen, with
 -- layers for the world, effects, overhead widgets and HUD. Fights always happen
--- inside the canvas; the backdrop and HUD bars reach past it to the screen edges.
+-- inside the canvas; the backdrop reaches past it to the screen edges.
+--
+-- All art is drawn at two canvas pixels per art pixel. The canvas is scaled so that
+-- one art pixel covers a whole number of screen pixels, which keeps them all even.
 
 local Players = game:GetService("Players")
 local StarterGui = game:GetService("StarterGui")
@@ -15,17 +18,23 @@ local Theme = require("./Theme")
 -- `center` is the canvas point in the middle of the shot.
 type View = { center: Vector2, zoom: number }
 
-local REST: View = { center = Vector2.new(480, 270), zoom = 1 }
+local REST: View = { center = Vector2.new(426, 240), zoom = 1 }
 -- Where that point sits on screen when zoomed in: a bit high, clear of the move bar.
-local AIM = Vector2.new(480, 235)
+local AIM = Vector2.new(426, 210)
 local CAMERA_SPEED = 9
 
--- Backdrop scaling keeps this line in place, so units always stand on the terrace.
-local FLOOR_Y = 350
--- How much of each mirrored side copy can show before a second sun comes into view.
-local SIDE_ART = 380
--- Spare art and HUD bar past the screen edges, so shaking never uncovers them.
+-- Where the arena's deck begins. Units stand below this line on every screen.
+local FLOOR_Y = 236
+-- How much of each mirrored side copy can show before a second moon comes into view.
+local SIDE_ART = 350
+-- Spare art past the screen edges, so shaking never uncovers them.
 local BLEED = 24
+-- The canvas may lose this much of its height to get a larger whole-number scale.
+-- The HUD hangs from the screen edges, so nothing is cut off.
+local SQUEEZE = 1.05
+-- Below this many screen pixels per art pixel, rounding down would waste too much
+-- of the screen. Those are phones, whose real pixels are far smaller anyway.
+local SMALLEST_WHOLE = 3
 
 local Stage = {}
 Stage.__index = Stage
@@ -36,10 +45,11 @@ export type Stage = typeof(setmetatable(
 		screen: ScreenGui, -- covers the whole device; fills behind the battle and measures the edges
 		canvas: Frame,
 		scale: UIScale,
+		pixel: number, -- screen pixels per art pixel
 		origin: Vector2, -- the canvas corner inside `gui`, in screen pixels
 		-- Both in canvas pixels, so they start below zero when the screen is wider or taller.
 		full: Rect, -- the whole screen
-		safe: Rect, -- the part clear of notches and Roblox's own buttons
+		safe: Rect, -- the part clear of notches
 		onFit: { () -> () },
 		backdrop: Frame,
 		camera: Frame,
@@ -69,9 +79,9 @@ end
 function Stage.new(clock: Clock.Clock): Stage
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Battle"
-	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets -- nothing sits under Roblox's buttons, top left
 	gui.ResetOnSpawn = false
-	gui.ClipToDeviceSafeArea = false -- the backdrop and bars run under notches
+	gui.ClipToDeviceSafeArea = false -- the backdrop runs under notches
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
 	local screen = Instance.new("ScreenGui")
@@ -96,8 +106,8 @@ function Stage.new(clock: Clock.Clock): Stage
 	local zoom = Instance.new("UIScale")
 	zoom.Parent = camera
 
-	-- The arena art, with a mirrored copy on each side for screens wider than 16:9.
-	local backdrop = Theme.frame(camera, { Name = "SunsetTerrace", BackgroundTransparency = 1 })
+	-- The arena art, with a mirrored copy on each side for very wide screens.
+	local backdrop = Theme.frame(camera, { Name = "LanternQuarter", BackgroundTransparency = 1 })
 	local art = Sprites.image(ArenaData)
 	for side = -1, 1 do
 		local mirrored = side ~= 0
@@ -129,6 +139,7 @@ function Stage.new(clock: Clock.Clock): Stage
 		screen = screen,
 		canvas = canvas,
 		scale = scale,
+		pixel = Theme.PIXEL :: number,
 		origin = Vector2.zero,
 		full = Rect.new(Vector2.zero, Theme.CANVAS),
 		safe = Rect.new(Vector2.zero, Theme.CANVAS),
@@ -200,7 +211,13 @@ function Stage.fit(self: Stage)
 		return
 	end
 	local canvas = Theme.CANVAS
-	local scale = math.min(size.X / canvas.X, size.Y / canvas.Y)
+	local across, down = size.X / canvas.X * Theme.PIXEL, size.Y / canvas.Y * Theme.PIXEL
+	local pixel = math.floor(math.min(across, down * SQUEEZE))
+	if pixel < SMALLEST_WHOLE then
+		pixel = math.min(across, down)
+	end
+	self.pixel = pixel
+	local scale = pixel / Theme.PIXEL
 	-- Spare room is split evenly left and right, and above and below the floor line.
 	local spare = size / scale - canvas
 	local corner = Vector2.new(-spare.X / 2, -spare.Y * FLOOR_Y / canvas.Y)
@@ -214,15 +231,17 @@ function Stage.fit(self: Stage)
 	self.full = Rect.new(fullCorner:Min(safe.Min), fullEnd:Max(safe.Max))
 
 	-- Enlarge the art only when it and its mirrored sides can't cover the arena.
-	local half, view = canvas.X / 2, self:arena()
+	local middle, view = canvas.X / 2, self.full
+	local half, above = ArenaData.width / 2 * Theme.PIXEL, ArenaData.floor * Theme.PIXEL
+	local below = ArenaData.height * Theme.PIXEL - above
 	local art = math.max(
 		1,
-		(math.max(half - view.Min.X, view.Max.X - half) + BLEED) / (half + SIDE_ART),
-		(FLOOR_Y - view.Min.Y) / FLOOR_Y,
-		(view.Max.Y - FLOOR_Y) / (canvas.Y - FLOOR_Y)
+		(math.max(middle - view.Min.X, view.Max.X - middle) + BLEED) / (half + SIDE_ART),
+		(FLOOR_Y - view.Min.Y + BLEED) / above,
+		(view.Max.Y - FLOOR_Y + BLEED) / below
 	)
-	self.backdrop.Position = UDim2.fromOffset(half - half * art, FLOOR_Y - FLOOR_Y * art)
-	self.backdrop.Size = UDim2.fromOffset(canvas.X * art, canvas.Y * art)
+	self.backdrop.Position = UDim2.fromOffset(middle - half * art, FLOOR_Y - above * art)
+	self.backdrop.Size = UDim2.fromOffset(2 * half * art, (above + below) * art)
 
 	self:setView(self.view)
 	for _, callback in self.onFit do
@@ -230,24 +249,10 @@ function Stage.fit(self: Stage)
 	end
 end
 
--- What the backdrop has to cover: everything below the top bar.
-function Stage.arena(self: Stage): Rect
-	return Rect.new(self.full.Min.X, self.safe.Min.Y, self.full.Max.X, self.full.Max.Y)
-end
-
 -- Runs now and again whenever the screen changes size.
 function Stage.whenFit(self: Stage, callback: () -> ())
 	table.insert(self.onFit, callback)
 	callback()
-end
-
--- Stretches a HUD bar across the whole screen, from canvas height `top` to `bottom`.
--- Bars that touch the top or bottom of the safe area also cover what lies beyond it.
-function Stage.spanBar(self: Stage, bar: Frame, top: number, bottom: number)
-	local low = if top <= self.safe.Min.Y then self.full.Min.Y - BLEED else top
-	local high = if bottom >= self.safe.Max.Y then self.full.Max.Y + BLEED else bottom
-	bar.Position = UDim2.fromOffset(self.full.Min.X - BLEED, low)
-	bar.Size = UDim2.fromOffset(self.full.Width + 2 * BLEED, high - low)
 end
 
 function Stage.setView(self: Stage, view: View)
@@ -257,10 +262,11 @@ function Stage.setView(self: Stage, view: View)
 	self.camera.Position = UDim2.fromOffset(corner.X, corner.Y)
 end
 
--- Where a world point is on the HUD layer right now.
-function Stage.toScreen(self: Stage, point: Vector2): Vector2
-	local zoom, arena = self.view.zoom, self:arena()
-	local corner = AIM - self.view.center * zoom
+-- Where a world point is on the HUD layer, right now or from another view.
+function Stage.toScreen(self: Stage, point: Vector2, from: View?): Vector2
+	local view = from or self.view
+	local zoom, arena = view.zoom, self.full
+	local corner = AIM - view.center * zoom
 	-- Never show past the edge of the backdrop.
 	return Vector2.new(
 		math.clamp(corner.X, arena.Max.X * (1 - zoom), arena.Min.X * (1 - zoom)),
@@ -270,7 +276,9 @@ end
 
 -- Glides to a shot; no arguments means back to the whole arena.
 function Stage.look(self: Stage, center: Vector2?, zoom: number?)
-	self.viewGoal = if center and zoom and zoom > 1 then { center = center, zoom = zoom } else REST
+	-- Come to rest where art pixels are whole again.
+	local rest = if zoom and self.pixel >= SMALLEST_WHOLE then math.floor(zoom * self.pixel) / self.pixel else zoom
+	self.viewGoal = if center and rest and rest > 1 then { center = center, zoom = rest } else REST
 end
 
 function Stage.shake(self: Stage, amount: number)

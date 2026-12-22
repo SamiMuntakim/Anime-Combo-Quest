@@ -67,36 +67,36 @@ function Demo.start()
 		end
 	end
 
-	hud.autoButton.Activated:Connect(function()
+	hud.autoButton.hit.Activated:Connect(function()
 		controls:setAuto(not controls.auto)
 		hud:light(hud.autoButton, controls.auto)
-		hud.autoButton.Text = if controls.auto then "AUTO ON" else "AUTO"
+		hud.autoButton.label.Text = if controls.auto then "AUTO ON" else "AUTO"
 	end)
-	hud.speedButton.Activated:Connect(function()
+	hud.speedButton.hit.Activated:Connect(function()
 		clock.timeScale = if clock.timeScale == 1 then 2 else 1
 		hud:light(hud.speedButton, clock.timeScale > 1)
-		hud.speedButton.Text = `{clock.timeScale}X`
+		hud.speedButton.label.Text = `{clock.timeScale}X`
 	end)
-	hud.skipButton.Activated:Connect(function()
+	hud.skipButton.hit.Activated:Connect(function()
 		player.skip = not player.skip
 		hud:light(hud.skipButton, player.skip)
-		hud.skipButton.Text = if player.skip then "SKIP ON" else "SKIP"
+		hud.skipButton.label.Text = if player.skip then "SKIP ON" else "SKIP"
 	end)
 	for _, again in { hud.replayButton, hud.againButton } do
-		again.Activated:Connect(function()
+		again.hit.Activated:Connect(function()
 			seed += 1
 			task.spawn(battle)
 		end)
 	end
 	hud:light(hud.soundButton, true)
-	hud.soundButton.Activated:Connect(function()
+	hud.soundButton.hit.Activated:Connect(function()
 		sfx.muted = not sfx.muted
 		hud:light(hud.soundButton, not sfx.muted)
-		hud.soundButton.Text = if sfx.muted then "MUTED" else "SOUND"
+		hud.soundButton.label.Text = if sfx.muted then "MUTED" else "SOUND"
 	end)
 	-- After the handlers above, so unmuting is heard.
 	for _, b in { hud.autoButton, hud.speedButton, hud.skipButton, hud.replayButton, hud.againButton, hud.soundButton } do
-		b.Activated:Connect(function()
+		b.hit.Activated:Connect(function()
 			sfx:play("tap")
 		end)
 	end

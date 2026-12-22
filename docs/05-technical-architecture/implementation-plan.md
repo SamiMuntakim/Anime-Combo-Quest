@@ -223,7 +223,7 @@ Async Arena (Update 1) uses `BattleSim.run` upfront with both teams on AI and st
 ### 5.1 Screen setup
 
 - `Players.CharacterAutoLoads = false` — no 3D avatar. Camera is fixed/unused; a full-screen `ScreenGui` (`IgnoreGuiInset = true`, `ScreenInsets = DeviceSafeInsets` for HUD) is the whole game.
-- **Virtual canvas:** a 960×540 `Frame` scaled with `UIScale` to fit any screen; the backdrop and HUD bars extend past it to the screen edges, so there are no black bars. All positions in data/templates use these reference pixels (matching the review's trajectory table). Landscape only.
+- **Virtual canvas:** an 852×480 `Frame` scaled with `UIScale` to fit any screen; the backdrop extends past it to the screen edges, so there are no black bars. All art, text and panels use one pixel size (2 canvas px), and on computers the scale snaps so that pixel covers a whole number of screen pixels. All positions in data/templates use these reference pixels (matching the review's trajectory table). Landscape only.
 - Sprites: 64×64 source cells drawn at 2× (128 reference px) with `ResamplerMode = Pixelated`. Final screen scale is rarely an exact integer on phones; on modern high-DPI screens this is acceptable — check on a real low-end Android early.
 - Layering via `ZIndex` bands: background → back lane → units (sorted by Y) → VFX → floating numbers → HUD → cut-ins → modals.
 

@@ -172,7 +172,7 @@ Pure ordered stream emitted by `BattleSim.run(teamA, teamB, seed, options)`:
 The **entire game is 2D**, Anime Pixel Legends-style: battles, menus **and the Social Hub** are drawn with `ScreenGui` / `ImageLabel` pixel sprites. There is no 3D world, no 3D avatar and no 3D camera.
 
 ### 6.1 Rules every domain builds against
-- `Players.CharacterAutoLoads = false`; the client is a full-screen `ScreenGui` app on a **960×540 reference canvas**, landscape, scaled to the device with `UIScale`. No letterboxing: the backdrop and HUD bars extend past the canvas to the screen edges.
+- `Players.CharacterAutoLoads = false`; the client is a full-screen `ScreenGui` app on a **852×480 reference canvas**, landscape, scaled to the device with `UIScale`. No letterboxing: the backdrop and HUD bars extend past the canvas to the screen edges.
 - All sprites use `ResamplerMode.Pixelated`. Unit sprite cells are **96×96 px**, displayed at 192 reference px (1 sprite pixel = 2 canvas pixels). **Style (chosen by Sami, 2026-12-21): bright 16-bit sprites, not chibi.** Figures are ~60 px tall, about 4 heads. Saturated flat colours with one shadow tone; no black lines inside the figure (areas are edged in a darker shade of their own colour); one dark outline around the silhouette. Heads are hand-placed pixels, bodies are posed by the rig.
 - All positions in data (combo-state offsets, emitter sockets, hub stations) are in reference-canvas pixels.
 - **Social Hub = 2D side-view plaza.** Each player appears as their chosen showcase unit sprite (in its equipped skin), walking left/right; positions are relayed by the server at low rate and interpolated. Every station (Battle, Summon, Shop, Quests, Leaderboard) is also a HUD button (3-tap rule).

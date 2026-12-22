@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local Actor = require("./Actor")
 local Clock = require("./Clock")
 local Icons = require("./Icons")
+local PixelText = require("./PixelText")
 local Stage = require("./Stage")
 local StatusChips = require("./StatusChips")
 local Theme = require("./Theme")
@@ -16,8 +17,7 @@ local Theme = require("./Theme")
 local Config = require(ReplicatedStorage.Shared.BattleSim.Config)
 
 local WIDTH = 256
-local LINE = 17 -- height of a line of text
-local LETTERS_PER_LINE = 36
+local TEXT = 15 -- TextSize
 local GAP = 6 -- between the icon and the card
 -- How far outside an icon still counts: fingers need more room than a mouse.
 local MOUSE_SLACK, TOUCH_SLACK = 2, 10
@@ -36,9 +36,9 @@ export type StatusTips = typeof(setmetatable(
 		stage: Stage.Stage,
 		getRows: () -> { Row },
 		card: Frame,
-		edge: UIStroke,
+		plaque: Theme.Plaque,
 		icon: ImageLabel,
-		iconBox: Frame,
+		iconBox: Frame, -- the coloured inside of the icon tile
 		title: TextLabel,
 		turns: TextLabel,
 		body: TextLabel,
@@ -46,7 +46,7 @@ export type StatusTips = typeof(setmetatable(
 		pointer: Vector2?, -- the mouse, in the same space as AbsolutePosition
 		tapped: Target?,
 		tappedUntil: number,
-		lit: UIStroke?, -- outline of the icon being explained
+		lit: Frame?, -- chip of the icon being explained
 		litColor: Color3,
 	},
 	StatusTips
@@ -103,45 +103,47 @@ local DESCRIBE: { [string]: (status: StatusChips.Status, actor: Actor.Actor) -> 
 }
 
 function StatusTips.new(clock: Clock.Clock, stage: Stage.Stage, getRows: () -> { Row }): StatusTips
-	local card = Theme.frame(stage.hud, {
+	local plaque = Theme.plaque(stage.hud, {
 		Name = "StatusTip",
-		BackgroundColor3 = Theme.PANEL,
 		Visible = false,
 		ZIndex = 45, -- over the move bar, under the result screen
-	})
-	Theme.bevel(card)
-	local iconBox = Theme.frame(card, { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(26, 26) })
+	}, Theme.panelSkin(Theme.EDGE))
+	local card = plaque.root
+	local iconBox = Theme.tile(card, {
+		Position = UDim2.fromOffset(8, 8),
+		Size = UDim2.fromOffset(40, 40),
+	}, Theme.EDGE, Theme.PANEL)
 	local self = setmetatable({
 		clock = clock,
 		stage = stage,
 		getRows = getRows,
 		card = card,
-		edge = Theme.edge(card, Theme.EDGE, 2),
+		plaque = plaque,
 		iconBox = iconBox,
-		icon = Icons.image(iconBox, { Size = UDim2.fromScale(1, 1) }),
-		title = Theme.fitLabel(card, 16, {
-			Position = UDim2.fromOffset(42, 5),
-			Size = UDim2.fromOffset(WIDTH - 50, 17),
+		icon = Icons.image(iconBox, { Size = Icons.GLYPH }),
+		title = Theme.label(card, {
+			Position = UDim2.fromOffset(56, 10),
+			Size = UDim2.fromOffset(WIDTH - 64, 14),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Text = "",
 		}),
-		turns = Theme.fitLabel(card, 12, {
-			Position = UDim2.fromOffset(42, 22),
-			Size = UDim2.fromOffset(WIDTH - 50, 13),
+		turns = Theme.label(card, {
+			Position = UDim2.fromOffset(56, 30),
+			Size = UDim2.fromOffset(WIDTH - 64, 14),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextColor3 = Theme.GLANCE,
 			Text = "",
 		}),
-		body = Theme.fitLabel(card, 14, {
-			Position = UDim2.fromOffset(9, 41),
+		body = Theme.label(card, {
+			Position = UDim2.fromOffset(10, 56),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Top,
+			TextWrapped = true,
 			Text = "",
 		}),
-		source = Theme.fitLabel(card, 12, {
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 9, 1, -6),
-			Size = UDim2.fromOffset(WIDTH - 18, 13),
+		source = Theme.label(card, {
+			Position = UDim2.fromOffset(10, 0),
+			Size = UDim2.fromOffset(WIDTH - 20, 14),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextColor3 = Theme.GLANCE,
 			Text = "",
@@ -149,7 +151,7 @@ function StatusTips.new(clock: Clock.Clock, stage: Stage.Stage, getRows: () -> {
 		pointer = nil :: Vector2?,
 		tapped = nil :: Target?,
 		tappedUntil = 0,
-		lit = nil :: UIStroke?,
+		lit = nil :: Frame?,
 		litColor = Theme.EDGE,
 	}, StatusTips)
 
@@ -204,19 +206,16 @@ function StatusTips.tap(self: StatusTips, point: Vector2)
 end
 
 function StatusTips.light(self: StatusTips, chip: Frame?)
-	local stroke = if chip then chip:FindFirstChildOfClass("UIStroke") else nil
-	if stroke == self.lit then
+	if chip == self.lit then
 		return
 	end
 	if self.lit then
-		self.lit.Color = self.litColor
-		self.lit.Thickness = 1
+		self.lit.BackgroundColor3 = self.litColor
 	end
-	self.lit = stroke
-	if stroke then
-		self.litColor = stroke.Color
-		stroke.Color = Color3.new(1, 1, 1)
-		stroke.Thickness = 2
+	self.lit = chip
+	if chip then
+		self.litColor = chip.BackgroundColor3
+		chip.BackgroundColor3 = Color3.new(1, 1, 1)
 	end
 end
 
@@ -244,7 +243,7 @@ function StatusTips.show(self: StatusTips, target: Target, status: StatusChips.S
 	local actor = target.row.actor
 	local info = Theme.STATUS[target.status]
 	local text = DESCRIBE[target.status](status, actor)
-	self.edge.Color = info.color
+	Theme.paint(self.plaque, Theme.panelSkin(info.color))
 	self.iconBox.BackgroundColor3 = if info.buff then Theme.BUFF else Theme.DEBUFF
 	Icons.setGlyph(self.icon, target.status)
 	self.title.Text = if status.stacks > 1 then `{info.label} x{status.stacks}` else info.label
@@ -262,9 +261,13 @@ function StatusTips.show(self: StatusTips, target: Target, status: StatusChips.S
 	end
 	self.source.Text = from
 
-	local bodyHeight = math.ceil(#text / LETTERS_PER_LINE) * LINE
-	local height = 41 + bodyHeight + (if from ~= "" then 25 else 9)
-	self.body.Size = UDim2.fromOffset(WIDTH - 18, bodyHeight)
+	local bodyHeight = PixelText.height(#PixelText.wrap(text, TEXT, WIDTH - 20), TEXT)
+	local height = 56 + bodyHeight + 12
+	self.body.Size = UDim2.fromOffset(WIDTH - 20, bodyHeight)
+	if from ~= "" then
+		self.source.Position = UDim2.fromOffset(10, height)
+		height += 26
+	end
 	self.card.Size = UDim2.fromOffset(WIDTH, height)
 
 	-- Above all of the unit's icons, so none are covered, or below this one if
@@ -283,7 +286,7 @@ function StatusTips.show(self: StatusTips, target: Target, status: StatusChips.S
 	if y < 6 then
 		y = corner.Y + size.Y + GAP
 	end
-	self.card.Position = UDim2.fromOffset(math.floor(x), math.floor(y))
+	self.card.Position = UDim2.fromOffset(math.floor(x / 2) * 2, math.floor(y / 2) * 2)
 	self.card.Visible = true
 end
 
