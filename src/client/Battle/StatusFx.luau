@@ -1,0 +1,177 @@
+--!strict
+-- What a status looks like on the body itself: flames on a burning unit, stars
+-- round a stunned one, a bubble round a shielded one. Lives inside the unit's
+-- root frame, so it moves, hides and falls with the unit.
+
+local Icons = require("./Icons")
+local Theme = require("./Theme")
+
+type Piece = { gui: GuiObject, seed: number }
+-- Places piece `i` of `n` at time `t`. `height` is the unit's standing height, `lying` is true on the ground.
+type Look = {
+	count: number,
+	make: (parent: Frame) -> GuiObject,
+	place: (gui: any, i: number, n: number, t: number, height: number, lying: boolean) -> (),
+}
+
+local function glyph(name: string, size: number): (parent: Frame) -> GuiObject
+	return function(parent)
+		return Icons.glyph(parent, name, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Size = UDim2.fromOffset(size, size),
+			ZIndex = 4,
+		})
+	end
+end
+
+-- `x` from the middle of the body, `y` up from the feet.
+local function at(gui: GuiObject, x: number, y: number)
+	gui.Position = UDim2.new(0.5, x, 1, -y)
+end
+
+-- Pieces that drift up (or down) beside the body and fade.
+local function drift(name: string, size: number, count: number, direction: number, period: number): Look
+	return {
+		count = count,
+		make = glyph(name, size),
+		place = function(gui, i, n, t, height, lying)
+			local phase = (t / period + i / n) % 1
+			local side = if i % 2 == 0 then -1 else 1
+			local along = if direction > 0 then phase else 1 - phase
+			local reach = if lying then 40 else height * 0.75
+			at(gui, side * (30 + i * 3), 14 + along * reach)
+			gui.ImageTransparency = math.clamp((phase - 0.55) / 0.45, 0, 1)
+		end,
+	}
+end
+
+local FLAME_X = { -26, -9, 10, 27, -18, 19 }
+
+local LOOKS: { [string]: Look } = {
+	BURN = {
+		count = 6,
+		make = glyph("BURN", 24),
+		place = function(gui, i, _, t, height, lying)
+			local flicker = math.sin(t * 13 + i * 2.1)
+			local size = (if i <= 4 then 28 else 20) + flicker * 4
+			gui.Size = UDim2.fromOffset(size * 0.85, size)
+			-- Four at the feet, two licking up the body.
+			local y = if i <= 4 then 10 elseif lying then 22 else height * 0.42 + math.sin(t * 5 + i) * 8
+			at(gui, FLAME_X[i], y + flicker * 2)
+			gui.ImageTransparency = 0.08 + 0.12 * math.abs(flicker)
+		end,
+	},
+	POISON = drift("POISON", 16, 4, 1, 1.3),
+	REGEN = drift("REGEN", 16, 3, 1, 1.5),
+	ATTACK_UP = drift("ATTACK_UP", 18, 2, 1, 1.6),
+	DEFENSE_UP = drift("DEFENSE_UP", 18, 2, 1, 1.6),
+	ATTACK_DOWN = drift("ATTACK_DOWN", 18, 2, -1, 1.6),
+	DEFENSE_DOWN = drift("DEFENSE_DOWN", 18, 2, -1, 1.6),
+	STUN = {
+		count = 3,
+		make = glyph("STUN", 18),
+		place = function(gui, i, n, t, height, lying)
+			local angle = t * 4 + i / n * math.pi * 2
+			at(gui, math.cos(angle) * 26, (if lying then 34 else height - 4) + math.sin(angle) * 7)
+			gui.ZIndex = if math.sin(angle) < 0 then 4 else 0 -- behind the head on the far side
+		end,
+	},
+	SILENCE = {
+		count = 1,
+		make = glyph("SILENCE", 28),
+		place = function(gui, _, _, t, height, lying)
+			at(gui, 32, (if lying then 40 else height - 8) + math.sin(t * 3) * 2)
+		end,
+	},
+	SHIELD = {
+		count = 1,
+		make = function(parent)
+			local bubble = Theme.frame(parent, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				BackgroundColor3 = Theme.SHIELD,
+				ZIndex = 3,
+			})
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(1, 0)
+			corner.Parent = bubble
+			local stroke = Theme.edge(bubble, Color3.fromRGB(200, 232, 255), 2)
+			stroke.Transparency = 0.25
+			return bubble
+		end,
+		place = function(gui, _, _, t, height, lying)
+			local pulse = math.sin(t * 2.5)
+			local tall = if lying then 50 else height + 14
+			gui.Size = UDim2.fromOffset(82 + pulse * 2, tall + pulse * 2)
+			gui.BackgroundTransparency = 0.84 - pulse * 0.04
+			at(gui, 0, tall / 2 - 6)
+		end,
+	},
+}
+
+local TINT: { [string]: Color3 } = {
+	BURN = Color3.fromRGB(255, 150, 110),
+	POISON = Color3.fromRGB(205, 150, 255),
+	STUN = Color3.fromRGB(190, 190, 205),
+}
+
+local StatusFx = {}
+StatusFx.__index = StatusFx
+
+export type StatusFx = typeof(setmetatable(
+	{} :: {
+		parent: Frame,
+		pieces: { [string]: { Piece } },
+	},
+	StatusFx
+))
+
+function StatusFx.new(parent: Frame): StatusFx
+	return setmetatable({ parent = parent, pieces = {} }, StatusFx)
+end
+
+function StatusFx.set(self: StatusFx, status: string, on: boolean)
+	local look = LOOKS[status]
+	local current = self.pieces[status]
+	if not look or on == (current ~= nil) then
+		return
+	end
+	if not on then
+		for _, piece in current do
+			piece.gui:Destroy()
+		end
+		self.pieces[status] = nil
+		return
+	end
+	local pieces = {}
+	for i = 1, look.count do
+		pieces[i] = { gui = look.make(self.parent), seed = i }
+	end
+	self.pieces[status] = pieces
+end
+
+function StatusFx.clear(self: StatusFx)
+	for status in table.clone(self.pieces) do
+		self:set(status, false)
+	end
+end
+
+-- Called every frame.
+function StatusFx.update(self: StatusFx, t: number, height: number, lying: boolean)
+	for status, pieces in self.pieces do
+		for i, piece in pieces do
+			LOOKS[status].place(piece.gui, i, #pieces, t, height, lying)
+		end
+	end
+end
+
+-- Body colour for the worst status, pulsing; white if there is none.
+function StatusFx.tint(self: StatusFx, t: number): Color3
+	for _, status in { "STUN", "BURN", "POISON" } do
+		if self.pieces[status] then
+			return Color3.new(1, 1, 1):Lerp(TINT[status], 0.65 + 0.35 * math.sin(t * 6))
+		end
+	end
+	return Color3.new(1, 1, 1)
+end
+
+return StatusFx

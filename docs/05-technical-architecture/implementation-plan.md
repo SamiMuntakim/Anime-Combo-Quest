@@ -172,7 +172,7 @@ Moves.flame_fist_chase = {
 }
 ```
 
-Effect ops (MVP): `DAMAGE`, `HEAL`, `SHIELD`, `STATUS` (with `chance`, `duration`, `scope = PRIMARY|ALL_TARGETS|SELF|ALLIES`), `COMBO`, `CLEANSE`, `TAUNT`, `GUARD`. Passives are hook tables (`onBattleStart`, `onTurnStart`, `modifyOutgoingDamage`, `modifyIncomingDamage`, `onHit`…) with a tiny predicate/effect vocabulary. Anything that can't be expressed (e.g. *Copy Eye Sensei copies the last enemy combo state*) goes into `Custom.luau` under a named key referenced from data — a deliberate, visible escape hatch instead of `if unit.id == ...` scattered through the engine.
+Effect ops (MVP): `DAMAGE`, `HEAL`, `SHIELD`, `STATUS` (with `chance`, `duration`, `scope = PRIMARY|ALL_TARGETS|SELF|ALLIES`), `COMBO`, `CLEANSE`, `TAUNT`, `GUARD`. Also `DISPEL`, `SKILL_CHARGE` and `ULT_CHARGE`. `sureVs = <status>` makes damage always crit, or a status always land, on a target with that status; `missingHpBonus` scales damage with the caster's missing HP. Passives are plain modifiers plus effect lists that run on an event (`onBattleStart`, `onDodge`, `onKill`, `onComboBlocked`, `lastStand`); see `PassiveDef` in `BattleSim/Types.luau`. Anything that can't be expressed (e.g. *Copy Eye Sensei copies the last enemy combo state*) goes into `Custom.luau` under a named key referenced from data — a deliberate, visible escape hatch instead of `if unit.id == ...` scattered through the engine.
 
 ### 3.4 Determinism details
 
@@ -315,6 +315,9 @@ Battle screen with placeholder sprites: canvas, `SpriteActor`, `Clock`, 4 templa
 - **Balance:** K 200, HP grades 640/590/540/490/440, chase multiplier 0.45, and `secondSideShield` (12% max HP) for the side that goes second in even fights. Opener win rate 98% → 56%; ~7 rounds. `tools/skill_gap.luau` measures whether manual play beats Auto.
 - **Auto:** pure heals wait until an ally is below 80% HP.
 - **Manual mode:** `Controls.luau`; the demo now steps one turn at a time. Auto toggle and focus target included.
+- **Battle UI:** `HealthBar` (shield segment, damage trail), `StatusChips` (icon and turns left), `StatusTips` (hover or tap an icon to read it), `StatusFx` (flames, stars, bubbles on the body), `Icons` + generated `IconData`, `MoveText` (descriptions from move data). The bottom bar shows the whole kit, passive included. Icons are regenerated with `python tools/ui/draw_icons.py`; a new unit needs its crops added there.
+- **Impact:** `Sfx` + `SoundIds` (cues; pitch climbs through a combo), `Stage` camera (`look`, `toScreen`; follows chases, rests for moves that fill the screen), `Clock.slowMotion` on the final hit. Sounds are made by `python tools/sound/make_sounds.py` into `assets/sounds`; until their uploaded ids are in `SoundIds.luau`, sounds that ship with Roblox stand in.
+- **Chain forecast:** `BattleSim.forecast` plays the action on forked copies with their own dice, so it shows the likely chasers and damage without revealing the real roll. `BattleStats` adds up the log for the summary screen, with damage split by source (each move, counters, Burn, Poison).
 - **Animation:** 11 signature templates, colours from `Theme.style`, one heavy impact per move, spotlight on the fighters.
 - **Sprites:** `tools/sprites/rig.py` + one file per character; previewed through EditableImage (no upload needed in Studio). Lightning Avenger is done as the art test; the other three still use blocks.
 

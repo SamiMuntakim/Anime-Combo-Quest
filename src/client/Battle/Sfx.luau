@@ -1,0 +1,68 @@
+--!strict
+-- Battle sound effects. Each sound has a few voices, so quick repeats overlap
+-- instead of cutting each other off.
+
+local SoundService = game:GetService("SoundService")
+
+local SoundIds = require("./SoundIds")
+
+local Sfx = {}
+Sfx.__index = Sfx
+
+local VOICES = 4
+local MIN_GAP = 0.03 -- seconds; the same sound twice at once is just louder
+
+type Bank = { voices: { Sound }, next: number, last: number, speed: number }
+
+export type Sfx = typeof(setmetatable(
+	{} :: {
+		group: SoundGroup,
+		banks: { [string]: Bank },
+		muted: boolean,
+	},
+	Sfx
+))
+
+function Sfx.new(): Sfx
+	local group = Instance.new("SoundGroup")
+	group.Name = "BattleSfx"
+	group.Parent = SoundService
+	local banks: { [string]: Bank } = {}
+	for name, entry in SoundIds do
+		local uploaded = entry.id ~= 0
+		local voices = {}
+		for i = 1, VOICES do
+			local sound = Instance.new("Sound")
+			sound.Name = name
+			sound.SoundId = if uploaded then `rbxassetid://{entry.id}` else entry.standIn
+			sound.Volume = entry.volume
+			sound.SoundGroup = group
+			sound.Parent = group
+			voices[i] = sound
+		end
+		banks[name] = { voices = voices, next = 1, last = -1, speed = if uploaded then 1 else entry.standInSpeed }
+	end
+	return setmetatable({ group = group, banks = banks, muted = false }, Sfx)
+end
+
+-- `pitch` multiplies the playback speed.
+function Sfx.play(self: Sfx, name: string, pitch: number?)
+	local bank = self.banks[name]
+	local now = os.clock()
+	if self.muted or now - bank.last < MIN_GAP then
+		return
+	end
+	bank.last = now
+	local sound = bank.voices[bank.next]
+	bank.next = bank.next % VOICES + 1
+	sound.PlaybackSpeed = bank.speed * (pitch or 1)
+	sound.TimePosition = 0
+	sound:Play()
+end
+
+-- Pitch for hit number `count` of a combo: climbs one octave over about 20 hits.
+function Sfx.climb(count: number): number
+	return 2 ^ (math.clamp(count - 1, 0, 20) * 0.6 / 12)
+end
+
+return Sfx

@@ -117,6 +117,7 @@ function Turn.new(
 		opener = opts.opener or "A",
 		options = opts,
 		round = 0,
+		turnCount = 0,
 		turnOrder = {},
 		cursor = 0,
 		activeId = nil,
@@ -159,18 +160,7 @@ function Turn.new(
 			local unit = state.units[id]
 			local passive = unit.passive
 			if passive and passive.onBattleStart then
-				local move: Types.MoveDef = {
-					id = passive.id,
-					name = passive.name,
-					slot = "ATTACK",
-					target = "SELF",
-					hits = 0,
-					effects = passive.onBattleStart,
-				}
-				local ctx = Effects.newContext()
-				ctx.skipCombo = true
-				ctx.hitBy = nil
-				Effects.executeMove(state, unit, move, unit, ctx)
+				Effects.runPassive(state, unit, passive.onBattleStart, unit)
 			end
 		end
 	end
@@ -235,6 +225,7 @@ end
 -- Steps 1–4. Returns true if the unit still gets to act.
 local function startTurn(state: BattleState, unit: Unit): boolean
 	state.activeId = unit.id
+	state.turnCount += 1
 	Log.emit(state, "TURN_START", { unit = unit.id, round = state.round })
 
 	for _, tick in Statuses.startOfTurnTicks(unit) do

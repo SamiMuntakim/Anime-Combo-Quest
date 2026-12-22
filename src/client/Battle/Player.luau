@@ -10,11 +10,13 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Actor = require("./Actor")
+local BattleStats = require("./BattleStats")
 local Clock = require("./Clock")
 local Fx = require("./Fx")
 local Hud = require("./Hud")
 local MoveClip = require("./MoveClip")
 local MoveStaging = require("./MoveStaging")
+local Sfx = require("./Sfx")
 local Stage = require("./Stage")
 local Templates = require("./Templates")
 local Theme = require("./Theme")
@@ -37,6 +39,8 @@ export type Beat = {
 	dodges: { Event },
 }
 
+type Shot = { a: Actor.Actor, b: Actor.Actor?, zoom: number }
+
 local Player = {}
 Player.__index = Player
 
@@ -46,12 +50,18 @@ export type Player = typeof(setmetatable(
 		stage: Stage.Stage,
 		hud: Hud.Hud,
 		fx: Fx.Fx,
+		sfx: Sfx.Sfx,
+		stats: BattleStats.BattleStats,
+		shot: Shot?, -- what the camera follows
+		finalHit: Event?, -- the hit that ends the battle
 		actors: { [string]: Actor.Actor },
 		skip: boolean,
 		combo: number,
 		lastCaster: Actor.Actor?,
 		clones: { Actor.Actor },
 		tallies: { [Actor.Actor]: Fx.Tally }, -- damage totals for the move playing now
+		calls: { [Actor.Actor]: { at: number, count: number } }, -- recent callouts, so they stack
+		onPassive: ((unitId: string) -> ())?,
 	},
 	Player
 ))
@@ -59,18 +69,24 @@ export type Player = typeof(setmetatable(
 local BEAT_START = { ACTION_CAST = true, CHASE_TRIGGERED = true, COUNTERATTACK_TRIGGERED = true }
 local BEAT_END = { TURN_START = true, TURN_END = true, CHAIN_END = true, BATTLE_END = true, ROUND_START = true }
 
-function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx.Fx): Player
+function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx.Fx, sfx: Sfx.Sfx): Player
 	local self = setmetatable({
 		clock = clock,
 		stage = stage,
 		hud = hud,
 		fx = fx,
+		sfx = sfx,
+		stats = BattleStats.new(),
+		shot = nil :: Shot?,
+		finalHit = nil :: Event?,
 		actors = {},
 		skip = false,
 		combo = 0,
 		lastCaster = nil :: Actor.Actor?,
 		clones = {},
 		tallies = {},
+		calls = {},
+		onPassive = nil :: ((unitId: string) -> ())?,
 	}, Player)
 	table.insert(clock.onStep, function()
 		for _, actor in self.actors do
@@ -79,6 +95,7 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 		for _, clone in self.clones do
 			clone:updateFrame()
 		end
+		self:aimCamera()
 	end)
 	return self
 end
@@ -86,6 +103,30 @@ end
 -- Waits that get much shorter in skip mode.
 function Player.pause(self: Player, seconds: number)
 	self.clock:wait(if self.skip then seconds * 0.25 else seconds)
+end
+
+-- Keeps the followed units in shot, however far apart they are.
+function Player.aimCamera(self: Player)
+	local shot = self.shot
+	if not shot or self.skip then
+		self.stage:look()
+		return
+	end
+	local center, zoom = shot.a.pos, shot.zoom
+	if shot.b then
+		center = center:Lerp(shot.b.pos, 0.4)
+		zoom = math.min(zoom, Theme.CANVAS.X / (math.abs(shot.a.pos.X - shot.b.pos.X) + 280))
+	end
+	self.stage:look(center - Vector2.new(0, 60), zoom)
+end
+
+-- Floating text over a unit. Several in a row stack upwards instead of overlapping.
+function Player.callout(self: Player, actor: Actor.Actor, text: string, color: Color3?, glyph: string?)
+	local now = self.clock.now
+	local last = self.calls[actor]
+	local count = if last and now - last.at < 0.6 then last.count + 1 else 0
+	self.calls[actor] = { at = now, count = count }
+	self.fx:callout(actor:labelTop() - Vector2.new(0, 24 * (count % 5)), text, color, glyph)
 end
 
 ---------------------------------------------------------------------------
@@ -166,7 +207,8 @@ function Player.showDodges(self: Player, beat: Beat, seconds: number?)
 	for _, e in beat.dodges do
 		local actor = self.actors[e.target]
 		actor:setStatus("DODGE", false)
-		self.fx:callout(actor:labelTop(), "DODGE!", Color3.fromRGB(150, 230, 255))
+		self.sfx:play("dodge")
+		self:callout(actor, "DODGE!", Color3.fromRGB(150, 230, 255), "DODGE")
 		local middle = actor.pos - Vector2.new(0, 48)
 		local sheet = actor.sprite
 		if sheet and sheet.effects.blackout then
@@ -184,19 +226,42 @@ end
 -- Plays every hit with this hitIndex (several targets for AoE moves). Only the
 -- heavy hit of a move freezes the screen; light hits stay quick.
 function Player.playHits(self: Player, beat: Beat, index: number, heavy: boolean?)
-	local crit = false
+	local crit, final = false, false
 	for _, e in beat.hits do
 		if (e.hitIndex or 1) == index then
 			self:applyHit(beat, e)
 			crit = crit or e.isCrit == true
+			final = final or e == self.finalHit
 		end
 	end
-	if heavy then
+	-- Every hit of a combo sounds a little higher than the last.
+	local pitch = Sfx.climb(self.combo)
+	self.sfx:play(if heavy then "heavy" else "hit", pitch)
+	if crit and (heavy or index == 1) then
+		self.sfx:play("crit", pitch)
+	end
+	if final then
+		self:finalBlow(self.actors[(self.finalHit :: Event).target])
+	elseif heavy then
 		self.clock:hitstop(if crit then 0.11 else 0.08)
 		self.stage:shake(if crit then 12 else 9)
 	else
 		self.stage:shake(if crit then 3 else 1.5)
 	end
+end
+
+-- The hit that wins the battle: slow motion, close in on the loser.
+function Player.finalBlow(self: Player, actor: Actor.Actor)
+	self.finalHit = nil
+	self.sfx:play("ko")
+	self.stage:shake(14)
+	if self.skip then
+		return
+	end
+	self.shot = { a = actor, b = nil, zoom = 1.7 }
+	self.fx:screenFlash(Color3.new(1, 1, 1), 0.35, 0.12)
+	self.clock:hitstop(0.12)
+	self.clock:slowMotion(0.22, 1.5)
 end
 
 function Player.tally(self: Player, actor: Actor.Actor): Fx.Tally
@@ -274,18 +339,24 @@ function Player.applyComboState(self: Player, target: Actor.Actor, state: string
 	local away = if by then by.facing else -target.facing
 	local offset = Theme.STATE_OFFSET[state]
 	if state == "HIGH_FLOAT" or state == "LOW_FLOAT" then
+		self.sfx:play("launch", if state == "HIGH_FLOAT" then 1 else 1.2)
+		if self.shot then
+			self.shot = { a = target, b = by, zoom = math.min(self.shot.zoom + 0.15, 1.6) }
+		end
 		target.airborne = true
 		target:setPose("AIR")
 		return target:moveTo(Vector2.new(x, ground + offset.Y), if state == "HIGH_FLOAT" then 0.16 else 0.1, "outQuad")
 	elseif state == "KNOCKDOWN" then
 		target.airborne = false
 		target:setPose("KNOCKDOWN")
+		self.sfx:play("slam")
 		self.fx:ring(Vector2.new(x, ground), Color3.fromRGB(200, 180, 150), 70, 0.25)
 		self.stage:shake(6)
 		return target:moveTo(Vector2.new(x, ground), 0.1, "inQuad")
 	else -- KNOCKBACK
 		target.airborne = false
 		target:setPose("KNOCKBACK")
+		self.sfx:play("blast")
 		self.stage:shake(4)
 		local newX = math.clamp(x + away * offset.X, 80, Theme.CANVAS.X - 80)
 		return target:moveTo(Vector2.new(newX, ground), 0.15, "outQuad")
@@ -313,8 +384,10 @@ end
 
 function Player.setupUnits(self: Player, units: { Event })
 	self.stage:clearWorld()
+	self.shot, self.finalHit = nil, nil
 	table.clear(self.actors)
 	table.clear(self.clones)
+	table.clear(self.calls)
 	for _, u in units do
 		local info: Actor.Info = {
 			id = u.id,
@@ -346,7 +419,8 @@ function Player.settle(self: Player)
 end
 
 local STATUS_ON = { STATUS_APPLIED = true, STATUS_REFRESHED = true }
-local STATUS_OFF = { STATUS_EXPIRED = true, STATUS_CLEANSED = true, SHIELD_BROKEN = true }
+local STATUS_OFF = { STATUS_EXPIRED = true, STATUS_CLEANSED = true, STATUS_DISPELLED = true, SHIELD_BROKEN = true }
+local STATUS_LOST = { STATUS_CLEANSED = "CLEANSED", STATUS_DISPELLED = "STRIPPED", SHIELD_BROKEN = "SHIELD BROKEN" }
 
 function Player.handle(self: Player, e: Event)
 	local t = e.type
@@ -360,6 +434,7 @@ function Player.handle(self: Player, e: Event)
 			actor:setActive(id == e.unit)
 		end
 		self.hud:setActive(e.unit)
+		self.actors[e.unit]:countDownStatuses()
 		self.combo = 0
 		self:pause(0.15)
 	elseif t == "COMBO_STATE_CLEARED" then
@@ -367,6 +442,7 @@ function Player.handle(self: Player, e: Event)
 		if not actor.alive then
 			return
 		end
+		self.shot = nil
 		self:pause(0.25) -- let the final launch / knockdown read before getting up
 		actor:setComboState(nil)
 		actor.airborne = false
@@ -376,38 +452,72 @@ function Player.handle(self: Player, e: Event)
 	elseif t == "STATUS_TICK" then
 		local actor = self.actors[e.target]
 		actor:setHp(e.hp)
+		if (e.shieldAbsorbed or 0) > 0 then
+			actor:setShield(math.max(0, actor.shield - e.shieldAbsorbed))
+		end
 		actor:flash()
-		self.fx:number(actor.pos - Vector2.new(0, 90), e.damage, if e.status == "BURN" then "burn" else "poison")
-		self:pause(0.3)
+		local info = Theme.STATUS[e.status]
+		local middle = actor.pos - Vector2.new(0, 50)
+		self.fx:burst(middle, { info.color, info.color:Lerp(Color3.new(1, 1, 1), 0.5) }, {
+			count = 14,
+			speed = 220,
+			life = 0.45,
+			size = 8,
+		})
+		self.stage:shake(3)
+		self.fx:number(actor.pos - Vector2.new(0, 40), e.damage, if e.status == "BURN" then "burn" else "poison")
+		self:callout(actor, string.upper(info.label), info.color)
+		self.sfx:play(if e.status == "BURN" then "burn" else "poison")
+		if e == self.finalHit then
+			self:finalBlow(actor)
+		end
+		self:pause(0.45)
 	elseif t == "HEAL_APPLIED" then
 		local actor = self.actors[e.target]
 		actor:setHp(e.hp)
 		if e.amount > 0 then
 			self.fx:number(actor.pos - Vector2.new(0, 90), e.amount, "heal")
+			self.sfx:play("heal")
 		end
 	elseif STATUS_ON[t] then
 		local actor = self.actors[e.target]
-		actor:setStatus(e.status, true)
+		local source, ally = self.actors[e.source or ""], self.actors[e.ally or ""]
+		actor:setStatus(e.status, true, {
+			turns = e.duration,
+			stacks = e.stacks,
+			value = e.value,
+			sourceName = if source then source.info.name else nil,
+			allyName = if ally then ally.info.name else nil,
+		})
 		if e.status == "SHIELD" then
 			actor:setShield(e.value)
-		elseif e.status == "DODGE" then
-			-- Above the move name, which is still showing on the same unit.
-			self.fx:callout(actor:labelTop() - Vector2.new(0, 26), "DODGE READY", Color3.fromRGB(150, 230, 255))
-		elseif e.status == "STUN" or e.status == "SILENCE" or e.status == "TAUNT" then
-			self.fx:callout(actor:labelTop(), e.status, Color3.fromRGB(255, 220, 120))
+		end
+		local info = Theme.STATUS[e.status]
+		if info and t == "STATUS_APPLIED" then
+			self:callout(actor, string.upper(info.label), info.color, e.status)
 		end
 	elseif STATUS_OFF[t] then
-		self.actors[e.target]:setStatus(e.status, false)
+		local actor = self.actors[e.target]
+		actor:setStatus(e.status, false)
+		if STATUS_LOST[t] then
+			self:callout(actor, STATUS_LOST[t], Color3.fromRGB(220, 235, 255), e.status)
+		end
+	elseif t == "PASSIVE_TRIGGERED" then
+		self:callout(self.actors[e.unit], string.upper(e.name) .. "!", Theme.GOLD)
+		if self.onPassive then
+			self.onPassive(e.unit)
+		end
 	elseif t == "STATUS_BLOCKED" or t == "COMBO_STATE_BLOCKED" then
 		local actor = self.actors[e.target]
-		self.fx:callout(actor:labelTop(), "IMMUNE", Color3.fromRGB(180, 220, 255))
+		self:callout(actor, "IMMUNE", Color3.fromRGB(180, 220, 255), e.status or e.state)
 		local sheet = actor.sprite
 		if t == "COMBO_STATE_BLOCKED" and sheet and sheet.effects.ripple then
 			self.fx:once(sheet, "ripple", actor.pos - Vector2.new(0, 56), 3) -- the barrier shows itself
 		end
 	elseif t == "STUN_SKIPPED_TURN" then
 		local actor = self.actors[e.unit]
-		self.fx:callout(actor:labelTop(), "STUNNED", Color3.fromRGB(255, 220, 120))
+		self:callout(actor, "STUNNED", Theme.STATUS.STUN.color, "STUN")
+		actor:setStatus("STUN", false)
 		self:pause(0.4)
 	elseif t == "UNIT_DEFEATED" then
 		self.actors[e.unit]:kill()
@@ -417,6 +527,9 @@ function Player.handle(self: Player, e: Event)
 		self.hud:setBanner(`{e.comboCount} HIT CHAIN!`)
 		self:pause(0.35)
 	elseif t == "TURN_END" then
+		if self.clock.real >= self.clock.slowUntil then -- the final blow holds its shot
+			self.shot = nil
+		end
 		self:spotlight(nil)
 		self:settle()
 		local caster = self.lastCaster
@@ -427,7 +540,12 @@ function Player.handle(self: Player, e: Event)
 		self.hud:hideCombo()
 	elseif t == "BATTLE_END" then
 		self:pause(0.4)
-		self.hud:showResult(if e.winner == "A" then "VICTORY" elseif e.winner == "B" then "DEFEAT" else "DRAW")
+		self.shot = nil
+		self.sfx:play(if e.winner == "A" then "victory" else "defeat")
+		self.hud:showResult(
+			if e.winner == "A" then "VICTORY" elseif e.winner == "B" then "DEFEAT" else "DRAW",
+			self.stats
+		)
 	end
 end
 
@@ -496,18 +614,46 @@ function Player.spotlight(self: Player, beat: Beat?)
 	end
 end
 
+-- Single-target attacks get a close shot that tightens as the chain goes on.
+-- Moves that fill the screen need the whole arena.
+function Player.frameBeat(self: Player, beat: Beat)
+	local fills = #beat.targets > 1 or #beat.hits == 0
+	local staging = if beat.moveId then MoveStaging[beat.moveId] else nil
+	for _, placement in if staging then staging.effects or {} else {} do
+		fills = fills or placement.at == "SCREEN"
+	end
+	if fills then
+		self.shot = nil
+		return
+	end
+	local zoom = 1.12
+	if beat.kind == "CHASE_TRIGGERED" then
+		zoom = math.min(math.max(if self.shot then self.shot.zoom else 0, 1.25) + 0.04, 1.6)
+	end
+	self.shot = { a = beat.primary, b = beat.caster, zoom = zoom }
+end
+
 function Player.playBeat(self: Player, beat: Beat)
 	-- Support moves light everyone; attacks light only the fighters.
 	self:spotlight(if #beat.hits > 0 then beat else nil)
 	self.lastCaster = beat.caster
+	local move = if beat.moveId then Moves[beat.moveId] else nil
 	if beat.kind == "ACTION_CAST" then
+		if move and move.slot == "ULT" then
+			self.sfx:play("ult")
+		end
 		if not (beat.clip and not self.skip and hasTitle(beat.moveId)) then
-			self.fx:callout(beat.caster:labelTop(), beat.moveName)
+			self:callout(beat.caster, beat.moveName)
 		end
 	elseif beat.kind == "CHASE_TRIGGERED" then
 		self.hud:setBanner(`{string.upper(beat.caster.info.name)}  >>  {string.upper(beat.moveName)}!`)
 	elseif beat.kind == "COUNTERATTACK_TRIGGERED" then
-		self.fx:callout(beat.caster:labelTop(), "COUNTER!", Color3.fromRGB(255, 160, 120))
+		self:callout(beat.caster, "COUNTER!", Theme.STATUS.COUNTERATTACK.color, "COUNTERATTACK")
+	end
+
+	self:frameBeat(beat)
+	if #beat.hits > 0 and not self.skip then
+		self.sfx:play("dash")
 	end
 
 	if self.skip then
@@ -524,8 +670,33 @@ function Player.playBeat(self: Player, beat: Beat)
 	self:closeTallies()
 end
 
+-- The event that decides the battle, if this log ends it by defeat.
+local function findFinalHit(events: { Event }): Event?
+	local last = events[#events]
+	if not last or last.type ~= "BATTLE_END" or last.reason ~= "DEFEAT" then
+		return nil
+	end
+	local loser = nil
+	for i = #events, 1, -1 do
+		local e = events[i]
+		if not loser then
+			loser = if e.type == "UNIT_DEFEATED" then e.unit else nil
+		elseif e.target == loser and e.hp == 0 then
+			return e
+		end
+	end
+	return nil
+end
+
 -- Plays a whole log. Call from a thread spawned with task.spawn.
 function Player.play(self: Player, events: { Event })
+	for _, e in events do
+		if e.type == "BATTLE_START" then
+			self.stats = BattleStats.new()
+		end
+		self.stats:add(e)
+	end
+	self.finalHit = findFinalHit(events)
 	local i = 1
 	while i <= #events do
 		local e = events[i]

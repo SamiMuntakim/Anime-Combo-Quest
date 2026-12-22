@@ -7,6 +7,14 @@ local Players = game:GetService("Players")
 local Clock = require("./Clock")
 local Theme = require("./Theme")
 
+-- `center` is the canvas point in the middle of the shot.
+type View = { center: Vector2, zoom: number }
+
+local REST: View = { center = Vector2.new(480, 270), zoom = 1 }
+-- Where that point sits on screen when zoomed in: a bit high, clear of the move bar.
+local AIM = Vector2.new(480, 235)
+local CAMERA_SPEED = 9
+
 local Stage = {}
 Stage.__index = Stage
 
@@ -15,6 +23,10 @@ export type Stage = typeof(setmetatable(
 		gui: ScreenGui,
 		canvas: Frame,
 		scale: UIScale,
+		camera: Frame,
+		cameraScale: UIScale,
+		view: View,
+		viewGoal: View,
 		world: Frame,
 		fx: Frame,
 		overlays: Frame,
@@ -56,15 +68,20 @@ function Stage.new(clock: Clock.Clock): Stage
 	local scale = Instance.new("UIScale")
 	scale.Parent = canvas
 
+	-- Everything the camera moves: backdrop, units, effects. The HUD stays put.
+	local camera = layer(canvas, "Camera", 1)
+	local zoom = Instance.new("UIScale")
+	zoom.Parent = camera
+
 	-- Backdrop: sky gradient, distant hills, ground.
 	local sky =
-		Theme.frame(canvas, { Name = "Sky", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1) })
+		Theme.frame(camera, { Name = "Sky", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1) })
 	local gradient = Instance.new("UIGradient")
 	gradient.Rotation = 90
 	gradient.Color = ColorSequence.new(Color3.fromRGB(56, 70, 130), Color3.fromRGB(210, 140, 120))
 	gradient.Parent = sky
 	for i, x in { 80, 300, 560, 820 } do
-		Theme.frame(canvas, {
+		Theme.frame(camera, {
 			Name = "Hill",
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.fromOffset(x, Theme.GROUND_Y - 30),
@@ -72,35 +89,39 @@ function Stage.new(clock: Clock.Clock): Stage
 			BackgroundColor3 = Color3.fromRGB(70, 60, 100),
 		})
 	end
-	Theme.frame(canvas, {
+	Theme.frame(camera, {
 		Name = "Ground",
 		Position = UDim2.fromOffset(0, Theme.GROUND_Y - 50),
 		Size = UDim2.new(1, 0, 0, Theme.CANVAS.Y - Theme.GROUND_Y + 50),
 		BackgroundColor3 = Color3.fromRGB(92, 78, 70),
 	})
-	Theme.frame(canvas, {
+	Theme.frame(camera, {
 		Name = "GroundEdge",
 		Position = UDim2.fromOffset(0, Theme.GROUND_Y - 50),
 		Size = UDim2.new(1, 0, 0, 4),
 		BackgroundColor3 = Color3.fromRGB(120, 104, 90),
 	})
 
-	local world = layer(canvas, "World", 10)
-	local dim = Theme.frame(canvas, {
+	local world = layer(camera, "World", 10)
+	local dim = Theme.frame(camera, {
 		Name = "Dim",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = Color3.new(0, 0, 0),
 		BackgroundTransparency = 1,
 		ZIndex = 9,
 	})
-	local fx = layer(canvas, "Fx", 20)
-	local overlays = layer(canvas, "Overlays", 30)
+	local fx = layer(camera, "Fx", 20)
+	local overlays = layer(camera, "Overlays", 30)
 	local hud = layer(canvas, "Hud", 40)
 
 	local self = setmetatable({
 		gui = gui,
 		canvas = canvas,
 		scale = scale,
+		camera = camera,
+		cameraScale = zoom,
+		view = REST,
+		viewGoal = REST,
 		world = world,
 		fx = fx,
 		overlays = overlays,
@@ -115,6 +136,22 @@ function Stage.new(clock: Clock.Clock): Stage
 	end)
 	gui.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
 	self:fit()
+
+	-- The camera glides to its goal. It runs on real time, so it keeps moving
+	-- through hitstop and slow motion.
+	local last = clock.real
+	table.insert(clock.onStep, function(c: Clock.Clock)
+		local dt = c.real - last
+		last = c.real
+		local goal, view = self.viewGoal, self.view
+		if view ~= goal then
+			local a = 1 - math.exp(-CAMERA_SPEED * c.timeScale * dt)
+			local center = view.center:Lerp(goal.center, a)
+			local z = view.zoom + (goal.zoom - view.zoom) * a
+			local arrived = math.abs(z - goal.zoom) < 0.002 and (center - goal.center).Magnitude < 0.5
+			self:setView(if arrived then goal else { center = center, zoom = z })
+		end
+	end)
 
 	-- Screen shake decays every frame.
 	table.insert(clock.onStep, function(c: Clock.Clock)
@@ -138,6 +175,27 @@ function Stage.fit(self: Stage)
 	end
 end
 
+function Stage.setView(self: Stage, view: View)
+	self.view = view
+	self.cameraScale.Scale = view.zoom
+	local corner = self:toScreen(Vector2.zero)
+	self.camera.Position = UDim2.fromOffset(corner.X, corner.Y)
+end
+
+-- Where a world point is on the HUD layer right now.
+function Stage.toScreen(self: Stage, point: Vector2): Vector2
+	local zoom, size = self.view.zoom, Theme.CANVAS
+	local corner = AIM - self.view.center * zoom
+	-- Never show past the edge of the backdrop.
+	return Vector2.new(math.clamp(corner.X, size.X * (1 - zoom), 0), math.clamp(corner.Y, size.Y * (1 - zoom), 0))
+		+ point * zoom
+end
+
+-- Glides to a shot; no arguments means back to the whole arena.
+function Stage.look(self: Stage, center: Vector2?, zoom: number?)
+	self.viewGoal = if center and zoom and zoom > 1 then { center = center, zoom = zoom } else REST
+end
+
 function Stage.shake(self: Stage, amount: number)
 	self.shakeAmount = math.max(self.shakeAmount, amount)
 end
@@ -156,6 +214,8 @@ function Stage.clearWorld(self: Stage)
 		layerFrame:ClearAllChildren()
 	end
 	self.dim.BackgroundTransparency = 1
+	self:look()
+	self:setView(REST)
 end
 
 function Stage.destroy(self: Stage)

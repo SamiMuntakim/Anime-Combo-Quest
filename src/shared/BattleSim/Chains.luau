@@ -4,7 +4,8 @@
 --   2. The lowest-slot living, non-stunned unit on the acting side whose chase
 --      triggers on S and who hasn't chased this round, chases.
 --   3. Its chase applies a new state (or none, ending the chain). Repeat.
--- Each unit chases at most once per round, the chain starter included.
+-- Each unit chases at most once per round, the chain starter included. A passive
+-- (`chaseVsStatus`) can add chases beyond that when nobody else can take the link.
 
 local Effects = require("./Effects")
 local Log = require("./Log")
@@ -24,14 +25,32 @@ local function canChase(unit: Unit, comboState: Types.ComboState, chased: { [str
 	return triggers ~= nil and table.find(triggers, comboState) ~= nil
 end
 
+-- A passive can give a unit extra chases on targets with a certain status.
+-- These ignore the once-per-round limit. Chains still end, because everyone
+-- else's chases run out and the unit's own result isn't one of its triggers.
+local function canChaseByPassive(unit: Unit, comboState: Types.ComboState, marks: { [Types.StatusId]: any }): boolean
+	local extra = if unit.passive then unit.passive.chaseVsStatus else nil
+	return extra ~= nil
+		and not unit.statuses.STUN
+		and marks[extra.status] ~= nil
+		and table.find(extra.triggers, comboState) ~= nil
+end
+
 local function findChaser(
 	state: BattleState,
 	side: Types.Side,
+	marks: { [Types.StatusId]: any }, -- statuses on the target
 	comboState: Types.ComboState,
 	chased: { [string]: boolean }
 ): Unit?
 	for _, unit in Query.living(state, side) do
 		if canChase(unit, comboState, chased) then
+			return unit
+		end
+	end
+	-- Passive chases only fill a gap, so they never cut a longer chain short.
+	for _, unit in Query.living(state, side) do
+		if canChaseByPassive(unit, comboState, marks) then
 			return unit
 		end
 	end
@@ -60,7 +79,7 @@ function Chains.resolve(
 	local current: Types.ComboState? = startState
 	local chases = 0
 	while current and target.alive and not isBattleOver() do
-		local chaser = findChaser(state, side, current, chasedSet(state, side))
+		local chaser = findChaser(state, side, target.statuses, current, chasedSet(state, side))
 		if not chaser then
 			break
 		end
@@ -90,6 +109,21 @@ function Chains.preview(state: BattleState, caster: Unit, slot: Types.ActionSlot
 		return result
 	end
 
+	-- Statuses the target will have by then: each move's sure ones land before the next chase.
+	local marks: { [Types.StatusId]: any } = table.clone(target.statuses)
+	local function addMarks(from: Types.MoveDef)
+		for _, effect in from.effects do
+			if
+				effect.op == "STATUS"
+				and (effect.scope == nil or effect.scope == "PRIMARY")
+				and (effect.chance or 1) >= 1
+			then
+				marks[effect.status :: Types.StatusId] = true
+			end
+		end
+	end
+	addMarks(move)
+
 	local current: Types.ComboState? = nil
 	for _, effect in move.effects do
 		if effect.op == "COMBO" then
@@ -102,13 +136,14 @@ function Chains.preview(state: BattleState, caster: Unit, slot: Types.ActionSlot
 
 	local chased = chasedSet(state, caster.side)
 	while current do
-		local chaser = findChaser(state, caster.side, current, chased)
+		local chaser = findChaser(state, caster.side, marks, current, chased)
 		if not chaser then
 			break
 		end
 		chased[chaser.id] = true
 		table.insert(result.chasers, chaser.id)
 		result.totalHits += chaser.kit.CHASE.hits
+		addMarks(chaser.kit.CHASE)
 
 		local nextState: Types.ComboState? = nil
 		for _, effect in chaser.kit.CHASE.effects do

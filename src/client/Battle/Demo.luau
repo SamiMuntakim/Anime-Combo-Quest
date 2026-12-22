@@ -10,6 +10,7 @@ local Controls = require("./Controls")
 local Fx = require("./Fx")
 local Hud = require("./Hud")
 local Player = require("./Player")
+local Sfx = require("./Sfx")
 local Stage = require("./Stage")
 
 local BattleSim = require(ReplicatedStorage.Shared.BattleSim)
@@ -26,8 +27,13 @@ function Demo.start()
 	local stage = Stage.new(clock)
 	local hud = Hud.new(clock, stage.hud)
 	local fx = Fx.new(clock, stage.fx, stage.hud)
-	local player = Player.new(clock, stage, hud, fx)
-	local controls = Controls.new(clock, stage.hud)
+	local sfx = Sfx.new()
+	local player = Player.new(clock, stage, hud, fx, sfx)
+	local controls = Controls.new(clock, stage, sfx)
+
+	player.onPassive = function(unitId)
+		controls:pulsePassive(unitId)
+	end
 
 	local seed = 1
 	local generation = 0
@@ -61,20 +67,37 @@ function Demo.start()
 
 	hud.autoButton.Activated:Connect(function()
 		controls:setAuto(not controls.auto)
-		hud.autoButton.Text = if controls.auto then "AUTO:ON" else "AUTO:OFF"
+		hud:light(hud.autoButton, controls.auto)
+		hud.autoButton.Text = if controls.auto then "AUTO ON" else "AUTO"
 	end)
 	hud.speedButton.Activated:Connect(function()
 		clock.timeScale = if clock.timeScale == 1 then 2 else 1
+		hud:light(hud.speedButton, clock.timeScale > 1)
 		hud.speedButton.Text = `{clock.timeScale}X`
 	end)
 	hud.skipButton.Activated:Connect(function()
 		player.skip = not player.skip
-		hud.skipButton.Text = if player.skip then "SKIP:ON" else "SKIP:OFF"
+		hud:light(hud.skipButton, player.skip)
+		hud.skipButton.Text = if player.skip then "SKIP ON" else "SKIP"
 	end)
-	hud.replayButton.Activated:Connect(function()
-		seed += 1
-		task.spawn(battle)
+	for _, again in { hud.replayButton, hud.againButton } do
+		again.Activated:Connect(function()
+			seed += 1
+			task.spawn(battle)
+		end)
+	end
+	hud:light(hud.soundButton, true)
+	hud.soundButton.Activated:Connect(function()
+		sfx.muted = not sfx.muted
+		hud:light(hud.soundButton, not sfx.muted)
+		hud.soundButton.Text = if sfx.muted then "MUTED" else "SOUND"
 	end)
+	-- After the handlers above, so unmuting is heard.
+	for _, b in { hud.autoButton, hud.speedButton, hud.skipButton, hud.replayButton, hud.againButton, hud.soundButton } do
+		b.Activated:Connect(function()
+			sfx:play("tap")
+		end)
+	end
 
 	task.spawn(battle)
 end

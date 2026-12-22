@@ -25,17 +25,6 @@ local function formation(rng: any): { string }
 	return ids
 end
 
-local function deepClone(v: any): any
-	if type(v) ~= "table" or table.isfrozen(v) then
-		return v
-	end
-	local out = {}
-	for k, x in v do
-		out[k] = if k == "kit" or k == "passive" then x else deepClone(x)
-	end
-	return out
-end
-
 local function score(state: any): number
 	local total = 0
 	for id, unit in state.units do
@@ -56,8 +45,7 @@ local function think(state: any, awaiting: any): any
 			local input = { slot = action.slot, targetId = target or nil }
 			local sum = 0
 			for r = 1, ROLLOUTS do
-				local copy = deepClone(state)
-				copy.rng = BattleSim.Rng.new(r * 7919) -- the player can't see future rolls
+				local copy = BattleSim.fork(state, r * 7919) -- the player can't see future rolls
 				BattleSim.step(copy, input)
 				copy.options = { opener = copy.options.opener }
 				for _ = 1, LOOKAHEAD_TURNS do

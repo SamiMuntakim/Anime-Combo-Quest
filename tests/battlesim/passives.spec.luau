@@ -1,0 +1,215 @@
+--!strict
+-- The roster's reactive passives, and the effect fields their kits lean on.
+
+local BattleSim = require("../../src/shared/BattleSim")
+local Fixtures = require("../lib/Fixtures")
+local Passives = require("../../src/shared/Data/Passives")
+local Snapshot = require("../../src/shared/Content/Snapshot")
+
+local F = Fixtures
+
+local function start(teamA: any, teamB: any)
+	local state = BattleSim.new(teamA, teamB, 1, { manual = { A = true, B = true } })
+	F.stepUntilAwaiting(state, "A1")
+	return state
+end
+
+local function give(state: any, id: string, status: string, value: number?)
+	state.units[id].statuses[status] = { id = status, duration = 2, stacks = 1, value = value or 0 }
+end
+
+local function roster(id: string)
+	return Snapshot.unit(id)
+end
+
+return function(t)
+	t.describe("Passives", function()
+		t.it("Never Stay Down: survives a lethal turn once at 1 HP, cleansed and fired up", function()
+			local fox = F.unit({ stats = { hp = 100 }, passive = Passives.orange_fox_ninja_passive })
+			local killer = F.unit({
+				stats = { atk = 1000 },
+				kit = { ATTACK = F.move("ATTACK", { hits = 5 }) },
+			})
+			local state = start({ killer }, { fox, F.unit() })
+			give(state, "B1", "BURN", 50)
+			local events = BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+			local b1 = state.units.B1
+			t.expect(b1.alive).toBe(true)
+			t.expect(b1.hp).toBe(1)
+			t.expect(#F.ofType(events, "HIT_LANDED")).toBe(5) -- the rest of the move can't finish him
+			t.expect(#F.ofType(events, "PASSIVE_TRIGGERED")).toBe(1)
+			t.expect(b1.statuses.BURN).toBe(nil)
+			t.expect(b1.statuses.REGEN ~= nil and b1.statuses.ATTACK_UP ~= nil).toBeTruthy()
+
+			F.stepUntilAwaiting(state, "B1")
+			t.expect(b1.hp).toBe(11) -- Regen
+			F.stepUntilAwaiting(state, "A1")
+			BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+			t.expect(b1.alive).toBe(false)
+		end)
+
+		t.it("Never Stay Down also survives Burn", function()
+			local fox = F.unit({ stats = { hp = 100 }, passive = Passives.orange_fox_ninja_passive })
+			local state = start(F.dummies(1), { fox })
+			state.units.B1.hp = 5
+			give(state, "B1", "BURN", 50)
+			BattleSim.step(state, { slot = "SKILL", targetId = "B1" })
+			BattleSim.step(state)
+			t.expect(state.units.B1.alive).toBe(true)
+		end)
+
+		t.it("Who's Next: a kill readies his Skill and raises ATK", function()
+			local state = start({ roster("lightning_avenger") }, F.dummies(2))
+			state.units.B1.hp = 1
+			BattleSim.step(state, { slot = "SKILL", targetId = "B1" })
+			local a1 = state.units.A1
+			t.expect(a1.cooldowns.SKILL).toBe(0)
+			t.expect(a1.statuses.ATTACK_UP ~= nil).toBeTruthy()
+		end)
+
+		t.it("Who's Next needs a kill", function()
+			local state = start({ roster("lightning_avenger") }, F.dummies(2))
+			BattleSim.step(state, { slot = "SKILL", targetId = "B1" })
+			t.expect(state.units.A1.cooldowns.SKILL).toBe(3)
+			t.expect(state.units.A1.statuses.ATTACK_UP).toBe(nil)
+		end)
+
+		t.it("Never There: starts with a dodge, and dodging Silences the attacker's next turn", function()
+			local state = start(F.dummies(1), { roster("crimson_crow") })
+			t.expect(state.units.B1.statuses.DODGE ~= nil).toBeTruthy()
+			local events = BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+			t.expect(#F.ofType(events, "MOVE_DODGED")).toBe(1)
+			F.stepUntilAwaiting(state, "A1")
+			local actions = BattleSim.legalActions(state, "A1")
+			t.expect(#actions).toBe(1)
+			t.expect(actions[1].slot).toBe("ATTACK")
+		end)
+
+		t.it("Never There can't be dodged by another Crow, whose own dodge stays up", function()
+			local state = start({ roster("crimson_crow") }, { roster("crimson_crow") })
+			BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+			t.expect(state.units.A1.statuses.DODGE ~= nil).toBeTruthy()
+			t.expect(state.units.A1.statuses.SILENCE ~= nil).toBeTruthy()
+		end)
+
+		t.it("Auto doesn't recast a dodge that is still up", function()
+			local state = start({ roster("crimson_crow") }, F.dummies(1))
+			t.expect(BattleSim.suggest(state, "A1").slot).toBe("ATTACK")
+			state.units.A1.statuses.DODGE = nil
+			t.expect(BattleSim.suggest(state, "A1").slot).toBe("SKILL")
+		end)
+
+		t.it("Infinity: a blocked launch takes a turn off his Skill", function()
+			local state = start({ roster("limitless_frost") }, { roster("limitless_frost") })
+			state.units.B1.cooldowns.SKILL = 3
+			BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+			t.expect(state.units.B1.cooldowns.SKILL).toBe(2)
+		end)
+
+		t.it("Already There: chases extra states on marked targets only, and the preview agrees", function()
+			local launcher = F.unit({
+				kit = {
+					ATTACK = F.move(
+						"ATTACK",
+						{ effects = { { op = "DAMAGE" }, { op = "COMBO", state = "KNOCKBACK" } } }
+					),
+				},
+			})
+			for _, marked in { false, true } do
+				local state = start({ launcher, roster("yellow_flash") }, F.dummies(1))
+				if marked then
+					give(state, "B1", "DEFENSE_DOWN")
+				end
+				local expected = if marked then 1 else 0
+				t.expect(#BattleSim.previewChain(state, "A1", "ATTACK", "B1").chasers).toBe(expected)
+				local events = BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+				t.expect(#F.ofType(events, "CHASE_TRIGGERED")).toBe(expected)
+			end
+		end)
+
+		t.it("Already There waits for units that can chase normally, then adds one more link", function()
+			local state = start(
+				Snapshot.team({ "lightning_avenger", "yellow_flash", "orange_fox_ninja", "cherry_blossom_medic" }),
+				F.dummies(1)
+			)
+			give(state, "B1", "DEFENSE_DOWN")
+			local chasers = BattleSim.previewChain(state, "A1", "SKILL", "B1").chasers
+			t.expect(table.concat(chasers, ",")).toBe("A3,A4,A2,A1,A2")
+			local events = BattleSim.step(state, { slot = "SKILL", targetId = "B1" })
+			local chased = {}
+			for _, e in F.ofType(events, "CHASE_TRIGGERED") do
+				table.insert(chased, e.chaser)
+			end
+			t.expect(table.concat(chased, ",")).toBe(table.concat(chasers, ","))
+		end)
+
+		t.it("Overflowing Bloom: half of the healing past full HP becomes a Shield", function()
+			local medic = F.unit({
+				passive = Passives.cherry_blossom_medic_passive,
+				kit = { SKILL = roster("cherry_blossom_medic").kit.SKILL },
+			})
+			local state = start({ medic }, F.dummies(1))
+			state.units.A1.hp -= 60
+			BattleSim.step(state, { slot = "SKILL" }) -- heals 260
+			local a1 = state.units.A1
+			t.expect(a1.hp).toBe(a1.maxHp)
+			t.expect(a1.statuses.SHIELD.value).toBe(100)
+			t.expect(a1.statuses.ATTACK_UP ~= nil).toBeTruthy()
+		end)
+	end)
+
+	t.describe("Kits", function()
+		t.it("Lightning Avenger's chase Burns, and Storm Lance always Stuns a Burning target", function()
+			local launcher = F.unit({
+				kit = {
+					ATTACK = F.move(
+						"ATTACK",
+						{ effects = { { op = "DAMAGE" }, { op = "COMBO", state = "KNOCKDOWN" } } }
+					),
+				},
+			})
+			local state = start({ launcher, roster("lightning_avenger") }, F.dummies(1))
+			BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+			t.expect(state.units.B1.statuses.BURN ~= nil).toBeTruthy()
+
+			for seed = 1, 20 do
+				local fresh = BattleSim.new(
+					{ roster("lightning_avenger") },
+					F.dummies(1),
+					seed,
+					{ manual = { A = true } }
+				)
+				F.stepUntilAwaiting(fresh, "A1")
+				give(fresh, "B1", "BURN", 1)
+				BattleSim.step(fresh, { slot = "SKILL", targetId = "B1" })
+				t.expect(fresh.units.B1.statuses.STUN ~= nil).toBeTruthy()
+			end
+		end)
+
+		t.it("Blink Waltz always crits a marked target", function()
+			for seed = 1, 20 do
+				local state = BattleSim.new({ roster("yellow_flash") }, F.dummies(1), seed, { manual = { A = true } })
+				F.stepUntilAwaiting(state, "A1")
+				give(state, "B1", "DEFENSE_DOWN")
+				local events = BattleSim.step(state, { slot = "SKILL", targetId = "B1" })
+				t.expect(F.ofType(events, "HIT_LANDED")[1].isCrit).toBe(true)
+			end
+		end)
+
+		t.it("Azure Collapse strips a Shield before it hits", function()
+			local state = start({ roster("limitless_frost") }, F.dummies(1))
+			give(state, "B1", "SHIELD", 5000)
+			local events = BattleSim.step(state, { slot = "SKILL", targetId = "B1" })
+			t.expect(#F.ofType(events, "STATUS_DISPELLED")).toBe(1)
+			t.expect(F.ofType(events, "HIT_LANDED")[1].shieldAbsorbed).toBe(0)
+		end)
+
+		t.it("missingHpBonus grows as the caster loses HP", function()
+			local ult = F.move("ATTACK", { effects = { { op = "DAMAGE", mult = 1, missingHpBonus = 0.5 } } })
+			local state = start({ F.unit({ kit = { ATTACK = ult } }) }, F.dummies(1))
+			state.units.A1.hp = state.units.A1.maxHp / 2
+			local events = BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+			t.expect(F.ofType(events, "HIT_LANDED")[1].damage).toBe(125)
+		end)
+	end)
+end

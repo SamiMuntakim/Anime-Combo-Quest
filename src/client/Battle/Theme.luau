@@ -4,8 +4,9 @@
 local Theme = {}
 
 Theme.CANVAS = Vector2.new(960, 540)
-Theme.GROUND_Y = 430
-Theme.FONT = Enum.Font.Arcade
+Theme.GROUND_Y = 400 -- leaves room for the move bar
+Theme.FONT = Enum.Font.Arcade -- callouts, numbers, short words
+Theme.FONT_BODY = Enum.Font.BuilderSansBold -- names and sentences
 
 -- Slot 1 stands closest to the centre. Back slots sit a little higher for depth.
 Theme.SLOT_X = { 400, 315, 230, 145 }
@@ -34,21 +35,24 @@ local ELEMENT_COLOR: { [string]: Color3 } = {
 	DARK = Color3.fromRGB(150, 90, 200),
 }
 
-local STATUS_SHORT: { [string]: string } = {
-	BURN = "BRN",
-	POISON = "PSN",
-	STUN = "STN",
-	SILENCE = "SIL",
-	ATTACK_DOWN = "ATK-",
-	DEFENSE_DOWN = "DEF-",
-	SHIELD = "SHD",
-	ATTACK_UP = "ATK+",
-	DEFENSE_UP = "DEF+",
-	REGEN = "RGN",
-	COUNTERATTACK = "CTR",
-	TAUNT = "TNT",
-	GUARD = "GRD",
-	DODGE = "DDG",
+-- How each status looks and reads everywhere: chips, callouts, move text.
+-- `buff` decides the chip colour. `order` keeps the scariest ones first.
+export type StatusInfo = { label: string, color: Color3, buff: boolean, order: number }
+local STATUS: { [string]: StatusInfo } = {
+	STUN = { label = "Stun", color = Color3.fromRGB(255, 220, 80), buff = false, order = 1 },
+	SILENCE = { label = "Silence", color = Color3.fromRGB(235, 235, 250), buff = false, order = 2 },
+	BURN = { label = "Burn", color = Color3.fromRGB(255, 130, 50), buff = false, order = 3 },
+	POISON = { label = "Poison", color = Color3.fromRGB(200, 120, 250), buff = false, order = 4 },
+	DEFENSE_DOWN = { label = "Defense Down", color = Color3.fromRGB(255, 110, 100), buff = false, order = 5 },
+	ATTACK_DOWN = { label = "Attack Down", color = Color3.fromRGB(255, 110, 100), buff = false, order = 6 },
+	SHIELD = { label = "Shield", color = Color3.fromRGB(130, 200, 255), buff = true, order = 7 },
+	DODGE = { label = "Dodge", color = Color3.fromRGB(130, 200, 255), buff = true, order = 8 },
+	COUNTERATTACK = { label = "Counterattack", color = Color3.fromRGB(255, 170, 80), buff = true, order = 9 },
+	ATTACK_UP = { label = "Attack Up", color = Color3.fromRGB(120, 235, 130), buff = true, order = 10 },
+	DEFENSE_UP = { label = "Defense Up", color = Color3.fromRGB(120, 235, 130), buff = true, order = 11 },
+	REGEN = { label = "Regen", color = Color3.fromRGB(255, 150, 190), buff = true, order = 12 },
+	TAUNT = { label = "Taunt", color = Color3.fromRGB(255, 120, 110), buff = true, order = 13 },
+	GUARD = { label = "Guard", color = Color3.fromRGB(255, 220, 100), buff = true, order = 14 },
 }
 
 -- Effect colours per unit: templates read these, so one template can look like
@@ -96,7 +100,7 @@ end
 Theme.STATE_OFFSET = STATE_OFFSET
 Theme.STATE_LABEL = STATE_LABEL
 Theme.ELEMENT_COLOR = ELEMENT_COLOR
-Theme.STATUS_SHORT = STATUS_SHORT
+Theme.STATUS = STATUS
 
 Theme.TEXT = Color3.fromRGB(255, 255, 255)
 Theme.OUTLINE = Color3.fromRGB(20, 16, 30)
@@ -108,7 +112,15 @@ Theme.BURN = Color3.fromRGB(255, 140, 60)
 Theme.POISON = Color3.fromRGB(170, 110, 230)
 Theme.HP = Color3.fromRGB(90, 220, 110)
 Theme.HP_ENEMY = Color3.fromRGB(235, 80, 80)
+Theme.HP_MID = Color3.fromRGB(245, 200, 60)
+Theme.HP_LOW = Color3.fromRGB(255, 110, 50)
 Theme.SHIELD = Color3.fromRGB(150, 210, 255)
+Theme.PANEL = Color3.fromRGB(28, 24, 44)
+Theme.PANEL_LIGHT = Color3.fromRGB(50, 44, 76)
+Theme.EDGE = Color3.fromRGB(92, 82, 130)
+Theme.GOLD = Color3.fromRGB(255, 214, 110)
+Theme.BUFF = Color3.fromRGB(28, 92, 100)
+Theme.DEBUFF = Color3.fromRGB(122, 30, 48)
 
 function Theme.label(parent: Instance, props: { [string]: any }): TextLabel
 	local label = Instance.new("TextLabel")
@@ -133,6 +145,30 @@ function Theme.frame(parent: Instance, props: { [string]: any }): Frame
 	end
 	frame.Parent = parent
 	return frame
+end
+
+-- A hard-edged border drawn outside `parent`.
+function Theme.edge(parent: Instance, color: Color3, thickness: number): UIStroke
+	local stroke = Instance.new("UIStroke")
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.LineJoinMode = Enum.LineJoinMode.Miter
+	stroke.Color = color
+	stroke.Thickness = thickness
+	stroke.Parent = parent
+	return stroke
+end
+
+-- Text that shrinks (and wraps) to fit its box, never above TextSize `max`.
+function Theme.fitLabel(parent: Instance, max: number, props: { [string]: any }): TextLabel
+	local label = Theme.label(parent, props)
+	label.Font = Theme.FONT_BODY
+	label.TextWrapped = true
+	label.TextScaled = true
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = max
+	limit.MinTextSize = 6
+	limit.Parent = label
+	return label
 end
 
 return Theme

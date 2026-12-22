@@ -21,10 +21,11 @@ export type Context = {
 	hitBy: { [string]: string }?, -- target id -> first attacker id this turn (for Counterattack); nil = don't record
 	multScale: number, -- 1, or Config.COUNTER_MULT for counters
 	skipCombo: boolean, -- counters never apply combo states
+	isPassive: boolean, -- triggered effects can't be dodged and never set off onKill
 }
 
 function Effects.newContext(): Context
-	return { combo = 0, hitBy = {}, multScale = 1, skipCombo = false }
+	return { combo = 0, hitBy = {}, multScale = 1, skipCombo = false, isPassive = false }
 end
 
 ---------------------------------------------------------------------------
@@ -42,7 +43,18 @@ local function applyDamage(state: BattleState, unit: Unit, amount: number): numb
 			Statuses.remove(state, unit, "SHIELD", "SHIELD_BROKEN")
 		end
 	end
-	unit.hp = math.max(0, unit.hp - (amount - absorbed))
+	local hp = math.max(0, unit.hp - (amount - absorbed))
+	local passive = unit.passive
+	if hp <= 0 and unit.alive and passive and passive.lastStand then
+		if unit.lastStandTurn == nil then
+			unit.lastStandTurn = state.turnCount
+			unit.lastStandPending = true
+		end
+		if unit.lastStandTurn == state.turnCount then
+			hp = 1
+		end
+	end
+	unit.hp = hp
 	return absorbed
 end
 
@@ -53,7 +65,29 @@ function Effects.checkDefeat(state: BattleState, unit: Unit)
 		unit.comboState = nil
 		table.clear(unit.statuses)
 		Log.emit(state, "UNIT_DEFEATED", { unit = unit.id })
+	elseif unit.lastStandPending then
+		unit.lastStandPending = nil
+		local passive = unit.passive :: Types.PassiveDef
+		Effects.runPassive(state, unit, passive.lastStand :: { Effect }, unit)
 	end
+end
+
+-- Runs a passive's triggered effects. `other` is who set it off, or the unit itself.
+function Effects.runPassive(state: BattleState, unit: Unit, effects: { Effect }, other: Unit)
+	local passive = unit.passive :: Types.PassiveDef
+	Log.emit(state, "PASSIVE_TRIGGERED", { unit = unit.id, passiveId = passive.id, name = passive.name })
+	local ctx = Effects.newContext()
+	ctx.skipCombo = true
+	ctx.hitBy = nil
+	ctx.isPassive = true
+	Effects.executeMove(state, unit, {
+		id = passive.id,
+		name = passive.name,
+		slot = "ATTACK",
+		target = "SELF", -- hits only `other`
+		hits = 0,
+		effects = effects,
+	}, other, ctx)
 end
 
 -- Damage that doesn't come from a hit (Burn, Poison).
@@ -148,9 +182,8 @@ function Effects.computeDamage(
 	state: BattleState,
 	attacker: Unit,
 	target: Unit,
-	mult: number,
-	ctx: Context,
-	ignoreDef: boolean?
+	effect: Effect,
+	ctx: Context
 ): (number, boolean, boolean)
 	local relation = Query.elementRelation(attacker.element, target.element)
 	local isGlancing = relation < 0
@@ -167,10 +200,16 @@ function Effects.computeDamage(
 		end
 		-- Always exactly one draw per hit target, so the draw order never depends on stats.
 		isCrit = Rng.chance(state.rng, critChance)
+		if effect.sureVs and target.statuses[effect.sureVs] then
+			isCrit = true
+		end
 	end
 
-	local damage = Query.effectiveAtk(attacker) * mult * ctx.multScale
-	if not ignoreDef then
+	local damage = Query.effectiveAtk(attacker) * (effect.mult or 1) * ctx.multScale
+	if effect.missingHpBonus then
+		damage *= 1 + effect.missingHpBonus * (1 - attacker.hp / attacker.maxHp)
+	end
+	if not effect.ignoreDef then
 		damage *= Config.K / (Config.K + Query.effectiveDef(target))
 	end
 	if relation > 0 then
@@ -222,9 +261,11 @@ local DEFAULT_SCOPE: { [Types.EffectOp]: Types.Scope } = {
 	SHIELD = "TARGETS",
 	STATUS = "TARGETS",
 	CLEANSE = "TARGETS",
+	DISPEL = "TARGETS",
 	COMBO = "PRIMARY",
 	TAUNT = "SELF",
 	GUARD = "LOWEST_HP_ALLY",
+	SKILL_CHARGE = "SELF",
 	ULT_CHARGE = "SELF",
 }
 
@@ -261,11 +302,13 @@ function Effects.executeMove(
 	local targets = Effects.resolveTargets(state, caster, move, primary)
 	local applied: Types.ComboState? = nil
 	local passive = caster.passive
+	local kills = 0
+	local blocked = false
 
 	-- Dodge uses itself up to avoid one whole enemy move: damage, statuses and combo state.
 	local dodged: { [Unit]: boolean } = {}
 	for _, target in targets do
-		if target.alive and target.side ~= caster.side and target.statuses.DODGE then
+		if target.alive and target.side ~= caster.side and target.statuses.DODGE and not ctx.isPassive then
 			target.statuses.DODGE = nil
 			dodged[target] = true
 			Log.emit(state, "MOVE_DODGED", { target = target.id, attacker = caster.id })
@@ -284,9 +327,11 @@ function Effects.executeMove(
 		if op == "DAMAGE" then
 			for _, target in recipients do
 				if target.alive then
-					local total, isCrit, isGlancing =
-						Effects.computeDamage(state, caster, target, effect.mult or 1, ctx, effect.ignoreDef)
+					local total, isCrit, isGlancing = Effects.computeDamage(state, caster, target, effect, ctx)
 					dealHits(state, caster, target, total, move.hits, isCrit, isGlancing, ctx)
+					if not target.alive then
+						kills += 1
+					end
 				end
 			end
 		elseif op == "HEAL" or op == "SHIELD" then
@@ -298,7 +343,14 @@ function Effects.executeMove(
 						if passive and passive.healingPct then
 							amount *= 1 + passive.healingPct
 						end
+						local over = math.floor(amount) - (target.maxHp - target.hp)
 						Effects.heal(state, target, amount, caster.id)
+						if passive and passive.overhealShield and over > 0 then
+							Statuses.apply(state, target, "SHIELD", {
+								value = math.max(1, math.floor(over * passive.overhealShield)),
+								sourceId = caster.id,
+							})
+						end
 					else
 						Statuses.apply(state, target, "SHIELD", {
 							duration = effect.duration,
@@ -313,7 +365,8 @@ function Effects.executeMove(
 			for _, target in recipients do
 				if target.alive then
 					local chance = effect.chance or 1
-					if chance >= 1 or Rng.chance(state.rng, chance) then
+					local sure = effect.sureVs ~= nil and target.statuses[effect.sureVs] ~= nil
+					if sure or chance >= 1 or Rng.chance(state.rng, chance) then
 						Statuses.apply(state, target, status, {
 							duration = effect.duration,
 							value = if status == "BURN"
@@ -330,6 +383,7 @@ function Effects.executeMove(
 			if not ctx.skipCombo and primary.alive and not dodged[primary] then
 				if Query.isImmuneToCombo(primary, comboState) then
 					Log.emit(state, "COMBO_STATE_BLOCKED", { target = primary.id, state = comboState })
+					blocked = true
 				else
 					primary.comboState = comboState
 					applied = comboState
@@ -342,9 +396,19 @@ function Effects.executeMove(
 					Statuses.cleanse(state, target, effect.count or 1)
 				end
 			end
+		elseif op == "DISPEL" then
+			for _, target in recipients do
+				if target.alive then
+					Statuses.dispel(state, target, effect.count or 1)
+				end
+			end
 		elseif op == "TAUNT" then
 			for _, target in recipients do
 				Statuses.apply(state, target, "TAUNT", { duration = effect.duration, sourceId = caster.id })
+			end
+		elseif op == "SKILL_CHARGE" then
+			for _, target in recipients do
+				target.cooldowns.SKILL = math.max(0, target.cooldowns.SKILL - (effect.count or 1))
 			end
 		elseif op == "ULT_CHARGE" then
 			for _, target in recipients do
@@ -362,6 +426,23 @@ function Effects.executeMove(
 		end
 	end
 
+	-- Passives that react to the move run once it is over.
+	if ctx.isPassive then
+		return applied
+	end
+	for _, target in targets do
+		local theirs = target.passive
+		if dodged[target] and theirs and theirs.onDodge then
+			Effects.runPassive(state, target, theirs.onDodge, caster)
+		end
+	end
+	local primaryPassive = primary.passive
+	if blocked and primary.alive and primaryPassive and primaryPassive.onComboBlocked then
+		Effects.runPassive(state, primary, primaryPassive.onComboBlocked, primary)
+	end
+	if kills > 0 and caster.alive and passive and passive.onKill and #Query.enemies(state, caster) > 0 then
+		Effects.runPassive(state, caster, passive.onKill, caster)
+	end
 	return applied
 end
 

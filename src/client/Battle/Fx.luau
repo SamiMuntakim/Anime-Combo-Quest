@@ -4,6 +4,7 @@
 -- pixel VFX library replaces the visuals later, not the calls.
 
 local Clock = require("./Clock")
+local Icons = require("./Icons")
 local MoveClip = require("./MoveClip")
 local MoveStaging = require("./MoveStaging")
 local Sprites = require("./Sprites")
@@ -38,6 +39,10 @@ local function fadeOut(clock: Clock.Clock, inst: GuiObject, duration: number, ri
 		if inst:IsA("TextLabel") then
 			inst.TextTransparency = math.max(0, (a - 0.6) / 0.4)
 			inst.TextStrokeTransparency = inst.TextTransparency
+			local icon = inst:FindFirstChildOfClass("ImageLabel")
+			if icon then
+				icon.ImageTransparency = inst.TextTransparency
+			end
 		else
 			inst.BackgroundTransparency = 0.2 + 0.8 * a
 		end
@@ -46,6 +51,22 @@ local function fadeOut(clock: Clock.Clock, inst: GuiObject, duration: number, ri
 		end
 	end)
 end
+
+-- Arcade letters are all this wide, as a share of TextSize. Used instead of
+-- TextBounds, which is in screen pixels and not ready on a new label.
+local LETTER_WIDTH = 0.545
+
+-- Puts an icon just left of a centred label's text.
+local function iconBefore(label: TextLabel, glyph: string, size: number)
+	Icons.glyph(label, glyph, {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(0.5, -#label.Text * label.TextSize * LETTER_WIDTH / 2 - 4, 0.5, 0),
+		Size = UDim2.fromOffset(size, size),
+		ZIndex = label.ZIndex,
+	})
+end
+
+local NUMBER_GLYPH: { [string]: string } = { heal = "REGEN", burn = "BURN", poison = "POISON" }
 
 export type NumberKind = "damage" | "crit" | "glance" | "heal" | "burn" | "poison"
 
@@ -71,10 +92,13 @@ function Fx.number(self: Fx, pos: Vector2, amount: number, kind: NumberKind)
 		Position = UDim2.fromOffset(pos.X + jitter, pos.Y - lift),
 		Size = UDim2.fromOffset(120, 30),
 		Text = (if kind == "heal" then "+" else "") .. tostring(amount) .. (if kind == "crit" then "!" else ""),
-		TextSize = if kind == "crit" then 30 else 22,
+		TextSize = if kind == "crit" or kind == "burn" or kind == "poison" then 30 else 22,
 		TextColor3 = color,
 		ZIndex = 5,
 	})
+	if NUMBER_GLYPH[kind] then
+		iconBefore(label, NUMBER_GLYPH[kind], 26)
+	end
 	fadeOut(self.clock, label, 0.7, 50)
 	self.clock:animate(0.7, "linear", function(a)
 		if a >= 1 then
@@ -460,7 +484,7 @@ function Fx.clones(self: Fx, actor: any, clip: MoveClip.Clip)
 	end
 end
 
-function Fx.callout(self: Fx, pos: Vector2, text: string, color: Color3?)
+function Fx.callout(self: Fx, pos: Vector2, text: string, color: Color3?, glyph: string?)
 	local label = Theme.label(self.layer, {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromOffset(pos.X, pos.Y),
@@ -470,6 +494,9 @@ function Fx.callout(self: Fx, pos: Vector2, text: string, color: Color3?)
 		TextColor3 = color or Theme.TEXT,
 		ZIndex = 6,
 	})
+	if glyph then
+		iconBefore(label, glyph, 22)
+	end
 	fadeOut(self.clock, label, 0.9, 20)
 end
 
@@ -736,31 +763,6 @@ function Fx.screenFlash(self: Fx, color: Color3, strength: number, duration: num
 		flash.BackgroundTransparency = 1 - math.min(strength, 0.35) * (1 - a) -- capped for photosensitivity
 		if a >= 1 then
 			flash:Destroy()
-		end
-	end)
-end
-
--- Ult cut-in: a coloured band sweeping across the screen with the move name.
-function Fx.cutIn(self: Fx, text: string, color: Color3, duration: number): Clock.Anim
-	local band = Theme.frame(self.hud, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(480, 250),
-		Size = UDim2.fromOffset(960, 70),
-		BackgroundColor3 = color,
-		ZIndex = 50,
-	})
-	local label = Theme.label(band, {
-		Size = UDim2.fromScale(1, 1),
-		Text = text,
-		TextSize = 40,
-		ZIndex = 51,
-	})
-	return self.clock:animate(duration, "linear", function(a)
-		local slide = if a < 0.2 then (1 - a / 0.2) else if a > 0.8 then -((a - 0.8) / 0.2) else 0
-		band.Position = UDim2.fromOffset(480 + slide * 960, 250)
-		label.Position = UDim2.fromOffset(-slide * 80, 0)
-		if a >= 1 then
-			band:Destroy()
 		end
 	end)
 end

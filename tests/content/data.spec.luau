@@ -1,6 +1,7 @@
 --!strict
 -- Content validators: catch broken data before it reaches a battle.
 
+local IconData = require("../../src/client/Battle/IconData")
 local Moves = require("../../src/shared/Data/Moves")
 local Passives = require("../../src/shared/Data/Passives")
 local Snapshot = require("../../src/shared/Content/Snapshot")
@@ -26,6 +27,9 @@ return function(t)
 				end
 				if not Passives[unit.passive] then
 					error(`{id}: missing passive {unit.passive}`)
+				end
+				if not Passives[unit.passive].text then
+					error(`{id}: passive has no text for the player`)
 				end
 				Snapshot.unit(id) -- builds without error
 			end
@@ -53,11 +57,53 @@ return function(t)
 			end
 		end)
 
+		t.it("extra passive chases can't loop on their own", function()
+			for _, id in Units.order do
+				local extra = Passives[Units.byId[id].passive].chaseVsStatus
+				for _, effect in Moves[Units.byId[id].kit.CHASE].effects do
+					if extra and effect.op == "COMBO" and table.find(extra.triggers, effect.state :: any) then
+						error(`{id}: chase re-triggers itself`)
+					end
+				end
+			end
+		end)
+
 		t.it("passives never apply combo states", function()
 			for id, passive in Passives do
-				for _, effect in passive.onBattleStart or {} do
-					if effect.op == "COMBO" then
-						error(`{id}: passive applies a combo state`)
+				for _, key in { "onBattleStart", "onDodge", "onKill", "onComboBlocked", "lastStand" } do
+					for _, effect in (passive :: any)[key] or {} do
+						if effect.op == "COMBO" then
+							error(`{id}: passive applies a combo state`)
+						end
+					end
+				end
+			end
+		end)
+
+		t.it("every status, launch state and element has an icon, and icon sets are complete", function()
+			local glyphs = IconData.glyphs :: { [string]: number }
+			local needed = { "THEN", "BURN", "POISON", "REGEN", "STUN", "SILENCE", "SHIELD", "COUNTERATTACK" }
+			for _, id in { "ATTACK_DOWN", "DEFENSE_DOWN", "ATTACK_UP", "DEFENSE_UP", "TAUNT", "GUARD", "DODGE" } do
+				table.insert(needed, id)
+			end
+			for state in COMBO_STATES do
+				table.insert(needed, state)
+			end
+			for _, id in Units.order do
+				table.insert(needed, Units.byId[id].element)
+			end
+			for _, id in needed do
+				if not glyphs[id] then
+					error(`no icon for {id}`)
+				end
+			end
+			for id, icons in IconData.moves :: { [string]: { [string]: any } } do
+				if not Units.byId[id] then
+					error(`icons for unknown unit {id}`)
+				end
+				for _, slot in { "ATTACK", "SKILL", "ULT", "CHASE", "PASSIVE" } do
+					if not icons[slot] then
+						error(`{id}: no {slot} icon`)
 					end
 				end
 			end

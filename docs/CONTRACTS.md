@@ -52,7 +52,7 @@ Every domain (`01-gameplay` through `06-production-and-launch`) **must** referen
 
 ### 1.4 Unit Roles (4) & Kit Slots (5 — Hard Cap)
 - **Roles:** `TANK`, `SUPPORT`, `HEALER`, `DPS`
-- **Kit Slots (every unit, every rarity):** `ATTACK` (CD 0), `SKILL` (CD `TBD~3`, ready T1), `ULT` (CD `TBD~5`, starts on CD), `CHASE` (auto-trigger, 1/round/unit), `PASSIVE` (always on, never applies combo states).
+- **Kit Slots (every unit, every rarity):** `ATTACK` (CD 0), `SKILL` (CD `TBD~3`, ready T1), `ULT` (CD `TBD~5`, starts on CD), `CHASE` (auto-trigger, 1/round/unit unless a passive adds extra chases), `PASSIVE` (always on, never applies combo states).
 
 ### 1.5 Rarities (4 — Display Names TBD)
 | Canonical ID | Working Name | Target Roster Share | Role in Meta |
@@ -134,8 +134,9 @@ Pure ordered stream emitted by `BattleSim.run(teamA, teamB, seed, options)`:
 - `HIT_LANDED` (hitIndex, totalHits, damage, isCrit, isGlancing, shieldAbsorbed)
 - `COMBO_STATE_APPLIED` (target, state)
 - `CHASE_TRIGGERED` (chaser, triggerState, moveId, resultingState, runningComboCount)
-- `STATUS_APPLIED`, `STATUS_REFRESHED`, `STATUS_CLEANSED`, `HEAL_APPLIED`, `SHIELD_APPLIED`, `SHIELD_BROKEN`
+- `STATUS_APPLIED`, `STATUS_REFRESHED`, `STATUS_CLEANSED`, `STATUS_DISPELLED` (a buff was stripped), `HEAL_APPLIED`, `SHIELD_APPLIED`, `SHIELD_BROKEN`
 - `COUNTERATTACK_TRIGGERED` (unit, attacker — resolves after the enemy's action + chain), `STUN_SKIPPED_TURN`
+- `PASSIVE_TRIGGERED` (unit, passiveId, name — its effects follow as normal events)
 - `UNIT_DEFEATED`
 - `TURN_END`, `BATTLE_END` (winner, summaryStats)
 

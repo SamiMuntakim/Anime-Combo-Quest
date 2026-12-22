@@ -37,7 +37,18 @@ export type TargetRule = "SINGLE_ENEMY" | "AOE_ENEMY" | "SINGLE_ALLY" | "AOE_ALL
 --   SELF, ALLIES (living allies incl. self), LOWEST_HP_ALLY (by HP %)
 export type Scope = "TARGETS" | "PRIMARY" | "SELF" | "ALLIES" | "LOWEST_HP_ALLY"
 
-export type EffectOp = "DAMAGE" | "HEAL" | "SHIELD" | "STATUS" | "COMBO" | "CLEANSE" | "TAUNT" | "GUARD" | "ULT_CHARGE"
+export type EffectOp =
+	"DAMAGE"
+	| "HEAL"
+	| "SHIELD"
+	| "STATUS"
+	| "COMBO"
+	| "CLEANSE"
+	| "DISPEL"
+	| "TAUNT"
+	| "GUARD"
+	| "SKILL_CHARGE"
+	| "ULT_CHARGE"
 
 export type Effect = {
 	op: EffectOp,
@@ -48,7 +59,9 @@ export type Effect = {
 	status: StatusId?, -- STATUS
 	duration: number?, -- STATUS / TAUNT / GUARD
 	chance: number?, -- STATUS: fixed chance written on the skill (default 1)
-	count: number?, -- CLEANSE: debuffs removed per target; ULT_CHARGE: turns off the Ult cooldown (default 1)
+	count: number?, -- CLEANSE / DISPEL: debuffs / buffs removed per target; *_CHARGE: turns off that cooldown (default 1)
+	sureVs: StatusId?, -- against a target with this status, DAMAGE always crits and STATUS always lands
+	missingHpBonus: number?, -- DAMAGE: extra share of damage at 0 HP, scaling with the caster's missing HP
 	ignoreDef: boolean?, -- DAMAGE: treats the target's DEF as 0
 }
 
@@ -68,16 +81,28 @@ export type MoveDef = {
 
 -- Passives are declarative modifiers; `custom` names an entry in Custom.luau for
 -- anything the modifiers can't express. Passives never apply combo states.
+-- The `on...` lists run when something happens to the unit: SELF is the unit,
+-- TARGETS is the other side of the event (the attacker, for onDodge).
 export type PassiveDef = {
 	id: string,
 	name: string,
+	text: string?, -- what the player reads
 	maxHpPct: number?,
 	critRateVsComboState: number?,
 	damageVsStatus: { [StatusId]: number }?,
 	healingPct: number?,
 	poisonMaxStacks: number?,
 	immuneComboStates: { ComboState }?,
+	overhealShield: number?, -- share of healing past full HP that becomes a Shield
+	-- Also chases on these states, any number of times a round, if the target has `status`
+	-- and nobody else can take the link. Never list a state the unit's own chase applies.
+	chaseVsStatus: { status: StatusId, triggers: { ComboState } }?,
 	onBattleStart: { Effect }?,
+	onDodge: { Effect }?, -- avoided an enemy move
+	onKill: { Effect }?, -- one of its moves defeated an enemy
+	onComboBlocked: { Effect }?, -- its immunity stopped a combo state
+	-- Once per battle: survives a lethal blow at 1 HP, can't drop lower that turn, then runs these.
+	lastStand: { Effect }?,
 	custom: string?,
 }
 
@@ -131,6 +156,8 @@ export type Unit = {
 	statuses: { [StatusId]: StatusInstance },
 	comboState: ComboState?,
 	chasedThisRound: boolean,
+	lastStandTurn: number?, -- state.turnCount when `lastStand` was used up
+	lastStandPending: boolean?, -- used, but its effects haven't run yet
 }
 
 export type BattleOptions = {
@@ -151,6 +178,7 @@ export type BattleState = {
 	opener: Side,
 	options: BattleOptions,
 	round: number,
+	turnCount: number, -- turns started so far
 	turnOrder: { string },
 	cursor: number,
 	activeId: string?,
@@ -176,6 +204,13 @@ export type LegalAction = {
 export type Awaiting = {
 	unitId: string,
 	actions: { LegalAction },
+}
+
+-- What an action will most likely do to one target (BattleSim.forecast).
+export type Forecast = {
+	chasers: { string }, -- in order
+	damage: number, -- average over a few rolls, chases included
+	lethal: boolean, -- defeats the target on every roll tried
 }
 
 export type ChainPreview = {

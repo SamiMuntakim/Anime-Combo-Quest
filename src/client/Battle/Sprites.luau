@@ -66,6 +66,11 @@ local function toContent(data: any, pixels: buffer): any
 	return Content.fromObject(image)
 end
 
+-- One generated sheet as image content (the icon sheet uses this too).
+function Sprites.image(data: any): any
+	return toContent(data, (decode(data, false)))
+end
+
 -- Generic sheets give one speed per pose; clips give every frame a length.
 local function toClip(pose: any): MoveClip.Clip
 	if pose.frames then

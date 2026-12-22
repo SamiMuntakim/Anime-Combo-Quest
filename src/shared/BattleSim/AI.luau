@@ -78,6 +78,20 @@ local function isWastedHeal(state: BattleState, unit: Unit, slot: Types.ActionSl
 	return ally ~= nil and ally.hp / ally.maxHp > Config.AI_HEAL_THRESHOLD
 end
 
+-- A move that only buffs the caster is held while those buffs are still up.
+local function isWastedBuff(unit: Unit, slot: Types.ActionSlot): boolean
+	if slot == "ATTACK" then
+		return false -- the fallback, always worth using
+	end
+	for _, effect in unit.kit[slot].effects do
+		local onSelf = effect.scope == "SELF" or (effect.scope == nil and unit.kit[slot].target == "SELF")
+		if effect.op ~= "STATUS" or not onSelf or not unit.statuses[effect.status :: Types.StatusId] then
+			return false
+		end
+	end
+	return true
+end
+
 function AI.choose(state: BattleState, unit: Unit): Types.TurnInput
 	local bySlot: { [Types.ActionSlot]: Types.LegalAction } = {}
 	for _, action in Targeting.legalActions(state, unit) do
@@ -86,7 +100,7 @@ function AI.choose(state: BattleState, unit: Unit): Types.TurnInput
 	local chosen: Types.LegalAction? = nil
 	for _, slot in PRIORITY do
 		local action = bySlot[slot]
-		if action and not isWastedHeal(state, unit, slot) then
+		if action and not isWastedHeal(state, unit, slot) and not isWastedBuff(unit, slot) then
 			chosen = action
 			break
 		end

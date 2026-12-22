@@ -47,6 +47,8 @@ export type Clock = typeof(setmetatable(
 		real: number,
 		timeScale: number,
 		freezeUntil: number, -- real time until which hitstop holds battle time
+		slowUntil: number, -- real time until which slow motion lasts
+		slowFactor: number,
 		anims: { Anim },
 		waiters: { Waiter },
 		connection: RBXScriptConnection?,
@@ -61,6 +63,8 @@ function Clock.new(): Clock
 		real = 0,
 		timeScale = 1,
 		freezeUntil = 0,
+		slowUntil = 0,
+		slowFactor = 1,
 		anims = {},
 		waiters = {},
 		connection = nil :: RBXScriptConnection?,
@@ -75,7 +79,8 @@ end
 function Clock._step(self: Clock, dt: number)
 	self.real += dt
 	if self.real >= self.freezeUntil then
-		self.now += dt * self.timeScale
+		local slow = if self.real < self.slowUntil then self.slowFactor else 1
+		self.now += dt * self.timeScale * slow
 	end
 
 	for i = #self.anims, 1, -1 do
@@ -140,11 +145,18 @@ function Clock.hitstop(self: Clock, seconds: number)
 	self.freezeUntil = math.max(self.freezeUntil, self.real + seconds / self.timeScale)
 end
 
+-- Slow motion: battle time runs at `factor` speed for `seconds` of real time.
+function Clock.slowMotion(self: Clock, factor: number, seconds: number)
+	self.slowFactor = factor
+	self.slowUntil = self.real + seconds / self.timeScale
+end
+
 -- Drops every pending animation and waiter (used when restarting playback).
 function Clock.reset(self: Clock)
 	table.clear(self.anims)
 	table.clear(self.waiters)
 	self.freezeUntil = 0
+	self.slowUntil = 0
 end
 
 function Clock.destroy(self: Clock)

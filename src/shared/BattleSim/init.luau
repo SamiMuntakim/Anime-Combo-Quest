@@ -23,6 +23,7 @@ export type BattleOptions = Types.BattleOptions
 export type TurnInput = Types.TurnInput
 export type Event = Types.Event
 export type Awaiting = Types.Awaiting
+export type Forecast = Types.Forecast
 export type MoveDef = Types.MoveDef
 export type PassiveDef = Types.PassiveDef
 
@@ -67,6 +68,66 @@ function BattleSim.previewChain(
 	targetId: string
 ): Types.ChainPreview
 	return Chains.preview(state, state.units[casterId], slot, state.units[targetId])
+end
+
+-- An independent copy with its own dice, for trying things out.
+function BattleSim.fork(state: BattleState, seed: number): BattleState
+	local copy = table.clone(state)
+	copy.units = {}
+	for id, unit in state.units do
+		local twin = table.clone(unit)
+		twin.cooldowns = table.clone(unit.cooldowns)
+		twin.statuses = {}
+		for status, value in unit.statuses do
+			(twin.statuses :: any)[status] = table.clone(value :: any)
+		end
+		copy.units[id] = twin
+	end
+	copy.events = {}
+	copy.rng = Rng.new(seed)
+	return copy
+end
+
+local FORECAST_ROLLS = 6
+
+-- Plays the action out on copies of a battle that is waiting for this unit's
+-- input. The copies roll their own dice, so this never gives away the real roll.
+function BattleSim.forecast(
+	state: BattleState,
+	casterId: string,
+	slot: Types.ActionSlot,
+	targetId: string
+): Types.Forecast
+	assert(state.phase == "AWAIT_ACTION" and state.activeId == casterId, "forecast needs a unit waiting for input")
+	local damage, defeats = 0, 0
+	local chains: { [string]: { count: number, chasers: { string } } } = {}
+	local usual = { count = 0, chasers = {} :: { string } }
+	for roll = 1, FORECAST_ROLLS do
+		local copy = BattleSim.fork(state, roll * 7919)
+		local chasers = {}
+		for _, e in (Turn.step(copy, { slot = slot, targetId = targetId })) do
+			if e.type == "HIT_LANDED" and e.target == targetId then
+				damage += e.damage
+			elseif e.type == "CHASE_TRIGGERED" then
+				table.insert(chasers, e.chaser)
+			end
+		end
+		if not copy.units[targetId].alive then
+			defeats += 1
+		end
+		local key = table.concat(chasers, ",")
+		local chain = chains[key] or { count = 0, chasers = chasers }
+		chains[key] = chain
+		chain.count += 1
+		if chain.count > usual.count then
+			usual = chain
+		end
+	end
+	return {
+		chasers = usual.chasers,
+		damage = math.floor(damage / FORECAST_ROLLS + 0.5),
+		lethal = defeats == FORECAST_ROLLS,
+	}
 end
 
 -- What the AI would do for a unit right now (used for auto mode hints).

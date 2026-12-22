@@ -1,0 +1,35 @@
+--!strict
+-- Which audio each battle sound plays. `id` is the uploaded asset id of the file
+-- with the same name in assets/sounds (made by tools/sound/make_sounds.py).
+-- While it is 0, a sound that ships with Roblox stands in, at `standInSpeed`.
+
+export type Entry = { id: number, volume: number, standIn: string, standInSpeed: number }
+
+local THUD = "rbxasset://sounds/action_jump_land.mp3"
+local BOOM = "rbxasset://sounds/impact_explosion_03.mp3"
+local JUMP = "rbxasset://sounds/action_jump.mp3"
+local SPLASH = "rbxasset://sounds/impact_water.mp3"
+local RISE = "rbxasset://sounds/action_get_up.mp3"
+local TICK = "rbxasset://sounds/volume_slider.ogg"
+
+local SoundIds: { [string]: Entry } = {
+	hit = { id = 0, volume = 0.45, standIn = THUD, standInSpeed = 1.4 },
+	heavy = { id = 0, volume = 0.6, standIn = BOOM, standInSpeed = 1.5 },
+	crit = { id = 0, volume = 0.45, standIn = BOOM, standInSpeed = 2.4 },
+	launch = { id = 0, volume = 0.5, standIn = JUMP, standInSpeed = 0.9 },
+	slam = { id = 0, volume = 0.65, standIn = BOOM, standInSpeed = 1.1 },
+	blast = { id = 0, volume = 0.55, standIn = BOOM, standInSpeed = 1.8 },
+	dash = { id = 0, volume = 0.35, standIn = JUMP, standInSpeed = 1.6 },
+	ult = { id = 0, volume = 0.6, standIn = RISE, standInSpeed = 0.6 },
+	burn = { id = 0, volume = 0.5, standIn = SPLASH, standInSpeed = 2.2 },
+	poison = { id = 0, volume = 0.5, standIn = SPLASH, standInSpeed = 1.5 },
+	heal = { id = 0, volume = 0.4, standIn = RISE, standInSpeed = 1.6 },
+	dodge = { id = 0, volume = 0.45, standIn = JUMP, standInSpeed = 2 },
+	ko = { id = 0, volume = 0.75, standIn = BOOM, standInSpeed = 0.7 },
+	tap = { id = 0, volume = 0.3, standIn = TICK, standInSpeed = 1 },
+	confirm = { id = 0, volume = 0.35, standIn = TICK, standInSpeed = 1.5 },
+	victory = { id = 0, volume = 0.55, standIn = RISE, standInSpeed = 1.2 },
+	defeat = { id = 0, volume = 0.5, standIn = RISE, standInSpeed = 0.5 },
+}
+
+return SoundIds

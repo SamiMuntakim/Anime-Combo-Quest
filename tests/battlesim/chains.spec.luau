@@ -83,12 +83,15 @@ return function(t)
 			for _, id in { "A2", "A3", "A4" } do
 				for _, slot in { "ATTACK", "SKILL", "ULT" } do
 					local fresh = BattleSim.new(Snapshot.team(ids), F.dummies(4), 1)
-					local starts = false
+					local startState: string? = nil
 					for _, effect in fresh.units[id].kit[slot].effects do
-						starts = starts or effect.op == "COMBO"
+						startState = if effect.op == "COMBO" then effect.state else startState
 					end
 					local n = #BattleSim.previewChain(fresh, id, slot :: any, "B1").chasers
-					t.expect(n).toBe(if starts then 4 else 0)
+					-- Yellow Flash marks whoever he chases, so unless he comes last (a loop from
+					-- Knockdown) he is allowed back for one more link.
+					local expected = if startState == "KNOCKDOWN" then 4 else 5
+					t.expect(n).toBe(if startState then expected else 0)
 				end
 			end
 		end)

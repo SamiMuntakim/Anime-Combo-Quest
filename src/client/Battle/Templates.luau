@@ -122,7 +122,6 @@ end
 local function aoeBurst(d: any, beat: any)
 	local c = beat.caster
 	d:dim(0.45, 0.12)
-	d.clock:await(d.fx:cutIn(beat.moveName, c.color, 0.7))
 	c:setPose("CAST")
 	for _, target in beat.targets do
 		d.fx:ring(chest(target), c.style.main, 90, 0.35)
@@ -238,7 +237,6 @@ local function blinkStorm(d: any, beat: any)
 	local c = beat.caster
 	d:dim(0.6, 0.12)
 	c:setPose("WINDUP")
-	d.clock:await(d.fx:cutIn(beat.moveName, c.style.main, 0.8))
 	c:setVisible(false)
 	local n = d:hitCount(beat)
 	for i = 1, n - 1 do
@@ -325,7 +323,6 @@ local function blackFlame(d: any, beat: any)
 	local c = beat.caster
 	d:dim(0.65, 0.12)
 	c:setPose("WINDUP")
-	d.clock:await(d.fx:cutIn(beat.moveName, Color3.fromRGB(110, 20, 40), 0.8))
 	c:setPose("CAST")
 	local n = d:hitCount(beat)
 	for _, target in beat.targets do
@@ -390,7 +387,6 @@ end
 local function orbRush(d: any, beat: any)
 	local c, t = beat.caster, beat.primary
 	d:dim(0.55, 0.12)
-	d.clock:await(d.fx:cutIn(beat.moveName, c.style.dark, 0.8))
 	local helper = d:spawnClone(c, c.pos + Vector2.new(c.facing * 62, 0))
 	helper:setLook(-c.facing)
 	helper:setPose("CAST")
@@ -458,7 +454,6 @@ end
 local function groundQuake(d: any, beat: any)
 	local c, t = beat.caster, beat.primary
 	d:dim(0.5, 0.12)
-	d.clock:await(d.fx:cutIn(beat.moveName, c.style.main, 0.8))
 	c:setPose("DASH")
 	local landing = d:front(c, t, 60)
 	landing = Vector2.new(landing.X, t.home.Y)

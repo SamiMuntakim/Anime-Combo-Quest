@@ -280,8 +280,10 @@ local list: { MoveDef } = {
 		hits = 0,
 		template = "SUPPORT_AURA_PULSE",
 		effects = {
-			{ op = "HEAL", scale = "ATK", mult = 2.2 },
+			{ op = "HEAL", scale = "ATK", mult = 2.6 },
 			{ op = "CLEANSE", count = 1 },
+			-- She stores strength while healing: the next punch hits harder.
+			{ op = "STATUS", status = "ATTACK_UP", scope = "SELF" },
 		},
 	},
 	{
@@ -319,7 +321,7 @@ local list: { MoveDef } = {
 		hits = 3,
 		template = "KNIFE_THROW",
 		effects = {
-			{ op = "DAMAGE", mult = 0.9 },
+			{ op = "DAMAGE", mult = 1.0 },
 			{ op = "STATUS", status = "DEFENSE_DOWN" },
 		},
 	},
@@ -331,7 +333,7 @@ local list: { MoveDef } = {
 		hits = 5,
 		template = "BLINK_SLASHES",
 		effects = {
-			{ op = "DAMAGE", mult = 1.6 },
+			{ op = "DAMAGE", mult = 1.6, sureVs = "DEFENSE_DOWN" },
 			{ op = "COMBO", state = "KNOCKDOWN" },
 		},
 	},
@@ -343,7 +345,8 @@ local list: { MoveDef } = {
 		hits = 7,
 		template = "BLINK_STORM",
 		effects = {
-			{ op = "DAMAGE", mult = 1.5 },
+			{ op = "DAMAGE", mult = 1.4 },
+			{ op = "STATUS", status = "DEFENSE_DOWN" },
 			{ op = "COMBO", state = "HIGH_FLOAT" },
 		},
 	},
@@ -356,6 +359,7 @@ local list: { MoveDef } = {
 		template = "ORB_DIVE",
 		effects = {
 			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "STATUS", status = "DEFENSE_DOWN" },
 			{ op = "COMBO", state = "KNOCKDOWN" },
 		},
 	},
@@ -381,7 +385,7 @@ local list: { MoveDef } = {
 		template = "LIGHTNING_RUSH",
 		effects = {
 			{ op = "DAMAGE", mult = 1.8 },
-			{ op = "STATUS", status = "STUN", chance = 0.5 },
+			{ op = "STATUS", status = "STUN", chance = 0.5, sureVs = "BURN" },
 			{ op = "COMBO", state = "KNOCKBACK" },
 		},
 	},
@@ -394,7 +398,7 @@ local list: { MoveDef } = {
 		template = "BLACK_FLAME",
 		effects = {
 			{ op = "DAMAGE", mult = 1.5 },
-			{ op = "STATUS", status = "BURN" },
+			{ op = "STATUS", status = "BURN", duration = 3 },
 			{ op = "COMBO", state = "KNOCKDOWN" },
 		},
 	},
@@ -407,6 +411,7 @@ local list: { MoveDef } = {
 		template = "LIGHTNING_RUSH",
 		effects = {
 			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "STATUS", status = "BURN" },
 			{ op = "COMBO", state = "KNOCKBACK" },
 		},
 	},
@@ -432,7 +437,7 @@ local list: { MoveDef } = {
 		template = "CLONE_BARRAGE",
 		effects = {
 			{ op = "DAMAGE", mult = 1.6 },
-			{ op = "STATUS", status = "REGEN", scope = "SELF" },
+			{ op = "STATUS", status = "COUNTERATTACK", scope = "SELF" },
 			{ op = "COMBO", state = "LOW_FLOAT" },
 		},
 	},
@@ -444,7 +449,7 @@ local list: { MoveDef } = {
 		hits = 10,
 		template = "ORB_RUSH",
 		effects = {
-			{ op = "DAMAGE", mult = 2.8 },
+			{ op = "DAMAGE", mult = 2.6, missingHpBonus = 0.5 },
 			{ op = "COMBO", state = "KNOCKBACK" },
 		},
 	},
@@ -533,7 +538,8 @@ local list: { MoveDef } = {
 		hits = 2,
 		template = "PROJECTILE_VOLLEY",
 		effects = {
-			{ op = "DAMAGE", mult = 1.7 },
+			{ op = "DISPEL", count = 1 },
+			{ op = "DAMAGE", mult = 1.6 },
 			{ op = "COMBO", state = "HIGH_FLOAT" },
 		},
 	},
@@ -546,7 +552,7 @@ local list: { MoveDef } = {
 		template = "AOE_DOMAIN_BURST",
 		effects = {
 			{ op = "DAMAGE", mult = 1.5 },
-			{ op = "STATUS", status = "STUN", scope = "PRIMARY" },
+			{ op = "STATUS", status = "SILENCE", duration = 2 },
 			{ op = "COMBO", state = "KNOCKDOWN" },
 		},
 	},

@@ -4,8 +4,12 @@
 -- Everything else (position, poses, HP bar, statuses) is the same for both.
 
 local Clock = require("./Clock")
+local HealthBar = require("./HealthBar")
+local Icons = require("./Icons")
 local MoveClip = require("./MoveClip")
 local Sprites = require("./Sprites")
+local StatusChips = require("./StatusChips")
+local StatusFx = require("./StatusFx")
 local Theme = require("./Theme")
 
 export type Pose =
@@ -60,7 +64,8 @@ export type Actor = typeof(setmetatable(
 		airborne: boolean,
 		motion: Clock.Anim?,
 		alive: boolean,
-		statuses: { [string]: boolean },
+		statuses: { [string]: StatusChips.Status },
+		statusFx: StatusFx.StatusFx,
 		color: Color3,
 		root: Frame,
 		body: Frame,
@@ -68,9 +73,10 @@ export type Actor = typeof(setmetatable(
 		arm: Frame,
 		shadow: Frame,
 		overlay: Frame,
-		hpFill: Frame,
-		shieldFill: Frame,
-		statusLabel: TextLabel,
+		bar: HealthBar.HealthBar,
+		chips: Frame,
+		chipsHeight: number,
+		statusVersion: number, -- goes up on every status change
 		stateLabel: TextLabel,
 		marker: Frame,
 	},
@@ -78,6 +84,8 @@ export type Actor = typeof(setmetatable(
 ))
 
 local WIDTH, HEIGHT = 64, 104
+local BAR_WIDTH = 78 -- units stand 85 apart
+local NAME_Y = 15 -- the name sits this far above the bottom of the bar
 
 function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info, home: Vector2): Actor
 	local color = Theme.ELEMENT_COLOR[info.element] or Color3.new(0.8, 0.8, 0.8)
@@ -94,11 +102,6 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 	local shadowCorner = Instance.new("UICorner")
 	shadowCorner.CornerRadius = UDim.new(1, 0)
 	shadowCorner.Parent = shadow
-	-- Team ring: tells the sides apart even in mirror matches.
-	local ring = Instance.new("UIStroke")
-	ring.Color = if info.side == "A" then Theme.HP else Theme.HP_ENEMY
-	ring.Thickness = 2
-	ring.Parent = shadow
 
 	local root = Theme.frame(world, {
 		Name = info.id,
@@ -156,41 +159,39 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 	})
 	outlined(arm)
 
+	-- Overhead, from the bottom up: health bar, name, status chips.
 	local overlay = Theme.frame(overlays, {
 		Name = info.id .. "_Overlay",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Size = UDim2.fromOffset(84, 40),
+		Size = UDim2.fromOffset(BAR_WIDTH, 80),
 		BackgroundTransparency = 1,
 	})
-	Theme.label(overlay, {
+	local bar = HealthBar.new(clock, overlay, info.side == "B", false, {
+		Name = "Hp",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 14, 1, -2),
+		Size = UDim2.fromOffset(BAR_WIDTH - 14, 12),
+	})
+	Icons.glyph(overlay, info.element, {
+		Name = "Element",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0, 6, 1, -8),
+		Size = UDim2.fromOffset(20, 20),
+		ZIndex = 5,
+	})
+	Theme.fitLabel(overlay, 12, {
 		Name = "Name",
-		Size = UDim2.new(1, 0, 0, 12),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 0, 1, -NAME_Y),
+		Size = UDim2.new(1, 0, 0, 13),
 		Text = string.match(info.name, "%S+$") or info.name, -- last word; full names overlap
-		TextSize = 12,
 	})
-	local hpBack = Theme.frame(overlay, {
-		Name = "HpBack",
-		Position = UDim2.fromOffset(4, 14),
-		Size = UDim2.new(1, -8, 0, 8),
-		BackgroundColor3 = Theme.OUTLINE,
-	})
-	local hpFill = Theme.frame(hpBack, {
-		Name = "Fill",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = if info.side == "A" then Theme.HP else Theme.HP_ENEMY,
-	})
-	local shieldFill = Theme.frame(hpBack, {
-		Name = "Shield",
-		Size = UDim2.fromScale(0, 0.4),
-		BackgroundColor3 = Theme.SHIELD,
-	})
-	local statusLabel = Theme.label(overlay, {
+	local chips = Theme.frame(overlay, {
 		Name = "Statuses",
-		Position = UDim2.fromOffset(0, 24),
-		Size = UDim2.new(1, 0, 0, 12),
-		Text = "",
-		TextSize = 10,
-		TextColor3 = Color3.fromRGB(255, 230, 150),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 0, 1, -NAME_Y - 14),
+		Size = UDim2.fromOffset(BAR_WIDTH, 20),
+		BackgroundTransparency = 1,
 	})
 	local stateLabel = Theme.label(overlays, {
 		Name = info.id .. "_State",
@@ -253,6 +254,7 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		motion = nil :: Clock.Anim?,
 		alive = true,
 		statuses = {},
+		statusFx = StatusFx.new(root),
 		color = color,
 		root = root,
 		body = body,
@@ -260,9 +262,10 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		arm = arm,
 		shadow = shadow,
 		overlay = overlay,
-		hpFill = hpFill,
-		shieldFill = shieldFill,
-		statusLabel = statusLabel,
+		bar = bar,
+		chips = chips,
+		chipsHeight = 0,
+		statusVersion = 0,
 		stateLabel = stateLabel,
 		marker = marker,
 	}, Actor)
@@ -277,9 +280,9 @@ function Actor.height(self: Actor): number
 	return if self.sprite then self.sprite.bodyHeight or HEIGHT else HEIGHT
 end
 
--- Just above the name label, where callouts go.
+-- Just above the name and status chips, where callouts go.
 function Actor.labelTop(self: Actor): Vector2
-	return self.pos - Vector2.new(0, self:height() + 44)
+	return self.pos - Vector2.new(0, self:height() + 4 + NAME_Y + 16 + self.chipsHeight)
 end
 
 function Actor.setPos(self: Actor, pos: Vector2)
@@ -389,9 +392,17 @@ end
 
 -- Shows the sprite frame for the current pose and time. Called every frame.
 function Actor.updateFrame(self: Actor)
+	local lying = self.pose == "KNOCKDOWN" or self.pose == "KO"
+	self.statusFx:update(self.clock.now, self:height(), lying)
 	local sheet = self.sprite
 	if not sheet then
 		return
+	end
+	if self.image and self.alive then
+		local shade = if self.spotlit then 1 else 0.38
+		self.image.ImageColor3 = Color3.new():Lerp(self.statusFx:tint(self.clock.now), shade)
+		-- Half there while a dodge is ready.
+		self.image.ImageTransparency = if self.statuses.DODGE then 0.25 + 0.12 * math.sin(self.clock.now * 5) else 0
 	end
 	local clip = self.clip or sheet.poses[self.pose] or sheet.poses.IDLE
 	local cellIndex = clip.start + MoveClip.frameAt(clip, self.clock.now - self.poseAt) - 1
@@ -427,10 +438,8 @@ function Actor.setSpotlit(self: Actor, spotlit: boolean)
 		return
 	end
 	self.spotlit = spotlit
-	local shade = if spotlit then 1 else 0.38
-	if self.image then
-		self.image.ImageColor3 = Color3.new(shade, shade, shade)
-	else
+	if not self.image then -- sprites are tinted in updateFrame
+		local shade = if spotlit then 1 else 0.38
 		self.body.BackgroundColor3 = Color3.new():Lerp(self.color, shade)
 		self.head.BackgroundColor3 = Color3.new():Lerp(Color3.fromRGB(250, 220, 190), shade)
 	end
@@ -466,43 +475,41 @@ end
 
 function Actor.setHp(self: Actor, hp: number)
 	self.hp = hp
-	self.hpFill.Size = UDim2.fromScale(math.clamp(hp / self.maxHp, 0, 1), 1)
+	self.bar:set(hp, self.shield, self.maxHp)
 end
 
 function Actor.setShield(self: Actor, value: number)
 	self.shield = value
-	self.shieldFill.Size = UDim2.fromScale(math.clamp(value / self.maxHp, 0, 1), 0.4)
+	self.bar:set(self.hp, value, self.maxHp)
 end
 
-function Actor.setStatus(self: Actor, status: string, on: boolean)
-	self.statuses[status] = if on then true else nil
-	local parts = {}
-	for _, id in
-		{
-			"TAUNT",
-			"GUARD",
-			"SHIELD",
-			"STUN",
-			"SILENCE",
-			"BURN",
-			"POISON",
-			"ATTACK_UP",
-			"ATTACK_DOWN",
-			"DEFENSE_UP",
-			"DEFENSE_DOWN",
-			"DODGE",
-			"REGEN",
-			"COUNTERATTACK",
-		}
-	do
-		if self.statuses[id] then
-			table.insert(parts, Theme.STATUS_SHORT[id])
-		end
+function Actor.drawStatuses(self: Actor)
+	self.statusVersion += 1
+	self.chipsHeight = StatusChips.draw(self.chips, self.statuses, 17, 4, true)
+end
+
+-- `details` is only needed when a status starts or refreshes.
+function Actor.setStatus(self: Actor, status: string, on: boolean, details: StatusChips.Status?)
+	if on == false and not self.statuses[status] then
+		return
 	end
-	self.statusLabel.Text = table.concat(parts, " ")
+	self.statuses[status] = if on then details or { turns = 0, stacks = 1, value = 0 } else nil
+	self.statusFx:set(status, on)
+	self:drawStatuses()
 	if status == "SHIELD" and not on then
 		self:setShield(0)
 	end
+end
+
+-- The sim counts durations down at the start of the unit's turn (Stun waits for
+-- the turn it skips) and only logs the ones that end, so keep count here.
+function Actor.countDownStatuses(self: Actor)
+	for id, status in self.statuses do
+		if id ~= "STUN" then
+			status.turns = math.max(0, status.turns - 1)
+		end
+	end
+	self:drawStatuses()
 end
 
 function Actor.setComboState(self: Actor, state: string?)
@@ -521,6 +528,9 @@ function Actor.kill(self: Actor)
 	-- Units KO'd mid-air fall to the ground.
 	self:moveTo(Vector2.new(self.pos.X, self.home.Y), 0.25, "inQuad")
 	self:setComboState(nil)
+	table.clear(self.statuses)
+	self.statusFx:clear()
+	self:drawStatuses()
 	self:refreshOverlay()
 	local body, head, image = self.body, self.head, self.image
 	self.clock:animate(0.4, "linear", function(a)

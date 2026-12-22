@@ -61,6 +61,19 @@ For each launch unit, complete one canonical card referencing `CONTRACTS.md` fie
 - `Passive` (always-on rule; awakening upgrade delta)
 - `Art Batch Tags` (body template, weapon/prop archetype, VFX element — linked to `character-design-batching.md`)
 
+#### In the game now
+
+Source of truth: `src/shared/Data/Moves.luau` and `Passives.luau`. Percentages are of ATK. Hit counts, targets and combo states match the finished animations, so change those only together with the art.
+
+| Unit | Attack | Skill | Ult | Chase | Passive |
+|---|---|---|---|---|---|
+| **Yellow Flash** | 100%, Defense Down | 160%, always crits vs Defense Down, Knockdown | 140% to all, Defense Down on all, High Float | High Float → 45%, Defense Down, Knockdown | **Already There:** also chases High Float, Low Float and Knockback on Defense Down targets, with no once-per-round limit, when nobody else can take the link |
+| **Lightning Avenger** | 110% | 180%, 50% Stun (always vs Burn), Knockback | 150% to all, Burn on all for 3 turns, Knockdown | Knockdown → 45%, Burn, Knockback | **Who's Next:** +20% damage vs Burn; a kill readies his Skill and gives Attack Up |
+| **Orange Fox Ninja** | 100% | 160%, Counterattack on self, Low Float | 260%, up to +50% more as he loses HP, Knockback | Knockback → 45%, Low Float | **Never Stay Down:** once per battle survives a lethal turn at 1 HP, loses all debuffs, gains Regen and Attack Up |
+| **Crimson Crow** | 100%, Ult 1 turn sooner | Dodge the next enemy move | 240%, ignores DEF, Stun, Attack Down for 3 turns | High or Low Float → 45%, Knockdown | **Never There:** starts with Dodge up; dodging Silences the attacker for its next turn |
+| **Limitless Frost** | 100%, Low Float | Strips 1 buff, then 160%, High Float | 150% to all, Silences all for their next turn, Knockdown | High Float → 45%, Knockback | **Infinity:** immune to combo states; each one blocked takes 1 turn off his Skill |
+| **Cherry Blossom Medic** | 100%, High Float | Heals the lowest-HP ally 260%, removes 1 debuff, Attack Up on self | 150% to all, Regen on allies, Knockdown | Low Float → 45%, High Float | **Overflowing Bloom:** half of her healing past full HP becomes a Shield |
+
 ### 3.4 Duplicate Unit & Awakening Design *(TBD — Blocked by PRD D-05)*
 - [ ] Define what pulling a duplicate unit converts into (e.g., Unit Shards + Universal Exchange Tokens for the Direct-Purchase Shelf).
 - [ ] Define Awakening upgrade table per unit (which part upgrades: Passive + Ult, max Awakening tier, visual aura/border unlock).

@@ -33,6 +33,10 @@ local ALL: { StatusId } = {
 -- Cleanse removes the most disruptive debuff first.
 local CLEANSE_ORDER: { StatusId } = { "STUN", "SILENCE", "POISON", "BURN", "DEFENSE_DOWN", "ATTACK_DOWN" }
 
+-- Dispel strips the most protective buff first.
+local DISPEL_ORDER: { StatusId } =
+	{ "SHIELD", "DODGE", "GUARD", "TAUNT", "COUNTERATTACK", "ATTACK_UP", "DEFENSE_UP", "REGEN" }
+
 local DEBUFFS: { [StatusId]: boolean } = {
 	BURN = true,
 	POISON = true,
@@ -108,19 +112,34 @@ function Statuses.remove(state: BattleState, unit: Unit, id: StatusId, eventType
 	end
 end
 
--- Removes up to `count` debuffs. Returns how many were removed.
-function Statuses.cleanse(state: BattleState, unit: Unit, count: number): number
+local function removeFirst(
+	state: BattleState,
+	unit: Unit,
+	order: { StatusId },
+	count: number,
+	eventType: string
+): number
 	local removed = 0
-	for _, id in CLEANSE_ORDER do
+	for _, id in order do
 		if removed >= count then
 			break
 		end
 		if unit.statuses[id] then
-			Statuses.remove(state, unit, id, "STATUS_CLEANSED")
+			Statuses.remove(state, unit, id, eventType)
 			removed += 1
 		end
 	end
 	return removed
+end
+
+-- Removes up to `count` debuffs. Returns how many were removed.
+function Statuses.cleanse(state: BattleState, unit: Unit, count: number): number
+	return removeFirst(state, unit, CLEANSE_ORDER, count, "STATUS_CLEANSED")
+end
+
+-- Removes up to `count` buffs. Returns how many were removed.
+function Statuses.dispel(state: BattleState, unit: Unit, count: number): number
+	return removeFirst(state, unit, DISPEL_ORDER, count, "STATUS_DISPELLED")
 end
 
 -- Burn / Poison / Regen at the start of the unit's turn. Returns the HP change
