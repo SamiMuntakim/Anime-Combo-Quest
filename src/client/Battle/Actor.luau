@@ -3,6 +3,9 @@
 -- animated ImageLabels; the rest fall back to a placeholder built from Frames.
 -- Everything else (position, poses, HP bar, statuses) is the same for both.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Mobs = require(ReplicatedStorage.Shared.Data.Mobs)
+
 local Clock = require("./Clock")
 local HealthBar = require("./HealthBar")
 local Icons = require("./Icons")
@@ -29,6 +32,8 @@ export type Pose =
 local Actor = {}
 Actor.__index = Actor
 
+local idleRandom = Random.new()
+
 export type Info = {
 	id: string,
 	defId: string,
@@ -51,6 +56,8 @@ export type Actor = typeof(setmetatable(
 		image: ImageLabel?,
 		white: ImageLabel?,
 		poseAt: number,
+		idleSpeed: number?,
+		idleOffset: number,
 		clip: MoveClip.Clip?, -- set while pose is "MOVE"
 		spotlit: boolean,
 		shown: boolean,
@@ -234,6 +241,7 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		(white :: ImageLabel).Visible = false
 	end
 
+	local mobIdle = if sheet and Mobs.byId[info.defId] then sheet.poses.IDLE else nil
 	local self = setmetatable({
 		info = info,
 		clock = clock,
@@ -244,6 +252,8 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		image = image,
 		white = white,
 		poseAt = clock.now,
+		idleSpeed = if mobIdle then idleRandom:NextNumber(0.36, 0.5) else nil,
+		idleOffset = if mobIdle then idleRandom:NextNumber() * MoveClip.duration(mobIdle) else 0,
 		clip = nil :: MoveClip.Clip?,
 		spotlit = true,
 		shown = true,
@@ -411,7 +421,12 @@ function Actor.updateFrame(self: Actor)
 		end
 	end
 	local clip = self.clip or sheet.poses[self.pose] or sheet.poses.IDLE
-	local cellIndex = clip.start + MoveClip.frameAt(clip, self.clock.now - self.poseAt) - 1
+	local elapsed = self.clock.now - self.poseAt
+	if self.pose == "IDLE" and self.idleSpeed then
+		-- Keep each mob's rhythm across pose changes, even when a whole group recovers together.
+		elapsed = self.clock.now * self.idleSpeed + self.idleOffset
+	end
+	local cellIndex = clip.start + MoveClip.frameAt(clip, elapsed) - 1
 	for _, label in { self.image, self.white } :: { ImageLabel } do
 		Sprites.show(label, cellIndex, sheet.cell, sheet.columns, self.look)
 	end
