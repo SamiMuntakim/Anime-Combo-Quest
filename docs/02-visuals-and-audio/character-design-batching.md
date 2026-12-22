@@ -5,6 +5,8 @@
 > **Depends On:** [PRD.md](../PRD.md), [CONTRACTS.md](../CONTRACTS.md)  
 > **Feeds Into:** [roster-and-kits.md](../01-gameplay/roster-and-kits.md), [move-and-vfx-design.md](./move-and-vfx-design.md), [shop-catalog-and-pricing.md](../03-menus-and-shop/shop-catalog-and-pricing.md), [data-models-and-content-pipeline.md](../05-technical-architecture/data-models-and-content-pipeline.md)
 
+> **Production workflow:** [sprite-pack-workflow.md](./sprite-pack-workflow.md) is the step-by-step process and the current 128×128 standard for new packs. It replaces the TBD cell size, frame counts and batch stages in §3.1, §3.2 and §3.4 below.
+
 ---
 
 ## 1. Purpose & Scope
@@ -56,6 +58,14 @@ Define the assembly-line stages for a batch of units (e.g., Batch 1 = 4 Free Sta
   - `EDITION` (199–399 R): Seasonal costume overlay (Frost/Festival/Ronin) + matching VFX tint override.
   - `SHOWPIECE` (499–599 R): Costume redesign + custom aura + custom ult cut-in / sound hook.
 - [ ] **Batching Skins:** Design themed 4–5 unit Skin Sets (like APL's Frost / Snowfall sets) using one shared seasonal palette & prop library for high-value bundles!
+
+### 3.6 Pets
+Pets are drawn by scripts, not by hand, so all ten share one look:
+
+- `tools/ui/draw_pets.py` writes `UI/PetData.luau`: 32×32 cells, feet on row 30, facing right, one dark outline, and the same few colour ramps for everyone. Eight frames each: 4 idle, blink, crouch, in the air, happy. A new pet is one function plus a line in `PETS`, with the corner of its face for icons.
+- `tools/ui/draw_pet_room.py` writes `UI/PetRoomData.luau`: the room on the Pets screen, the nest and the egg.
+- Both take a file name to save a preview: `python tools/ui/draw_pets.py pets.png`. Look at it before you keep a change.
+- Show them with `Kit.pet` and `Kit.petFace` ([ui-kit.md](./ui-kit.md)), at whole multiples only.
 
 ---
 

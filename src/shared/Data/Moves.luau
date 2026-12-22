@@ -6,6 +6,7 @@
 -- table includes them.
 
 local MobMoves = require("./MobMoves")
+local RaidMoves = require("./RaidMoves")
 local Types = require("../BattleSim/Types")
 
 type MoveDef = Types.MoveDef
@@ -731,7 +732,7 @@ local list: { MoveDef } = {
 }
 
 local Moves: { [string]: MoveDef } = {}
-for _, group in { list, MobMoves } do
+for _, group in { list, MobMoves, RaidMoves } do
 	for _, move in group do
 		assert(Moves[move.id] == nil, `duplicate move id {move.id}`)
 		Moves[move.id] = move

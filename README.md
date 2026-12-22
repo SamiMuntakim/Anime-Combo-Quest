@@ -4,7 +4,7 @@ A pixel-art, turn-based anime chase-combo RPG for Roblox.
 
 ## Planning Tree (Start Here)
 
-This repository is currently in **Phase 0 (Top-Down Product Planning)**. All product, gameplay, visual batching, shop/monetization, economy, technical, and launch plans live in a single hierarchical tree under [`docs/`](./docs/):
+Combat, menus, shop, economy, saves and live events are built and tested headlessly. **Next:** run them in Studio with the [Studio checklist](./docs/06-production-and-launch/studio-checklist.md). All product, gameplay, visual batching, shop/monetization, economy, technical, and launch plans live in a single hierarchical tree under [`docs/`](./docs/):
 
 - **Master PRD:** [docs/PRD.md](./docs/PRD.md) — Vision, 6 Product Pillars, Playbook Monetization Readiness, Structural Risks, Phased Rollout, and Wave 0 Executive Decisions.
 - **How We Fill Out This Tree:** [docs/PLANNING_PROCESS.md](./docs/PLANNING_PROCESS.md) — 5-Wave top-down finalization order, document lifecycle, and pre-implementation audit gates.
@@ -42,4 +42,4 @@ Setup (once): install [Rokit](https://github.com/rojo-rbx/rokit), then `rokit in
 
 - **Sync to Studio:** `rojo serve`, then click Connect in Studio's Rojo plugin.
 - **Run all checks** (format, lint, types, tests): `bash scripts/check.sh` — CI runs the same script on every push and PR.
-- **Tests only:** `lune run tests/run` (optional filter: `lune run tests/run rng`).
+- **Tests only:** `lune run tests/run` (one after another, so it takes minutes; filter by file or name: `lune run tests/run client/shop`, `lune run tests/run rng`).

@@ -29,17 +29,17 @@
 
 ## 3. Structured Gaps to Fill
 
-### 3.1 Launch Roster Size & Balance Matrix *(TBD)*
+### 3.1 Launch Roster — built
 *Locked 2026-12-22 (PRD D-03): 12 launch units.*
 
 | Rarity | Count | Units | Notes |
 |---|---:|---|---|
-| `RARE` | 4 | Iron Monk (Tank, Water), Gale Ronin (DPS, Wind), Venom Shade (Support, Dark), Lotus Sage (Healer, Fire) | Free starter team. Art still to draw |
-| `EPIC` | 4 | Orange Fox Ninja (DPS, Wind), Crimson Crow (Support, Dark), Tidebreaker (DPS, Water), Cherry Blossom Medic (Healer, Light) | Medic art still to draw |
+| `RARE` | 4 | Iron Monk (Tank, Water), Gale Ronin (DPS, Wind), Venom Shade (Support, Dark), Lotus Sage (Healer, Fire) | Free starter team |
+| `EPIC` | 4 | Orange Fox Ninja (DPS, Wind), Crimson Crow (Support, Dark), Tidebreaker (DPS, Water), Cherry Blossom Medic (Healer, Light) | |
 | `LEGENDARY` | 3 | Yellow Flash (DPS, Light), Shrine Tyrant (DPS, Fire), Lightning Avenger (DPS, Dark) | |
 | `MYTHIC` | 1 | Limitless Frost (DPS, Light) | |
 
-The Legendary, Mythic and Epic units have finished art, except the Medic. In `Units.luau` the 4 Rares are still marked `isFixture` (hidden from players); remove that from each one when its art is in. Flame Fist stays a test unit and is not in the launch 12.
+Every unit has its art. Flame Fist is a test unit, marked `isFixture` in `Units.luau`, and is not in the launch 12.
 
 Jade Empress (Legendary Healer, Wind) is in the game as a 13th unit, on top of the launch 12. Her rarity, element and stat grades are starting values.
 
@@ -47,14 +47,18 @@ Element balance check (`FIRE`, `WIND`, `WATER`, `LIGHT`, `DARK`):
 - [x] Launch 12: Fire 2, Wind 2, Water 2, Light 3, Dark 3. Add Fire, Wind and Water units first after launch.
 - [ ] Iron Monk is the only Tank. Add a second one early after launch.
 
-### 3.2 Chase-Link Graph Coverage *(TBD)*
-Map every launch unit onto the 4-state directed graph so there are **no dead-end states**:
-- [ ] Table of **Starters** (Attack/Skill/Ult applying each of `HIGH_FLOAT`, `LOW_FLOAT`, `KNOCKDOWN`, `KNOCKBACK`).
-- [ ] Table of **Extenders** (Chase: `State A → State B`, including air juggles like `HIGH_FLOAT → HIGH_FLOAT`).
-- [ ] Table of **Finishers** (Chase: `State A → None`, typically granting heal/shield/burn/poison/heavy burst).
-- [ ] **Guaranteed Free Starter Chain:** Define the exact 4 starter units given in Tutorial / Chapter 1 that naturally execute a **12–16 hit chain** out of the box!
+### 3.2 Chase-Link Graph — no dead ends
 
-### 3.3 Full Unit Kit Specification Cards *(TBD)*
+| State | Who starts it | Who chases it, and what comes next |
+|---|---|---|
+| **High Float** | Gale Ronin, Yellow Flash, Limitless Frost, Shrine Tyrant, Cherry Blossom Medic | Yellow Flash and Crimson Crow → Knockdown · Limitless Frost and Shrine Tyrant → Knockback · Tidebreaker → High Float again |
+| **Low Float** | Orange Fox Ninja, Limitless Frost, Tidebreaker | Gale Ronin and Cherry Blossom Medic → High Float · Crimson Crow → Knockdown |
+| **Knockdown** | Yellow Flash, Lightning Avenger, Limitless Frost, Shrine Tyrant, Cherry Blossom Medic | Iron Monk, Lightning Avenger and Shrine Tyrant → Knockback · Lotus Sage → ends it with a heal |
+| **Knockback** | Gale Ronin, Lightning Avenger, Orange Fox Ninja, Tidebreaker | Venom Shade, Orange Fox Ninja and Jade Empress → Low Float |
+
+**The free starter chain is 9 hits:** Gale Ronin's Crosswind (4, Knockback) → Venom Shade (2, Low Float) → Gale Ronin (3, High Float). Nobody on the starter team can knock down, so Iron Monk and Lotus Sage only join in once a summoned unit does. That is on purpose: the first new unit makes the chain visibly longer.
+
+### 3.3 Unit Kits — built
 For each launch unit, complete one canonical card referencing `CONTRACTS.md` fields:
 - `id`, `displayName`, `rarity`, `element`, `role`, `statProfile` (archetype template)
 - `Attack` (hit count, state/status)
@@ -70,6 +74,10 @@ Source of truth: `src/shared/Data/Moves.luau` and `Passives.luau`. Percentages a
 
 | Unit | Attack | Skill | Ult | Chase | Passive |
 |---|---|---|---|---|---|
+| **Iron Monk** | 100% | Taunt for 2 turns, Shield of 20% of his max HP | Shield of 15% of max HP on all allies | Knockdown → 100%, Knockback | **Iron Body:** +20% max HP |
+| **Gale Ronin** | 100%, High Float | 180%, Knockback | 160% to all, High Float | Low Float → 100%, High Float | **Wind Reader:** +15% crit chance against enemies in a combo state |
+| **Venom Shade** | 100%, Poison | 80%, Silence for the next turn | 140% to all, Poison on all, Stun on the primary target | Knockback → 100%, Poison, Low Float | **Deep Venom:** Poison stacks up to 4 instead of 3 |
+| **Lotus Sage** | 100% | Heals the lowest-HP ally 200%, removes 1 debuff | Heals all allies 150%, Shield of 100% | Knockdown → 80%, heals the lowest-HP ally 60% | **Lotus Grace:** +15% healing |
 | **Yellow Flash** | 100%, Defense Down | 160%, always crits vs Defense Down, Knockdown | 140% to all, Defense Down on all, High Float | High Float → 45%, Defense Down, Knockdown | **Already There:** also chases High Float, Low Float and Knockback on Defense Down targets, with no once-per-round limit, when nobody else can take the link |
 | **Lightning Avenger** | 110% | 180%, 50% Stun (always vs Burn), Knockback | 150% to all, Burn on all for 3 turns, Knockdown | Knockdown → 45%, Burn, Knockback | **Who's Next:** +20% damage vs Burn; a kill readies his Skill and gives Attack Up |
 | **Orange Fox Ninja** | 100% | 160%, Counterattack on self, Low Float | 260%, up to +50% more as he loses HP, Knockback | Knockback → 45%, Low Float | **Never Stay Down:** once per battle survives a lethal turn at 1 HP, loses all debuffs, gains Regen and Attack Up |
@@ -86,6 +94,24 @@ Source of truth: `src/shared/Data/Moves.luau` and `Passives.luau`. Percentages a
 
 ### 3.5 Post-Launch Roster Expansion Cadence *(TBD)*
 - [ ] Plan Wave 1 / Update 1–3 banner slots (2–4 new units per major update + seasonal skins for existing launch units to keep content cheap per `PLAYBOOK.md`).
+
+### 3.6 Story Enemies — built
+Two crews, in `Data/Mobs.luau` and `Data/MobMoves.luau`. They have an Attack only; bosses add a Skill, and the two of chapter 2 a Chase. No Ult, no Passive. Players can't own them, and they also fill Infinite Waves and events.
+
+| Redwake Pirates | | Duskveil Squad | |
+|---|---|---|---|
+| Kip | Recruit | Pip | Always hits the front row |
+| Vale | Duelist | Haze | Dodges the next move |
+| Nettle | Poison | Echo | Knockback; also fights as paper copies |
+| Penny | Gunner | Inka | Can Silence |
+| Mistral | Storm witch | Salve | Heals 15% and removes a debuff |
+| Doc Brine | Healer | Bramble | Hits back when struck |
+| Knuckles | Bruiser | Boulder | Big shield for the back row, Knockdown |
+| Dredge | Tank | **Old Cleaver** | Mid-boss: splash and Defense Down, chases Knockback |
+| **Cinder** | Mid-boss | **Lord Umbra** | Boss: hits everyone and dodges, chases Knockback and Knockdown |
+| **Captain Rosa** | Boss | | |
+
+**Art:** the pirates were drawn. The ninjas are built from existing sheets by `tools/sprites/make_duskveil.py`, which adds masks, hoods, headbands and new colors. `tools/sprites/import_mobs.py` turns both crews into `Battle/SpriteData`, and `tools/ui/draw_icons.py` makes their portraits.
 
 ---
 
@@ -109,6 +135,6 @@ Source of truth: `src/shared/Data/Moves.luau` and `Passives.luau`. Percentages a
 ## 6. Planning Definition of Done
 
 - [ ] Every launch unit has a complete 5-part kit card + Awakening upgrade + IP-clean name/skill names.
-- [ ] Element, Role, Rarity, and Chase-Link matrices show zero gaps or dead-end states.
-- [ ] Starter 4-unit free team reliably executes a 12+ hit combo verified on paper.
+- [x] Element, Role, Rarity, and Chase-Link matrices show zero gaps or dead-end states.
+- [x] The starter team lands its 9-hit chain in the first fight every time (measured).
 - [ ] Every unit's moves map 1-to-1 to reusable animation/VFX templates in `02-visuals-and-audio/`.

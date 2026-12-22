@@ -147,6 +147,7 @@ Pure ordered stream emitted by `BattleSim.run(teamA, teamB, seed, options)`:
 - `STATUS_APPLIED`, `STATUS_REFRESHED`, `STATUS_CLEANSED`, `STATUS_DISPELLED` (a buff was stripped), `HEAL_APPLIED`, `SHIELD_APPLIED`, `SHIELD_BROKEN`
 - `COUNTERATTACK_TRIGGERED` (unit, attacker — resolves after the enemy's action + chain), `STUN_SKIPPED_TURN`, `CHARM_SKIPPED_TURN`
 - `PASSIVE_TRIGGERED` (unit, passiveId, name — its effects follow as normal events)
+- `PET_TRIGGERED` (side, petId, name — once per pet as the battle starts; its effects follow as normal events, with `petA` or `petB` as their source)
 - `UNIT_DEFEATED`
 - `TURN_END`, `BATTLE_END` (winner, summaryStats)
 

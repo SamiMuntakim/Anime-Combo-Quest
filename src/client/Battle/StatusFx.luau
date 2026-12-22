@@ -27,6 +27,11 @@ local function at(gui: GuiObject, x: number, y: number)
 	gui.Position = UDim2.new(0.5, x, 1, -y)
 end
 
+-- How much wider than usual a unit of this height is; 1 for all but raid bosses.
+local function giant(height: number): number
+	return math.max(1, height / 130)
+end
+
 -- Pieces that drift up (or down) beside the body and fade.
 local function drift(name: string, count: number, direction: number, period: number): Look
 	return {
@@ -108,8 +113,9 @@ local LOOKS: { [string]: Look } = {
 		end,
 		place = function(gui, _, _, t, height, lying)
 			local pulse = math.sin(t * 2.5)
-			local tall = if lying then 50 else height + 14
-			gui.Size = UDim2.fromOffset(82 + pulse * 2, tall + pulse * 2)
+			local wide = giant(height)
+			local tall = if lying then 50 * wide else height + 14
+			gui.Size = UDim2.fromOffset(82 * wide + pulse * 2, tall + pulse * 2)
 			gui.BackgroundTransparency = 0.84 - pulse * 0.04
 			at(gui, 0, tall / 2 - 6)
 		end,
@@ -169,6 +175,8 @@ function StatusFx.update(self: StatusFx, t: number, height: number, lying: boole
 	for status, pieces in self.pieces do
 		for i, piece in pieces do
 			LOOKS[status].place(piece.gui, i, #pieces, t, height, lying)
+			local place = piece.gui.Position
+			piece.gui.Position = UDim2.new(0.5, place.X.Offset * giant(height), 1, place.Y.Offset)
 		end
 	end
 end

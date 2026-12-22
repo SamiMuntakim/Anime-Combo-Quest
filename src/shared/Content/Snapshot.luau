@@ -1,22 +1,32 @@
 --!strict
--- Builds BattleSim UnitSnapshots from content data, for playable units and mobs. The server uses this with a
--- player's profile (level now; gear/awakening later); tests and tools use it
--- directly. BattleSim itself never reads Data/.
+-- Builds BattleSim UnitSnapshots from content data (playable units and mobs) and
+-- a player's profile (level, awakening, grade, gear). Shared Data tables are never changed; whatever
+-- awakening alters is copied first. BattleSim itself never reads Data/.
 
+local Awakening = require("./Awakening")
+local Economy = require("../Data/Economy")
+local Gear = require("../Data/Gear")
+local MetaTypes = require("../Meta/Types")
 local Mobs = require("../Data/Mobs")
 local Moves = require("../Data/Moves")
 local Passives = require("../Data/Passives")
+local Stages = require("../Data/Stages")
 local StatGrades = require("../Data/StatGrades")
 local Types = require("../BattleSim/Types")
 local Units = require("../Data/Units")
+
+type Profile = MetaTypes.Profile
 
 local Snapshot = {}
 
 export type UnitOptions = {
 	level: number?,
+	awakening: number?, -- 0..3
+	grade: number?, -- 0..5, from duplicates
+	gear: { [MetaTypes.StatId]: number }?, -- summed bonuses (Data/Gear.bonuses)
 }
 
-function Snapshot.stats(unitId: string, level: number?): Types.Stats
+function Snapshot.stats(unitId: string, level: number?, opts: UnitOptions?): Types.Stats
 	local growth = 1 + StatGrades.GROWTH_PER_LEVEL * ((level or 1) - 1)
 	local mob = Mobs.byId[unitId]
 	if mob then
@@ -30,39 +40,61 @@ function Snapshot.stats(unitId: string, level: number?): Types.Stats
 	end
 	local def = Units.byId[unitId]
 	assert(def, `unknown unit {unitId}`)
+	local options: UnitOptions = opts or {}
+	local gear: { [MetaTypes.StatId]: number } = options.gear or {}
 	local v = StatGrades.VALUES
 	local rarity = StatGrades.RARITY_MULT[def.rarity]
+	if (options.awakening or 0) >= 3 then
+		growth *= 1 + Economy.AWAKEN_STATS
+	end
+	growth *= 1 + Economy.GRADE_STATS * (options.grade or 0)
 	return {
-		hp = math.floor(v[def.grades.hp].hp * rarity * growth),
-		atk = math.floor(v[def.grades.atk].atk * rarity * growth),
-		def = math.floor(v[def.grades.def].def * rarity * growth),
-		critRate = v[def.grades.crit].crit,
-		critDmg = StatGrades.CRIT_DMG,
+		hp = math.floor(v[def.grades.hp].hp * rarity * growth * (1 + (gear.HP or 0))),
+		atk = math.floor(v[def.grades.atk].atk * rarity * growth * (1 + (gear.ATK or 0))),
+		def = math.floor(v[def.grades.def].def * rarity * growth * (1 + (gear.DEF or 0))),
+		critRate = math.min(1, v[def.grades.crit].crit + (gear.CRIT_RATE or 0)),
+		critDmg = StatGrades.CRIT_DMG + (gear.CRIT_DMG or 0),
 	}
 end
 
-local function getMove(unitId: string, id: string): Types.MoveDef
-	local move = Moves[id]
-	assert(move, `unit {unitId} references unknown move {id}`)
-	return move
-end
-
--- A playable unit or a mob.
+-- A playable unit, or a mob: those may lack a Skill and have no Ult, Chase or Passive.
 function Snapshot.unit(unitId: string, opts: UnitOptions?): Types.UnitSnapshot
-	local def: Units.UnitDef | Mobs.MobDef = Mobs.byId[unitId] or Units.byId[unitId]
-	assert(def, `unknown unit {unitId}`)
-	local kit: Types.Kit = {}
-	for slot, id in def.kit :: { [Types.KitSlot]: string } do
-		kit[slot] = getMove(unitId, id)
+	local options: UnitOptions = opts or {}
+	local awakening = options.awakening or 0
+	local function move(id: string): Types.MoveDef
+		local m = Moves[id]
+		assert(m, `unit {unitId} references unknown move {id}`)
+		return m
 	end
-	local playable = Units.byId[unitId]
+	local mob = Mobs.byId[unitId]
+	if mob then
+		local kit: Types.Kit = {}
+		for slot, moveId in mob.kit :: { [Types.KitSlot]: string } do
+			kit[slot] = move(moveId)
+		end
+		return {
+			defId = mob.id,
+			name = mob.name,
+			element = mob.element,
+			stats = Snapshot.stats(unitId, options.level),
+			kit = kit,
+		}
+	end
+	local def = Units.byId[unitId]
+	assert(def, `unknown unit {unitId}`)
+	local ult, passive = move(def.kit.ULT), Passives[def.passive]
 	return {
 		defId = def.id,
 		name = def.name,
 		element = def.element,
-		stats = Snapshot.stats(unitId, if opts then opts.level else nil),
-		kit = kit,
-		passive = if playable then Passives[playable.passive] else nil,
+		stats = Snapshot.stats(unitId, options.level, options),
+		kit = {
+			ATTACK = move(def.kit.ATTACK),
+			SKILL = move(def.kit.SKILL),
+			ULT = if awakening >= 2 then Awakening.ult(ult) else ult,
+			CHASE = move(def.kit.CHASE),
+		},
+		passive = if awakening >= 1 then Awakening.passive(passive) else passive,
 	}
 end
 
@@ -73,6 +105,118 @@ function Snapshot.team(unitIds: { string }, opts: UnitOptions?): Types.TeamSnaps
 		team[i] = Snapshot.unit(id, opts)
 	end
 	return team
+end
+
+---------------------------------------------------------------------------
+-- Enemies
+---------------------------------------------------------------------------
+
+-- Hits back for almost nothing, never uses its Skill or Ult, and can't be beaten.
+local function dummy(): Types.UnitSnapshot
+	local unit = Snapshot.unit("iron_monk")
+	local kit = table.clone(unit.kit)
+	for _, slot in { "SKILL", "ULT" } :: { Types.KitSlot } do
+		local move = table.clone(kit[slot])
+		move.initialCooldown = 999
+		kit[slot] = move
+	end
+	return {
+		defId = unit.defId,
+		name = "Training Dummy",
+		element = unit.element,
+		stats = { hp = 9999999, atk = 0, def = unit.stats.def, critRate = 0, critDmg = StatGrades.CRIT_DMG },
+		kit = kit,
+	}
+end
+
+function Snapshot.enemies(stage: Stages.StageDef): Types.TeamSnapshot
+	if stage.kind == "DUMMY" then
+		return { dummy() }
+	end
+	local modifier: any = stage.modifier or {}
+	local team = {}
+	for i, enemy in stage.enemies do
+		local unit = Snapshot.unit(enemy.unitId, { level = enemy.level })
+		local stats = unit.stats
+		stats.hp = math.floor(stats.hp * (enemy.hp or 1) * (modifier.hp or 1))
+		stats.atk = math.floor(stats.atk * (enemy.atk or 1) * (modifier.atk or 1))
+		stats.def = math.floor(stats.def * (modifier.def or 1))
+		team[i] = unit
+	end
+	return team
+end
+
+---------------------------------------------------------------------------
+-- From a profile
+---------------------------------------------------------------------------
+
+-- A unit as the player has it. `overrides` answers "what if": a higher level or
+-- awakening, or another gear item in a slot.
+export type Overrides = { level: number?, awakening: number?, weapon: string?, charm: string? }
+
+local function options(p: Profile, unitId: string, overrides: Overrides?): UnitOptions
+	local unit = p.roster[unitId]
+	local o: Overrides = overrides or {}
+	local gear: { [MetaTypes.StatId]: number } = {}
+	for _, uid in { o.weapon or (unit and unit.weapon) or "", o.charm or (unit and unit.charm) or "" } do
+		local item = p.gear[uid]
+		if item then
+			for stat, amount in Gear.bonuses(item.defId, item.level, item.secondary) do
+				gear[stat] = (gear[stat] or 0) + amount
+			end
+		end
+	end
+	return {
+		level = o.level or (if unit then unit.level else 1),
+		awakening = o.awakening or (if unit then unit.awakening else 0),
+		grade = if unit then unit.grade else 0,
+		gear = gear,
+	}
+end
+
+-- A unit the player doesn't own comes back as it would be at level 1.
+function Snapshot.fromProfile(p: Profile, unitId: string, overrides: Overrides?): Types.UnitSnapshot
+	return Snapshot.unit(unitId, options(p, unitId, overrides))
+end
+
+-- Empty slots close up: a battle has no gaps in the turn order.
+function Snapshot.teamFromProfile(p: Profile, slots: { string }): Types.TeamSnapshot
+	local team = {}
+	for _, id in slots do
+		if id ~= "" and p.roster[id] then
+			table.insert(team, Snapshot.fromProfile(p, id))
+		end
+	end
+	return team
+end
+
+---------------------------------------------------------------------------
+-- Power: one number to compare teams by. Counts HP, ATK, DEF and crit, never
+-- how well a team chains: beating a higher number with a good formation is the
+-- point.
+---------------------------------------------------------------------------
+
+local POWER_SCALE = 0.79 -- puts the four starters at level 1 near 1,000
+
+function Snapshot.power(stats: Types.Stats): number
+	local toughness = stats.hp * (1 + stats.def / 200)
+	local damage = stats.atk * (1 + stats.critRate * (stats.critDmg - 1))
+	return POWER_SCALE * math.sqrt(toughness * damage)
+end
+
+function Snapshot.unitPower(p: Profile, unitId: string, overrides: Overrides?): number
+	local o = options(p, unitId, overrides)
+	return math.floor(Snapshot.power(Snapshot.stats(unitId, o.level, o)) + 0.5)
+end
+
+function Snapshot.teamPower(p: Profile, slots: { string }): number
+	local total = 0
+	for _, id in slots do
+		if id ~= "" and p.roster[id] then
+			total += Snapshot.unitPower(p, id)
+		end
+	end
+	return total
 end
 
 return Snapshot

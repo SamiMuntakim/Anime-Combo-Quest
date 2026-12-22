@@ -1,0 +1,202 @@
+{
+ "cell": 128,
+ "feet": [
+  64,
+  116
+ ],
+ "body": {
+  "idle": {
+   "start": 0,
+   "loop": true,
+   "frames": [
+    {
+     "ms": 250
+    },
+    {
+     "ms": 250
+    }
+   ],
+   "clones": []
+  },
+  "dash": {
+   "start": 2,
+   "loop": true,
+   "frames": [
+    {
+     "ms": 100
+    },
+    {
+     "ms": 100
+    }
+   ],
+   "clones": []
+  },
+  "hurt": {
+   "start": 4,
+   "loop": false,
+   "frames": [
+    {
+     "ms": 150
+    }
+   ],
+   "clones": []
+  },
+  "airborne": {
+   "start": 5,
+   "loop": true,
+   "frames": [
+    {
+     "ms": 200
+    }
+   ],
+   "clones": []
+  },
+  "knockback": {
+   "start": 6,
+   "loop": false,
+   "frames": [
+    {
+     "ms": 200
+    }
+   ],
+   "clones": []
+  },
+  "knockdown": {
+   "start": 7,
+   "loop": false,
+   "frames": [
+    {
+     "ms": 300
+    }
+   ],
+   "clones": []
+  },
+  "ko": {
+   "start": 8,
+   "loop": false,
+   "frames": [
+    {
+     "ms": 600
+    }
+   ],
+   "clones": []
+  },
+  "attack": {
+   "start": 9,
+   "loop": false,
+   "frames": [
+    {
+     "ms": 100
+    },
+    {
+     "ms": 150,
+     "hand": [
+      110,
+      82
+     ],
+     "hit": true
+    },
+    {
+     "ms": 150
+    }
+   ],
+   "events": [
+    {
+     "effect": "arc",
+     "first": 2,
+     "pin": [
+      100,
+      82
+     ],
+     "angle": 0,
+     "track": [
+      {
+       "ms": 50,
+       "cell": 0,
+       "x": 100,
+       "y": 82,
+       "scale": 0.8
+      },
+      {
+       "ms": 50,
+       "cell": 1,
+       "x": 100,
+       "y": 82,
+       "scale": 0.8
+      },
+      {
+       "ms": 50,
+       "cell": 2,
+       "x": 100,
+       "y": 82,
+       "scale": 0.8
+      },
+      {
+       "ms": 50,
+       "cell": 3,
+       "x": 100,
+       "y": 82,
+       "scale": 0.8
+      }
+     ],
+     "last": 3
+    },
+    {
+     "effect": "spark",
+     "first": 2,
+     "pin": [
+      110,
+      82
+     ],
+     "angle": 0,
+     "track": [
+      {
+       "ms": 50,
+       "cell": 0,
+       "x": 110,
+       "y": 82,
+       "scale": 0.85
+      },
+      {
+       "ms": 50,
+       "cell": 1,
+       "x": 110,
+       "y": 82,
+       "scale": 0.85
+      },
+      {
+       "ms": 50,
+       "cell": 2,
+       "x": 110,
+       "y": 82,
+       "scale": 0.85
+      },
+      {
+       "ms": 50,
+       "cell": 3,
+       "x": 110,
+       "y": 82,
+       "scale": 0.85
+      }
+     ],
+     "last": 3
+    }
+   ],
+   "clones": []
+  }
+ },
+ "effects": {
+  "spark": {
+   "start": 0,
+   "count": 4,
+   "ms": 50,
+   "loop": false
+  },
+  "arc": {
+   "start": 4,
+   "count": 4,
+   "ms": 50,
+   "loop": false
+  }
+ }
+}

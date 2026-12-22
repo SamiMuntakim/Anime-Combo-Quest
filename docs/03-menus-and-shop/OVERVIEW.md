@@ -1,6 +1,7 @@
 # Domain 03: Menus, Navigation & Monetization Shop — Overview
 
-> **Status:** Skeleton v0.1 · **Parent:** [PRD.md](../PRD.md) · **Shared Contracts:** [CONTRACTS.md](../CONTRACTS.md)  
+> **Status:** Built, not yet run in Studio. The code decides where it differs from this page; how the parts fit is in [meta-architecture.md](../05-technical-architecture/meta-architecture.md).  
+> **Parent:** [PRD.md](../PRD.md) · **Shared Contracts:** [CONTRACTS.md](../CONTRACTS.md)  
 > **Research Basis:** `PLAYBOOK.md`, `MECHANICS_CATALOG.md`, `POLICY_AND_ETHICS.md`, `CASE_STUDIES.md` (*Anime Pixel Legends*, *RIVALS*, *Dandy's World*, *Tower Defense Simulator*)
 
 ---
@@ -28,9 +29,9 @@ Own the **complete non-combat UI/menu experience AND the entire monetization sto
 | Rollout Phase | Gate | What's Live in the Shop |
 |---|---|---|
 | **Phase 1 (Prototype)** | None | **Nothing on sale** (receipt, refund, PolicyService & gift infra tested end-to-end) |
-| **Phase 2 (Public Test)** | Playtest loop fun | **3 SKUs only:** Starter Pack (`49–99 R`), 1 Small Cosmetic (`35 R`), 1 Repeatable Helper (`25–49 R`) |
-| **Phase 3 (Full Launch Shop)** | `D1 ≥ 8%`, `Session ≥ 8–10m` | Core 5–7 Passes, Full 4-step Price Ladder, Unit Skins, Bundles, **Gifts**, Extra Storage/Loadout Slots, Whole-Server Boosts, Rotating Skin Shelf |
-| **Phase 4 (Seasons)** | `D7 ≥ 3%`, weekly cadence | Monthly Season Pass (`299–499 R`, ~10+ tiers to start) + Seasonal Skin Sets |
+| **Phase 2 (Public Test)** | Playtest loop fun | **3 SKUs only** (flag `SHOP_CORE`): Starter Bundle `99 R`, Fanfare Finish sound `35 R`, Training Helper x5 `29 R` |
+| **Phase 3 (Full Launch Shop)** | `D1 ≥ 8%`, `Session ≥ 8–10m` | Everything else, behind its own flag: `SHOP_EXPANDED` (passes, bundles, skins, revive), `PAID_SUMMON` (Paid Gems), `DIRECT_UNLOCK` (units), `GIFTS`, `SERVER_CELEBRATION`, `ROTATING_SHOP` |
+| **Phase 4 (Seasons)** | `D7 ≥ 3%`, weekly cadence | Monthly Season Pass (`299 R`, flag `SEASON_PASS`) + Seasonal Skin Sets |
 | **Phase 5 (Scale)** | `ARPDAU ≥ 4 R` | Private Servers, Membership / Plus prompts, Earnings-based Roblox Ads |
 
 ---
@@ -41,8 +42,8 @@ Own the **complete non-combat UI/menu experience AND the entire monetization sto
 |---|---|---|---|---|---|
 | [menu-architecture-and-flows.md](./menu-architecture-and-flows.md) | Wave 2C | Complete screen graph, Hub HUD, Team Builder UX (chase-link highlighter!), Inventory/Gear/Pet menus, 3-tap phone rule | `01-gameplay/*`, `shop-catalog-and-pricing` | `ui-kit-and-audio`, `analytics-and-growth` | `Skeleton` |
 | [summon-and-acquisition.md](./summon-and-acquisition.md) | Wave 2B | Banners, rates, pity counter, live 100% odds UI, `PolicyService` branching, Direct-Purchase Shelf for restricted regions | `roster-and-kits`, `currency-and-sinks` | `shop-catalog-and-pricing`, `compliance-and-risk`, `persistence-and-commerce-infra` | `Skeleton` |
-| [shop-catalog-and-pricing.md](./shop-catalog-and-pricing.md) | Wave 2B | Full SKU matrix (Passes vs. Dev Products), 4-step price ladder, contextual placement (+ sign, Hub walk-path, Roblox Shop icon), Free Trials | `progression-gear-pets`, `currency-and-sinks`, `character-design-batching` | `social-commerce-and-live-offers`, `persistence-and-commerce-infra`, `compliance-and-risk` | `Skeleton` |
-| [social-commerce-and-live-offers.md](./social-commerce-and-live-offers.md) | Wave 2B / 2C | Gift flow, All-Pass / Skin Bundles, VIP perks, Whole-Server treats, Rotating Skin Shop, Season Pass, Rewarded Video (13+ only) | `shop-catalog-and-pricing`, `modes-and-social`, `retention-and-events` | `environments-and-hub`, `persistence-and-commerce-infra`, `analytics-and-growth` | `Skeleton` |
+| [shop-catalog-and-pricing.md](./shop-catalog-and-pricing.md) | Wave 2B | Full SKU matrix (Passes vs. Dev Products), 4-step price ladder, contextual placement (+ sign, Hub walk-path, Roblox Shop icon), Free Trials | `progression-gear-pets`, `currency-and-sinks`, `character-design-batching` | `social-commerce-and-live-offers`, `persistence-and-commerce-infra`, `compliance-and-risk` | Built |
+| [social-commerce-and-live-offers.md](./social-commerce-and-live-offers.md) | Wave 2B / 2C | Gift flow, All-Pass / Skin Bundles, VIP perks, Whole-Server treats, Rotating Skin Shop, Season Pass, Rewarded Video (13+ only) | `shop-catalog-and-pricing`, `modes-and-social`, `retention-and-events` | `environments-and-hub`, `persistence-and-commerce-infra`, `analytics-and-growth` | Built |
 
 ---
 
@@ -50,11 +51,11 @@ Own the **complete non-combat UI/menu experience AND the entire monetization sto
 
 - [x] **PRD D-02** locked: the APL model.
 - [x] Pass list: `VIP`, `2x Drops`, `3x Speed`, `Bigger Gear Bag`, `Skip Summon Animation`, plus `Pet Storage` in Update 1.
-- [ ] Confirm whether Rewarded Video (13+ only, capped 3–4/day, fixed non-required reward like cosmetic try-on or free daily gem bonus) launches in Phase 3 or later.
+- [ ] Rewarded Video is not built. Confirm whether it (13+ only, capped 3–4/day, fixed non-required reward like cosmetic try-on or free daily gem bonus) comes in Phase 3 or later.
 
 ---
 
 ## 5. Domain Planning Gate (Ready for Implementation)
 - [ ] Every screen passes the **≤ 3 taps on a phone** test.
-- [ ] Every SKU has a complete `ProductDef` row (`CONTRACTS.md`) including Type, Price Step, Gift SKU, Refund Rule, and Policy Flag.
+- [x] Every SKU has a complete `ProductDef` in `Data/Products.luau`: type, price to set, exact contents, gift version, flag, gem-free version. `tests/content/products` checks them.
 - [ ] Shop passes 100% of `POLICY_AND_ETHICS.md` §8 Pre-Launch Compliance Check.

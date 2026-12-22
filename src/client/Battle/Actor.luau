@@ -43,6 +43,7 @@ export type Info = {
 	element: string,
 	hp: number,
 	maxHp: number,
+	skin: Sprites.Skin?,
 }
 
 export type Actor = typeof(setmetatable(
@@ -101,11 +102,14 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 	local color = Theme.ELEMENT_COLOR[info.element] or Color3.new(0.8, 0.8, 0.8)
 	local facing = if info.side == "A" then 1 else -1
 
+	local sheet = Sprites.get(info.defId, info.skin)
+	local giant = sheet ~= nil and (sheet.bodyHeight or 0) > 1.5 * HEIGHT
+
 	-- An ellipse in whole art pixels.
 	local shadow = Theme.frame(world, {
 		Name = info.id .. "_Shadow",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Size = UDim2.fromOffset(68, 14),
+		Size = UDim2.fromOffset(if giant then 136 else 68, 14),
 		BackgroundTransparency = 1,
 		ZIndex = 1,
 	})
@@ -213,11 +217,12 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		Size = UDim2.new(1, -4, 1, -4),
 		BackgroundColor3 = Theme.GOLD,
 	})
-	local sheet = Sprites.get(info.defId)
 	local image: ImageLabel?, white: ImageLabel? = nil, nil
 	local outlines: { ImageLabel } = {}
 	if sheet then
 		body.Visible, head.Visible = false, false
+		local silhouette = Sprites.white(sheet)
+		Sprites.effects(sheet) -- now, so the first move doesn't stutter
 		local function layer(content: any, z: number): ImageLabel
 			local label = Instance.new("ImageLabel")
 			label.BackgroundTransparency = 1
@@ -231,13 +236,13 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 			return label
 		end
 		for i, offset in { Vector2.new(-2, 0), Vector2.new(2, 0), Vector2.new(0, -2), Vector2.new(0, 2) } do
-			local outline = layer(sheet.whiteContent, 1)
+			local outline = layer(silhouette, 1)
 			outline.Position += UDim2.fromOffset(offset.X, offset.Y)
 			outline.ImageColor3 = Theme.OUTLINE
 			outlines[i] = outline
 		end
 		image = layer(sheet.content, 2)
-		white = layer(sheet.whiteContent, 3);
+		white = layer(silhouette, 3);
 		(white :: ImageLabel).Visible = false
 	end
 
@@ -312,7 +317,7 @@ function Actor.setPos(self: Actor, pos: Vector2)
 		+ (if self.spotlit then 100 else 0)
 		+ (if self.pose == "MOVE" then 3 else 0)
 	self.shadow.Position = UDim2.fromOffset(pos.X, self.home.Y)
-	local overlayY = if lying then pos.Y - 50 else pos.Y - self:height() - 4
+	local overlayY = if lying then pos.Y - math.max(50, self:height() * 0.36) else pos.Y - self:height() - 4
 	self.overlay.Position = UDim2.fromOffset(pos.X, overlayY)
 	self.stateLabel.Position = UDim2.fromOffset(pos.X, pos.Y + 6)
 	self.marker.Position = UDim2.fromOffset(self.home.X, self.home.Y + 10)

@@ -1,8 +1,9 @@
 --!strict
--- Story enemies. Simpler than playable units: an Attack, a Skill for elites, and
--- no Ult, Chase or Passive. Stats are for level 1 and grow like everyone else's;
--- check them with `lune run tools/stage_check`. Kits come from the crews' guides
--- in assets/mobs/, art from tools/sprites/import_mobs.py.
+-- Story enemies. Simpler than playable units: an Attack, a Skill for elites, a
+-- Chase for a few of those, and no Ult or Passive. Stats are for level 1 and grow
+-- like everyone else's; with only one move to use, a mob carries more ATK than a
+-- unit does. Check them with `lune run tools/stage_check`. Art comes from
+-- tools/sprites/import_mobs.py.
 
 local Types = require("../BattleSim/Types")
 
@@ -16,43 +17,63 @@ export type MobDef = {
 	tier: Tier,
 	element: Types.Element,
 	stats: { hp: number, atk: number, def: number, crit: number },
-	kit: { ATTACK: string, SKILL: string? },
+	kit: { ATTACK: string, SKILL: string?, CHASE: string? },
 }
 
-local function pirate(
-	key: string,
-	name: string,
-	title: string,
-	element: Types.Element,
-	hp: number,
-	atk: number,
-	def: number,
-	tier: Tier?
-): MobDef
-	local id = "redwake_" .. key
-	return {
-		id = id,
-		name = name,
-		title = title,
-		faction = "Redwake Pirates",
-		tier = tier or "NORMAL",
-		element = element,
-		stats = { hp = hp, atk = atk, def = def, crit = 0.05 },
-		kit = { ATTACK = id .. "_attack", SKILL = if tier == "ELITE" then id .. "_skill" else nil },
-	}
+-- Builds one crew. A move is named after the mob and its slot.
+local function crew(prefix: string, faction: string)
+	return function(
+		key: string,
+		name: string,
+		title: string,
+		element: Types.Element,
+		hp: number,
+		atk: number,
+		def: number,
+		extra: { "SKILL" | "CHASE" }? -- for elites
+	): MobDef
+		local id = `{prefix}_{key}`
+		local kit: any = { ATTACK = id .. "_attack" }
+		for _, slot in extra or {} do
+			kit[slot] = `{id}_{string.lower(slot)}`
+		end
+		return {
+			id = id,
+			name = name,
+			title = title,
+			faction = faction,
+			tier = if extra then "ELITE" else "NORMAL",
+			element = element,
+			stats = { hp = hp, atk = atk, def = def, crit = 0.05 },
+			kit = kit,
+		}
+	end
 end
 
+local pirate = crew("redwake", "Redwake Pirates")
+local ninja = crew("duskveil", "Duskveil Squad")
+
 local list: { MobDef } = {
-	pirate("deckhand", "Kip", "Clubhand", "WATER", 480, 100, 50),
-	pirate("corsair", "Vale", "Duelist", "WIND", 520, 125, 50),
-	pirate("viper", "Nettle", "Assassin", "DARK", 460, 125, 40),
-	pirate("marksman", "Penny", "Gunner", "FIRE", 460, 130, 40),
-	pirate("tempest", "Mistral", "Storm Witch", "WIND", 480, 125, 45),
-	pirate("surgeon", "Doc Brine", "Healer", "LIGHT", 500, 90, 60),
-	pirate("brute", "Knuckles", "Bruiser", "FIRE", 660, 130, 60),
-	pirate("guard", "Dredge", "Tank", "WATER", 780, 110, 110),
-	pirate("headsman", "Cinder", "Elite Executioner", "FIRE", 1250, 165, 80, "ELITE"),
-	pirate("captain", "Captain Rosa", "Elite Leader", "DARK", 1500, 165, 90, "ELITE"),
+	pirate("deckhand", "Kip", "Clubhand", "WATER", 580, 320, 50),
+	pirate("corsair", "Vale", "Duelist", "WIND", 620, 370, 50),
+	pirate("viper", "Nettle", "Assassin", "DARK", 560, 400, 40),
+	pirate("marksman", "Penny", "Gunner", "FIRE", 560, 380, 40),
+	pirate("tempest", "Mistral", "Storm Witch", "WIND", 580, 370, 45),
+	pirate("surgeon", "Doc Brine", "Healer", "LIGHT", 600, 240, 60),
+	pirate("brute", "Knuckles", "Bruiser", "FIRE", 780, 400, 60),
+	pirate("guard", "Dredge", "Tank", "WATER", 900, 310, 110),
+	pirate("headsman", "Cinder", "Elite Executioner", "FIRE", 1100, 370, 80, { "SKILL" }),
+	pirate("captain", "Captain Rosa", "Elite Leader", "DARK", 1250, 370, 90, { "SKILL" }),
+
+	ninja("trainee", "Pip", "Masked Trainee", "WIND", 580, 340, 50),
+	ninja("smoke", "Haze", "Smoke Scout", "DARK", 540, 370, 40),
+	ninja("twin", "Echo", "Paper Twin", "FIRE", 580, 380, 45),
+	ninja("sealer", "Inka", "Ink Sealer", "LIGHT", 560, 360, 45),
+	ninja("medic", "Salve", "Field Medic", "WATER", 620, 240, 60),
+	ninja("thorn", "Bramble", "Counter Blade", "WIND", 660, 340, 70),
+	ninja("boulder", "Boulder", "Gatekeeper", "WATER", 900, 360, 100),
+	ninja("cleaver", "Old Cleaver", "Elite Swordsman", "WATER", 1150, 370, 80, { "SKILL", "CHASE" }),
+	ninja("umbra", "Lord Umbra", "Elite Master", "DARK", 1250, 370, 90, { "SKILL", "CHASE" }),
 }
 
 local byId: { [string]: MobDef } = {}

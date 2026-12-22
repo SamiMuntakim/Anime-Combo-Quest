@@ -1,0 +1,401 @@
+--!strict
+-- Everything about the chosen stage before the fight: who is there and how the
+-- player's team matches up, the star goals, the pay, and FIGHT.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Info = require("./Info")
+local Kit = require("../../UI")
+local Router = require("../../App/Router")
+local Store = require("../../App/Store")
+local Text = require("../../App/Text")
+
+local Fighters = require(ReplicatedStorage.Shared.Data.Fighters)
+local Query = require(ReplicatedStorage.Shared.BattleSim.Query)
+local Snapshot = require(ReplicatedStorage.Shared.Content.Snapshot)
+local StageData = require(ReplicatedStorage.Shared.Data.Stages)
+local Stages = require(ReplicatedStorage.Shared.Meta.Domains.Stages)
+local Teams = require(ReplicatedStorage.Shared.Meta.Domains.Teams)
+local Units = require(ReplicatedStorage.Shared.Data.Units)
+
+local Theme = Kit.Theme
+
+local Detail = {}
+
+Detail.SIZE = Vector2.new(340, 464)
+
+local WIDE = Detail.SIZE.X
+
+local function left(parent: Instance, text: string, x: number, y: number, width: number, color: Color3?): TextLabel
+	return Kit.heading(parent, text, {
+		Position = UDim2.fromOffset(x, y),
+		Size = UDim2.fromOffset(width, 20),
+		TextSize = Theme.SMALL,
+		TextColor3 = color or Theme.TEXT,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		fit = true,
+	})
+end
+
+local function list(names: { string }): string
+	local last = table.remove(names)
+	return if #names == 0 then last :: string else `{table.concat(names, ", ")} and {last}`
+end
+
+-- Who in the team hits this enemy harder, and who it hits harder.
+function Detail.matchup(team: { string }, enemyId: string): ({ string }, { string })
+	local good, bad = {}, {}
+	local enemy = Fighters.get(enemyId).element
+	for _, unitId in team do
+		local unit = Units.byId[unitId]
+		if Query.elementRelation(unit.element, enemy) > 0 then
+			table.insert(good, unit.name)
+		end
+		if Query.elementRelation(enemy, unit.element) > 0 then
+			table.insert(bad, unit.name)
+		end
+	end
+	return good, bad
+end
+
+local function enemies(parent: Frame, stage: Info.StageDef, team: { string })
+	local count = math.max(#stage.enemies, 1)
+	local size = 70
+	local gap = 10
+	local x = (WIDE - count * size - (count - 1) * gap) / 2
+	for i, enemy in stage.enemies do
+		local def = Fighters.get(enemy.unitId)
+		local tile: TextButton = Instance.new("TextButton")
+		tile.Name = "Enemy" .. i
+		tile.AutoButtonColor = false
+		tile.BackgroundTransparency = 1
+		tile.Text = ""
+		tile.Position = UDim2.fromOffset(x + (i - 1) * (size + gap), 92)
+		tile.Size = UDim2.fromOffset(size, size)
+		tile.Parent = parent
+		Kit.panel(tile, {
+			Name = "Back",
+			Size = UDim2.fromScale(1, 1),
+			tone = if enemy.boss then "red" else "raised",
+			edge = Theme.elementTone(def.element).light,
+			ZIndex = 0,
+		})
+		Kit.portrait(tile, enemy.unitId, {
+			Position = UDim2.fromOffset(6, 4),
+			Size = UDim2.fromOffset(58, 58),
+		})
+		Kit.icon(tile, def.element, {
+			Name = "Element",
+			Position = UDim2.fromOffset(-5, -5),
+			Size = UDim2.fromOffset(26, 26),
+			ZIndex = 3,
+		})
+		if enemy.boss then
+			Kit.icon(tile, "CROWN", {
+				Name = "Boss",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5, 0, 0, -3),
+				Size = UDim2.fromOffset(32, 32),
+				ZIndex = 4,
+			})
+		end
+		Kit.heading(tile, `Lv{enemy.level}`, {
+			Name = "Level",
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, 3),
+			Size = UDim2.fromOffset(size, 18),
+			TextSize = Theme.SMALL,
+			ZIndex = 3,
+		})
+		local good, bad = Detail.matchup(team, enemy.unitId)
+		local marks = {}
+		if #good > 0 then
+			table.insert(marks, { icon = "ARROW_UP", tone = "green" })
+		end
+		if #bad > 0 then
+			table.insert(marks, { icon = "ARROW_DOWN", tone = "red" })
+		end
+		for n, mark in marks do
+			local spot = Kit.panel(tile, {
+				Name = mark.icon,
+				tone = mark.tone,
+				Position = UDim2.new(1, -17, 0, -6 + (n - 1) * 24),
+				Size = UDim2.fromOffset(24, 24),
+				ZIndex = 4,
+			})
+			Kit.icon(spot, mark.icon, {
+				Position = UDim2.fromOffset(4, 4),
+				Size = UDim2.fromOffset(16, 16),
+			})
+		end
+		tile.Activated:Connect(function()
+			local lines = {}
+			if #good > 0 then
+				table.insert(lines, `{list(good)} {if #good == 1 then "hits" else "hit"} it harder.`)
+			end
+			if #bad > 0 then
+				table.insert(lines, `It hits {list(bad)} harder.`)
+			end
+			if #lines == 0 then
+				table.insert(lines, "An even match for your team.")
+			end
+			Kit.tip(tile, def.name, table.concat(lines, " "))
+		end)
+	end
+end
+
+-- Icons with amounts in a row. "Got it" once a first win is collected.
+local function pay(parent: Frame, title: string, reward: any, y: number, taken: boolean)
+	local row = Kit.group(parent, {
+		Name = string.gsub(title, " ", ""),
+		Position = UDim2.fromOffset(0, y),
+		Size = UDim2.fromOffset(WIDE, 30),
+	})
+	left(row, title, 14, 5, 82, if taken then Theme.MUTED else Theme.GOLD)
+	if taken then
+		Kit.icon(row, "CHECK", { Position = UDim2.fromOffset(110, 3), Size = UDim2.fromOffset(24, 24) })
+		Kit.body(row, "Got it!", {
+			Position = UDim2.fromOffset(140, 3),
+			Size = UDim2.fromOffset(150, 24),
+			TextColor3 = Theme.GOOD,
+			TextYAlignment = Enum.TextYAlignment.Center,
+		})
+		return
+	end
+	-- The same thing twice (two pieces of gear) is one icon and a count.
+	local shown, order = {}, {}
+	for _, entry in Kit.rewardEntries(reward) do
+		local icon = if entry.kind == "resource"
+			then entry.id
+			elseif entry.kind == "gear" then "WEAPON"
+			elseif entry.kind == "unit" then "TEAM"
+			else "GIFT"
+		if not shown[icon] then
+			shown[icon] = 0
+			table.insert(order, icon)
+		end
+		shown[icon] += entry.amount
+	end
+	local tight = #order > 3
+	local pitch, size = if tight then 240 // #order else 72, if tight then 20 else 24
+	for i, icon in order do
+		local x = (if tight then 98 else 108) + (i - 1) * pitch
+		Kit.icon(row, icon, { Position = UDim2.fromOffset(x, 15 - size / 2), Size = UDim2.fromOffset(size, size) })
+		Kit.heading(row, Text.short(shown[icon]), {
+			Name = "Amount" .. i,
+			Position = UDim2.fromOffset(x + size + 1, 5),
+			Size = UDim2.fromOffset(pitch - size - 2, 20),
+			TextSize = Theme.SMALL,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			fit = true,
+		})
+	end
+end
+
+local function goals(parent: Frame, stage: Info.StageDef)
+	if stage.star then
+		local met = Store.profile.story.stars[stage.id] or 0
+		for i, text in { "Win the fight", "Nobody is knocked out", stage.star.text } do
+			-- Only the number of stars is kept. The win is always one of them; with
+			-- two, nobody knows which the other was, so the count says it instead.
+			local on = met == 3 or (i == 1 and met > 0)
+			Kit.icon(parent, if on then "STAR" else "STAR_EMPTY", {
+				Name = "Goal" .. i,
+				Position = UDim2.fromOffset(14, 146 + i * 24),
+				Size = UDim2.fromOffset(24, 24),
+			})
+			Kit.body(parent, text, {
+				Position = UDim2.fromOffset(46, 146 + i * 24),
+				Size = UDim2.fromOffset(WIDE - 150, 24),
+				TextSize = Theme.NOTE,
+				TextYAlignment = Enum.TextYAlignment.Center,
+				fit = true,
+			})
+		end
+		if met > 0 then
+			Kit.pill(parent, {
+				Name = "Best",
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.fromOffset(WIDE - 12, 170),
+				icon = "STAR",
+				text = `{met}/3`,
+			})
+		end
+		return
+	end
+	-- Waves and events have no stars: say what is special instead.
+	local box = Kit.panel(parent, {
+		Name = "Special",
+		tone = "raised",
+		Position = UDim2.fromOffset(12, 176),
+		Size = UDim2.fromOffset(WIDE - 24, 60),
+	})
+	local modifier = stage.modifier
+	Kit.icon(box, if modifier then "BOLT" elseif stage.kind == "EVENT" then "EVENT" else "WAVES", {
+		Position = UDim2.fromOffset(12, 14),
+	})
+	Kit.body(
+		box,
+		if modifier
+			then `{modifier.name}: {modifier.text}`
+			elseif stage.kind == "EVENT" then "Every win pays event tokens."
+			else "Beat a wave to reach the next one.",
+		{
+			Position = UDim2.fromOffset(54, 4),
+			Size = UDim2.new(1, -64, 1, -8),
+			TextSize = Theme.NOTE,
+			TextYAlignment = Enum.TextYAlignment.Center,
+			fit = true,
+		}
+	)
+end
+
+local function myTeam(parent: Frame, stage: Info.StageDef, slots: { string })
+	local row = Kit.panel(parent, {
+		Name = "MyTeam",
+		tone = "raised",
+		Position = UDim2.fromOffset(12, 308),
+		Size = UDim2.fromOffset(WIDE - 24, 62),
+	})
+	for i = 1, 4 do
+		local unitId = slots[i] or ""
+		local spot = Kit.panel(row, {
+			Name = "Slot" .. i,
+			tone = if unitId ~= "" then "raised" else "panel",
+			edge = if unitId ~= "" then Theme.elementTone(Units.byId[unitId].element).light else nil,
+			Position = UDim2.fromOffset(8 + (i - 1) * 28, 14),
+			Size = UDim2.fromOffset(34, 34),
+			ZIndex = 5 - i,
+		})
+		if unitId ~= "" then
+			Kit.portrait(spot, unitId, {
+				Position = UDim2.fromOffset(2, 1),
+				Size = UDim2.fromOffset(30, 30),
+			}, Kit.skin(Store.profile.roster[unitId].skin))
+		end
+	end
+	local mine = Snapshot.teamPower(Store.profile, slots)
+	left(row, `POWER {Text.number(mine)}`, 134, 11, 98, if mine >= stage.power then Theme.GOOD else Theme.GOLD).Name =
+		"TeamPower"
+	Kit.body(row, `Try {Text.number(stage.power)}`, {
+		Name = "Power",
+		Position = UDim2.fromOffset(134, 31),
+		Size = UDim2.fromOffset(98, 20),
+		TextSize = Theme.NOTE,
+		TextColor3 = Theme.MUTED,
+		fit = true,
+	})
+	Kit.button(row, {
+		Name = "Team",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -8, 0.5, 0),
+		Size = UDim2.fromOffset(72, 46),
+		text = "TEAM",
+		textSize = Theme.SMALL,
+		kind = "secondary",
+		onPress = function()
+			Router.open("Team")
+		end,
+	})
+end
+
+-- Why a stage can't be played yet, or nil.
+function Detail.locked(stage: Info.StageDef): string?
+	local p = Store.profile
+	if stage.kind == "STORY" and not Stages.unlocked(p, stage) then
+		local before = Stages.opensAfter(stage) :: string
+		return `Clear {Info.title(StageData.get(before) :: any)} first.`
+	elseif stage.kind == "WAVE" and not Stages.unlocked(p, stage) then
+		return "Win the waves before it first."
+	end
+	return nil
+end
+
+-- Draws `stage` into `parent`, Detail.SIZE big.
+function Detail.draw(parent: Frame, stage: Info.StageDef)
+	parent:ClearAllChildren()
+	local p = Store.profile
+	local card = Kit.panel(parent, { Name = "Card", Size = UDim2.fromOffset(WIDE, Detail.SIZE.Y - 74) })
+	Kit.plate(card, {
+		Name = "Title",
+		Position = UDim2.fromOffset(-8, -2),
+		width = WIDE + 4,
+		height = 44,
+		tone = if stage.boss then "red" else "blue",
+		text = string.upper(Info.title(stage)),
+	})
+	-- A wave's modifier has a box of its own; in Hard Mode it matters more than the
+	-- story, which the player knows by now.
+	local about = if stage.kind == "WAVE"
+		then "Win to go one wave deeper. You can stop any time."
+		elseif stage.modifier then `{stage.modifier.name}! {stage.modifier.text}`
+		elseif stage.text ~= "" then stage.text
+		else "A special fight for this event."
+	Kit.body(card, about, {
+		Name = "About",
+		Position = UDim2.fromOffset(14, 44),
+		Size = UDim2.fromOffset(WIDE - 28, 40),
+		TextSize = Theme.NOTE,
+		TextColor3 = if stage.hard then Theme.GOLD else Theme.MUTED,
+		TextYAlignment = Enum.TextYAlignment.Center,
+		fit = true,
+	})
+	local slots = Teams.active(p).slots
+	local team: { string } = {}
+	for _, unitId in slots do
+		if unitId ~= "" then
+			table.insert(team, unitId)
+		end
+	end
+	enemies(card, stage, team)
+	goals(card, stage)
+	local won = Info.cleared(stage) and (stage.kind ~= "WAVE" or stage.index :: number <= p.waves.best)
+	if stage.firstClear then
+		pay(card, "FIRST WIN", stage.firstClear, 246, won)
+	end
+	pay(card, "EVERY WIN", stage.reward, if stage.firstClear then 274 else 260, false)
+	myTeam(card, stage, slots)
+
+	local locked = Detail.locked(stage)
+	local cleared = not locked and Info.cleared(stage)
+	local fight = Kit.hero(parent, {
+		Name = "Fight",
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, 6, 1, 0),
+		Size = UDim2.fromOffset(if cleared then 252 else WIDE + 6, 86),
+		kind = "primary",
+		text = if locked then "LOCKED" elseif #team == 0 then "PICK A TEAM" else "FIGHT",
+		textSize = if #team == 0 and not locked then Theme.LABEL else Theme.TITLE,
+		icon = if locked then "LOCK" elseif #team == 0 then "TEAM" else "PLAY",
+		iconSize = 40,
+		enabled = not locked,
+		onPress = function()
+			if #team == 0 then
+				Router.open("Team")
+			else
+				Router.open("Battle", { stageId = stage.id })
+			end
+		end,
+		onDenied = function()
+			Kit.toast(locked or "", "info")
+		end,
+	})
+	Kit.anchor("Home.Stages", fight.root) -- the guide goes on from the hub's PLAY button
+	if cleared and #team > 0 then
+		Kit.button(parent, {
+			Name = "Repeat",
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromScale(0, 1),
+			Size = UDim2.fromOffset(112, 62),
+			kind = "secondary",
+			text = "REPEAT",
+			textSize = Theme.SMALL,
+			note = "Until I stop",
+			onPress = function()
+				Router.open("Battle", { stageId = stage.id, repeating = true })
+			end,
+		})
+	end
+end
+
+return Detail

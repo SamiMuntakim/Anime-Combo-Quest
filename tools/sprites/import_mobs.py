@@ -3,7 +3,8 @@
     python tools/sprites/import_mobs.py [faction]
 
 Reads the crew's roster.json, each enemy's manifest.json and frames, and the
-shared fx/ folder. Writes SpriteData/<faction>_<enemy>/, the same files
+shared fx/ folder; or, for a crew drawn by make_duskveil.py, each enemy's own
+Timeline.json and fx/. Writes SpriteData/<faction>_<enemy>/, the same files
 import_character.py writes, with only the effects that enemy uses.
 """
 import json
@@ -12,7 +13,7 @@ import sys
 from import_character import ROOT, build, landing, one_per_tick, tracks
 
 # faction id (the prefix of its enemies' ids in Data/Mobs.luau) -> folder
-CREWS = {"redwake": "Redwake-Pirates-Sprites"}
+CREWS = {"redwake": "Redwake-Pirates-Sprites", "duskveil": "Duskveil-Squad-Sprites"}
 MOVES = {"ATTACK": "attack", "SKILL": "skill"}
 
 
@@ -49,6 +50,11 @@ def convert(manifest):
 def main(faction):
     source = ROOT / "assets/mobs" / CREWS[faction]
     for enemy in json.loads((source / "roster.json").read_text(encoding="utf-8"))["enemies"]:
+        if "timeline" in enemy:
+            path = source / enemy["timeline"]
+            timeline = json.loads(path.read_text(encoding="utf-8"))
+            build(f"{faction}_{enemy['id']}", timeline, path.parent / "body", path.parent / "fx", enemy["moves"])
+            continue
         path = source / enemy["manifest"]
         manifest = json.loads(path.read_text(encoding="utf-8"))
         moves = {slot: name for slot, name in MOVES.items() if name in manifest["moves"]}

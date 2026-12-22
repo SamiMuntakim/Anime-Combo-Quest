@@ -22,6 +22,7 @@ Own the **execution roadmap, milestone exit gates, team/outsourcing workflow, le
 |---|---|---|---|---|---|
 | [compliance-and-risk.md](./compliance-and-risk.md) | Wave 3B | Pre-launch compliance audit, Ethics 10-line check, Player Emulator matrix (AU/UK/BR/BE/NL/U13), IP/DMCA protocol, Maturity & Kids & Select checklist | `summon-and-acquisition`, `shop-catalog-and-pricing`, `persistence-and-commerce-infra`, `02-visuals-and-audio/OVERVIEW.md` | Pre-Launch Go/No-Go Gate | `Skeleton` |
 | [analytics-and-growth.md](./analytics-and-growth.md) | Wave 3B | Telemetry event schema, 1-page KPI dashboard, phone playtest protocol, store page & gameplay video brief, price testing rules, ad-reinvestment gate | `quests-and-onboarding`, `shop-catalog-and-pricing`, `retention-and-events`, `persistence-and-commerce-infra` | Post-Launch Live Iteration & Scaling | `Skeleton` |
+| [studio-checklist.md](./studio-checklist.md) | — | First run in Studio, what to set up before the public test, switching features without a release | All built systems | Public test | `Active` |
 
 ---
 

@@ -1,0 +1,337 @@
+--!strict
+-- Daily, weekly and achievement quests, and the current main objective.
+-- Progress lives in Counters; only claims are saved here.
+
+local Calendar = require("../Calendar")
+local Counters = require("../Counters")
+local Data = require("../../Data/Quests")
+local Economy = require("../../Data/Economy")
+local Ftue = require("./Ftue")
+local Ledger = require("../Ledger")
+local LiveOps = require("../LiveOps")
+local StageData = require("../../Data/Stages")
+local Stages = require("./Stages")
+local Tasks = require("../Tasks")
+local Types = require("../Types")
+
+type Profile = Types.Profile
+type Ctx = Types.Ctx
+type TaskView = Tasks.TaskView
+
+export type Track = {
+	tasks: { TaskView }, -- 5
+	track: TaskView, -- the bonus for any 3 of them
+	resetsAt: number,
+}
+
+export type Objective = TaskView & { screen: string } -- where the "Go" button leads
+
+export type View = {
+	daily: Track,
+	weekly: Track,
+	achievements: { TaskView }, -- one row per achievement: its next unclaimed tier
+	main: Objective,
+}
+
+local Quests = {}
+
+-- Season XP means nothing without a season, so it isn't shown.
+local function visible(reward: Types.Reward, ctx: Ctx): Types.Reward
+	if reward.seasonXp and not LiveOps.season(ctx.now, ctx.flags) then
+		local copy = table.clone(reward)
+		copy.seasonXp = nil
+		return copy
+	end
+	return reward
+end
+
+local function taskView(def: Data.TaskDef, bucket: Types.Bucket, ctx: Ctx): TaskView
+	local progress = bucket.values[def.counter] or 0
+	return Tasks.view(bucket, def.id, def.text, progress, def.target, visible(def.reward, ctx), def.counter)
+end
+
+-- Players without Infinite Waves get a story quest in place of a wave quest.
+-- On the day waves open, a story quest they already finished stays put.
+local function pick(p: Profile, bucket: Types.Bucket, id: string, ctx: Ctx): TaskView
+	local def = Data.tasks[id]
+	if def.beforeWaves then
+		local story = taskView(Data.tasks[def.beforeWaves], bucket, ctx)
+		local newToWaves = Counters.get(p, "life", "WAVES_CLEARED") == 0
+		if not Ftue.unlocked(p, "WAVES") or story.claimed or (story.ready and newToWaves) then
+			return story
+		end
+	end
+	return taskView(def, bucket, ctx)
+end
+
+local function track(
+	p: Profile,
+	ctx: Ctx,
+	bucket: Types.Bucket,
+	set: { string },
+	bonus: { id: string, text: string, reward: Types.Reward },
+	resetsAt: number
+): Track
+	local tasks, finished = {}, 0
+	for _, id in set do
+		local view = pick(p, bucket, id, ctx)
+		table.insert(tasks, view)
+		if view.ready or view.claimed then
+			finished += 1
+		end
+	end
+	return {
+		tasks = tasks,
+		track = Tasks.view(bucket, bonus.id, bonus.text, finished, Data.TRACK_TARGET, visible(bonus.reward, ctx)),
+		resetsAt = resetsAt,
+	}
+end
+
+local function dailyTrack(p: Profile, ctx: Ctx, buckets: Tasks.Buckets): Track
+	local set = Data.DAILY_SETS[Calendar.day(ctx.now) % #Data.DAILY_SETS + 1]
+	return track(p, ctx, buckets.day, set, Data.DAILY_TRACK, Calendar.nextDay(ctx.now))
+end
+
+local function weeklyTrack(p: Profile, ctx: Ctx, buckets: Tasks.Buckets): Track
+	local set = Data.WEEKLY_SETS[Calendar.week(ctx.now) % #Data.WEEKLY_SETS + 1]
+	return track(p, ctx, buckets.week, set, Data.WEEKLY_TRACK, Calendar.nextWeek(ctx.now))
+end
+
+-- Every tier of every achievement that is open to this player.
+local function achievementTiers(p: Profile, ctx: Ctx, life: Types.Bucket): { { TaskView } }
+	local out = {}
+	for _, def in Data.achievements do
+		-- Some features have a switch of the same name.
+		if def.feature and (not Ftue.unlocked(p, def.feature) or ctx.flags[def.feature] == false) then
+			continue
+		end
+		local tiers = {}
+		for _, tier in def.tiers do
+			local progress = life.values[def.counter] or 0
+			table.insert(
+				tiers,
+				Tasks.view(
+					life,
+					`{def.id}_{tier.target}`,
+					string.format(def.text, tier.target),
+					progress,
+					tier.target,
+					tier.reward,
+					def.counter
+				)
+			)
+		end
+		table.insert(out, tiers)
+	end
+	return out
+end
+
+local function addClaims(out: { Tasks.Claim }, bucket: Types.Bucket, views: { TaskView })
+	for _, view in views do
+		table.insert(out, { bucket = bucket, view = view })
+	end
+end
+
+local function addTrack(out: { Tasks.Claim }, bucket: Types.Bucket, of: Track)
+	addClaims(out, bucket, of.tasks)
+	addClaims(out, bucket, { of.track })
+end
+
+-- Everything that could be claimed, finished or not.
+local function claims(p: Profile, ctx: Ctx): { Tasks.Claim }
+	local buckets = Tasks.buckets(p, ctx)
+	local out = {}
+	addTrack(out, buckets.day, dailyTrack(p, ctx, buckets))
+	addTrack(out, buckets.week, weeklyTrack(p, ctx, buckets))
+	for _, tiers in achievementTiers(p, ctx, buckets.life) do
+		addClaims(out, buckets.life, tiers)
+	end
+	return out
+end
+
+-- Mails finished quests of a past day or week that were never collected. Must
+-- run before the counters roll over, and before the season does: season XP goes
+-- straight to the season it was earned in.
+function Quests.settle(p: Profile, ctx: Ctx)
+	if not Ftue.unlocked(p, "QUESTS") then
+		return
+	end
+	local buckets = p.counters
+	local waiting: { Tasks.Claim } = {}
+	local function past(endsAt: number): Ctx
+		local copy = table.clone(ctx)
+		copy.now = endsAt - 1
+		return copy
+	end
+	local day = tonumber(string.match(buckets.day.key, "^d(%d+)$"))
+	if day and day < Calendar.day(ctx.now) then
+		addTrack(waiting, buckets.day, dailyTrack(p, past((day + 1) * Calendar.DAY), buckets))
+	end
+	local week = tonumber(string.match(buckets.week.key, "^w(%d+)$"))
+	if week and week < Calendar.week(ctx.now) then
+		addTrack(waiting, buckets.week, weeklyTrack(p, past(Calendar.weekStart(week + 1)), buckets))
+	end
+	local rewards = {}
+	for _, claim in waiting do
+		if claim.view.ready then
+			claim.bucket.claimed[claim.view.id] = true
+			local reward = table.clone(claim.view.reward)
+			if p.season.id ~= "" then
+				p.season.xp += reward.seasonXp or 0
+			end
+			reward.seasonXp = nil
+			table.insert(rewards, reward)
+		end
+	end
+	if #rewards > 0 then
+		Tasks.mail(
+			p,
+			ctx,
+			"Your quest rewards",
+			"You finished these quests but had not collected them yet.",
+			rewards,
+			"quests"
+		)
+	end
+end
+
+local function objective(id: string, text: string, screen: string, progress: number?, target: number?): Objective
+	return {
+		id = id,
+		text = text,
+		screen = screen,
+		progress = progress or 0,
+		target = target or 1,
+		claimed = false,
+		ready = false,
+		reward = {},
+	}
+end
+
+local function hasTeamGap(p: Profile): boolean
+	local team = p.teams.presets[p.teams.active]
+	local filled, owned = 0, 0
+	for _, unitId in team.slots do
+		if unitId ~= "" then
+			filled += 1
+		end
+	end
+	for _ in p.roster do
+		owned += 1
+	end
+	return filled < math.min(owned, #team.slots)
+end
+
+-- The one next step. First match wins, and every step checks that the screen it
+-- points at is open.
+local function mainObjective(p: Profile, daily: Track): Objective
+	local life = function(id: Counters.CounterId): number
+		return Counters.get(p, "life", id)
+	end
+	if p.ftue.step == "PROLOGUE" then
+		return objective("prologue", "Win your first battle", "Stages")
+	end
+	if life("SUMMONS_PERFORMED") == 0 and Ledger.has(p, "FREE_GEMS", Economy.PULL_COST) then
+		return objective("first_summon", "Summon a new teammate", "Summon")
+	end
+	if hasTeamGap(p) then
+		return objective("fill_team", "Fill the empty spot in your team", "Team")
+	end
+	if
+		Ftue.unlocked(p, "LEVELING")
+		and life("UNITS_LEVELED") == 0
+		and Ledger.has(p, "UNIT_XP", Economy.LEVEL_XP_BASE + Economy.LEVEL_XP_STEP)
+		and Ledger.has(p, "GOLD", Economy.LEVEL_GOLD_BASE + Economy.LEVEL_GOLD_STEP)
+	then
+		return objective("first_level", "Level up a unit", "Units")
+	end
+	if Ftue.unlocked(p, "QUESTS") and daily.track.ready then
+		return objective("daily_track", "Collect your daily quest reward", "Quests")
+	end
+	local first = Economy.AWAKEN[1]
+	if
+		Ftue.unlocked(p, "AWAKEN")
+		and life("UNITS_AWAKENED") == 0
+		and Ledger.has(p, "AWAKEN_MAT", first.shards)
+		and Ledger.has(p, "GOLD", first.gold)
+	then
+		return objective("first_awaken", "Awaken a unit", "Units")
+	end
+	local nextStory = Stages.nextStory(p)
+	if nextStory then
+		local stage = StageData.get(nextStory) :: StageData.StageDef
+		return objective(nextStory, `Clear Stage {stage.chapter}-{stage.index}: {stage.name}`, "Stages")
+	end
+	local best = p.waves.best
+	local goal = (best // 10 + 1) * 10
+	return objective(`wave_{goal}`, `Reach wave {goal}`, "Stages", best, goal)
+end
+
+-- Everything the quest screen and the objective pill draw. Pure.
+function Quests.view(p: Profile, ctx: Ctx): View
+	local buckets = Tasks.buckets(p, ctx)
+	local daily = dailyTrack(p, ctx, buckets)
+	local rows = {}
+	for _, tiers in achievementTiers(p, ctx, buckets.life) do
+		local row = tiers[#tiers]
+		for _, tier in tiers do
+			if not tier.claimed then
+				row = tier
+				break
+			end
+		end
+		table.insert(rows, row)
+	end
+	return {
+		daily = daily,
+		weekly = weeklyTrack(p, ctx, buckets),
+		achievements = rows,
+		main = mainObjective(p, daily),
+	}
+end
+
+export type NextLook = { cosmeticId: string, task: TaskView }
+
+-- The achievement cosmetic this player is closest to, or nil once they have
+-- them all. Pure.
+function Quests.nextLook(p: Profile, ctx: Ctx): NextLook?
+	local best: NextLook? = nil
+	local bestShare = -1
+	for _, tiers in achievementTiers(p, ctx, Tasks.buckets(p, ctx).life) do
+		for _, tier in tiers do
+			local cosmetics = tier.reward.cosmetics
+			local share = tier.progress / tier.target
+			if cosmetics and not tier.claimed and share > bestShare then
+				local look: NextLook = { cosmeticId = cosmetics[1], task = tier }
+				best, bestShare = look, share
+			end
+		end
+	end
+	return best
+end
+
+Quests.actions = {
+	claim = {
+		args = { questId = "string" },
+		run = function(p: Profile, ctx: Ctx, args: any): Types.Result
+			return Tasks.claimOne(p, ctx, claims(p, ctx), args.questId, "quest")
+		end,
+	},
+	claimAll = {
+		args = {},
+		run = function(p: Profile, ctx: Ctx): Types.Result
+			local ready = {}
+			for _, claim in claims(p, ctx) do
+				if claim.view.ready then
+					table.insert(ready, claim)
+				end
+			end
+			if #ready == 0 then
+				return { ok = false, err = "NOTHING_TO_CLAIM" }
+			end
+			return Tasks.claim(p, ctx, ready, "quest")
+		end,
+	},
+} :: { [string]: Types.Action }
+
+return Quests

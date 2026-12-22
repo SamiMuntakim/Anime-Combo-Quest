@@ -6,6 +6,7 @@
 -- multiple of that, so its pixels match the rest of the screen.
 
 local IconData = require("./IconData")
+local Manifests = require("./Manifests")
 local Sprites = require("./Sprites")
 local Theme = require("./Theme")
 
@@ -24,15 +25,6 @@ Icons.GLYPH = UDim2.fromOffset(32, 32)
 Icons.MINI = UDim2.fromOffset(18, 18)
 
 local FACE = 12
-
-local sheets: { [any]: any } = {}
-
-local function sheetOf(data: any): any
-	if sheets[data] == nil then
-		sheets[data] = Sprites.image(data)
-	end
-	return sheets[data]
-end
 
 local function setCrop(label: ImageLabel, content: any, crop: Crop)
 	label.ImageContent = content
@@ -56,7 +48,7 @@ local function setCell(label: ImageLabel, data: any, index: number?)
 	label.Visible = index ~= nil
 	if index then
 		local cell, columns = data.cell, data.width // data.cell
-		setCrop(label, sheetOf(data), { x = index % columns * cell, y = index // columns * cell, size = cell })
+		setCrop(label, (Sprites.shared(data)), { x = index % columns * cell, y = index // columns * cell, size = cell })
 	end
 end
 
@@ -94,17 +86,24 @@ function Icons.setMove(label: ImageLabel, defId: string, slot: string)
 	end
 end
 
-type Portrait = { x: number, y: number, size: number, faceX: number, faceY: number }
+type Portrait = { x: number, y: number, size: number, faceX: number, faceY: number, faceSize: number? }
 
-local function setHead(label: ImageLabel, defId: string, element: string, look: number, close: boolean)
-	local at = (IconData.portraits :: { [string]: Portrait })[defId]
-	local sheet = Sprites.get(defId)
+local function setHead(
+	label: ImageLabel,
+	defId: string,
+	element: string,
+	look: number,
+	close: boolean,
+	skin: Sprites.Skin?
+)
+	local at = (IconData.portraits :: { [string]: Portrait })[Manifests.sheetOf(defId)]
+	local sheet = if at then Sprites.get(defId, skin) else nil
 	if not at or not sheet then
 		Icons.setGlyph(label, element)
 		return
 	end
 	local crop: Crop = if close
-		then { x = at.faceX, y = at.faceY, size = FACE }
+		then { x = at.faceX, y = at.faceY, size = at.faceSize or FACE }
 		else { x = at.x, y = at.y, size = at.size }
 	label.Visible = true
 	setCrop(label, sheet.content, crop)
@@ -115,8 +114,8 @@ local function setHead(label: ImageLabel, defId: string, element: string, look: 
 end
 
 -- Head and shoulders of a unit, or its element for units without art. `look` mirrors it.
-function Icons.setPortrait(label: ImageLabel, defId: string, element: string, look: number)
-	setHead(label, defId, element, look, false)
+function Icons.setPortrait(label: ImageLabel, defId: string, element: string, look: number, skin: Sprites.Skin?)
+	setHead(label, defId, element, look, false, skin)
 end
 
 -- Just the face, for small spaces.

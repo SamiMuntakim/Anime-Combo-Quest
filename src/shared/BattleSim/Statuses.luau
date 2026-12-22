@@ -67,6 +67,7 @@ export type ApplyOptions = {
 	sourceId: string?,
 	allyId: string?,
 	maxStacks: number?,
+	adds: boolean?,
 }
 
 -- Applies (or refreshes) a status. Returns false if it didn't land.
@@ -86,6 +87,9 @@ function Statuses.apply(state: BattleState, target: Unit, id: StatusId, opts: Ap
 		return false -- can't be stacked or extended
 	end
 
+	if id == "SHIELD" and existing and opts.adds then
+		value += existing.value
+	end
 	if id == "SHIELD" and existing and existing.value >= value then
 		-- Shields don't stack: the bigger one is kept.
 		return false
@@ -171,15 +175,13 @@ function Statuses.startOfTurnTicks(unit: Unit): { Tick }
 	end
 	local poison = unit.statuses.POISON
 	if poison then
-		local amount = math.max(1, math.floor(unit.maxHp * Config.POISON_MAX_HP_PCT * poison.stacks))
+		local amount = math.max(1, math.floor((unit.poisonHp or unit.maxHp) * Config.POISON_MAX_HP_PCT * poison.stacks))
 		table.insert(ticks, { status = "POISON", amount = amount, isHeal = false })
 	end
 	local regen = unit.statuses.REGEN
 	if regen then
-		table.insert(
-			ticks,
-			{ status = "REGEN", amount = math.floor(unit.maxHp * Config.REGEN_MAX_HP_PCT), isHeal = true }
-		)
+		local share = if regen.value > 0 then regen.value else Config.REGEN_MAX_HP_PCT
+		table.insert(ticks, { status = "REGEN", amount = math.floor(unit.maxHp * share), isHeal = true })
 	end
 	return ticks
 end

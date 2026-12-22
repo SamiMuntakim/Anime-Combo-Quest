@@ -1,7 +1,11 @@
 --!strict
--- Client entry point. For M2 this starts the local combat demo; the 2D app
--- shell (screen router: hub, menus, battle) replaces it later.
+-- Client entry point: starts the app (hub, menus and battles in one 2D canvas), or
+-- the combat test bench in Studio when Workspace has the attribute `BattleDemo`.
 
-local Demo = require(script.Battle.Demo)
+local RunService = game:GetService("RunService")
 
-Demo.start()
+if RunService:IsStudio() and workspace:GetAttribute("BattleDemo") == true then
+	require(script.Battle.Demo).start()
+else
+	require(script.App.Shell).start()
+end

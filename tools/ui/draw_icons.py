@@ -387,6 +387,17 @@ ww...ww....ww""",
 ..ww....ww
 ...wwwwww
 ....wwww""",
+    "PAUSE": """
+wwww...wwww
+wwww...wwww
+wwww...wwww
+wwww...wwww
+wwww...wwww
+wwww...wwww
+wwww...wwww
+wwww...wwww
+wwWW...wwWW
+WWWW...WWWW""",
     "ATTACK_UP": """
 .........www
 ........wwbW
@@ -648,6 +659,16 @@ FACES = {
     "jade_empress": (57, 58), "redwake_deckhand": (61, 63), "redwake_corsair": (59, 59), "redwake_viper": (61, 64),
     "redwake_marksman": (60, 63), "redwake_tempest": (61, 63), "redwake_surgeon": (60, 61), "redwake_brute": (61, 54),
     "redwake_guard": (62, 63), "redwake_headsman": (61, 57), "redwake_captain": (59, 59),
+    "duskveil_trainee": (61, 63), "duskveil_smoke": (61, 64), "duskveil_twin": (58, 63), "duskveil_sealer": (61, 63),
+    "duskveil_medic": (60, 61), "duskveil_thorn": (59, 59), "duskveil_boulder": (61, 54), "duskveil_cleaver": (61, 57),
+    "duskveil_umbra": (61, 60),
+}
+# Raid bosses are drawn twice as big: x, y and size of the head with its horns,
+# then x, y and size of the face.
+BOSSES = {
+    "raid_basalt": (96, 68, 66, 122, 106, 26),
+    "raid_wildroot": (92, 84, 68, 120, 124, 26),
+    "raid_redmoon": (96, 68, 68, 120, 112, 26),
 }
 
 
@@ -809,6 +830,10 @@ def main():
         face_x, face_y = FACES[unit]
         out.append(f"\t\t{unit} = {{ x = {x}, y = {y}, size = {PORTRAIT}, faceX = {face_x}, faceY = {face_y} }},")
         shots.append(body.crop((x, y, x + PORTRAIT, y + PORTRAIT)))
+    for unit, (x, y, size, face_x, face_y, face) in BOSSES.items():
+        out.append(
+            f"\t\t{unit} = {{ x = {x}, y = {y}, size = {size}, faceX = {face_x}, faceY = {face_y}, faceSize = {face} }},"
+        )
     out += ["\t},", "}", ""]
     (ROOT / "src/client/Battle/IconData.luau").write_text("\n".join(out), encoding="utf-8", newline="\n")
 

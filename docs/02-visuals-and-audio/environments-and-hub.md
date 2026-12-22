@@ -28,33 +28,64 @@
 
 ## 3. Structured Gaps to Fill
 
-### 3.1 Social Hub Spatial Map & Landmarks *(TBD)*
-Design a compact, vibrant anime-village / floating-citadel plaza as a **2D side-scrolling pixel scene** (parallax background layers + a walkable ground lane, roughly 2–3 screen widths wide):
-- [ ] **Spawn Sightline (First Impression):** What does the player see the instant they load into the Hub? (Clear glowing **Battle Portal**, dramatic **Summon Altar**, **Top Combo / Arena Podiums**, and other players' pixel units!)
-- [ ] **Hub Functional Zones:**
-  | Landmark | Purpose | Contextual Commerce / Social Hook |
-  |---|---|---|
-  | **Summon Altar** | Pull units; physical pedestal shows featured Mythic pixel sprite | Server-wide lightning/confetti announcement on Mythic pull! |
-  | **Battle Gate / Map Table** | Enter Story, Infinite Waves, Arena | Quick-launch + weekly boss preview |
-  | **Combo Training Dummy** | Live-test your 4-unit chase chain in public! | Overhead `"18 HITS!"` display others can watch |
-  | **Skin & Showcase Walk** | Live animated pedestals of featured / rotating skins & Starter Pack | Walk-by preview on your own unit; zero pop-up spam |
-  | **Leaderboard Podiums** | Top Combo, Deepest Wave, Top Arena (displaying avatar + lead unit!) | Never Robux-spent leaderboard (`POLICY_AND_ETHICS.md` line 10) |
-  | **VIP Overlook / Lounge** *(Phase 3)* | Cosmetic hangout spot with VIP fountain/tag flair | Pure status & chill; zero gameplay gate |
-  | **Auction Board** *(Phase 5 — reserved footprint)* | Placeholder construction/coming-soon spot or clean expansion wing | Signals future community economy |
+### 3.1 Social Hub Spatial Map & Landmarks — built
+A sunset town street, 3600 canvas pixels (3.75 screens) wide, all painted by script at one art pixel = two canvas pixels. Everyone walks on a lane 60 pixels deep. Positions are one table, `src/shared/Data/Plaza.luau`; the server reads the same one.
 
-### 3.2 Follower Display Spec in Hub *(TBD)*
-- [ ] How a player's equipped **Showcase Unit** (pixel sprite in equipped Skin + Awakening aura, with name tag/VIP tag above it) — which *is* the player's on-screen body — and their **Pet** (Update 1) trailing behind it stay readable without cluttering a 20-player 2D plaza (depth lanes, name-tag fading, max visible players).
-- [ ] Off-screen culling + max animated players on screen for low-end mobile performance.
+```
+x  330      740    1080    1455    1830     2143     2355    2567    2830    3230
+   Auction  Shop   Quests  Summon  Battle   Best     Best    Story   Dummy   Arena
+                   board   Altar   Gate     Wave     players Stars
+                                    ^ players arrive here (1745)
+```
 
-### 3.3 Battle Arena Backdrops (Batched & Reusable) *(TBD)*
-Design **4–5 crisp pixel-art parallax stage backdrops** (reusable across Story chapters, Waves, and PvP via palette/time-of-day variants!):
-- [ ] `ARENA_DOJO_COURTYARD` (Prologue & Story Ch. 1 — sunlit / sunset variants)
-- [ ] `ARENA_DESERT_CANYON` (Story Ch. 2 — sandstorm / night variants)
-- [ ] `ARENA_SHRINE_SUMMIT` (Bosses & Mythic showcases)
-- [ ] `ARENA_INFINITE_VOID` (Infinite Waves — shifts color every 10 waves!)
-- [ ] `ARENA_TOURNAMENT_STADIUM` (Async PvP Arena — cheering pixel crowd!)
+- **First sight:** players arrive between the Summon Altar (floating crystal) and the Battle Gate (turning portal), with the Best Wave podium at the edge of the screen.
+- **Stations:** walk close and tap, press E, or tap from afar to walk there and open it. Every station is also a HUD button; walking is never needed. A station exists only while `Screens.canOpen` says so. Without Auction and Arena, small gardens stand there.
 
-*Readability rule:* Arena backgrounds MUST sit lower in contrast/saturation than unit sprites and VFX so 16-hit combos always pop cleanly on phone screens!
+| Landmark | Opens | What others see |
+|---|---|---|
+| Summon Altar | Summon | Fireworks over it when someone in the server pulls a Mythic |
+| Battle Gate | Stages | — |
+| Training dummy | — | Hit numbers and "16 HITS!", from everybody who hits it |
+| Podiums | Best players | The server's top 3 by best wave and by story stars, as their units. Never by Robux |
+| Shop, Quests board, Best players board | Their screens | — |
+| Auction, Arena | Their screens, once they exist | — |
+
+- **Layers, back to front:** sky (`Backdrop` "DUSK"), far mountains (moves at 0.12 of the camera), rooftops (0.35), street, ground, people, petals. Art: `src/client/UI/Scenes/Plaza/`. Scene and people: `src/client/Screens/Home/`.
+- **Not built:** pedestals with featured skins, VIP lounge. VIPs have a crown and a gold name.
+
+### 3.2 Follower Display Spec in Hub — built
+- A player is their showcase unit in its skin, with name, VIP crown and title above, their aura and trail, and their active pet behind them (`UI/PetFigure`). In a battle they stand still under a small sword sign.
+- Whoever stands further in front covers the others. Names closer than 72 pixels together: only the one nearest to the middle of the screen shows.
+- Tapping someone opens a card: unit, title, best wave, stars, and SPAR and GIVE A GIFT where those are open and wanted.
+
+| Budget (`Screens/Home/View.luau`) | |
+|---|---|
+| Drawn at all | People less than 720 pixels from the middle of the screen |
+| Names | The nearest 14 |
+| Aura and trail | 5, our own included |
+| Animated every frame | The nearest 10; the rest every third frame |
+| New people | One each 0.05 s, so a full server doesn't freeze the first second |
+
+**Network.** Clients send only where they want to go. The server checks it and walks everyone with the same `Plaza.walk` as the clients, so nobody can jump or be faster. Six times a second it sends the goals that changed, 7 bytes per person and at most 48 people, over an UnreliableRemoteEvent. People more than 1300 pixels away are only sent every two seconds. Joining, leaving, looks, emotes and hits use a RemoteEvent. Looks come from the profile. Someone in a battle or a menu gets no moves, emotes or hits. Rules: `src/server/Lib/HubState.luau`.
+
+### 3.3 Battle Arena Backdrops — built
+Seven places, all drawn by script at one art pixel = two canvas pixels, 576×340, floor at row 178. Which battle gets which is one table, `PLACES` in `src/client/Battle/Arenas/init.luau`, keyed by the first part of the stage id. A new chapter needs a line there for normal (`s3`) and Hard Mode (`h3`); a test fails without it.
+
+| Arena | Shown for | What moves | Data | Image memory |
+|---|---|---|---|---|
+| `Lanterns` (Sami's, `tools/ui/draw_arena.py`) | Prologue, events, anything unknown | — | 49 K | 765 KB |
+| `Harbor` | Chapter 1, Redwake Harbor | Water, light on it, pennants | 62 K | 1,660 KB |
+| `Village` | Chapter 2, Duskveil Village | Waterfall; bamboo leaves | 76 K | 879 KB |
+| `Storm` | Infinite Waves | Sea of clouds, blue flames; rain | 56 K | 1,012 KB |
+| `Colosseum` | PvP Arena | Crowd, banners, torches; confetti | 50 K | 1,084 KB |
+| `Lair` | Raids (open centre for the boss) | Lava; embers | 78 K | 1,526 KB |
+| `Yard` | Training dummy | Petals | 32 K | 765 KB |
+
+- **Drawing:** one file per scene in `tools/ui/arenas/`, shared brushes and the file format in `kit.py`. `python tools/ui/draw_arenas.py [name] [out=folder]` writes `src/client/Battle/Arenas/<Name>.luau` (48 colours, run-length coded; a Studio script holds 200 K characters).
+- **Movement:** `strip` is 1 to 3 extra frames of only the part that changes; `drift` is up to 34 small squares in the air. Both stop with reduced motion, which leaves the complete still picture.
+- **Memory:** `Stage:setArena` frees the old place before it makes the new one, and leaving the Battle screen frees the last. If a phone has no image memory left, the fight goes on without a picture.
+- **Colour:** `Stages.tint` still sets the mood of each stage (and each ten waves) on top.
+- **Readability rule:** behind the fighters' heads and under their feet, every new arena has less contrast than the lantern quarter. Keep it that way: 16-hit combos must pop on a phone.
 
 ---
 
@@ -68,13 +99,13 @@ Design **4–5 crisp pixel-art parallax stage backdrops** (reusable across Story
 
 ## 5. Open Questions
 
-- [ ] Target max players per Hub server (e.g., `16–20` players — lively enough to feel social & trigger server boosts/Mythic announcements, small enough to keep mobile FPS locked at 60)?
+- [ ] Players per server: the plaza is made for 30, and 20 is a good number to start with. Set it in the Creator Dashboard. The frame rate on a real cheap phone still has to be measured.
 - [x] Battles are a separate 2D screen inside the same server (no teleport). The client swaps from the Hub screen to the Battle screen; server chat, boosts and gifts keep working.
 
 ---
 
 ## 6. Planning Definition of Done
 
-- [ ] Annotated Hub blockout map covering all 6–7 zones & sightlines.
-- [ ] Hub server player cap and on-screen sprite budget locked.
-- [ ] Launch Battle Arena backdrop list (4–5 bases + time-of-day variants) approved with foreground-contrast rules.
+- [x] Hub map covering all zones & sightlines.
+- [ ] Hub server player cap locked (the on-screen budget is in 3.2).
+- [x] Launch Battle Arena backdrops: seven places, tinted per stage, with the contrast rule above.

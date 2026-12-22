@@ -1,0 +1,232 @@
+{
+ "cell": 128,
+ "feet": [
+  64,
+  116
+ ],
+ "body": {
+  "idle": {
+   "start": 0,
+   "loop": true,
+   "frames": [
+    {
+     "ms": 180,
+     "beat": "Guard, mirror on back",
+     "hand": [
+      67,
+      86
+     ],
+     "offhand": [
+      84,
+      77
+     ]
+    },
+    {
+     "ms": 180,
+     "beat": "Breathe in",
+     "hand": [
+      67,
+      87
+     ],
+     "offhand": [
+      84,
+      78
+     ]
+    },
+    {
+     "ms": 180,
+     "beat": "Chest settles",
+     "hand": [
+      67,
+      87
+     ],
+     "offhand": [
+      84,
+      78
+     ]
+    },
+    {
+     "ms": 180,
+     "beat": "Breathe out",
+     "hand": [
+      67,
+      86
+     ],
+     "offhand": [
+      84,
+      77
+     ]
+    }
+   ]
+  },
+  "chase": {
+   "start": 4,
+   "loop": false,
+   "name": "Noonfall",
+   "idea": "Blink above an airborne target and hammer them into the ground.",
+   "effects": [
+    {
+     "effect": "glint_flash",
+     "first": 2,
+     "last": 3,
+     "pin": "hand"
+    },
+    {
+     "effect": "mirror_slam",
+     "first": 6,
+     "last": 6,
+     "pin": "tip"
+    }
+   ],
+   "frames": [
+    {
+     "ms": 90,
+     "beat": "Crouch and angle the mirror at the target",
+     "hand": [
+      82,
+      86
+     ],
+     "offhand": [
+      80,
+      96
+     ],
+     "tip": [
+      100,
+      83
+     ]
+    },
+    {
+     "ms": 70,
+     "beat": "Fold into the flash",
+     "hand": [
+      64,
+      53
+     ],
+     "offhand": [
+      71,
+      84
+     ],
+     "tip": [
+      64,
+      35
+     ],
+     "air": true
+    },
+    {
+     "ms": 80,
+     "beat": "Burst out above them, mirror overhead",
+     "hand": [
+      60,
+      51
+     ],
+     "offhand": [
+      73,
+      50
+     ],
+     "tip": [
+      64,
+      34
+     ],
+     "air": true
+    },
+    {
+     "ms": 110,
+     "beat": "Knee drives into the target",
+     "hand": [
+      55,
+      43
+     ],
+     "hit": true,
+     "offhand": [
+      89,
+      55
+     ],
+     "tip": [
+      49,
+      26
+     ],
+     "air": true
+    },
+    {
+     "ms": 90,
+     "beat": "Coil backward for the slam",
+     "hand": [
+      48,
+      56
+     ],
+     "offhand": [
+      82,
+      56
+     ],
+     "tip": [
+      32,
+      47
+     ],
+     "air": true
+    },
+    {
+     "ms": 190,
+     "beat": "Slam the mirror straight down",
+     "hand": [
+      80,
+      87
+     ],
+     "hit": true,
+     "offhand": [
+      83,
+      94
+     ],
+     "tip": [
+      84,
+      104
+     ],
+     "air": true
+    },
+    {
+     "ms": 90,
+     "beat": "Land low behind the mirror",
+     "hand": [
+      84,
+      94
+     ],
+     "offhand": [
+      81,
+      101
+     ],
+     "tip": [
+      99,
+      103
+     ]
+    },
+    {
+     "ms": 90,
+     "beat": "Rise and sling the mirror",
+     "hand": [
+      75,
+      90
+     ],
+     "offhand": [
+      92,
+      80
+     ]
+    }
+   ],
+   "starts_on": "HIGH_FLOAT",
+   "causes": "KNOCKDOWN"
+  }
+ },
+ "effects": {
+  "glint_flash": {
+   "start": 0,
+   "count": 4,
+   "ms": 40,
+   "loop": false
+  },
+  "mirror_slam": {
+   "start": 4,
+   "count": 5,
+   "ms": 50,
+   "loop": false
+  }
+ }
+}

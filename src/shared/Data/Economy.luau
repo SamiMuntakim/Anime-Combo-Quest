@@ -1,0 +1,122 @@
+--!strict
+-- Every economy number that isn't tied to one piece of content. Source:
+-- docs/04-economy-and-liveops/currency-and-sinks.md and
+-- docs/01-gameplay/progression-gear-pets.md. Tune here, then run
+-- `lune run tools/economy_sim`.
+
+local Economy = {
+	RESOURCES = { "GOLD", "FREE_GEMS", "PAID_GEMS", "SUMMON_POINTS", "UNIT_XP", "AWAKEN_MAT", "GEAR_ORE" },
+
+	-- Leveling, from level L to L + 1.
+	LEVEL_CAP = 30,
+	LEVEL_XP_BASE = 10,
+	LEVEL_XP_STEP = 5,
+	LEVEL_GOLD_BASE = 20,
+	LEVEL_GOLD_STEP = 10,
+
+	-- Awakening tiers 1..3.
+	AWAKEN = {
+		{ shards = 25, gold = 500 }, -- passive +20%, or something extra
+		{ shards = 50, gold = 1000 }, -- ult +10%
+		{ shards = 100, gold = 2000 }, -- HP / ATK / DEF +5%
+	},
+	AWAKEN_PASSIVE = 0.2, -- tier 1
+	AWAKEN_ULT = 0.1, -- tier 2
+	AWAKEN_STATS = 0.05, -- tier 3
+
+	-- Summons with Gems. Same price per pull either way.
+	PULL_COST = 100,
+	RARITY_WEIGHT = { RARE = 60, EPIC = 30, LEGENDARY = 9, MYTHIC = 1 } :: { [string]: number }, -- percent
+	PITY = { EPIC = 10, LEGENDARY = 30, MYTHIC = 75 } :: { [string]: number }, -- guaranteed within N pulls
+	POINTS_PER_PULL = 1,
+	-- The paid summon: Paid Gems, ten at a time, no Rares and no points.
+	PAID_PULL_COST = 50,
+	PAID_RARITY_WEIGHT = { RARE = 0, EPIC = 79, LEGENDARY = 20, MYTHIC = 1 } :: { [string]: number },
+	PAID_PITY = { LEGENDARY = 10, MYTHIC = 50 } :: { [string]: number },
+	EXCHANGE_POINTS = { RARE = 20, EPIC = 60, LEGENDARY = 150, MYTHIC = 300 }, -- pick a missing unit
+
+	-- Duplicates (PRD D-05). Each of the first five raises the unit's grade. After
+	-- that a Legendary or Mythic is kept as a spare copy, and the rest pay Gold.
+	GRADE_MAX = 5,
+	GRADE_STATS = 0.02, -- HP / ATK / DEF per grade
+	DUPLICATE_GOLD = { RARE = 150, EPIC = 400 },
+
+	-- Gear.
+	GEAR_MAX_LEVEL = 10,
+	-- Up to +5 is cheap; +10 on a whole team takes about a month.
+	GEAR_UPGRADE = {
+		{ ore = 10, gold = 50 },
+		{ ore = 15, gold = 75 },
+		{ ore = 20, gold = 100 },
+		{ ore = 25, gold = 125 },
+		{ ore = 30, gold = 150 },
+		{ ore = 40, gold = 300 },
+		{ ore = 50, gold = 450 },
+		{ ore = 60, gold = 600 },
+		{ ore = 70, gold = 750 },
+		{ ore = 80, gold = 900 },
+	},
+	GEAR_MAIL_MAX = 20, -- gear waiting for room in the bag; more turns into ore
+	SALVAGE_ORE = { COMMON = 5, REFINED = 10, MASTERWORK = 20 },
+	GEAR_SLOTS_FREE = 150,
+	GEAR_SLOTS_PASS = 250,
+
+	-- Pets. A fused pet turns into hearts, and hearts raise another pet's level.
+	PET_SLOTS_FREE = 100,
+	PET_SLOTS_PASS = 100,
+	PET_MAIL_MAX = 20, -- pets waiting for room; more turn into Gold
+	PET_HEARTS = { 1, 1, 2, 2, 3, 3, 4, 4, 5 }, -- from level L to L + 1
+	PET_WORTH = { RARE = 1, EPIC = 2, LEGENDARY = 4, MYTHIC = 8 }, -- hearts in a fresh pet
+	PET_SAME_KIND = 2, -- a pet of the same kind is worth this many times as much
+	PET_HEART_GOLD = 100, -- to fuse, per heart used
+	PET_RELEASE_GOLD = { RARE = 150, EPIC = 400, LEGENDARY = 1000, MYTHIC = 2500 },
+	PET_TRACKS = { RARE = 20, EPIC = 45, LEGENDARY = 100, MYTHIC = 200 }, -- wins to hatch one in the Den
+
+	-- Passes.
+	VIP_BONUS = 0.25, -- more gems from playing; Gold for restricted players
+
+	TEAM_PRESETS = 6,
+	-- Team names are picked, not typed: typed text needs Roblox's text filter.
+	TEAM_NAMES = {
+		"Team 1",
+		"Team 2",
+		"Team 3",
+		"Team 4",
+		"Team 5",
+		"Team 6",
+		"Story",
+		"Waves",
+		"Boss",
+		"Event",
+		"Combo",
+		"Burst",
+		"Tank",
+		"Heal",
+		"Test",
+		"Favorites",
+	},
+
+	-- Repeat farming, per win.
+	STORY_REPEAT = { GOLD = 100, UNIT_XP = 50 },
+	-- Wins a day that pay again for something already won: in full, then half,
+	-- then nothing until 00:00 UTC. First wins and new waves always pay.
+	REPEATS_FULL = 50,
+	REPEATS_HALF = 100,
+	WAVE_REPEAT = { GOLD = 40, UNIT_XP = 20 },
+	WAVE_BOSS_EVERY = 5,
+	WAVE_BOSS_MULT = 5,
+	WAVE_BOSS_ORE = 20,
+	WAVE_BOSS_SHARDS = 2,
+	WAVE_TRIES = 2, -- a wave that breaks off can be taken up again once; then it is lost
+	WAVE_CHECKPOINT_EVERY = 10,
+
+	-- Free gems. With the story's bosses, the wave milestones and the Arena, this
+	-- is every ordinary gem source in the game.
+	PROLOGUE_GEMS = 1000, -- the first ten summons
+	CHECK_IN_GEMS = 100, -- one pull a day
+	DAILY_TRACK_GEMS = 50,
+	WEEKLY_TRACK_GEMS = 600,
+	CODE_GEMS_PER_28_DAYS = 200,
+}
+
+return table.freeze(Economy)

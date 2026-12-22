@@ -19,6 +19,7 @@ local Chains = require("./Chains")
 local Config = require("./Config")
 local Effects = require("./Effects")
 local Log = require("./Log")
+local Pets = require("./Pets")
 local Query = require("./Query")
 local Rng = require("./Rng")
 local Statuses = require("./Statuses")
@@ -35,8 +36,8 @@ local Turn = {}
 -- Setup
 ---------------------------------------------------------------------------
 
-local function makeUnit(snapshot: Types.UnitSnapshot, side: Side, slot: number): Unit
-	local stats = table.clone(snapshot.stats)
+local function makeUnit(snapshot: Types.UnitSnapshot, side: Side, slot: number, pet: Types.PetSnapshot?): Unit
+	local stats = if pet then Pets.boost(snapshot.stats, pet) else table.clone(snapshot.stats)
 	local passive = snapshot.passive
 	if passive and passive.maxHpPct then
 		stats.hp = math.floor(stats.hp * (1 + passive.maxHpPct))
@@ -51,7 +52,7 @@ local function makeUnit(snapshot: Types.UnitSnapshot, side: Side, slot: number):
 		element = snapshot.element,
 		stats = stats,
 		maxHp = stats.hp,
-		hp = stats.hp,
+		hp = math.min(snapshot.startHp or stats.hp, stats.hp),
 		alive = true,
 		kit = snapshot.kit,
 		passive = passive,
@@ -61,6 +62,8 @@ local function makeUnit(snapshot: Types.UnitSnapshot, side: Side, slot: number):
 			ULT = if ult then ult.initialCooldown or Config.ULT_INITIAL_COOLDOWN else 0,
 		},
 		statuses = {},
+		healing = if pet then pet.team.healing else nil,
+		poisonHp = snapshot.poisonHp,
 		comboState = nil,
 		chasedThisRound = false,
 	}
@@ -128,9 +131,10 @@ function Turn.new(
 		endLogged = false,
 		events = {},
 	}
+	local pets: { [Side]: Types.PetSnapshot } = opts.pets or {}
 	for side, team in { A = teamA, B = teamB } :: { [Side]: Types.TeamSnapshot } do
 		for slot, snapshot in team do
-			local unit = makeUnit(snapshot, side, slot)
+			local unit = makeUnit(snapshot, side, slot, pets[side])
 			state.units[unit.id] = unit
 			state.sides[side][slot] = unit.id
 		end
@@ -152,7 +156,11 @@ function Turn.new(
 			})
 		end
 	end
-	Log.emit(state, "BATTLE_START", { seed = seed, opener = state.opener, units = roster })
+	Log.emit(
+		state,
+		"BATTLE_START",
+		{ seed = seed, opener = state.opener, units = roster, pets = if next(pets) then pets else nil }
+	)
 
 	-- Battle-start passives, opener side first, slot order.
 	for _, side in { state.opener, Query.other(state.opener) } do
@@ -169,6 +177,12 @@ function Turn.new(
 		for _, id in state.sides[Query.other(state.opener)] do
 			local unit = state.units[id]
 			Statuses.apply(state, unit, "SHIELD", { value = math.floor(unit.maxHp * shield) })
+		end
+	end
+	for _, side in { state.opener, Query.other(state.opener) } do
+		local pet = pets[side]
+		if pet then
+			Pets.act(state, side, pet)
 		end
 	end
 	checkEnd(state)

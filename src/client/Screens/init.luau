@@ -1,0 +1,135 @@
+--!strict
+-- Finds screens. A screen is a module in this folder, named by its id. One that
+-- doesn't exist, isn't switched on or isn't unlocked can't be opened, and the
+-- hub doesn't show a button for it.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Kit = require("./UI")
+local Store = require("./App/Store")
+
+local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
+local LiveOps = require(ReplicatedStorage.Shared.Meta.LiveOps)
+
+export type Ctx = {
+	id: string,
+	params: { [string]: any }, -- kept while the screen is in the back history: put the open tab here
+	scope: Kit.Scope, -- cleaned when the screen closes
+	size: Vector2, -- room for `root`, in canvas pixels
+}
+
+export type Built = {
+	root: GuiObject,
+	onOpen: (() -> ())?, -- on screen, after the opening move
+	onClose: (() -> ())?, -- about to leave
+	destroy: () -> (),
+}
+
+export type Screen = {
+	title: string,
+	tone: string?, -- of the title plate; default blue
+	backdrop: string?, -- see UI/Backdrop; default QUIET
+	header: boolean?, -- false: the screen gets the whole canvas and draws its own
+	wallet: { string }?, -- currencies in the header; default Gold and Gems, {} for none
+	build: (ctx: Ctx) -> Built,
+}
+
+-- What has to be true for a screen, besides having a module.
+type Gate = { feature: string?, open: (() -> boolean)? }
+local GATES: { [string]: Gate } = {
+	Stages = { feature = "STAGES" },
+	Summon = { feature = "SUMMON" },
+	Team = { feature = "TEAM" },
+	Units = { feature = "UNITS" },
+	Shop = {
+		feature = "SHOP",
+		open = function()
+			return Store.flag("SHOP_CORE")
+		end,
+	},
+	Quests = { feature = "QUESTS" },
+	CheckIn = { feature = "CHECK_IN" },
+	Codes = { feature = "CODES" },
+	Pets = {
+		feature = "PETS",
+		open = function()
+			return Store.flag("PETS")
+		end,
+	},
+	Arena = {
+		feature = "ARENA",
+		open = function()
+			return Store.flag("ARENA")
+		end,
+	},
+	Raid = {
+		feature = "RAIDS",
+		open = function()
+			return Store.flag("RAIDS")
+		end,
+	},
+	Auction = {
+		feature = "AUCTION",
+		open = function()
+			return Store.flag("AUCTION")
+		end,
+	},
+	Leaders = {
+		feature = "LEADERS",
+		open = function()
+			return Store.flag("HUB")
+		end,
+	},
+	Event = {
+		feature = "EVENTS",
+		open = function()
+			return LiveOps.event(Store.now(), Store.session.flags) ~= nil
+		end,
+	},
+	Season = {
+		feature = "SEASON",
+		open = function()
+			return LiveOps.season(Store.now(), Store.session.flags) ~= nil
+		end,
+	},
+}
+
+local Screens = {}
+
+function Screens.exists(id: string): boolean
+	local module = script:FindFirstChild(id)
+	return module ~= nil and module:IsA("ModuleScript")
+end
+
+-- True if the player may go there now.
+function Screens.canOpen(id: string): boolean
+	if not Screens.exists(id) then
+		return false
+	end
+	local gate = GATES[id]
+	if not gate or not Store.ready then
+		return true
+	end
+	if gate.feature and not Ftue.unlocked(Store.profile, gate.feature) then
+		return false
+	end
+	return not gate.open or gate.open()
+end
+
+function Screens.get(id: string): Screen
+	return (require :: any)(script:FindFirstChild(id))
+end
+
+-- Every screen there is, for tests and tools.
+function Screens.list(): { string }
+	local out = {}
+	for _, module in script:GetChildren() do
+		if module:IsA("ModuleScript") then
+			table.insert(out, module.Name)
+		end
+	end
+	table.sort(out)
+	return out
+end
+
+return Screens

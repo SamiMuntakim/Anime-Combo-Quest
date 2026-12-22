@@ -52,6 +52,7 @@ export type Hud = typeof(setmetatable(
 		skins: { [Theme.Button]: Theme.Skin },
 		units: { [string]: UnitInfo },
 		dead: { [string]: boolean },
+		onResult: ((text: string, stats: BattleStats.BattleStats) -> ())?, -- instead of the result screen
 	},
 	Hud
 ))
@@ -232,6 +233,7 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		},
 		units = {},
 		dead = {},
+		onResult = nil :: ((string, BattleStats.BattleStats) -> ())?,
 	}, Hud)
 end
 
@@ -501,6 +503,10 @@ function Hud.drawSummary(self: Hud, stats: BattleStats.BattleStats)
 end
 
 function Hud.showResult(self: Hud, text: string, stats: BattleStats.BattleStats)
+	if self.onResult then
+		self.onResult(text, stats)
+		return
+	end
 	self:drawSummary(stats)
 	self.resultLabel.Text = text
 	self.resultLabel.TextColor3 = if text == "VICTORY"

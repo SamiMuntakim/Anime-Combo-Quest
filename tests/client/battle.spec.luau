@@ -1,0 +1,502 @@
+--!strict
+-- Battles as the player has them: the real client against the server's real
+-- rules (tests/lib/BattleHost).
+
+local BattleHost = require("../lib/BattleHost")
+local Fixtures = require("../lib/MetaFixtures")
+local Meta = require("../../src/shared/Meta")
+local Page = require("../../tools/ui/preview/Page")
+local Replay = require("../../src/shared/Meta/Replay")
+local StageData = require("../../src/shared/Data/Stages")
+
+local STORY = StageData.chapters[1].stages
+
+return function(t)
+	-- Every request with this name, in order.
+	local function sent(page: Page.Page, name: string): { any }
+		local out = {}
+		for _, request in page.server.requests do
+			if request.name == name then
+				table.insert(out, request)
+			end
+		end
+		return out
+	end
+
+	-- Plays on Auto, as fast as the buttons allow, until the results are up.
+	-- Auto is on from the start; `turnOn` is for a test that turned it off.
+	local function finish(page: Page.Page, turnOn: boolean?)
+		if turnOn then
+			page:click("Auto")
+		end
+		page:click("Speed")
+		page:click("Skip")
+		for _ = 1, 150 do
+			page:step(0.5)
+			if page:has("Results") then
+				page:step(2)
+				return
+			end
+		end
+		error("the battle never ended")
+	end
+
+	local function start(options: any, stageId: string, params: any?): (Page.Page, BattleHost.Host)
+		local page, host = BattleHost.page(options)
+		local all = params or {}
+		all.stageId = stageId
+		assert(page:open("Battle", all), "the battle didn't open")
+		return page, host
+	end
+
+	t.describe("Battle recorder", function()
+		-- Every kind of stage, a strong and a weak team, on Auto and with random
+		-- taps (some of them nonsense). The server must see the very same battle.
+		t.it("hundreds of battles come out the same on the server", function()
+			local page = Page.new({ state = "midgame" })
+			local Recorder = page:module("Screens/Battle/Recorder")
+			local ids = table.clone(STORY)
+			for _, wave in { 1, 11, 15, 21, 30, 31, 41 } do -- every modifier, and two bosses
+				table.insert(ids, `wave-{wave}`)
+			end
+			for n = 1, 5 do
+				table.insert(ids, `event-{n}`)
+			end
+			table.insert(ids, "dummy")
+			table.insert(ids, "prologue")
+			local dice = 77
+			local function roll(n: number): number
+				dice = (dice * 48271) % 2147483647
+				return dice % n + 1
+			end
+			local played, won, events = 0, 0, 0
+			for _, level in { 1, 24 } do
+				local ctx = Fixtures.ctx({ now = page.server.state.now })
+				local p = Fixtures.profile(ctx)
+				for _, unit in p.roster do
+					unit.level = level
+				end
+				for _, stageId in STORY do
+					p.story.stars[stageId] = 1
+				end
+				p.waves.best, p.waves.checkpoint = 40, 40
+				for n = 1, 5 do
+					p.counters.event.claimed["event-" .. n] = true
+				end
+				for _, stageId in ids do
+					-- Waves in the middle of a run open by winning the one before.
+					local wave = tonumber(string.match(stageId, "^wave%-(%d+)$"))
+					if wave then
+						p.waves.run = wave - 1
+					end
+					for round = 1, 8 do
+						p.waves.tries = 0
+						local result: any = Meta.run(p, ctx, "Stages.begin", { stageId = stageId, seed = round * 7919 })
+						if not result.ok then
+							-- Only event stages may be closed.
+							t.expect(string.match(stageId, "^event") ~= nil).toBe(true)
+							continue
+						end
+						events += if string.match(stageId, "^event") then 1 else 0
+						local ticket = result.data
+						ticket.battleId = "b"
+						local battle = Recorder.new(ticket)
+						battle:step(nil)
+						while not battle:over() do
+							local awaiting = battle.awaiting
+							local input: any = nil
+							if awaiting and round > 2 then
+								local action = awaiting.actions[roll(#awaiting.actions)]
+								local all = { "A1", "A2", "A3", "A4", "B1", "B2", "B3", "B4", "nobody" }
+								-- A target on every move, also where it doesn't belong.
+								input = {
+									slot = if roll(12) == 1 then "CHASE" else action.slot,
+									targetId = if #action.targets > 0 and roll(8) > 1
+										then action.targets[roll(#action.targets)]
+										else all[roll(#all)],
+								}
+							end
+							battle:step(input)
+						end
+						local replay: any = Replay.run(ticket, battle.inputs)
+						if not replay.ok then
+							error(`{stageId}, round {round}: {replay.err}`)
+						end
+						t.expect(replay.won).toBe(battle.state.winner == "A")
+						t.expect(replay.rounds).toBe(battle.state.round)
+						t.expect(replay.turns).toBe(battle.state.turnCount)
+						t.expect(battle:minSeconds()).toBeCloseTo(replay.minSeconds)
+						played += 1
+						won += if replay.won then 1 else 0
+					end
+				end
+			end
+			t.expect(played >= 300).toBe(true)
+			t.expect(won > 50 and won < played - 50).toBe(true)
+			t.expect(events > 0).toBe(true)
+		end)
+	end)
+
+	t.describe("Battle screen", function()
+		t.it("begins, plays, pays and moves on to the next stage", function()
+			local page, host = start({ state = "midgame" }, "s1-05")
+			local gold = page.server.state.profile.wallet.GOLD
+			finish(page)
+			t.expect(#host.replays).toBe(1)
+			t.expect(host.replays[1].won).toBe(true)
+			t.expect(page:has("VICTORY!")).toBe(true)
+			t.expect(page.server.state.profile.wallet.GOLD > gold).toBe(true)
+			t.expect(page:has(`BEST COMBO {host.replays[1].maxCombo}`)).toBe(true)
+			t.expect(table.concat(page:problems(), "\n")).toBe("")
+			page:click("Next")
+			page:step(1)
+			t.expect(host.tickets[2].stageId).toBe("s1-06")
+		end)
+
+		t.it("fast play is never told it was too fast", function()
+			local page = start({ state = "rich" }, "s1-01")
+			finish(page)
+			for _, request in sent(page, "Battle.finish") do
+				t.expect(request.result.ok).toBe(true)
+			end
+		end)
+
+		t.it("asks again by itself if the server wants a moment", function()
+			local page, host = BattleHost.page({ state = "midgame" })
+			host.refuse = { "TOO_FAST", "RATE_LIMITED" }
+			page:open("Battle", { stageId = "s1-02" })
+			finish(page)
+			page:step(4)
+			t.expect(#sent(page, "Battle.finish")).toBe(3)
+			t.expect(page:has("Rewards")).toBe(true)
+		end)
+
+		t.it("a lost answer can be sent again, and pays once", function()
+			local page, host = BattleHost.page({ state = "midgame" })
+			host.drop = 1
+			page:open("Battle", { stageId = "s1-02" })
+			finish(page)
+			t.expect(page:has("Trouble")).toBe(true)
+			local gold = page.server.state.profile.wallet.GOLD
+			page:click("Retry")
+			page:step(2)
+			t.expect(page:has("Rewards")).toBe(true)
+			t.expect(page.server.state.profile.wallet.GOLD).toBe(gold)
+			t.expect(#host.replays).toBe(1)
+		end)
+
+		t.it("a defeat gives one tip and no word about the shop", function()
+			local page, host = start({
+				state = "new",
+				edit = function(state: any)
+					for i = 1, 9 do
+						state.profile.story.stars[STORY[i]] = 1
+					end
+				end,
+			}, "s1-10")
+			finish(page)
+			t.expect(host.replays[1].won).toBe(false)
+			t.expect(page:has("Tip")).toBe(true)
+			t.expect(page:has("Next")).toBe(false)
+			for _, text in page:texts() do
+				t.expect(string.match(string.lower(text), "shop") or string.match(string.lower(text), "robux"))
+					.toBe(nil)
+			end
+		end)
+
+		t.it("back pauses; leaving asks first and drops the ticket", function()
+			local page = start({ state = "midgame" }, "s1-05")
+			page:step(2)
+			local Router = page:module("App/Router")
+			page:run(Router.back)
+			page:step(0.5)
+			t.expect(page:has("PAUSED")).toBe(true)
+			t.expect(Router.current()).toBe("Battle")
+			page:click("Resume")
+			page:step(0.5)
+			page:click("Pause")
+			page:click("Leave")
+			page:click("Yes")
+			page:step(1.5)
+			t.expect(Router.current()).toBe("Home")
+			t.expect(#sent(page, "Battle.abandon")).toBe(1)
+			t.expect(#sent(page, "Battle.finish")).toBe(0)
+			t.expect(#page.world.errors).toBe(0)
+		end)
+
+		t.it("repeats waves upward until told to stop", function()
+			local page, host = start({
+				state = "midgame",
+				edit = function(state: any)
+					for _, unit in state.profile.roster do
+						unit.level = 30
+					end
+				end,
+			}, "wave-11", { repeating = true })
+			finish(page)
+			page:step(3)
+			for _ = 1, 60 do
+				page:step(0.5)
+				if #host.replays == 2 and page:has("Results") then
+					break
+				end
+			end
+			t.expect(host.tickets[2].stageId).toBe("wave-12")
+			page:step(1.5)
+			page:click("Repeat")
+			page:step(6)
+			t.expect(#host.tickets).toBe(2)
+		end)
+
+		t.it("a repeat run on a cleared stage stays on it", function()
+			local page, host = start({ state = "rich" }, "s1-03", { repeating = true })
+			finish(page)
+			page:step(4)
+			t.expect(host.tickets[2].stageId).toBe("s1-03")
+		end)
+
+		-- A weak team in the middle of a run that is about to end.
+		local function lostWave(more: ((any) -> ())?): (Page.Page, BattleHost.Host)
+			local page, host = start({
+				state = "rich",
+				edit = function(state: any)
+					local p = state.profile
+					p.waves.best, p.waves.checkpoint, p.waves.run = 37, 30, 36
+					p.commerce.revives = 0
+					for _, unit in p.roster do
+						unit.level, unit.awakening, unit.grade, unit.weapon, unit.charm = 1, 0, 0, nil, nil
+					end
+					if more then
+						more(state)
+					end
+				end,
+			}, "wave-37")
+			finish(page)
+			t.expect(host.replays[1].won).toBe(false)
+			return page, host
+		end
+
+		t.it("a lost wave offers a quiet revive, sold and used in one tap", function()
+			local page, host = lostWave()
+			t.expect(page:has("From wave 31")).toBe(true) -- the free way stays the main button
+			t.expect(page:has("49 Robux")).toBe(true)
+			t.expect(table.concat(page:problems(), "\n")).toBe("")
+			page:click("Revive")
+			page:step(1)
+			t.expect(sent(page, "Shop.prompt")[1].args.placement).toBe("waves")
+			t.expect(#sent(page, "Revive.use")).toBe(1)
+			t.expect(host.tickets[2].stageId).toBe("wave-37")
+			t.expect(page:has("IT'S YOURS!")).toBe(false)
+			t.expect(page.server.state.profile.commerce.revives).toBe(0)
+			t.expect(page.server.state.profile.waves.revives).toBe(1)
+			t.expect(#page.world.errors).toBe(0)
+		end)
+
+		t.it("uses a revive the player already has without the shop", function()
+			local page, host = lostWave(function(state)
+				state.profile.commerce.revives = 2
+			end)
+			t.expect(page:has("You have 2")).toBe(true)
+			page:click("Revive")
+			page:step(1)
+			t.expect(#sent(page, "Shop.prompt")).toBe(0)
+			t.expect(host.tickets[2].stageId).toBe("wave-37")
+			t.expect(page.server.state.profile.commerce.revives).toBe(1)
+		end)
+
+		t.it("keeps a revive that arrives after the player moved on", function()
+			local page, host = lostWave()
+			page.server.prompt = function(_, args)
+				return { ok = true, data = { skuId = args.skuId } }
+			end
+			page:click("Revive")
+			page:click("Restart")
+			page:step(1)
+			t.expect(host.tickets[2].stageId).toBe("wave-31")
+			page.server:run(
+				page.world,
+				"Store.grantPurchase",
+				{ purchaseId = "late", skuId = "PRODUCT_REVIVE", robux = 49 },
+				false
+			)
+			page:step(1)
+			t.expect(#sent(page, "Revive.use")).toBe(0)
+			t.expect(page.server.state.profile.commerce.revives).toBe(1)
+			t.expect(page:has("Your Wave Revive is saved for the next wave you lose.")).toBe(true)
+		end)
+
+		t.it("offers no revive once three are used, or where the shop is closed", function()
+			local page = lostWave(function(state)
+				state.profile.waves.revives = 3
+				state.profile.commerce.revives = 1
+			end)
+			t.expect(page:has("Revive")).toBe(false)
+			page = lostWave(function(state)
+				state.flags = table.clone(state.flags)
+				state.flags.SHOP_EXPANDED = false
+			end)
+			t.expect(page:has("Revive")).toBe(false)
+		end)
+
+		t.it("walking out of a wave says that the run ends, and ends it", function()
+			local page = start({
+				state = "rich",
+				edit = function(state: any)
+					local waves = state.profile.waves
+					waves.best, waves.checkpoint, waves.run = 37, 30, 36
+				end,
+			}, "wave-37")
+			page:step(2)
+			page:click("Pause")
+			t.expect(page:has("START OVER")).toBe(false)
+			page:click("Leave")
+			t.expect(page:has("This ends your run. You can start again from your last checkpoint.")).toBe(true)
+			page:click("Yes")
+			page:step(1.5)
+			t.expect(page.server.state.profile.waves.run).toBe(0)
+		end)
+
+		t.it("has 3x speed with the pass only, and the server accepts it", function()
+			for _, owned in { false, true } do
+				local page, host = start({
+					state = "rich",
+					edit = function(state: any)
+						state.passes = { PASS_SPEED_3X = owned }
+					end,
+				}, "s1-01")
+				local Rig = page:module("Screens/Battle/Rig")
+				page:click("Speed")
+				t.expect(Rig.speed).toBe(2)
+				page:click("Speed")
+				t.expect(Rig.speed).toBe(if owned then 3 else 1)
+				page:click("Skip")
+				for _ = 1, 150 do
+					page:step(0.25)
+					if page:has("Results") then
+						break
+					end
+				end
+				page:step(2)
+				t.expect(host.replays[1].won).toBe(true)
+				t.expect(#sent(page, "Battle.finish")).toBe(1) -- never "too fast"
+			end
+		end)
+
+		t.it("shows skins, and the settings the player saved", function()
+			local page = start({
+				state = "everything",
+				edit = function(state: any)
+					state.profile.settings.reducedMotion = true
+					state.profile.settings.autoBattle = true
+				end,
+			}, "s1-01")
+			page:step(1)
+			local Rig = page:module("Screens/Battle/Rig")
+			local rig = Rig.mount(page:find("Battle"))
+			t.expect(rig.stage.calm).toBe(true)
+			t.expect(rig.controls.auto).toBe(true)
+			local worn = 0
+			for _ in rig.player.skins do
+				worn += 1
+			end
+			t.expect(worn > 0).toBe(true)
+		end)
+
+		t.it("plays the move and the target the player taps", function()
+			local page, host = start({
+				state = "new",
+				edit = function(state: any)
+					state.profile.settings.autoBattle = false
+				end,
+			}, "s1-01")
+			page:step(2)
+			page:click("Dock.ATTACK")
+			page:click("Targets.B2")
+			finish(page, true)
+			t.expect(sent(page, "Battle.finish")[1].args.inputs[1]).toEqual({ slot = "ATTACK", targetId = "B2" })
+			t.expect(host.replays[1].ok).toBe(true)
+		end)
+
+		t.it("remembers Auto, so the server knows when it is turned off", function()
+			local page = start({ state = "midgame" }, "s1-05")
+			page:click("Auto")
+			page:step(2)
+			local saves = sent(page, "Loadout.setSetting")
+			t.expect(#saves).toBe(1)
+			t.expect(saves[1].args.key).toBe("autoBattle")
+			t.expect(saves[1].args.on).toBe(false)
+		end)
+	end)
+
+	t.describe("First session", function()
+		local function firstTime(state: any)
+			local profile = state.profile
+			profile.ftue.step = "PROLOGUE"
+			profile.roster = {}
+			profile.wallet.FREE_GEMS = 0
+			profile.teams.presets[1].slots = { "", "", "", "" }
+		end
+
+		t.it("goes straight into the prologue, then to town with four units", function()
+			local page, host = BattleHost.page({ state = "new", edit = firstTime })
+			page:step(1)
+			t.expect(host.tickets[1].stageId).toBe("prologue")
+			finish(page)
+			t.expect(page:has("YOUR TEAM!")).toBe(true)
+			t.expect(page:has("Starter4")).toBe(true)
+			t.expect(table.concat(page:problems(), "\n")).toBe("")
+			page:click("Go")
+			page:step(1.5)
+			t.expect(page:module("App/Router").current()).toBe("Home")
+			t.expect(page.server.state.profile.ftue.step).toBe("SUMMON")
+			t.expect(page:has("Guide")).toBe(true)
+			t.expect(#page.world.errors).toBe(0)
+		end)
+
+		t.it("a rejoin before the win starts the prologue again", function()
+			for _ = 1, 2 do
+				local _, host = BattleHost.page({ state = "new", edit = firstTime })
+				t.expect(host.tickets[1].stageId).toBe("prologue")
+			end
+		end)
+
+		-- Whatever was done before leaving, the hub points at the next thing.
+		t.it("every step resumes with something to point at", function()
+			local Ftue = require("../../src/shared/Meta/Domains/Ftue")
+			local seen = {}
+			-- Each step, and how many stages are cleared by then.
+			local reached = { SUMMON = 0, STAGE_1 = 0, LEVEL_UP = 1, TEAM_ORDER = 4, GEAR = 6, AWAKEN = 8, QUESTS = 10 }
+			for step, from in reached do
+				for cleared = from, 10 do
+					local target = ""
+					local page = Page.new({
+						state = "new",
+						edit = function(state: any)
+							local p = state.profile
+							p.ftue.step = step
+							for i = 1, cleared do
+								p.story.stars[STORY[i]] = 1
+							end
+							if cleared >= 8 then
+								p.wallet.AWAKEN_MAT, p.wallet.GOLD = 25, 500
+							end
+							local view = Ftue.view(p, Fixtures.ctx({ now = state.now }))
+							target = view.target
+							seen[view.step] = true
+						end,
+					})
+					page:step(0.5)
+					if target ~= "" then
+						t.expect(page:module("UI/Anchors").get(target) ~= nil).toBe(true)
+						t.expect(page:has("Guide")).toBe(true)
+					end
+				end
+			end
+			local steps = 0
+			for _ in seen do
+				steps += 1
+			end
+			t.expect(steps >= 10).toBe(true)
+		end)
+	end)
+end

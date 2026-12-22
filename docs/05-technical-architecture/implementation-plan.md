@@ -324,13 +324,19 @@ Battle screen with placeholder sprites: canvas, `SpriteActor`, `Clock`, 4 templa
 `BattleService` + remotes + pull protocol, manual targeting UI with `legalActions` and chain preview, Auto/Focus toggle, anti-speedhack settle check, rate limits.
 **Exit:** same battle, now server-run; manual and auto both work; client cannot alter outcomes. Run *Experiment B* (formation order matters) with a 5th competing unit.
 
+**Status (2026-12-22): built, not yet run in Studio.** Battles run on the client; the server replays the uploaded inputs and pays from its own result, instead of stepping turn by turn. See [meta-architecture.md](./meta-architecture.md).
+
 ### M4 — Vertical slice (2–3 weeks)
 ProfileStore + migrations, Ledger, client store; Team Builder with chase-link arrows; Stage Select + 3 stages (`StageDef`, waves, rewards); Results screen; leveling (one upgrade path); first real art unit + one skin through the full pipeline; 2D hub stub with Battle button.
 **Exit:** join → fight → earn → upgrade → fight harder, saved across sessions; measured cost of one real unit.
 
+**Status (2026-12-22): built, not yet run in Studio.** Open: the cost of one real unit, and the hub is a menu scene without other players walking around.
+
 ### M5 — Public MVP (4–8 weeks)
 Twelve units, ten story stages, Infinite Waves, summons + pity + odds UI, awakening, duplicate grades (+0 to +5), 2 deterministic gear slots, daily quests, FTUE flow, 2D social hub with presence, CommerceService + 3 products, AnalyticsService funnels, Policy gate, phone QA pass, remaining move templates + VFX library.
 **Exit:** PRD Phase 2 gates (stable saves, tested purchases, playable first 15 minutes on phones).
+
+**Status (2026-12-22):** code done except the social hub with presence. Open: four playable units of ten, their art, and everything in the [Studio checklist](../06-production-and-launch/studio-checklist.md).
 
 ### Later (in order)
 Pets → Super Armor units → Async Arena (`BattleSim.run`, MemoryStore matchmaking, replays) → seasons/passes → raids → auction house (separate escrow/state-machine design; build last).

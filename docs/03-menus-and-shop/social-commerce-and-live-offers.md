@@ -1,6 +1,6 @@
 # Sub-Plan: Social Commerce, Bundles, Rotating Shop & Season Pass
 
-> **Status:** Skeleton v0.1 · **Planning Wave:** Wave 2B / 2C  
+> **Status:** Gifts, sets, the server celebration, the rotating shop and the season pass are built behind flags that are off for players, and not yet run in Studio. Rewarded video is not built. The code decides where it differs from this page.  
 > **Parent:** [03-menus-and-shop/OVERVIEW.md](./OVERVIEW.md)  
 > **Depends On:** [shop-catalog-and-pricing.md](./shop-catalog-and-pricing.md), [modes-and-social.md](../01-gameplay/modes-and-social.md), [retention-and-events.md](../04-economy-and-liveops/retention-and-events.md)  
 > **Feeds Into:** [environments-and-hub.md](../02-visuals-and-audio/environments-and-hub.md), [persistence-and-commerce-infra.md](../05-technical-architecture/persistence-and-commerce-infra.md), [analytics-and-growth.md](../06-production-and-launch/analytics-and-growth.md)
@@ -41,39 +41,52 @@
 
 ---
 
-## 3. Structured Gaps to Fill
+## 3. As Built
 
-### 3.1 Gift System UX & Catalog Scope *(TBD — Phase 3)*
-- [ ] Complete list of Giftable SKUs (all 5–6 Passes, Starter Pack, all Skins, Skin Sets, Season Pass).
-- [ ] Gift flow: Pick friend/server player → Server pre-check (ownership + policy + region level) → Prompt Dev Product → Save to receiver's Gift Inbox + celebratory Hub toast!
-- [ ] Edge-case handling: receiver logs off mid-checkout (sits safely in Inbox); receiver buys the item themselves while gift is in flight (convert/refund gracefully).
+### 3.1 Gifts (flag `GIFTS`)
+Everything has a gift version at the same price (`GIFT_…`), except the server celebration. The button is on each item's page.
 
-### 3.2 Bundle Lineup *(TBD — Phase 3+)*
-| Bundle Name | Contents | Sum of Parts | Bundle Price (R) | True Savings | Notes |
-|---|---|---|---|---|---|
-| **All-Pass Bundle** | All launch Passes (e.g., 3x Speed, VIP, 2x Drops, Bigger Bag) | `TBD` | `~799–999 R` | `~15–20%` | Top performer in `Y10`; check already-owned rule |
-| **Themed Skin Set** (5 Skins) | Seasonal skins for 5 popular units (like APL's Frost Set) | `TBD` | `1,999 R` | `TBD` | Giftable Dev Product! |
-| **Cosmetic Starter Pack** | Recolor + Finisher SFX + Hub Aura | `TBD` | `~99–149 R` | `~25%` | Pure looks, great mid-step |
+**Flow:** pick a player in this server → the server checks → it saves who the gift is for → Roblox prompt → the gift waits in the friend's inbox until they open it.
 
-### 3.3 Whole-Server Boosts & Hub Celebrations *(TBD — Phase 3)*
-| Treat SKU | Price (R) | Effect for Entire Hub Server | Duration / Cooldown |
-|---|---|---|---|
-| **Server Fireworks + 1.5x PvE XP** | `49–99 R` | Celebratory Hub sky + 1.5x XP for all players in server | 15 min (queues cleanly) |
-| **Server 2x PvE Gear Drops** | `199–299 R` | Server-wide double PvE gear drop rate + Hero Banner | 20 min (queues cleanly) |
+| Case | What happens |
+|---|---|
+| Friend refuses gifts (Settings) | They aren't in the list |
+| Friend already has it, or part of it | Refused before paying |
+| Friend doesn't have the unit for a skin | Refused before paying |
+| Friend gets it another way before opening | They get vouchers worth at least the same. The buyer reads this before paying |
+| Gem pack for a restricted friend | Refused, the same as for buying |
+| Restricted buyer, gift with gems | Refused |
+| Bundle or VIP for a restricted friend | They get the gem-free version. The buyer is told that some friends get no gems |
+| Cheaper price region than the friend's | Refused (`GetUsersPriceLevelsAsync`) |
+| Friend leaves, or is on another server | The gift is sent as a saved message and is there next time |
+| The game no longer knows who it was for | The buyer gets vouchers |
+| Two gift checkouts of one item | One at a time, so a payment can't reach the wrong friend |
 
-*(Note: Never sell Server Luck Boosts on Paid Random Items — triggers live-odds compliance headaches!)*
+- A **gifted pass** is saved as a perk in the profile and works like a bought one.
+- A **voucher** is good for one skin of its kind: `RECOLOR`, `EDITION` or `SHOWPIECE`. A Recolor voucher also buys a sound or an aura. The shop then shows a VOUCHERS tab.
+- Gem gifts are never doubled.
 
-### 3.4 Rotating Cosmetic Shop Spec *(TBD — Phase 3, once ≥ 20 cosmetics exist)*
-- [ ] Slot count (e.g., 4 daily/bi-daily slots: 1 Recolor, 1 Finisher SFX, 1 Medium Skin, 1 Showpiece Skin).
-- [ ] Server-date rotation seed + Wishlist notification UX.
-- [ ] Honest messaging: "Rotates out in 2d 4h · Returns in future rotations" (zero false "GONE FOREVER!" claims unless truly retired).
+### 3.2 Sets
+| SKU ID | Contents | One by one | Price (R) | Saving |
+|---|---|---|---|---|
+| `BUNDLE_PASSES` **Five Pass Bundle** | VIP, 2x Drops, 3x Speed, Bigger Gear Bag, Quick Summons | `995` | `799` | ~20% |
+| `BUNDLE_FESTIVAL_LANTERN` **Lantern Festival Set** | 5 Lantern editions | `2,495` | `1,999` | ~20% |
 
-### 3.5 Season Pass Blueprint *(TBD — Phase 4, gated on `D7 ≥ 3%`)*
-- [ ] Tier count (10–15 tiers for Season 1, expandable to 25–30 once cadence is proven).
-- [ ] Free row vs. Paid row reward table (Headliner Showpiece Skin at max tier, Finisher SFX, Titles, Portraits, Free Gems, Awakening Shards).
-- [ ] Optional fair tier-skip price (`39–49 R/tier`, never aggressively pushed).
+The saving is worked out from live prices. A set is hidden if the player has part of it, so nobody pays twice. If a receipt arrives late, the parts already owned become vouchers. The Starter, Hero and Legend bundles are in [shop-catalog-and-pricing.md](./shop-catalog-and-pricing.md) §3.
 
-### 3.6 Rewarded Video & Roblox Plus Integration *(TBD — Phase 3 / Phase 5)*
+### 3.3 Server Celebration (flag `SERVER_CELEBRATION`)
+`PRODUCT_SERVER_CELEBRATION`, `49 R`: fireworks and 1.5x Training XP for everyone in this server, 15 minutes. More of them queue up to 45 minutes; then it isn't offered. Time a closing server cuts off goes back to the buyer and starts on their next visit. No drop or luck boosts are sold.
+
+### 3.4 Rotating Shop (flag `ROTATING_SHOP`)
+- 4 featured skins, changed every 72 hours at 00:00 UTC, the same for everyone (`Meta/Rotation.luau`). Nothing returns before everything has had its turn.
+- Being featured changes nothing else: every skin stays in the SKINS tab at its price, and the shelf says so.
+- The heart on an item puts it on the wishlist, which has its own tab. There are no reminders.
+- No limited editions.
+
+### 3.5 Season Pass (flag `SEASON_PASS`)
+`SEASON_1_PREMIUM`, `SEASON_2_PREMIUM`, `299 R`, a new product every season. Premium gives looks only, and tiers already reached open at once. No tier skips. Bought after its season ended, it becomes vouchers. Dates and tiers: [retention-and-events.md](../04-economy-and-liveops/retention-and-events.md) and `Data/Seasons.luau`.
+
+### 3.6 Rewarded Video & Roblox Plus *(not built)*
 - [ ] 13+ Skin Try-On ad placement inside Unit Inspector → Skins tab (let players test a 399 R Skin for 1 battle free!).
 - [ ] Roblox Plus referral prompt (`PromptRobloxSubscriptionPurchase` — earns up to 750 R per sign-up) in Phase 5 Private Servers / VIP screen.
 
@@ -90,14 +103,14 @@
 
 ## 5. Open Questions
 
-- [ ] For the **All-Pass Bundle**, if a player already owns 1 of the 4 passes, do we hide the bundle, offer a dynamically cheaper SKU tier, or grant an equivalent credit? *(Dynamic SKU tier or clear pre-purchase warning avoids buyer regret!)*
-- [ ] Should Whole-Server Boosts affect ONLY the current 20-player server, or offer a higher-tier "Global Blessing" (requires MessagingService)? *(Start server-local for MVP simplicity; consider Global in Phase 4+!)*
+- [x] A player who already owns a pass doesn't see the pass bundle.
+- [x] A celebration covers the current server only.
 
 ---
 
 ## 6. Planning Definition of Done
 
-- [ ] Gift system edge-case matrix (owned, offline, restricted region, price-region mismatch, opt-out) fully specified.
-- [ ] Launch Bundle list with verified true savings and zero random-item contamination.
-- [ ] Rotating shop rotation rules + Season 1 skeleton ready behind the `D7 ≥ 3%` gate.
+- [x] Gift system edge-case matrix (owned, offline, restricted region, price-region mismatch, opt-out) fully specified.
+- [x] Launch Bundle list with verified true savings and zero random-item contamination.
+- [x] Rotating shop rotation rules + Season 1 skeleton ready behind the `D7 ≥ 3%` gate.
 - [ ] Rewarded video 13+ compliance + under-13 equivalent play path defined.

@@ -46,12 +46,31 @@ Batch all icons onto one crisp pixel-icon sheet:
 - [ ] **Compact Tile Variant** (used in Roster Grid & Team Slots): Portrait, Element badge, Role badge, Level, Rarity border, mini Chase icon pair (`↑ → ↓`).
 - [ ] **Full Inspector Card Variant** (used on Tap/Inspect & Summon Reveal): Animated pixel sprite preview, 7 stats, 5-part kit tabs/rows, **highlighted Chase Link diagram**, Skins switcher tab, Upgrade/Awaken buttons.
 
-### 3.4 Audio Design & Cosmetic Sound Hooks *(TBD)*
-- [ ] **Combat SFX Kit:** Light hit, Heavy hit, Slash, Energy beam, Crit ping, Glancing thud, Super Armor clang, Heal chime, Shield block.
-- [ ] **Combo Escalation Audio:** Musical pitch-climbing hit ticks during chains + special sting at **10 HITS** and **20 HITS**!
-- [ ] **Summon Audio:** Build-up tension swell + distinct rarity reveal stings (`Rare` clean → `Mythic` dramatic anime chord).
-- [ ] **BGM Tracks (3–4 loops max for MVP):** Social Hub (upbeat anime town), Normal Battle (energetic), Boss / PvP Battle (intense), Victory jingle.
-- [ ] **Cosmetic Audio SKUs (Phase 2–3):** Custom Combo-Finisher / Victory SFX packs (35–99 R, previewable right in the Shop!).
+### 3.4 Audio — made, not yet heard or uploaded
+Every sound and song is synthesized by our own scripts, so all of it is ours. **No person has listened to any of it.** Levels, clicks, lengths and spectra are measured; taste isn't. Listen before uploading ([checklist](../06-production-and-launch/studio-checklist.md)).
+
+**Songs** (`tools/sound/songs.py` holds the notes, `make_music.py` plays them into `assets/sounds/music/*.ogg`; ids go in `src/client/UI/SongIds.luau`):
+
+| Song | Where | Length | Feel |
+|---|---|---|---|
+| `plaza` | Town and every menu | 50 s loop | C major, 116 bpm, strolling |
+| `summon` | Summon screen | 44 s loop | Slow bells, 88 bpm |
+| `battle` | Story, waves, events, dummy | 38 s loop | A minor, 152 bpm |
+| `boss` | Boss stages and raids | 34 s loop | D minor, 168 bpm |
+| `pvp` | The Arena | 42 s loop | E minor, 138 bpm, marching |
+| `victory`, `defeat` | Once, after a battle; then the town's song | 7 to 8 s | |
+
+- `src/client/UI/Music.luau` plays one song at a time and crossfades. `SCREENS` and `BATTLES` say what plays where. It follows the `music` setting, whose slider appears in Settings once a song has an id. `Music.duck()` makes it quiet and returns the function that ends that (the Mythic cutscene uses it).
+- While an id is 0, that song is silence, and the short `victory` / `defeat` sounds play after a battle.
+
+**Sounds** (`tools/sound/make_sounds.py` → `assets/sounds/*.wav`; ids and volumes in `src/client/Battle/SoundIds.luau`). While an id is 0, a sound that ships with Roblox stands in.
+- Battle: `hit`, `heavy`, `crit`, `launch`, `slam`, `blast`, `dash`, `ult`, `burn`, `poison`, `heal`, `shield`, `dodge`, `ko`, `chase`, `victory`, `defeat`. Hits climb in pitch with the combo; `chase` goes one step up a five-note scale for every link of the chain.
+- Menus: `tap`, `back`, `tab`, `confirm`, `error`, `claim`, `coins`, `purchase`, `levelup`, `upgrade`.
+- Summon: `charge` (until the light breaks), then `reveal_rare`, `reveal_epic`, `reveal_legendary`, `reveal_mythic`, each longer and fuller.
+- Finishers for sale: `finisher_fanfare`, `finisher_boom`, `finisher_power`, `finisher_chimes`.
+- The same sound can't start twice within 0.03 s, and at most four copies ring at once.
+
+`python tools/sound/check_sounds.py` prints the measurements and fails on anything broken: sounds peak at −1.4 dB, songs sit near −15.5 LUFS, loops have no jump at the seam.
 
 ---
 
@@ -74,4 +93,4 @@ Batch all icons onto one crisp pixel-icon sheet:
 - [ ] Color tokens, typography scale, and 9-slice UI component checklist finalized.
 - [ ] Complete icon sheet inventory locked (Combo states, Elements, Roles, Statuses, Currencies).
 - [ ] Unit Card compact & full specs reviewed for phone readability.
-- [ ] SFX + BGM cue list locked and mapped to combat/summon/UI hooks.
+- [x] SFX + BGM cue list mapped to combat/summon/UI hooks (§3.4).

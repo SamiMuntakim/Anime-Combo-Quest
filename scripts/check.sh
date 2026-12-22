@@ -22,6 +22,20 @@ rojo sourcemap default.project.json -o sourcemap.json
 luau-lsp analyze --definitions=globalTypes.d.luau --sourcemap=sourcemap.json --base-luaurc=.luaurc src
 
 echo "== Tests (Lune)"
-lune run tests/run
+# The screen tests play through real menus, so each file gets its own process.
+JOBS="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)"
+{
+	printf '%s\n' tests/battlesim tests/content tests/meta tests/server
+	ls tests/client/*.spec.luau
+} | xargs -P "$JOBS" -I{} bash -c '
+	if ! out="$(lune run tests/run "$1" 2>&1)"; then
+		printf "%s\n%s\n" "$1" "$out"
+		exit 1
+	fi
+	printf "%s %s\n" "$1" "$(tail -n 1 <<<"$out")"
+' _ {}
+
+echo "== Economy simulation"
+lune run tools/economy_sim 1 > /dev/null
 
 echo "All checks passed."

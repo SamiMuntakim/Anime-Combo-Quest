@@ -1,10 +1,11 @@
 --!strict
--- M2 combat demo: runs the story stages locally, one turn at a time, and plays each
--- turn back. All stages are open, as nothing is saved yet. Side A is the player (manual, or Auto when toggled). M3 replaces
--- the BattleSim.step calls here with requests to the server.
+-- Combat test bench for Studio: every story stage open, no menus and nothing saved.
+-- Set the attribute `BattleDemo` on Workspace to true to start here instead of in the
+-- game (init.client). Side A is the player (manual, or Auto when toggled).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Arenas = require("./Arenas")
 local Clock = require("./Clock")
 local Controls = require("./Controls")
 local Fx = require("./Fx")
@@ -25,18 +26,24 @@ local Demo = {}
 local TEAM = { "tidebreaker", "orange_fox_ninja", "yellow_flash", "jade_empress" }
 
 -- Every story stage, then an even fight against the other four finished units.
-type Fight = { id: string, name: string, level: number, enemies: { string }, even: boolean? }
+type Fight = { id: string, stageId: string, name: string, enemies: any, even: boolean? }
 local FIGHTS: { Fight } = {}
 for _, chapter in Stages.chapters do
-	for _, stage in chapter.stages do
-		table.insert(FIGHTS, { id = stage.id, name = stage.name, level = stage.level, enemies = stage.enemies })
+	for i, stageId in chapter.stages do
+		local stage = Stages.get(stageId) :: any
+		table.insert(FIGHTS, {
+			id = `{chapter.id}-{i}`,
+			stageId = stageId,
+			name = stage.name,
+			enemies = Snapshot.enemies(stage),
+		})
 	end
 end
 table.insert(FIGHTS, {
 	id = "VS",
+	stageId = "arena-vs",
 	name = "Rival Team",
-	level = 1,
-	enemies = { "lightning_avenger", "crimson_crow", "shrine_tyrant", "limitless_frost" },
+	enemies = Snapshot.team({ "lightning_avenger", "crimson_crow", "shrine_tyrant", "limitless_frost" }),
 	even = true,
 })
 
@@ -69,10 +76,11 @@ function Demo.start()
 
 		won = false
 		local fight = FIGHTS[current]
+		stage:setArena(Arenas.pick(fight.stageId))
 		hud.stageLabel.Text = fight.id
 		hud:setBanner(`{fight.id}  {string.upper(fight.name)}`)
 
-		local state = BattleSim.new(Snapshot.team(TEAM), Snapshot.team(fight.enemies, { level = fight.level }), seed, {
+		local state = BattleSim.new(Snapshot.team(TEAM), fight.enemies, seed, {
 			manual = { A = true },
 			secondSideShield = if fight.even then BattleSim.Config.SECOND_SIDE_SHIELD else nil,
 		})
