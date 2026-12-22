@@ -1,6 +1,6 @@
 --!strict
 -- Short-lived effects: damage numbers, impact sparks, shockwave rings,
--- projectiles, cut-in banners and callouts. Placeholder shapes for now; the
+-- projectiles, and cut-in banners. Placeholder shapes for now; the
 -- pixel VFX library replaces the visuals later, not the calls.
 
 local Clock = require("./Clock")
@@ -54,7 +54,7 @@ local function fadeOut(clock: Clock.Clock, inst: GuiObject, duration: number, ri
 end
 
 -- Puts an icon just left of a centred label's text: full size beside big text, small beside small.
-local function iconBefore(label: TextLabel, glyph: string)
+function Fx.iconBefore(label: TextLabel, glyph: string)
 	local big = label.TextSize > 22
 	local props = {
 		AnchorPoint = Vector2.new(1, 0.5),
@@ -99,7 +99,7 @@ function Fx.number(self: Fx, pos: Vector2, amount: number, kind: NumberKind)
 		ZIndex = 5,
 	})
 	if NUMBER_GLYPH[kind] then
-		iconBefore(label, NUMBER_GLYPH[kind])
+		Fx.iconBefore(label, NUMBER_GLYPH[kind])
 	end
 	fadeOut(self.clock, label, 0.7, 50)
 	self.clock:animate(0.7, "linear", function(a)
@@ -487,21 +487,6 @@ function Fx.clones(self: Fx, actor: any, clip: MoveClip.Clip)
 			end
 		end)
 	end
-end
-
-function Fx.callout(self: Fx, pos: Vector2, text: string, color: Color3?, glyph: string?)
-	local label = Theme.label(self.layer, {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromOffset(pos.X, pos.Y),
-		Size = UDim2.fromOffset(220, 20),
-		Text = text,
-		TextColor3 = color or Theme.TEXT,
-		ZIndex = 6,
-	})
-	if glyph then
-		iconBefore(label, glyph)
-	end
-	fadeOut(self.clock, label, 0.9, 20)
 end
 
 ---------------------------------------------------------------------------

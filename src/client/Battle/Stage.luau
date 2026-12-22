@@ -35,6 +35,9 @@ local SQUEEZE = 1.05
 -- Below this many screen pixels per art pixel, rounding down would waste too much
 -- of the screen. Those are phones, whose real pixels are far smaller anyway.
 local SMALLEST_WHOLE = 3
+-- The outermost units stay this far from the screen edge, and never spread out more than this.
+local EDGE = 64
+local MAX_SPREAD = 1.35
 
 local Stage = {}
 Stage.__index = Stage
@@ -59,6 +62,7 @@ export type Stage = typeof(setmetatable(
 		world: Frame,
 		fx: Frame,
 		overlays: Frame,
+		callouts: Frame, -- on the screen, not in the scene
 		hud: Frame,
 		dim: Frame,
 		clock: Clock.Clock,
@@ -132,6 +136,7 @@ function Stage.new(clock: Clock.Clock): Stage
 	})
 	local fx = layer(camera, "Fx", 20)
 	local overlays = layer(camera, "Overlays", 30)
+	local callouts = layer(canvas, "Callouts", 35)
 	local hud = layer(canvas, "Hud", 40)
 
 	local self = setmetatable({
@@ -152,6 +157,7 @@ function Stage.new(clock: Clock.Clock): Stage
 		world = world,
 		fx = fx,
 		overlays = overlays,
+		callouts = callouts,
 		hud = hud,
 		dim = dim,
 		clock = clock,
@@ -285,13 +291,13 @@ function Stage.shake(self: Stage, amount: number)
 	self.shakeAmount = math.max(self.shakeAmount, amount)
 end
 
--- Home position (feet) of a unit by side and slot.
-function Stage.home(side: string, slot: number): Vector2
-	local x = Theme.SLOT_X[slot] or Theme.SLOT_X[4]
-	if side == "B" then
-		x = Theme.CANVAS.X - x
-	end
-	return Vector2.new(x, Theme.GROUND_Y + (Theme.SLOT_DEPTH[slot] or 0))
+-- Home position (feet) of a unit by side and slot. Wider screens spread the teams out.
+function Stage.home(self: Stage, side: string, slot: number): Vector2
+	local middle = Theme.CANVAS.X / 2
+	local room = math.min(middle - self.safe.Min.X, self.safe.Max.X - middle) - EDGE
+	local spread = math.clamp(room / Theme.SLOT_X[4], 1, MAX_SPREAD)
+	local x = math.floor(Theme.SLOT_X[slot] * spread / 2) * 2
+	return Vector2.new(if side == "B" then middle + x else middle - x, Theme.GROUND_Y + Theme.SLOT_DEPTH[slot])
 end
 
 function Stage.clearWorld(self: Stage)

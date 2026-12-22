@@ -350,7 +350,7 @@ local function cloneBarrage(d: any, beat: any)
 	local clones = {}
 	for i = 1, math.clamp(n - 1, 1, #spots) do
 		local p = t.pos + spots[i]
-		p = Vector2.new(math.clamp(p.X, 30, Theme.CANVAS.X - 30), p.Y)
+		p = Vector2.new(math.clamp(p.X, d.stage.safe.Min.X + 30, d.stage.safe.Max.X - 30), p.Y)
 		local clone = d:spawnClone(c, p)
 		clone:setLook(if p.X < t.pos.X then 1 else -1)
 		clone:setPose("DASH")

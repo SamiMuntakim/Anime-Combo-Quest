@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Actor = require("./Actor")
 local BattleStats = require("./BattleStats")
+local Callouts = require("./Callouts")
 local Clock = require("./Clock")
 local Fx = require("./Fx")
 local Hud = require("./Hud")
@@ -41,8 +42,6 @@ export type Beat = {
 
 type Shot = { a: Actor.Actor, b: Actor.Actor?, zoom: number }
 
-local CALLOUT_TOP = 142 -- callouts start below the HUD's top buttons
-
 local Player = {}
 Player.__index = Player
 
@@ -62,7 +61,7 @@ export type Player = typeof(setmetatable(
 		lastCaster: Actor.Actor?,
 		clones: { Actor.Actor },
 		tallies: { [Actor.Actor]: Fx.Tally }, -- damage totals for the move playing now
-		calls: { [Actor.Actor]: { at: number, count: number } }, -- recent callouts, so they stack
+		callouts: Callouts.Callouts,
 		onPassive: ((unitId: string) -> ())?,
 	},
 	Player
@@ -87,7 +86,7 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 		lastCaster = nil :: Actor.Actor?,
 		clones = {},
 		tallies = {},
-		calls = {},
+		callouts = Callouts.new(clock, stage),
 		onPassive = nil :: ((unitId: string) -> ())?,
 	}, Player)
 	table.insert(clock.onStep, function()
@@ -98,6 +97,17 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 			clone:updateFrame()
 		end
 		self:aimCamera()
+		self.callouts:update()
+	end)
+	-- Units spread out on wider screens, so follow the screen when it changes.
+	stage:whenFit(function()
+		for _, actor in self.actors do
+			local waiting = (actor.pos - actor.home).Magnitude < 1
+			actor.home = stage:home(actor.info.side, actor.info.slot)
+			if waiting then
+				actor:teleport(actor.home)
+			end
+		end
 	end)
 	return self
 end
@@ -122,23 +132,9 @@ function Player.aimCamera(self: Player)
 	self.stage:look(center - Vector2.new(0, 60), zoom)
 end
 
--- Floating text over a unit. Several in a row stack upwards instead of overlapping.
+-- Floating words over a unit.
 function Player.callout(self: Player, actor: Actor.Actor, text: string, color: Color3?, glyph: string?)
-	local now = self.clock.now
-	local last = self.calls[actor]
-	local count = if last and now - last.at < 0.6 then last.count + 1 else 0
-	self.calls[actor] = { at = now, count = count }
-	-- Keep clear of the buttons at the top: with no room above, stack downwards.
-	local stage, offset = self.stage, 24 * (count % 5)
-	local limit = stage.safe.Min.Y + CALLOUT_TOP
-	local highest = -math.huge
-	for _, view in { stage.view, stage.viewGoal } do -- the camera may still be moving
-		highest = math.max(highest, (limit - stage:toScreen(Vector2.zero, view).Y) / view.zoom)
-	end
-	local at = actor:labelTop()
-	local base = math.max(at.Y, highest)
-	local y = if base - offset >= highest then base - offset else base + offset
-	self.fx:callout(Vector2.new(at.X, y), text, color, glyph)
+	self.callouts:add(actor, text, color, glyph)
 end
 
 ---------------------------------------------------------------------------
@@ -374,7 +370,7 @@ function Player.applyComboState(self: Player, target: Actor.Actor, state: string
 		target:setPose("KNOCKBACK")
 		self.sfx:play("blast")
 		self.stage:shake(4)
-		local newX = math.clamp(x + away * offset.X, 80, Theme.CANVAS.X - 80)
+		local newX = math.clamp(x + away * offset.X, self.stage.safe.Min.X + 60, self.stage.safe.Max.X - 60)
 		return target:moveTo(Vector2.new(newX, ground), 0.15, "outQuad")
 	end
 end
@@ -403,7 +399,7 @@ function Player.setupUnits(self: Player, units: { Event })
 	self.shot, self.finalHit = nil, nil
 	table.clear(self.actors)
 	table.clear(self.clones)
-	table.clear(self.calls)
+	self.callouts:clear()
 	for _, u in units do
 		local info: Actor.Info = {
 			id = u.id,
@@ -416,7 +412,7 @@ function Player.setupUnits(self: Player, units: { Event })
 			maxHp = u.maxHp,
 		}
 		self.actors[u.id] =
-			Actor.new(self.clock, self.stage.world, self.stage.overlays, info, Stage.home(u.side, u.slot))
+			Actor.new(self.clock, self.stage.world, self.stage.overlays, info, self.stage:home(u.side, u.slot))
 	end
 	self.hud:setUnits(units :: any)
 end

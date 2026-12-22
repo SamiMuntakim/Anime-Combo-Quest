@@ -609,7 +609,7 @@ function Controls.refresh(self: Controls)
 		if isTarget and unit then
 			rows = self:drawForecast(box, unit, self.state.units[id])
 		end
-		box.tag.Position = UDim2.new(0.5, 0, 1, 4 + rows * (CHASER + 2))
+		box.tag.Position = UDim2.new(0.5, 0, 1, 4 + rows * CHASER)
 	end
 end
 

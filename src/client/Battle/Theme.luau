@@ -9,11 +9,11 @@ local Theme = {}
 
 Theme.CANVAS = Vector2.new(852, 480)
 Theme.PIXEL = 2 -- canvas pixels per art pixel
-Theme.GROUND_Y = 316 -- leaves room for the move bar
+Theme.GROUND_Y = 324 -- leaves room for the move bar
 
--- Slot 1 stands closest to the centre. Slots 2 and 4 form a back row.
-Theme.SLOT_X = { 298, 234, 170, 106 }
-Theme.SLOT_DEPTH = { 0, -52, 0, -52 }
+-- Distance from the centre on the narrowest screens; slot 1 stands closest to it. Slots 2 and 4 form a back row.
+Theme.SLOT_X = { 110, 194, 278, 362 }
+Theme.SLOT_DEPTH = { 0, -68, 0, -68 }
 
 -- Combo-state positions relative to the target's home (x is away from attacker).
 local STATE_OFFSET: { [string]: Vector2 } = {
