@@ -90,6 +90,8 @@ Effects use their own prompt:
 
 ## 5. Blink Courier (`yellow_flash`)
 
+> **Status:** not what is in the game. The imported art and its own move cards are in `assets/characters/yellow_flash/`.
+
 ### Attack: Marked Rings — 6 frames, 3 hits, Defense Down
 1. Rings crossed at the chest
 2. Throws the first *(hit 1)*
@@ -134,6 +136,8 @@ Effects use their own prompt:
 ---
 
 ## 6. Echo Acrobat (`orange_fox_ninja`)
+
+> **Status:** not what is in the game. The imported art and its own move cards are in `assets/characters/orange_fox_ninja/`.
 
 Paper doubles reuse the body frames with a paper tint, so they need no extra body art.
 

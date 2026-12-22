@@ -2,15 +2,15 @@
 -- Battle setup and the one-turn state machine (implementation-plan.md §3.2).
 --
 -- TURN_START(unit)
---   1. clear the unit's combo state
---   2. Burn / Poison / Regen ticks           (may kill)
---   3. cooldowns −1
---   4. status durations −1, expire at 0      (STUN excluded)
---   5. Stunned → consume Stun, gain 1-turn Stun immunity, skip turn
---   6. manual side → wait for TurnInput (phase AWAIT_ACTION); else AI picks
+--   1. Burn / Poison / Regen ticks           (may kill)
+--   2. cooldowns −1
+--   3. status durations −1, expire at 0      (STUN excluded)
+--   4. Stunned → consume Stun, gain 1-turn Stun immunity, skip turn
+--   5. manual side → wait for TurnInput (phase AWAIT_ACTION); else AI picks
 -- ACTION
---   7. ACTION_CAST, run effects
---   8. a combo state landed on the primary target → chase chain
+--   6. ACTION_CAST, run effects
+--   7. a combo state landed on the primary target → chase chain
+--   8. the combo is over → the primary target's combo state clears (back to neutral)
 --   9. Counterattacks (once per defender per enemy turn, never combo states)
 -- TURN_END → win check
 
@@ -232,15 +232,10 @@ end
 -- Turn phases
 ---------------------------------------------------------------------------
 
--- Steps 1–5. Returns true if the unit still gets to act.
+-- Steps 1–4. Returns true if the unit still gets to act.
 local function startTurn(state: BattleState, unit: Unit): boolean
 	state.activeId = unit.id
 	Log.emit(state, "TURN_START", { unit = unit.id, round = state.round })
-
-	if unit.comboState then
-		Log.emit(state, "COMBO_STATE_CLEARED", { target = unit.id, state = unit.comboState })
-		unit.comboState = nil
-	end
 
 	for _, tick in Statuses.startOfTurnTicks(unit) do
 		if tick.isHeal then
@@ -350,6 +345,12 @@ local function performAction(state: BattleState, unit: Unit, input: Types.TurnIn
 		if chases > 0 then
 			Log.emit(state, "CHAIN_END", { target = primary.id, chases = chases, comboCount = ctx.combo })
 		end
+	end
+
+	-- The combo is over: the target gets back up instead of staying launched or down.
+	if primary.alive and primary.comboState then
+		Log.emit(state, "COMBO_STATE_CLEARED", { target = primary.id, state = primary.comboState })
+		primary.comboState = nil
 	end
 
 	if not checkEnd(state) then

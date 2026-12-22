@@ -1,7 +1,8 @@
 --!strict
 -- Unit definitions. The first five are the original example units from
 -- GAME_DESIGN.md §5.10, kept as engine-test fixtures. The rest are the playable
--- roster; its first four chase in a full loop: HF → KD → KB → LF → HF.
+-- roster; with the Cherry Blossom Medic, the first three chase in a full loop:
+-- HF → KD → KB → LF → HF.
 
 local StatGrades = require("./StatGrades")
 local Types = require("../BattleSim/Types")
@@ -125,6 +126,28 @@ local list: { UnitDef } = {
 		kit = kit("orange_fox_ninja"),
 		passive = "orange_fox_ninja_passive",
 		visualManifestId = "orange_fox_ninja",
+	},
+	{
+		id = "crimson_crow",
+		name = "Crimson Crow",
+		rarity = "LEGENDARY",
+		element = "DARK",
+		role = "SUPPORT",
+		grades = { hp = "B", atk = "A", def = "C", crit = "B" },
+		kit = kit("crimson_crow"),
+		passive = "crimson_crow_passive",
+		visualManifestId = "crimson_crow",
+	},
+	{
+		id = "limitless_frost",
+		name = "Limitless Frost",
+		rarity = "LEGENDARY",
+		element = "LIGHT",
+		role = "DPS",
+		grades = { hp = "B", atk = "A", def = "B", crit = "C" },
+		kit = kit("limitless_frost"),
+		passive = "limitless_frost_passive",
+		visualManifestId = "limitless_frost",
 	},
 	{
 		id = "cherry_blossom_medic",

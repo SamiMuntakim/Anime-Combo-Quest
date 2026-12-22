@@ -25,6 +25,81 @@ local function attackOnce(teamA, teamB)
 end
 
 return function(t)
+	t.describe("Dodge and Nightmare", function()
+		local dodge = F.move("SKILL", {
+			target = "SELF",
+			hits = 0,
+			effects = { { op = "STATUS", status = "DODGE", duration = 2 } },
+		})
+		-- A1 readies a dodge, then B1 acts with `move` against A1.
+		local function versus(move: any)
+			local a = F.unit({ kit = { SKILL = dodge } })
+			local b = F.unit({ kit = { ATTACK = move } })
+			local state = BattleSim.new({ a, F.unit() }, { b }, 1, { manual = { A = true, B = true } })
+			F.stepUntilAwaiting(state, "A1")
+			BattleSim.step(state, { slot = "SKILL" })
+			F.stepUntilAwaiting(state, "B1")
+			t.expect(BattleSim.previewChain(state, "B1", "ATTACK", "A1").totalHits).toBe(0)
+			return state, BattleSim.step(state, { slot = "ATTACK", targetId = "A1" })
+		end
+		local effects = {
+			{ op = "DAMAGE", mult = 1 },
+			{ op = "STATUS", status = "BURN" },
+			{ op = "COMBO", state = "HIGH_FLOAT" },
+		}
+
+		t.it("avoids one whole move, then is used up", function()
+			local state, events = versus(F.move("ATTACK", { effects = effects }))
+			t.expect(#F.ofType(events, "MOVE_DODGED")).toBe(1)
+			t.expect(#F.ofType(events, "HIT_LANDED")).toBe(0)
+			t.expect(#F.ofType(events, "COMBO_STATE_APPLIED")).toBe(0)
+			t.expect(next(state.units.A1.statuses)).toBe(nil)
+			F.stepUntilAwaiting(state, "B1")
+			events = BattleSim.step(state, { slot = "ATTACK", targetId = "A1" })
+			t.expect(#F.ofType(events, "HIT_LANDED")).toBe(1)
+		end)
+
+		t.it("avoids area moves too, but only for the unit that dodges", function()
+			local _, events = versus(F.move("ATTACK", { target = "AOE_ENEMY", effects = effects }))
+			local hits = F.ofType(events, "HIT_LANDED")
+			t.expect(#hits).toBe(1)
+			t.expect(hits[1].target).toBe("A2")
+		end)
+
+		t.it("covers two enemy turns if nothing sets it off", function()
+			local a = F.unit({ kit = { SKILL = dodge } })
+			local state = BattleSim.new({ a, F.unit() }, F.dummies(1), 1, { manual = { A = true, B = true } })
+			F.stepUntilAwaiting(state, "A1")
+			BattleSim.step(state, { slot = "SKILL" })
+			for _, left in { 1, 0 } do
+				F.stepUntilAwaiting(state, "B1")
+				BattleSim.step(state, { slot = "ATTACK", targetId = "A2" })
+				F.stepUntilAwaiting(state, "A1")
+				local status = state.units.A1.statuses.DODGE
+				t.expect(if status then status.duration else 0).toBe(left)
+				BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+			end
+		end)
+
+		t.it("ignoreDef skips Defense, and ULT_CHARGE shortens the Ult cooldown", function()
+			local attack = F.move("ATTACK", {
+				effects = { { op = "DAMAGE", mult = 1, ignoreDef = true }, { op = "ULT_CHARGE", count = 1 } },
+			})
+			local tank = F.unit({ stats = { def = 500 } })
+			local state = BattleSim.new(
+				{ F.unit({ kit = { ATTACK = attack } }) },
+				{ tank },
+				1,
+				{ manual = { A = true } }
+			)
+			F.stepUntilAwaiting(state, "A1")
+			local before = state.units.A1.cooldowns.ULT
+			local events = BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+			t.expect(F.ofType(events, "HIT_LANDED")[1].damage).toBe(100)
+			t.expect(state.units.A1.cooldowns.ULT).toBe(before - 1)
+		end)
+	end)
+
 	t.describe("Statuses", function()
 		t.it(
 			"Burn ticks from caster ATK at the target's turn start, twice, and refreshes instead of stacking",

@@ -27,6 +27,7 @@ local ALL: { StatusId } = {
 	"COUNTERATTACK",
 	"TAUNT",
 	"GUARD",
+	"DODGE",
 }
 
 -- Cleanse removes the most disruptive debuff first.

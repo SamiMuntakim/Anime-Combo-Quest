@@ -4,13 +4,36 @@
 -- come from the unit's sprite data. Safe to tune by hand.
 
 export type EffectPlacement = {
-	at: "TARGETS"?, -- play on the ground under every target instead of on the caster
+	-- Where it plays, if not on the caster:
+	--   TARGETS: on the ground under every target
+	--   START: where the caster stood when the move began
+	--   SCREEN: at a fixed spot on the canvas (`offset`), behind the fighters and never mirrored
+	--   BEAM: stretched from the hand to the farthest target
+	--   DODGE: not during the move; it plays when the unit dodges something
+	at: ("TARGETS" | "START" | "SCREEN" | "BEAM" | "DODGE")?,
 	offset: Vector2?, -- extra canvas pixels
+	scale: number?, -- size multiplier (tracked effects)
+	front: boolean?, -- draw a held effect in front of the body instead of behind it
+	behind: boolean?, -- draw a TARGETS effect behind the target, to wrap around it
+	titled: boolean?, -- write the move's name on it (SCREEN panels with an empty title strip)
+}
+
+-- An instant teleport when a frame begins.
+export type Blink = {
+	frame: number,
+	target: number?, -- which target to appear at (wraps round); the main target if unset
+	center: boolean?, -- appear at the middle of all targets instead
+	distance: number?, -- gap to the target, in canvas pixels
+	behind: boolean?, -- appear on the far side, facing back
+	height: number?, -- canvas pixels above the target
 }
 
 export type Staging = {
 	dashIn: boolean?, -- run up in the DASH pose before the clip starts
 	travel: { number }?, -- { first, last } clip frames during which the unit closes in
+	blinks: { Blink }?,
+	dive: number?, -- frame during which the unit drops to the ground, taking an airborne target with it
+	blinkHome: boolean?, -- teleport home afterwards instead of running
 	distance: number?, -- how far from the target it stops, in canvas pixels
 	dim: number?, -- how dark the arena gets
 	effects: { [string]: EffectPlacement }?,
@@ -29,6 +52,110 @@ local MoveStaging: { [string]: Staging } = {
 			inferno = { at = "TARGETS" },
 		},
 	},
+
+	-- Throws from home; the sparks play where the knives land.
+	yellow_flash_attack = {
+		effects = { spark = { at = "TARGETS", offset = Vector2.new(0, -52) } },
+	},
+	yellow_flash_skill = {
+		dim = 0.35,
+		blinks = {
+			{ frame = 3, distance = 78 },
+			{ frame = 5, distance = 70, behind = true },
+			{ frame = 8, distance = 84 },
+		},
+		blinkHome = true,
+	},
+	-- Appears above the floating target, then drives it into the ground with the orb.
+	yellow_flash_chase = {
+		dim = 0.35,
+		blinks = { { frame = 2, distance = 36, height = 50 } },
+		dive = 5,
+		blinkHome = true,
+	},
+	-- Three passes through the enemy team, then one dive that hits everyone.
+	yellow_flash_ult = {
+		dim = 0.6,
+		blinks = {
+			{ frame = 6, target = 1, distance = 56 },
+			{ frame = 7, target = 2, distance = 62 },
+			{ frame = 9, target = 3, distance = 64 },
+			{ frame = 11, center = true, distance = 40, height = 190 },
+		},
+		dive = 11,
+		blinkHome = true,
+		effects = { blast = { at = "TARGETS", offset = Vector2.new(0, -56) } },
+	},
+
+	-- Throws from home, closes in while drawing the sword, cuts on frame 5.
+	crimson_crow_attack = {
+		travel = { 4, 4 },
+		distance = 84,
+		effects = { spark = { at = "TARGETS", offset = Vector2.new(0, -52) } },
+	},
+	-- Crows swirl around him; they scatter when he dodges.
+	crimson_crow_skill = {
+		dim = 0.35,
+		effects = { flock = { at = "START", front = true }, blackout = { at = "DODGE" } },
+	},
+	-- Appears above the floating target and kicks it into the ground.
+	crimson_crow_chase = {
+		dim = 0.35,
+		blinks = { { frame = 2, distance = 36, height = 50 } },
+		dive = 5,
+		blinkHome = true,
+		effects = { wingstep = { front = true } },
+	},
+	-- Never leaves his spot: the eye fills the sky, then shadows coil around the target.
+	-- Drawn by tools/sprites/draw_nightmare.py.
+	crimson_crow_ult = {
+		dim = 0.75,
+		effects = {
+			iris = { at = "SCREEN", offset = Vector2.new(480, 150), titled = true },
+			grasp_back = { at = "TARGETS", offset = Vector2.new(0, -52), behind = true },
+			grasp_front = { at = "TARGETS", offset = Vector2.new(0, -52) },
+		},
+	},
+
+	limitless_frost_attack = { dashIn = true, distance = 58 },
+	-- Never moves: the gravity well opens behind the target, then erupts under it.
+	limitless_frost_skill = {
+		dim = 0.4,
+		effects = {
+			well = { at = "TARGETS", offset = Vector2.new(0, -52), behind = true, scale = 1.3 },
+			collapse = { at = "TARGETS", scale = 1.2 },
+		},
+	},
+	-- Floats up beside the launched target, blasts it away, then drops.
+	limitless_frost_chase = {
+		dim = 0.35,
+		blinks = { { frame = 2, distance = 84 } },
+		dive = 7,
+		blinkHome = true,
+	},
+	-- The eye opens onto the void, red and blue merge at his hands, and the
+	-- beam goes through the whole enemy team.
+	limitless_frost_ult = {
+		dim = 0.8,
+		effects = {
+			infinity = { at = "SCREEN", offset = Vector2.new(480, 160) },
+			void = { at = "SCREEN", offset = Vector2.new(480, 230) },
+			beam = { at = "BEAM" },
+			nova = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 0.75 },
+		},
+	},
+
+	orange_fox_ninja_attack = { dashIn = true, distance = 76 },
+	-- Clones appear on frame 3 and rush in with him; the slam erupts under the target.
+	orange_fox_ninja_skill = {
+		travel = { 3, 4 },
+		distance = 58,
+		dim = 0.35,
+		effects = { crash = { at = "TARGETS", offset = Vector2.new(0, -50) } },
+	},
+	orange_fox_ninja_chase = { travel = { 1, 2 }, distance = 62 },
+	-- Charges at home for seven frames, then the orb itself (90 px ahead) hits on frame 11.
+	orange_fox_ninja_ult = { travel = { 9, 10 }, distance = 104, dim = 0.6 },
 }
 
 return MoveStaging

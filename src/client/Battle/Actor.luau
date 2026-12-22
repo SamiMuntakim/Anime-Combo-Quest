@@ -86,14 +86,19 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 	local shadow = Theme.frame(world, {
 		Name = info.id .. "_Shadow",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Size = UDim2.fromOffset(56, 12),
+		Size = UDim2.fromOffset(64, 14),
 		BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 0.6,
+		BackgroundTransparency = 0.55,
 		ZIndex = 1,
 	})
 	local shadowCorner = Instance.new("UICorner")
 	shadowCorner.CornerRadius = UDim.new(1, 0)
 	shadowCorner.Parent = shadow
+	-- Team ring: tells the sides apart even in mirror matches.
+	local ring = Instance.new("UIStroke")
+	ring.Color = if info.side == "A" then Theme.HP else Theme.HP_ENEMY
+	ring.Thickness = 2
+	ring.Parent = shadow
 
 	local root = Theme.frame(world, {
 		Name = info.id,
@@ -281,7 +286,12 @@ function Actor.setPos(self: Actor, pos: Vector2)
 	self.pos = pos
 	local lying = self.pose == "KNOCKDOWN" or self.pose == "KO"
 	self.root.Position = UDim2.fromOffset(pos.X, pos.Y + (if lying and not self.sprite then 22 else 0))
-	self.root.ZIndex = 10 + math.floor(pos.Y / 8) + (if self.spotlit then 100 else 0)
+	-- A unit playing its move stands in front of its row, with room behind it
+	-- for clones and held effects (Fx.attach).
+	self.root.ZIndex = 10
+		+ math.floor(pos.Y / 8)
+		+ (if self.spotlit then 100 else 0)
+		+ (if self.pose == "MOVE" then 3 else 0)
 	self.shadow.Position = UDim2.fromOffset(pos.X, self.home.Y)
 	local overlayY = if lying then pos.Y - 50 else pos.Y - self:height() - 4
 	self.overlay.Position = UDim2.fromOffset(pos.X, overlayY)
@@ -353,6 +363,14 @@ function Actor.moveTo(
 	end)
 	self.motion = anim
 	return anim
+end
+
+-- Appear somewhere at once. Drops any motion, which would drag the unit back.
+function Actor.teleport(self: Actor, to: Vector2)
+	if self.motion then
+		self.motion.cancelled = true
+	end
+	self:setPos(to)
 end
 
 -- Like moveTo, but along an arc (for leaps and launches).
@@ -472,6 +490,7 @@ function Actor.setStatus(self: Actor, status: string, on: boolean)
 			"ATTACK_DOWN",
 			"DEFENSE_UP",
 			"DEFENSE_DOWN",
+			"DODGE",
 			"REGEN",
 			"COUNTERATTACK",
 		}

@@ -5,7 +5,7 @@ export type Side = "A" | "B"
 export type ComboState = "HIGH_FLOAT" | "LOW_FLOAT" | "KNOCKDOWN" | "KNOCKBACK"
 export type Element = "FIRE" | "WIND" | "WATER" | "LIGHT" | "DARK"
 
--- The 11 canonical statuses, plus internal tags (TAUNT, GUARD, STUN_IMMUNE) that
+-- The 11 canonical statuses, plus internal tags (TAUNT, GUARD, DODGE, STUN_IMMUNE) that
 -- use the same duration machinery.
 export type StatusId =
 	"BURN"
@@ -21,6 +21,7 @@ export type StatusId =
 	| "COUNTERATTACK"
 	| "TAUNT"
 	| "GUARD"
+	| "DODGE"
 	| "STUN_IMMUNE"
 
 export type KitSlot = "ATTACK" | "SKILL" | "ULT" | "CHASE"
@@ -36,7 +37,7 @@ export type TargetRule = "SINGLE_ENEMY" | "AOE_ENEMY" | "SINGLE_ALLY" | "AOE_ALL
 --   SELF, ALLIES (living allies incl. self), LOWEST_HP_ALLY (by HP %)
 export type Scope = "TARGETS" | "PRIMARY" | "SELF" | "ALLIES" | "LOWEST_HP_ALLY"
 
-export type EffectOp = "DAMAGE" | "HEAL" | "SHIELD" | "STATUS" | "COMBO" | "CLEANSE" | "TAUNT" | "GUARD"
+export type EffectOp = "DAMAGE" | "HEAL" | "SHIELD" | "STATUS" | "COMBO" | "CLEANSE" | "TAUNT" | "GUARD" | "ULT_CHARGE"
 
 export type Effect = {
 	op: EffectOp,
@@ -47,7 +48,8 @@ export type Effect = {
 	status: StatusId?, -- STATUS
 	duration: number?, -- STATUS / TAUNT / GUARD
 	chance: number?, -- STATUS: fixed chance written on the skill (default 1)
-	count: number?, -- CLEANSE: debuffs removed per target (default 1)
+	count: number?, -- CLEANSE: debuffs removed per target; ULT_CHARGE: turns off the Ult cooldown (default 1)
+	ignoreDef: boolean?, -- DAMAGE: treats the target's DEF as 0
 }
 
 export type MoveDef = {

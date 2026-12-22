@@ -21,7 +21,7 @@ local COLOR_SELECTED = Color3.fromRGB(196, 92, 40)
 local COLOR_DISABLED = Color3.fromRGB(30, 28, 40)
 
 type MoveButton = { button: TextButton, name: TextLabel, note: TextLabel }
-type TargetBox = { button: TextButton, stroke: UIStroke, chain: TextLabel, element: TextLabel }
+type TargetBox = { button: TextButton, stroke: UIStroke, tag: TextLabel }
 
 local Controls = {}
 Controls.__index = Controls
@@ -50,6 +50,7 @@ local EFFECT_TEXT: { [string]: string } = {
 	CLEANSE = "cleanse 1 debuff",
 	TAUNT = "taunt",
 	GUARD = "guard",
+	ULT_CHARGE = "charges the Ult",
 }
 
 local STATUS_TEXT: { [string]: string } = {
@@ -58,19 +59,27 @@ local STATUS_TEXT: { [string]: string } = {
 	DEFENSE_UP = "Defense Up",
 	ATTACK_UP = "Attack Up",
 	COUNTERATTACK = "Counterattack",
+	DODGE = "dodge the next enemy move",
 }
 
 -- "5 hits, launches into KNOCKDOWN" style summary built from the move's data.
 local function describe(move: any): string
 	local parts = {}
 	if move.hits > 0 then
-		table.insert(parts, `{move.hits} hits{if move.target == "AOE_ENEMY" then " on ALL enemies" else ""}`)
+		table.insert(
+			parts,
+			`{move.hits} hit{if move.hits == 1 then "" else "s"}{if move.target == "AOE_ENEMY"
+				then " on ALL enemies"
+				else ""}`
+		)
 	end
 	for _, e in move.effects do
 		if e.op == "STATUS" then
 			local name = STATUS_TEXT[e.status] or (string.sub(e.status, 1, 1) .. string.lower(string.sub(e.status, 2)))
 			local chance = if e.chance and e.chance < 1 then `{math.floor(e.chance * 100)}% ` else ""
 			table.insert(parts, chance .. name .. (if e.scope == "ALLIES" then " to your team" else ""))
+		elseif e.op == "DAMAGE" and e.ignoreDef then
+			table.insert(parts, "ignores Defense")
 		elseif e.op == "COMBO" then
 			table.insert(parts, `starts {Theme.STATE_LABEL[e.state]}`)
 		elseif EFFECT_TEXT[e.op] then
@@ -177,20 +186,14 @@ function Controls.setActors(self: Controls, actors: { [string]: Actor.Actor })
 		self.boxes[id] = {
 			button = b,
 			stroke = stroke,
-			chain = Theme.label(b, {
+			-- Under the feet, so it never covers names and HP bars.
+			tag = Theme.label(b, {
 				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, -48),
-				Size = UDim2.fromOffset(120, 14),
+				Position = UDim2.new(0.5, 0, 1, 6),
+				Size = UDim2.fromOffset(160, 14),
 				Text = "",
-				TextSize = 14,
-				TextColor3 = Theme.CRIT,
-			}),
-			element = Theme.label(b, {
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, -34),
-				Size = UDim2.fromOffset(120, 14),
-				Text = "",
-				TextSize = 12,
+				TextSize = 13,
+				RichText = true,
 			}),
 		}
 		b.Activated:Connect(function()
@@ -325,25 +328,23 @@ function Controls.refresh(self: Controls)
 		local isFocus = self.auto and self.focusId == id and actor.alive
 		box.stroke.Enabled = isTarget or isFocus
 		box.button.Visible = actor.alive
-		box.chain.Text = if isFocus then "FOCUS" else ""
-		box.element.Text = ""
+		local tags = if isFocus then { "FOCUS" } else {}
 		box.stroke.Color = Color3.fromRGB(255, 240, 180)
 		if isTarget and unit then
 			local target = self.state.units[id]
 			local preview = BattleSim.previewChain(self.state, unit.id, self.selected :: any, id)
 			if #preview.chasers > 0 then
-				box.chain.Text = `CHAIN x{#preview.chasers}`
+				table.insert(tags, `<font color="#{Theme.CRIT:ToHex()}">CHAIN x{#preview.chasers}</font>`)
 				box.stroke.Color = Theme.CRIT
 			end
 			local relation = Query.elementRelation(unit.element, target.element)
 			if relation > 0 then
-				box.element.Text = "STRONG"
-				box.element.TextColor3 = Theme.HEAL
+				table.insert(tags, `<font color="#{Theme.HEAL:ToHex()}">STRONG</font>`)
 			elseif relation < 0 then
-				box.element.Text = "WEAK"
-				box.element.TextColor3 = Theme.GLANCE
+				table.insert(tags, `<font color="#{Theme.GLANCE:ToHex()}">WEAK</font>`)
 			end
 		end
+		box.tag.Text = table.concat(tags, "  ")
 	end
 end
 

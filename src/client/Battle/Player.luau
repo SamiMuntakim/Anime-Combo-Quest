@@ -14,6 +14,7 @@ local Clock = require("./Clock")
 local Fx = require("./Fx")
 local Hud = require("./Hud")
 local MoveClip = require("./MoveClip")
+local MoveStaging = require("./MoveStaging")
 local Stage = require("./Stage")
 local Templates = require("./Templates")
 local Theme = require("./Theme")
@@ -33,6 +34,7 @@ export type Beat = {
 	clip: MoveClip.Clip?, -- the caster's own animation for this move, if it has one
 	hits: { Event },
 	after: { Event },
+	dodges: { Event },
 }
 
 local Player = {}
@@ -49,6 +51,7 @@ export type Player = typeof(setmetatable(
 		combo: number,
 		lastCaster: Actor.Actor?,
 		clones: { Actor.Actor },
+		tallies: { [Actor.Actor]: Fx.Tally }, -- damage totals for the move playing now
 	},
 	Player
 ))
@@ -67,6 +70,7 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 		combo = 0,
 		lastCaster = nil :: Actor.Actor?,
 		clones = {},
+		tallies = {},
 	}, Player)
 	table.insert(clock.onStep, function()
 		for _, actor in self.actors do
@@ -130,6 +134,7 @@ function Player.returnHome(_self: Player, actor: Actor.Actor)
 		return
 	end
 	if (actor.pos - actor.home).Magnitude < 1 then
+		actor:teleport(actor.home) -- on a very slow frame, a run may have been about to start
 		actor:setLook(actor.facing)
 		actor:setPose("IDLE")
 		return
@@ -155,6 +160,27 @@ function Player.spawnClone(self: Player, actor: Actor.Actor, pos: Vector2): Acto
 	return clone
 end
 
+-- Units that dodge the move vanish as it lands, for `seconds` and a moment more.
+-- Runs once per beat.
+function Player.showDodges(self: Player, beat: Beat, seconds: number?)
+	for _, e in beat.dodges do
+		local actor = self.actors[e.target]
+		actor:setStatus("DODGE", false)
+		self.fx:callout(actor:labelTop(), "DODGE!", Color3.fromRGB(150, 230, 255))
+		local middle = actor.pos - Vector2.new(0, 48)
+		local sheet = actor.sprite
+		if sheet and sheet.effects.blackout then
+			self.fx:once(sheet, "blackout", middle)
+		else
+			self.fx:poof(middle)
+		end
+		self.clock:animate((seconds or 0) + 0.3, "linear", function(a)
+			actor.root.Visible = a >= 1
+		end)
+	end
+	table.clear(beat.dodges)
+end
+
 -- Plays every hit with this hitIndex (several targets for AoE moves). Only the
 -- heavy hit of a move freezes the screen; light hits stay quick.
 function Player.playHits(self: Player, beat: Beat, index: number, heavy: boolean?)
@@ -173,12 +199,28 @@ function Player.playHits(self: Player, beat: Beat, index: number, heavy: boolean
 	end
 end
 
+function Player.tally(self: Player, actor: Actor.Actor): Fx.Tally
+	local tally = self.tallies[actor]
+	if not tally then
+		tally = self.fx:tally()
+		self.tallies[actor] = tally
+	end
+	return tally
+end
+
+function Player.closeTallies(self: Player)
+	for _, tally in self.tallies do
+		tally:close()
+	end
+	table.clear(self.tallies)
+end
+
 function Player.applyHit(self: Player, beat: Beat, e: Event)
 	if e.type == "GUARD_REDIRECT" then
 		local guardian = self.actors[e.guardian]
 		guardian:setHp(e.hp)
 		guardian:flash()
-		self.fx:number(guardian.pos - Vector2.new(0, 110), e.damage, "glance")
+		self:tally(guardian):add(guardian.pos - Vector2.new(0, 110), e.damage, "glance")
 		return
 	end
 	local target = self.actors[e.target]
@@ -193,11 +235,12 @@ function Player.applyHit(self: Player, beat: Beat, e: Event)
 	if not beat.clip then
 		self.fx:spark(impact, if e.isCrit then Theme.CRIT else Color3.new(1, 1, 1), if e.isCrit then 34 else 24)
 	end
-	self.fx:number(
-		impact - Vector2.new(0, 30),
-		e.damage,
-		if e.isCrit then "crit" elseif e.isGlancing then "glance" else "damage"
-	)
+	self:tally(target)
+		:add(
+			impact - Vector2.new(0, 30),
+			e.damage,
+			if e.isCrit then "crit" elseif e.isGlancing then "glance" else "damage"
+		)
 	if target.pose == "IDLE" then
 		target:setPose("HURT")
 		self.clock:animate(0.12, "linear", function(a)
@@ -251,6 +294,7 @@ end
 
 -- Applies the non-hit results of a beat in log order (states, statuses, heals, deaths).
 function Player.finish(self: Player, beat: Beat)
+	self:showDodges(beat)
 	for _, e in beat.after do
 		if e.type == "COMBO_STATE_APPLIED" then
 			local anim = self:applyComboState(self.actors[e.target], e.state, self.actors[e.by])
@@ -288,14 +332,15 @@ function Player.setupUnits(self: Player, units: { Event })
 	self.hud:setUnits(units :: any)
 end
 
--- Units still airborne when a turn ends drop to the ground (they keep the state
--- until their own turn starts, which is when they get back up).
+-- Safety net: anyone still out of position when a turn ends goes back to
+-- neutral (the sim normally clears combo states as soon as the combo ends).
 function Player.settle(self: Player)
 	for _, actor in self.actors do
-		if actor.alive and actor.airborne then
+		if actor.alive and actor.comboState then
+			actor:setComboState(nil)
 			actor.airborne = false
-			actor:setPose("KNOCKDOWN")
-			actor:moveTo(Vector2.new(actor.pos.X, actor.home.Y), 0.2, "inQuad")
+			actor:setPose("IDLE")
+			actor:moveTo(actor.home, 0.2, "outQuad")
 		end
 	end
 end
@@ -319,6 +364,10 @@ function Player.handle(self: Player, e: Event)
 		self:pause(0.15)
 	elseif t == "COMBO_STATE_CLEARED" then
 		local actor = self.actors[e.target]
+		if not actor.alive then
+			return
+		end
+		self:pause(0.25) -- let the final launch / knockdown read before getting up
 		actor:setComboState(nil)
 		actor.airborne = false
 		actor:setPose("IDLE")
@@ -341,6 +390,9 @@ function Player.handle(self: Player, e: Event)
 		actor:setStatus(e.status, true)
 		if e.status == "SHIELD" then
 			actor:setShield(e.value)
+		elseif e.status == "DODGE" then
+			-- Above the move name, which is still showing on the same unit.
+			self.fx:callout(actor:labelTop() - Vector2.new(0, 26), "DODGE READY", Color3.fromRGB(150, 230, 255))
 		elseif e.status == "STUN" or e.status == "SILENCE" or e.status == "TAUNT" then
 			self.fx:callout(actor:labelTop(), e.status, Color3.fromRGB(255, 220, 120))
 		end
@@ -349,6 +401,10 @@ function Player.handle(self: Player, e: Event)
 	elseif t == "STATUS_BLOCKED" or t == "COMBO_STATE_BLOCKED" then
 		local actor = self.actors[e.target]
 		self.fx:callout(actor:labelTop(), "IMMUNE", Color3.fromRGB(180, 220, 255))
+		local sheet = actor.sprite
+		if t == "COMBO_STATE_BLOCKED" and sheet and sheet.effects.ripple then
+			self.fx:once(sheet, "ripple", actor.pos - Vector2.new(0, 56), 3) -- the barrier shows itself
+		end
 	elseif t == "STUN_SKIPPED_TURN" then
 		local actor = self.actors[e.unit]
 		self.fx:callout(actor:labelTop(), "STUNNED", Color3.fromRGB(255, 220, 120))
@@ -387,6 +443,17 @@ local function moveName(moveId: string?): (string, string)
 	return moveId or "?", "MELEE_DASH_STRIKE"
 end
 
+-- Some moves show their name on their own artwork.
+local function hasTitle(moveId: string?): boolean
+	local staging = if moveId then MoveStaging[moveId] else nil
+	for _, placement in if staging then staging.effects or {} else {} do
+		if placement.titled then
+			return true
+		end
+	end
+	return false
+end
+
 function Player.buildBeat(self: Player, start: Event, rest: { Event }): Beat
 	local casterId = start.caster or start.chaser or start.unit
 	local primaryId = start.primary or start.target
@@ -404,6 +471,7 @@ function Player.buildBeat(self: Player, start: Event, rest: { Event }): Beat
 		clip = if sheet and move then sheet.moves[move.slot] else nil,
 		hits = {},
 		after = {},
+		dodges = {},
 	}
 	for _, id in start.targets or { primaryId } do
 		table.insert(beat.targets, self.actors[id])
@@ -411,6 +479,8 @@ function Player.buildBeat(self: Player, start: Event, rest: { Event }): Beat
 	for _, e in rest do
 		if e.type == "HIT_LANDED" or e.type == "GUARD_REDIRECT" then
 			table.insert(beat.hits, e)
+		elseif e.type == "MOVE_DODGED" then
+			table.insert(beat.dodges, e)
 		else
 			table.insert(beat.after, e)
 		end
@@ -431,7 +501,9 @@ function Player.playBeat(self: Player, beat: Beat)
 	self:spotlight(if #beat.hits > 0 then beat else nil)
 	self.lastCaster = beat.caster
 	if beat.kind == "ACTION_CAST" then
-		self.fx:callout(beat.caster:labelTop(), beat.moveName)
+		if not (beat.clip and not self.skip and hasTitle(beat.moveId)) then
+			self.fx:callout(beat.caster:labelTop(), beat.moveName)
+		end
 	elseif beat.kind == "CHASE_TRIGGERED" then
 		self.hud:setBanner(`{string.upper(beat.caster.info.name)}  >>  {string.upper(beat.moveName)}!`)
 	elseif beat.kind == "COUNTERATTACK_TRIGGERED" then
@@ -444,10 +516,12 @@ function Player.playBeat(self: Player, beat: Beat)
 			self:playHits(beat, i, false)
 		end
 		self:finish(beat)
+		self:closeTallies()
 		self.clock:wait(0.12)
 		return
 	end
 	Templates.play(self, beat)
+	self:closeTallies()
 end
 
 -- Plays a whole log. Call from a thread spawned with task.spawn.

@@ -63,6 +63,26 @@ return function(t: any)
 					end
 				end
 			end)
+
+			t.it(`{id}: clones and held effects have what they need`, function()
+				for slot, clip in data.moves do
+					for _, clone in clip.clones or {} do
+						assert(clone.first <= clone.last and clone.last <= #clip.frames, `{slot}: bad clone frames`)
+					end
+					for _, event in clip.events do
+						for _, step in event.track or {} do
+							local art = data.effects[event.effect]
+							assert(step.cell < art.count and step.ms > 0, `{slot}: bad track for {event.effect}`)
+						end
+						if event.pin == "orb" then
+							for i = event.first, event.last do
+								local frame = clip.frames[i]
+								assert(frame.orb and frame.orbScale, `{slot}: frame {i} has no orb`)
+							end
+						end
+					end
+				end
+			end)
 		end
 	end)
 

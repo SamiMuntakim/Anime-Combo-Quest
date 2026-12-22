@@ -48,6 +48,7 @@ local STATUS_SHORT: { [string]: string } = {
 	COUNTERATTACK = "CTR",
 	TAUNT = "TNT",
 	GUARD = "GRD",
+	DODGE = "DDG",
 }
 
 -- Effect colours per unit: templates read these, so one template can look like
@@ -68,6 +69,16 @@ local STYLES: { [string]: Style } = {
 		main = Color3.fromRGB(90, 190, 255),
 		dark = Color3.fromRGB(255, 140, 40),
 		burst = { Color3.fromRGB(150, 220, 255), Color3.new(1, 1, 1), Color3.fromRGB(255, 160, 60) },
+	},
+	crimson_crow = {
+		main = Color3.fromRGB(192, 27, 56),
+		dark = Color3.fromRGB(23, 19, 31),
+		burst = { Color3.fromRGB(23, 19, 31), Color3.fromRGB(151, 19, 45), Color3.fromRGB(234, 37, 69) },
+	},
+	limitless_frost = {
+		main = Color3.fromRGB(100, 200, 255),
+		dark = Color3.fromRGB(110, 50, 200),
+		burst = { Color3.fromRGB(190, 235, 255), Color3.fromRGB(80, 160, 255), Color3.new(1, 1, 1) },
 	},
 	cherry_blossom_medic = {
 		main = Color3.fromRGB(255, 130, 170),

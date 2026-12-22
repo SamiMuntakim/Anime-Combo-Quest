@@ -84,8 +84,8 @@ return function(t)
 
 		t.it("Skill is ready on turn 1, Ult starts on cooldown, both then wait their cooldown", function()
 			local state = BattleSim.new(F.dummies(1), F.dummies(1), 1)
-			-- AI priority Ult > Skill > Attack. Skill CD 3, Ult CD 5, Ult first ready on turn 3.
-			t.expect(slotsUsed(state, "A1", 9)).toBe("SKILL,ATTACK,ULT,SKILL,ATTACK,ATTACK,SKILL,ULT,ATTACK")
+			-- AI priority Ult > Skill > Attack. Skill CD 3, Ult CD 5, Ult first ready on turn 2 (round 2).
+			t.expect(slotsUsed(state, "A1", 9)).toBe("SKILL,ULT,ATTACK,SKILL,ATTACK,ATTACK,ULT,SKILL,ATTACK")
 		end)
 
 		t.it("Silence allows only Attack but cooldowns keep ticking", function()

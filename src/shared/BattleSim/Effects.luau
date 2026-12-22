@@ -149,7 +149,8 @@ function Effects.computeDamage(
 	attacker: Unit,
 	target: Unit,
 	mult: number,
-	ctx: Context
+	ctx: Context,
+	ignoreDef: boolean?
 ): (number, boolean, boolean)
 	local relation = Query.elementRelation(attacker.element, target.element)
 	local isGlancing = relation < 0
@@ -169,7 +170,9 @@ function Effects.computeDamage(
 	end
 
 	local damage = Query.effectiveAtk(attacker) * mult * ctx.multScale
-	damage *= Config.K / (Config.K + Query.effectiveDef(target))
+	if not ignoreDef then
+		damage *= Config.K / (Config.K + Query.effectiveDef(target))
+	end
 	if relation > 0 then
 		damage *= Config.ELEMENT_ADV_DAMAGE
 	elseif isGlancing then
@@ -222,6 +225,7 @@ local DEFAULT_SCOPE: { [Types.EffectOp]: Types.Scope } = {
 	COMBO = "PRIMARY",
 	TAUNT = "SELF",
 	GUARD = "LOWEST_HP_ALLY",
+	ULT_CHARGE = "SELF",
 }
 
 local function scopeUnits(state: BattleState, caster: Unit, effect: Effect, primary: Unit, targets: { Unit }): { Unit }
@@ -258,15 +262,30 @@ function Effects.executeMove(
 	local applied: Types.ComboState? = nil
 	local passive = caster.passive
 
+	-- Dodge uses itself up to avoid one whole enemy move: damage, statuses and combo state.
+	local dodged: { [Unit]: boolean } = {}
+	for _, target in targets do
+		if target.alive and target.side ~= caster.side and target.statuses.DODGE then
+			target.statuses.DODGE = nil
+			dodged[target] = true
+			Log.emit(state, "MOVE_DODGED", { target = target.id, attacker = caster.id })
+		end
+	end
+
 	for _, effect in move.effects do
 		local op = effect.op
-		local recipients = scopeUnits(state, caster, effect, primary, targets)
+		local recipients: { Unit } = {}
+		for _, unit in scopeUnits(state, caster, effect, primary, targets) do
+			if not dodged[unit] then
+				table.insert(recipients, unit)
+			end
+		end
 
 		if op == "DAMAGE" then
 			for _, target in recipients do
 				if target.alive then
 					local total, isCrit, isGlancing =
-						Effects.computeDamage(state, caster, target, effect.mult or 1, ctx)
+						Effects.computeDamage(state, caster, target, effect.mult or 1, ctx, effect.ignoreDef)
 					dealHits(state, caster, target, total, move.hits, isCrit, isGlancing, ctx)
 				end
 			end
@@ -308,7 +327,7 @@ function Effects.executeMove(
 			end
 		elseif op == "COMBO" then
 			local comboState = effect.state :: Types.ComboState
-			if not ctx.skipCombo and primary.alive then
+			if not ctx.skipCombo and primary.alive and not dodged[primary] then
 				if Query.isImmuneToCombo(primary, comboState) then
 					Log.emit(state, "COMBO_STATE_BLOCKED", { target = primary.id, state = comboState })
 				else
@@ -326,6 +345,10 @@ function Effects.executeMove(
 		elseif op == "TAUNT" then
 			for _, target in recipients do
 				Statuses.apply(state, target, "TAUNT", { duration = effect.duration, sourceId = caster.id })
+			end
+		elseif op == "ULT_CHARGE" then
+			for _, target in recipients do
+				target.cooldowns.ULT = math.max(0, target.cooldowns.ULT - (effect.count or 1))
 			end
 		elseif op == "GUARD" then
 			local ally = recipients[1]

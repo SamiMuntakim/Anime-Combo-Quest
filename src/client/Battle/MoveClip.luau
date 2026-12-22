@@ -6,24 +6,41 @@ export type Point = { number }
 export type ClipFrame = {
 	ms: number,
 	hit: boolean?, -- contact frame
+	hitDelay: number?, -- ms into the frame before the hit lands (thrown weapons)
 	angle: number?, -- blade angle, clockwise degrees
 	hand: Point?,
 	offhand: Point?,
 	tip: Point?,
 	blade: Point?,
+	orb: Point?, -- centre of an effect held in the hand
+	orbScale: number?,
 }
+-- One step of an effect that moves, grows or changes shape on its own timeline.
+export type TrackStep = { ms: number, cell: number, x: number, y: number, scale: number }
 export type EffectEvent = {
 	effect: string,
 	first: number, -- frames, counted from 1
 	last: number,
 	pin: string | Point, -- a named point on the body, or a fixed point in the cell
 	angle: number,
+	delay: number?, -- ms after `first` begins
+	flight: number?, -- ms: flies from the pin to the target instead of staying put
+	scale: number?, -- size of a thrown effect
+	track: { TrackStep }?, -- followed instead of the effect's own frames and the pin
+	stages: { { ms: number, scale: number } }?, -- length and size of each effect frame, if they vary
+}
+export type CloneEvent = {
+	first: number, -- frames, counted from 1
+	last: number,
+	cell: number, -- body sheet cell the clone shows
+	offset: Point, -- sheet pixels from the caster
 }
 export type Clip = {
 	start: number, -- first cell in the sheet
 	loop: boolean,
 	frames: { ClipFrame },
 	events: { EffectEvent },
+	clones: { CloneEvent }?,
 }
 
 local MAX_HIT_SPACING = 0.06
@@ -75,8 +92,9 @@ function MoveClip.hitTimes(clip: Clip, hits: number): { number }
 		if k > #contacts - hits % #contacts then
 			share += 1
 		end
-		local start = MoveClip.frameStart(clip, index)
-		local spacing = math.min(MAX_HIT_SPACING, clip.frames[index].ms / 1000 * 0.8 / math.max(share, 1))
+		local delay = clip.frames[index].hitDelay or 0
+		local start = MoveClip.frameStart(clip, index) + delay / 1000
+		local spacing = math.min(MAX_HIT_SPACING, (clip.frames[index].ms - delay) / 1000 * 0.8 / math.max(share, 1))
 		for i = 0, share - 1 do
 			table.insert(times, start + i * spacing)
 		end

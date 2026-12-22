@@ -291,7 +291,7 @@ Rokit/Rojo/Wally/StyLua/Selene/luau-lsp configured, `default.project.json`, Lune
 | Question the docs left open | What the engine does now |
 |---|---|
 | Does Stun pause cooldowns? | No — cooldowns and durations tick on the skipped turn. |
-| Ult start | First usable on the unit's 3rd turn (`ULT_INITIAL_COOLDOWN = 3`). |
+| Ult start | First usable on the unit's 2nd turn, i.e. round 2 (`ULT_INITIAL_COOLDOWN = 2`). |
 | Burn value | Snapshot of caster ATK × 0.3 when applied (not live). |
 | Poison | 5% of target max HP per stack (review suggested 3%; raised so it matters vs. ~1,000 HP units). |
 | Element numbers | Advantage ×1.2 damage + 15% crit; glancing ×0.85, no crit. |
@@ -311,6 +311,7 @@ Battle screen with placeholder sprites: canvas, `SpriteActor`, `Clock`, 4 templa
 
 **M2 refinement (2026-12-21), waiting on art approval:**
 - **Roster:** Yellow Flash, Cherry Blossom Medic, Lightning Avenger and Orange Fox Ninja chase in a closed loop (HF → KD → KB → LF → HF). The five GDD example units are now test fixtures (`isFixture`).
+- **Demo lineup:** Crimson Crow currently stands in for Cherry Blossom Medic (`Demo.luau`). He chases both launches (HF and LF → KD). Limitless Frost stands in for Yellow Flash on the enemy team only.
 - **Balance:** K 200, HP grades 640/590/540/490/440, chase multiplier 0.45, and `secondSideShield` (12% max HP) for the side that goes second in even fights. Opener win rate 98% → 56%; ~7 rounds. `tools/skill_gap.luau` measures whether manual play beats Auto.
 - **Auto:** pure heals wait until an ally is below 80% HP.
 - **Manual mode:** `Controls.luau`; the demo now steps one turn at a time. Auto toggle and focus target included.

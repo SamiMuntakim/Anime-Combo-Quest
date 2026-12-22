@@ -85,6 +85,10 @@ end
 function Chains.preview(state: BattleState, caster: Unit, slot: Types.ActionSlot, target: Unit): Types.ChainPreview
 	local move = caster.kit[slot]
 	local result: Types.ChainPreview = { chasers = {}, totalHits = move.hits }
+	if target.side ~= caster.side and target.statuses.DODGE then
+		result.totalHits = 0
+		return result
+	end
 
 	local current: Types.ComboState? = nil
 	for _, effect in move.effects do

@@ -83,6 +83,49 @@ function Fx.number(self: Fx, pos: Vector2, amount: number, kind: NumberKind)
 	end)
 end
 
+-- One number per target per move that counts up with every hit, so multi-hit
+-- moves stay readable. Call add() per hit and close() when the move ends.
+export type Tally = {
+	add: (self: Tally, pos: Vector2, amount: number, kind: NumberKind) -> (),
+	close: (self: Tally) -> (),
+}
+
+function Fx.tally(self: Fx): Tally
+	local label = Theme.label(self.layer, {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Size = UDim2.fromOffset(160, 34),
+		Text = "",
+		TextSize = 30, -- fixed; size changes go through UIScale so no new font size loads
+		ZIndex = 6,
+	})
+	local scale = Instance.new("UIScale")
+	scale.Parent = label
+	local total, hits, crit, allGlance = 0, 0, false, true
+	local tally = {}
+	function tally.add(_: Tally, pos: Vector2, amount: number, kind: NumberKind)
+		total += amount
+		hits += 1
+		crit = crit or kind == "crit"
+		allGlance = allGlance and kind == "glance"
+		label.Position = UDim2.fromOffset(pos.X, pos.Y)
+		label.Text = tostring(total) .. (if crit then "!" else "")
+		label.TextColor3 = if crit then Theme.CRIT elseif allGlance then Theme.GLANCE else Theme.DAMAGE
+		-- Pop on every hit.
+		local size = if crit then 1 else 0.75
+		self.clock:animate(0.12, "outQuad", function(a)
+			scale.Scale = size * (1.35 - 0.35 * a)
+		end)
+	end
+	function tally.close(_: Tally)
+		if hits == 0 then
+			label:Destroy()
+		else
+			fadeOut(self.clock, label, 0.8, 40)
+		end
+	end
+	return tally :: any
+end
+
 function Fx.spark(self: Fx, pos: Vector2, color: Color3, size: number?)
 	local s = size or 26
 	local spark = Theme.frame(self.layer, {
@@ -156,26 +199,59 @@ function Fx.afterimage(self: Fx, pos: Vector2, color: Color3)
 	end)
 end
 
+-- Stretches a beam effect from the caster's hand through the farthest target.
+local BEAM_LEFT, BEAM_WIDTH = 12 / 128, 103 / 128 -- where the beam art sits in its cell
+local BEAM_OVERSHOOT = 70
+
+local function placeBeam(label: ImageLabel, actor: any, hand: Vector2, targets: { any }, height: number)
+	local reach = 0
+	local goal = hand
+	for _, target in targets do
+		local at = target.pos - Vector2.new(0, 52)
+		if math.abs(at.X - hand.X) >= reach then
+			reach, goal = math.abs(at.X - hand.X), at
+		end
+	end
+	local length = (goal - hand).Magnitude + BEAM_OVERSHOOT
+	local direction = if goal == hand then Vector2.new(actor.look, 0) else (goal - hand).Unit
+	local middle = hand + direction * (length * (0.5 - BEAM_LEFT) / BEAM_WIDTH)
+	label.Position = UDim2.fromOffset(middle.X, middle.Y)
+	label.Size = UDim2.fromOffset(length / BEAM_WIDTH, height)
+	label.Rotation = math.deg(math.atan2(direction.Y, math.abs(direction.X))) * actor.look
+end
+
 -- Plays a clip's effect sprites, attached to the unit. Looping effects follow
 -- the hand or blade frame by frame; one-shots stay where they started. Effects
--- placed on TARGETS play on the ground under each target. Everything stops if
--- the unit's clip is interrupted.
+-- placed on TARGETS play on the ground under each target (see MoveStaging for
+-- the other places). Everything stops if the unit's clip is interrupted.
 function Fx.attach(
 	self: Fx,
 	actor: any,
 	clip: MoveClip.Clip,
 	targets: { any },
-	placements: { [string]: MoveStaging.EffectPlacement }
+	placements: { [string]: MoveStaging.EffectPlacement },
+	title: string?
 )
 	local sheet: Sprites.Sheet = actor.sprite
 	local scale = sheet.displaySize / sheet.cell
+	local start = actor.pos
 	for _, event in clip.events do
 		local anim = sheet.effects[event.effect]
 		local placement: MoveStaging.EffectPlacement = placements[event.effect] or {}
 		local offset = placement.offset or Vector2.zero
-		local onTargets = placement.at == "TARGETS"
+		if placement.at == "DODGE" then
+			continue
+		end
+		local onTargets, onScreen = placement.at == "TARGETS", placement.at == "SCREEN"
+		local stages, track = event.stages, event.track
+		local held = event.pin == "orb" -- drawn behind the body, so the hand stays visible
 		local from = MoveClip.frameStart(clip, event.first)
 		local to = MoveClip.frameStart(clip, event.last + 1)
+		if event.flight then
+			self:throw(actor, clip, event, targets[1])
+			continue
+		end
+		from += (event.delay or 0) / 1000
 
 		local labels: { ImageLabel } = {}
 		for i = 1, if onTargets then #targets else 1 do
@@ -188,7 +264,17 @@ function Fx.attach(
 			label.Size = UDim2.fromOffset(sheet.displaySize, sheet.displaySize)
 			label.Visible = false
 			label.ZIndex = 5
-			label.Parent = self.layer
+			label.Parent = if held or onScreen or placement.behind then actor.root.Parent else self.layer
+			if placement.titled then
+				-- The strip at the bottom left of the panel.
+				Theme.label(label, {
+					Position = UDim2.fromScale(0.055, 0.635),
+					Size = UDim2.fromScale(0.42, 0.085),
+					Text = string.upper(title or ""),
+					TextScaled = true,
+					TextXAlignment = Enum.TextXAlignment.Left,
+				})
+			end
 			labels[i] = label
 		end
 
@@ -199,27 +285,176 @@ function Fx.attach(
 			if anim.loop then
 				index %= anim.count
 			end
-			local visible = now >= from and index < anim.count and actor.clip == clip
-			local frame = clip.frames[if anim.loop then MoveClip.frameAt(clip, now) else event.first]
-			local pin = event.pin
+			local step: MoveClip.TrackStep? = nil
+			if track then
+				local left = (now - from) * 1000
+				for _, each in track do
+					if left < each.ms then
+						step = each
+						break
+					end
+					left -= each.ms
+				end
+			elseif stages and index >= 0 then
+				local left = (now - from) * 1000
+				index = 0
+				while index < #stages and left >= stages[index + 1].ms do
+					left -= stages[index + 1].ms
+					index += 1
+				end
+			end
+			-- A slow frame can overshoot `to`, where the body may no longer have this pin.
+			local visible = now >= from
+				and now < to
+				and (if track then step ~= nil else index < anim.count)
+				and actor.clip == clip
+			local frame =
+				clip.frames[if anim.loop and placement.at ~= "START" then MoveClip.frameAt(clip, now) else event.first]
+			local pin = if placement.at == "BEAM" then "hand" elseif step then { step.x, step.y } else event.pin
 			local point = (if type(pin) == "string" then (frame :: any)[pin] else pin) :: MoveClip.Point
 			local angle = if pin == "blade" then frame.angle or 0 else event.angle
 			for i, label in labels do
 				label.Visible = visible
 				if visible then
-					local pos = if onTargets
-						then Vector2.new(targets[i].pos.X, targets[i].home.Y)
-						else actor.pos + Vector2.new(
+					local look = if onScreen then 1 else actor.look
+					local pos = if onScreen
+						then Vector2.zero
+						elseif onTargets then Vector2.new(targets[i].pos.X, targets[i].home.Y)
+						else (if placement.at == "START" then start else actor.pos) + Vector2.new(
 							(point[1] - sheet.cell / 2) * actor.look,
 							point[2] - sheet.feetY
 						) * scale
-					label.Position = UDim2.fromOffset(pos.X + offset.X * actor.look, pos.Y + offset.Y)
-					label.Rotation = angle * actor.look
-					Sprites.show(label, anim.start + index, sheet.cell, sheet.effectColumns, actor.look)
+					label.Position = UDim2.fromOffset(pos.X + offset.X * look, pos.Y + offset.Y)
+					label.Rotation = angle * look
+					if placement.behind then
+						label.ZIndex = targets[i].root.ZIndex - 1
+					end
+					if held then
+						local size = sheet.displaySize * (frame.orbScale or 1)
+						label.Size = UDim2.fromOffset(size, size)
+						label.ZIndex = if onScreen then 2 else actor.root.ZIndex + (if placement.front then 1 else -1)
+					elseif stages then
+						local size = sheet.displaySize * stages[index + 1].scale
+						label.Size = UDim2.fromOffset(size, size)
+					elseif step then
+						local size = sheet.displaySize * step.scale * (placement.scale or 1)
+						label.Size = UDim2.fromOffset(size, size)
+						if onScreen then
+							label.ZIndex = 2
+						elseif placement.at == "BEAM" then
+							placeBeam(label, actor, pos, targets, size)
+						end
+					end
+					Sprites.show(
+						label,
+						anim.start + (if step then step.cell else index),
+						sheet.cell,
+						sheet.effectColumns,
+						look
+					)
 				end
 				if a >= 1 then
 					label:Destroy()
 				end
+			end
+		end)
+	end
+end
+
+-- A thrown effect: leaves the unit's hand when its frame begins and reaches the
+-- target `flight` ms later, which is when the hit lands.
+function Fx.throw(self: Fx, actor: any, clip: MoveClip.Clip, event: MoveClip.EffectEvent, target: any)
+	local sheet: Sprites.Sheet = actor.sprite
+	local anim = sheet.effects[event.effect]
+	local pin = event.pin :: MoveClip.Point
+	local flight = (event.flight :: number) / 1000
+	local from = MoveClip.frameStart(clip, event.first)
+	local label = Instance.new("ImageLabel")
+	label.Name = event.effect
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.BackgroundTransparency = 1
+	label.ImageContent = sheet.effectContent
+	label.ResampleMode = Enum.ResamplerMode.Pixelated
+	local size = sheet.displaySize * (event.scale or 1)
+	label.Size = UDim2.fromOffset(size, size)
+	label.Visible = false
+	label.ZIndex = 5
+	label.Parent = self.layer
+
+	local began = self.clock.now
+	self.clock:animate(from + flight, "linear", function(a)
+		local now = self.clock.now - began
+		label.Visible = a < 1 and now >= from and actor.clip == clip
+		if label.Visible then
+			local start = actor.pos
+				+ Vector2.new((pin[1] - sheet.cell / 2) * actor.look, pin[2] - sheet.feetY)
+					* (sheet.displaySize / sheet.cell)
+			local lying = target.pose == "KNOCKDOWN" or target.pose == "KO"
+			local goal = target.pos - Vector2.new(0, if lying then 18 else 52)
+			local pos = start:Lerp(goal, (now - from) / flight)
+			label.Position = UDim2.fromOffset(pos.X, pos.Y)
+			label.Rotation = math.deg(math.atan2(goal.Y - start.Y, math.abs(goal.X - start.X))) * actor.look
+			local index = math.floor((now - from) * 1000 / anim.ms) % anim.count
+			Sprites.show(label, anim.start + index, sheet.cell, sheet.effectColumns, actor.look)
+		end
+		if a >= 1 then
+			label:Destroy()
+		end
+	end)
+end
+
+-- Plays one of a unit's effects once at a point, outside any clip.
+function Fx.once(self: Fx, sheet: Sprites.Sheet, effect: string, pos: Vector2, scale: number?)
+	local anim = sheet.effects[effect]
+	local label = Instance.new("ImageLabel")
+	label.Name = effect
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.BackgroundTransparency = 1
+	label.ImageContent = sheet.effectContent
+	label.ResampleMode = Enum.ResamplerMode.Pixelated
+	local size = sheet.displaySize * (scale or 1)
+	label.Size = UDim2.fromOffset(size, size)
+	label.Position = UDim2.fromOffset(pos.X, pos.Y)
+	label.ZIndex = 5
+	label.Parent = self.layer
+	self.clock:animate(anim.count * anim.ms / 1000, "linear", function(a)
+		local index = math.min(math.floor(a * anim.count), anim.count - 1)
+		Sprites.show(label, anim.start + index, sheet.cell, sheet.effectColumns, 1)
+		if a >= 1 then
+			label:Destroy()
+		end
+	end)
+end
+
+-- Shows a clip's clones: extra copies of the caster's own frames around it.
+function Fx.clones(self: Fx, actor: any, clip: MoveClip.Clip)
+	local sheet: Sprites.Sheet = actor.sprite
+	local scale = sheet.displaySize / sheet.cell
+	local began = self.clock.now
+	for _, clone in clip.clones or {} do
+		local label = Instance.new("ImageLabel")
+		label.Name = "Clone"
+		label.AnchorPoint = Vector2.new(0.5, sheet.feetY / sheet.cell)
+		label.BackgroundTransparency = 1
+		label.ImageContent = sheet.content
+		label.ResampleMode = Enum.ResamplerMode.Pixelated
+		label.Size = UDim2.fromOffset(sheet.displaySize, sheet.displaySize)
+		label.Visible = false
+		label.Parent = actor.root.Parent
+
+		local from = MoveClip.frameStart(clip, clone.first)
+		self.clock:animate(MoveClip.frameStart(clip, clone.last + 1), "linear", function(a)
+			label.Visible = a < 1 and self.clock.now - began >= from and actor.clip == clip
+			if label.Visible then
+				label.Position = UDim2.fromOffset(
+					actor.pos.X + clone.offset[1] * scale * actor.look,
+					actor.pos.Y + clone.offset[2] * scale
+				)
+				label.ZIndex = actor.root.ZIndex - 2
+				Sprites.show(label, clone.cell, sheet.cell, sheet.columns, actor.look)
+			end
+			if a >= 1 then
+				label:Destroy()
 			end
 		end)
 	end

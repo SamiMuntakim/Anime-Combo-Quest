@@ -31,7 +31,7 @@ end
 local function blink(d: any, c: any, to: Vector2, color: Color3)
 	local from = chest(c)
 	d.fx:burst(from, { color, WHITE }, { count = 6, speed = 160, life = 0.2, size = 6 })
-	c:setPos(to)
+	c:teleport(to)
 	d.fx:trail(from, chest(c), color, 10, 0.16)
 end
 
@@ -489,6 +489,8 @@ end
 -- Moves with their own animation
 ---------------------------------------------------------------------------
 
+type Step = { frame: number, order: number, action: () -> () }
+
 -- The clip runs the show: travel, hits and effects all follow its frames.
 local function authored(d: any, beat: any, clip: MoveClip.Clip)
 	local c, t = beat.caster, beat.primary
@@ -507,17 +509,78 @@ local function authored(d: any, beat: any, clip: MoveClip.Clip)
 		d.clock:wait(began + seconds - d.clock.now)
 	end
 	c:playClip(clip)
-	d.fx:attach(c, clip, beat.targets, staging.effects or {})
+	d.fx:attach(c, clip, beat.targets, staging.effects or {}, beat.moveName)
+	d.fx:clones(c, clip)
 
+	-- Movement runs on the clock beside the hits, so it can happen before,
+	-- between or after them. Dropped if the clip is interrupted.
+	-- Kept in one list so a slow frame still runs them in order.
+	local steps: { Step } = {}
+	local function atFrame(index: number, action: () -> ())
+		table.insert(steps, { frame = index, order = #steps, action = action })
+	end
 	local travel = staging.travel
 	if travel then
-		local from, to = MoveClip.frameStart(clip, travel[1]), MoveClip.frameStart(clip, travel[2] + 1)
-		waitUntil(from)
-		c:moveTo(d:front(c, t, distance), to - from, "inQuad")
+		atFrame(travel[1], function()
+			local seconds = MoveClip.frameStart(clip, travel[2] + 1) - MoveClip.frameStart(clip, travel[1])
+			c:moveTo(d:front(c, t, distance), seconds, "inQuad")
+		end)
+	end
+	local ground = t.home.Y
+	for _, spot in staging.blinks or {} do
+		atFrame(spot.frame, function()
+			local target = if spot.target then beat.targets[(spot.target - 1) % #beat.targets + 1] else t
+			local at = target.pos
+			ground = target.home.Y
+			if spot.center then
+				at = Vector2.zero
+				for _, each in beat.targets do
+					at += Vector2.new(each.pos.X, each.home.Y) / #beat.targets
+				end
+				ground = at.Y
+			end
+			local side = if spot.behind then 1 else -1
+			c.look = -side * c.facing -- not setLook, which would end the clip
+			blink(d, c, at + Vector2.new(side * c.facing * (spot.distance or 0), -(spot.height or 0)), c.style.main)
+		end)
+	end
+	local dive = staging.dive
+	if dive then
+		atFrame(dive, function()
+			local seconds = clip.frames[dive].ms / 1000
+			c:moveTo(Vector2.new(c.pos.X, ground), seconds, "inQuad")
+			if t.airborne then
+				t:moveTo(Vector2.new(t.pos.X, t.home.Y), seconds, "inQuad")
+			end
+		end)
+	end
+	if #steps > 0 then
+		-- On the same frame, a blink comes before the dive (they are added in that order).
+		table.sort(steps, function(x: Step, y: Step)
+			return if x.frame == y.frame then x.order < y.order else x.frame < y.frame
+		end)
+		local nextStep = 1
+		d.clock:animate(MoveClip.frameStart(clip, steps[#steps].frame), "linear", function(a)
+			while steps[nextStep] and c.clip == clip do
+				local step = steps[nextStep]
+				if a < 1 and d.clock.now - began < MoveClip.frameStart(clip, step.frame) then
+					break
+				end
+				nextStep += 1
+				step.action()
+			end
+		end)
 	end
 
 	local hits = d:hitCount(beat)
-	for i, at in MoveClip.hitTimes(clip, math.max(hits, 1)) do
+	local times = MoveClip.hitTimes(clip, math.max(hits, 1))
+	if #beat.dodges > 0 then
+		-- Gone from the first contact frame (one hit per frame reaches them all) to the last.
+		local first = MoveClip.hitTimes(clip, #clip.frames)[1]
+		waitUntil(first)
+		d:showDodges(beat, times[#times] - first)
+	end
+	for i, at in times do
 		waitUntil(at)
 		if hits > 0 then
 			d:playHits(beat, i, i == hits)
@@ -527,6 +590,9 @@ local function authored(d: any, beat: any, clip: MoveClip.Clip)
 	waitUntil(MoveClip.duration(clip))
 	if staging.dim then
 		d:dim(0, 0.15)
+	end
+	if staging.blinkHome and c.alive then
+		blink(d, c, c.home, c.style.main)
 	end
 	d:returnHome(c)
 end

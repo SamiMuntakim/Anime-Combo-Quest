@@ -17,8 +17,9 @@ local Snapshot = require(ReplicatedStorage.Shared.Content.Snapshot)
 
 local Demo = {}
 
-local TEAM_A = { "yellow_flash", "cherry_blossom_medic", "lightning_avenger", "orange_fox_ninja" }
-local TEAM_B = { "orange_fox_ninja", "lightning_avenger", "cherry_blossom_medic", "yellow_flash" }
+local TEAM_A = { "yellow_flash", "crimson_crow", "lightning_avenger", "orange_fox_ninja" }
+-- Slot order matters a lot: this one is close to even on Auto and lets Limitless Frost reach his Ult.
+local TEAM_B = { "limitless_frost", "crimson_crow", "orange_fox_ninja", "lightning_avenger" }
 
 function Demo.start()
 	local clock = Clock.new()

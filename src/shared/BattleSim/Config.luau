@@ -17,7 +17,7 @@ local Config = {
 	-- Cooldowns (decrement at the start of the unit's own turn; usable at 0)
 	SKILL_COOLDOWN = 3,
 	ULT_COOLDOWN = 5,
-	ULT_INITIAL_COOLDOWN = 3, -- first Ult on the unit's 3rd turn
+	ULT_INITIAL_COOLDOWN = 2, -- first Ult on the unit's 2nd turn (round 2)
 
 	-- Statuses
 	DEFAULT_STATUS_DURATION = 2,

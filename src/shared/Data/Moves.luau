@@ -460,6 +460,108 @@ local list: { MoveDef } = {
 			{ op = "COMBO", state = "LOW_FLOAT" },
 		},
 	},
+
+	-------------------------------------------------------------- Crimson Crow
+	{
+		id = "crimson_crow_attack",
+		name = "Kunai & Blade Flourish",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 2,
+		template = "SWORD_SLASHES",
+		effects = {
+			{ op = "DAMAGE", mult = 1.0 },
+			{ op = "ULT_CHARGE", count = 1 },
+		},
+	},
+	{
+		id = "crimson_crow_skill",
+		name = "Crow Clone Switch",
+		slot = "SKILL",
+		target = "SELF",
+		hits = 0,
+		template = "SUPPORT_AURA_PULSE",
+		effects = {
+			{ op = "STATUS", status = "DODGE", duration = 2 },
+		},
+	},
+	{
+		id = "crimson_crow_ult",
+		name = "Nightmare",
+		slot = "ULT",
+		target = "SINGLE_ENEMY",
+		hits = 1,
+		template = "BLACK_FLAME",
+		effects = {
+			{ op = "DAMAGE", mult = 2.4, ignoreDef = true },
+			{ op = "STATUS", status = "STUN" },
+			-- One turn longer than usual, because the stun uses up the first one.
+			{ op = "STATUS", status = "ATTACK_DOWN", duration = 3 },
+		},
+	},
+	{
+		id = "crimson_crow_chase",
+		name = "Ephemeral Drop",
+		slot = "CHASE",
+		hits = 1,
+		triggers = { "HIGH_FLOAT", "LOW_FLOAT" },
+		template = "AIR_INTERCEPT_JUGGLE",
+		effects = {
+			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "COMBO", state = "KNOCKDOWN" },
+		},
+	},
+
+	----------------------------------------------------------- Limitless Frost
+	{
+		id = "limitless_frost_attack",
+		name = "Infinity Barrage",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 3,
+		template = "MELEE_DASH_STRIKE",
+		effects = {
+			{ op = "DAMAGE", mult = 1.0 },
+			{ op = "COMBO", state = "LOW_FLOAT" },
+		},
+	},
+	{
+		id = "limitless_frost_skill",
+		name = "Azure Collapse",
+		slot = "SKILL",
+		target = "SINGLE_ENEMY",
+		hits = 2,
+		template = "PROJECTILE_VOLLEY",
+		effects = {
+			{ op = "DAMAGE", mult = 1.7 },
+			{ op = "COMBO", state = "HIGH_FLOAT" },
+		},
+	},
+	{
+		id = "limitless_frost_ult",
+		name = "Infinite Void",
+		slot = "ULT",
+		target = "AOE_ENEMY",
+		hits = 1,
+		template = "AOE_DOMAIN_BURST",
+		effects = {
+			{ op = "DAMAGE", mult = 1.5 },
+			{ op = "STATUS", status = "STUN", scope = "PRIMARY" },
+			{ op = "COMBO", state = "KNOCKDOWN" },
+		},
+	},
+	{
+		id = "limitless_frost_chase",
+		name = "Crimson Reversal",
+		slot = "CHASE",
+		hits = 1,
+		triggers = { "HIGH_FLOAT" },
+		template = "BEHIND_TELEPORT_KICK",
+		effects = {
+			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "COMBO", state = "KNOCKBACK" },
+		},
+	},
 }
 
 local Moves: { [string]: MoveDef } = {}

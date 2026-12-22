@@ -67,8 +67,11 @@ return function(t)
 			local chainEnd = F.ofType(events, "CHAIN_END")[1]
 			t.expect(chainEnd.comboCount).toBe(16)
 			t.expect(#F.ofType(events, "HIT_LANDED")).toBe(16)
-			-- The target ends the chain in High Float (Flame Fist already chased this round).
-			t.expect(state.units.B1.comboState).toBe("HIGH_FLOAT")
+			-- The chain ends with the target in High Float (Flame Fist already chased this
+			-- round), then it gets back up.
+			local cleared = F.ofType(events, "COMBO_STATE_CLEARED")[1]
+			t.expect(cleared.state).toBe("HIGH_FLOAT")
+			t.expect(state.units.B1.comboState).toBe(nil)
 		end)
 
 		t.it("the playable four chase in a full loop from any starting state", function()
@@ -88,6 +91,34 @@ return function(t)
 					t.expect(n).toBe(if starts then 4 else 0)
 				end
 			end
+		end)
+
+		t.it("Crimson Crow chases both launches, so the demo team chains from every state", function()
+			local ids = { "yellow_flash", "crimson_crow", "lightning_avenger", "orange_fox_ninja" }
+			local state = BattleSim.new(Snapshot.team(ids), F.dummies(4), 1)
+			local expected = {
+				{ "A1", "ULT", "A1,A3,A4,A2" },
+				{ "A1", "SKILL", "A3,A4,A2" },
+				{ "A3", "SKILL", "A4,A2,A3" },
+				{ "A4", "SKILL", "A2,A3,A4" },
+			}
+			for _, row in expected do
+				local chasers = BattleSim.previewChain(state, row[1], row[2] :: any, "B1").chasers
+				t.expect(table.concat(chasers, ",")).toBe(row[3])
+			end
+		end)
+
+		t.it("Limitless Frost takes the hits but can't be comboed, and starts chains himself", function()
+			local ids = { "orange_fox_ninja", "lightning_avenger", "limitless_frost", "crimson_crow" }
+			local state = BattleSim.new(Snapshot.team(ids), Snapshot.team(ids), 1, { manual = { A = true } })
+			t.expect(#BattleSim.previewChain(state, "A3", "SKILL", "B1").chasers).toBe(4)
+			t.expect(#BattleSim.previewChain(state, "A3", "ATTACK", "B1").chasers).toBe(3)
+			t.expect(#BattleSim.previewChain(state, "A1", "SKILL", "B3").chasers).toBe(0)
+			F.stepUntilAwaiting(state, "A1")
+			local events = BattleSim.step(state, { slot = "SKILL", targetId = "B3" })
+			t.expect(#F.ofType(events, "HIT_LANDED")).toBe(8)
+			t.expect(#F.ofType(events, "COMBO_STATE_BLOCKED")).toBe(1)
+			t.expect(#F.ofType(events, "CHASE_TRIGGERED")).toBe(0)
 		end)
 
 		t.it("lowest slot wins when two units chase the same state", function()
@@ -181,15 +212,28 @@ return function(t)
 			t.expect(#F.ofType(BattleSim.step(state2, { slot = "ATTACK", targetId = "B1" }), "CHASE_TRIGGERED")).toBe(1)
 		end)
 
-		t.it("a unit's combo state clears at the start of its own turn", function()
+		t.it("the target's combo state clears as soon as the combo ends", function()
 			local team = { F.unit({ kit = { ATTACK = starter("KNOCKBACK") } }) }
 			local state = BattleSim.new(team, F.dummies(1), 1, { manual = { A = true, B = true } })
 			F.stepUntilAwaiting(state, "A1")
-			BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
-			t.expect(state.units.B1.comboState).toBe("KNOCKBACK")
-			local events = F.stepUntilAwaiting(state, "B1")
+			local events = BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
 			t.expect(state.units.B1.comboState).toBe(nil)
-			t.expect(F.ofType(events, "COMBO_STATE_CLEARED")[1].target).toBe("B1")
+			local cleared = F.ofType(events, "COMBO_STATE_CLEARED")
+			t.expect(#cleared).toBe(1)
+			t.expect(cleared[1].target).toBe("B1")
+			t.expect(cleared[1].state).toBe("KNOCKBACK")
+		end)
+
+		t.it("a chain's final state clears once the chain ends", function()
+			local team =
+				{ F.unit({ kit = { ATTACK = starter("HIGH_FLOAT") } }), chaser("b", "HIGH_FLOAT", "KNOCKDOWN") }
+			local state = BattleSim.new(team, F.dummies(1), 1, { manual = { A = true } })
+			F.stepUntilAwaiting(state, "A1")
+			local events = BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+			t.expect(state.units.B1.comboState).toBe(nil)
+			local cleared = F.ofType(events, "COMBO_STATE_CLEARED")
+			t.expect(#cleared).toBe(1)
+			t.expect(cleared[1].state).toBe("KNOCKDOWN")
 		end)
 
 		t.it("state-immune targets block the combo state and the chain", function()
