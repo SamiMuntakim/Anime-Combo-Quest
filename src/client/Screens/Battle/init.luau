@@ -21,6 +21,7 @@ local ReviveButton = require("@self/ReviveButton")
 local Rig = require("@self/Rig")
 local Router = require("../App/Router")
 local Screens = require("../Screens")
+local Sprites = require("../Battle/Sprites")
 local Store = require("../App/Store")
 local Text = require("../App/Text")
 local Tips = require("@self/Tips")
@@ -649,6 +650,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				task.spawn(Net.request, "Battle.abandon", { battleId = live.battleId })
 			end
 			Rig.release(rig)
+			Sprites.releaseExtras()
 			root:Destroy()
 		end,
 	}

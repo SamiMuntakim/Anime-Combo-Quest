@@ -3,7 +3,8 @@
 -- the same pixel size as the art. Roblox's fonts are smooth and would not.
 --
 -- The TextLabel stays the source of truth: set Text, TextColor3, TextTransparency
--- or Size as usual and the letters follow. Its own text is never shown.
+-- or Size as usual and the letters follow. Its own text is only shown when there
+-- is no image memory for the font.
 
 local FontData = require("./FontData")
 local Sprites = require("./Sprites")
@@ -16,8 +17,6 @@ local GAP = 1
 type Run = { letter: string, color: Color3? }
 
 local PixelText = {}
-
-local sheet: any = nil
 
 local function widthOf(letter: string): number
 	return (FontData.letters[letter] or FontData.letters["?"])[2]
@@ -155,7 +154,7 @@ local function draw(label: TextLabel, holder: Frame, plain: boolean)
 					image = Instance.new("ImageLabel")
 					image.BackgroundTransparency = 1
 					image.ResampleMode = Enum.ResamplerMode.Pixelated
-					image.ImageContent = sheet
+					image.ImageContent = (Sprites.shared(FontData))
 					image.ImageRectSize = Vector2.new(FontData.cellWidth, FontData.cellHeight)
 					image.Parent = holder
 				end
@@ -183,10 +182,16 @@ local function draw(label: TextLabel, holder: Frame, plain: boolean)
 	end
 end
 
+-- False without image memory for the font.
+function PixelText.load(): boolean
+	local _, ok = Sprites.shared(FontData)
+	return ok
+end
+
 -- Takes over a label. Letters get a dark outline unless its stroke is off now.
 function PixelText.attach(label: TextLabel)
-	if sheet == nil then
-		sheet = Sprites.image(FontData)
+	if not PixelText.load() then
+		return
 	end
 	local plain = label.TextStrokeTransparency >= 1
 	label.MaxVisibleGraphemes = 0

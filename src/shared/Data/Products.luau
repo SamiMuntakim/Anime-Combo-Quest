@@ -345,7 +345,7 @@ for _, def in ShopCosmetics do
 	local text = `For {Units.byId[def.unitId :: string].name}. {def.text}`
 	if SKIN_EXTRAS[id] then
 		table.move(SKIN_EXTRAS[id], 1, #SKIN_EXTRAS[id], 2, contents)
-		text ..= " With a matching aura and frame."
+		text ..= " Aura and frame included."
 	end
 	add(`SKIN_{def.tier}_{string.upper(string.sub(id, #"skin_" + 1))}`, (SKIN_PRICE :: any)[def.tier], {
 		category = "SKIN",

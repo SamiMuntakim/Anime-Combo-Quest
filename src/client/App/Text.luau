@@ -258,8 +258,8 @@ local EARN: { [string]: { string } } = {
 		"Beat chapter bosses and collect stars.",
 	},
 	GEAR_ORE = {
-		"Win Story stages. You can replay them any time.",
-		"Clear Infinite Waves.",
+		"Win new Story stages, or replay Hard Mode.",
+		"Beat boss waves in Infinite Waves.",
 		"Break gear you don't need in your gear bag.",
 	},
 	EVENT_TOKENS = {

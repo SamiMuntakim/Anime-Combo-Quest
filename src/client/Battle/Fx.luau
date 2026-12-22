@@ -301,7 +301,7 @@ function Fx.attach(
 			label.Name = event.effect
 			label.AnchorPoint = Vector2.new(0.5, 0.5)
 			label.BackgroundTransparency = 1
-			label.ImageContent = sheet.effectContent
+			label.ImageContent = Sprites.effects(sheet)
 			label.ResampleMode = Enum.ResamplerMode.Pixelated
 			label.Size = UDim2.fromOffset(sheet.displaySize, sheet.displaySize)
 			label.Visible = false
@@ -420,7 +420,7 @@ function Fx.throw(self: Fx, actor: any, clip: MoveClip.Clip, event: MoveClip.Eff
 	label.Name = event.effect
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.BackgroundTransparency = 1
-	label.ImageContent = sheet.effectContent
+	label.ImageContent = Sprites.effects(sheet)
 	label.ResampleMode = Enum.ResamplerMode.Pixelated
 	local size = sheet.displaySize * (event.scale or 1)
 	label.Size = UDim2.fromOffset(size, size)
@@ -457,7 +457,7 @@ function Fx.once(self: Fx, sheet: Sprites.Sheet, effect: string, pos: Vector2, s
 	label.Name = effect
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.BackgroundTransparency = 1
-	label.ImageContent = sheet.effectContent
+	label.ImageContent = Sprites.effects(sheet)
 	label.ResampleMode = Enum.ResamplerMode.Pixelated
 	local size = sheet.displaySize * (scale or 1)
 	label.Size = UDim2.fromOffset(size, size)

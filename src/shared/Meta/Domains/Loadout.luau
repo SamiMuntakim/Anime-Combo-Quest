@@ -1,11 +1,15 @@
 --!strict
 -- Equipping cosmetics and changing settings.
 
+local ArenaData = require("../../Data/Arena")
 local Cosmetics = require("../../Data/Cosmetics")
 local Events = require("../../Data/Events")
+local Flags = require("../Flags")
 local LiveOps = require("../LiveOps")
 local Ownership = require("../Ownership")
 local Products = require("../../Data/Products")
+local Quests = require("../../Data/Quests")
+local Raids = require("../../Data/Raids")
 local Seasons = require("../../Data/Seasons")
 local Types = require("../Types")
 
@@ -45,7 +49,7 @@ function Loadout.dropUnowned(p: Profile, passes: { [string]: boolean }, only: { 
 	return dropped
 end
 
--- What a cosmetic needs before a player can get it: a product's flag, or its
+-- What a cosmetic needs before a player can get it: its feature's flag, or its
 -- event or season running. One that isn't listed is always there to earn.
 type Origin = { flags: { string }, liveOps: { string } }
 local origins: { [string]: Origin } = {}
@@ -63,6 +67,20 @@ for _, product in Products.byId do
 		came(product.grants.cosmetics, "flags", product.flag)
 	end
 end
+for _, tier in ArenaData.TIERS do
+	came(tier.reward.cosmetics, "flags", "ARENA")
+end
+for _, difficulty in Raids.DIFFICULTIES do
+	came(difficulty.kill.cosmetics, "flags", "RAIDS")
+end
+local switches = Flags.resolve(true)
+for _, achievement in Quests.achievements do
+	for _, tier in achievement.tiers do
+		if achievement.feature and switches[achievement.feature] ~= nil then
+			came(tier.reward.cosmetics, "flags", achievement.feature)
+		end
+	end
+end
 for _, event in Events.list do
 	for _, item in event.shop do
 		came(item.reward.cosmetics, "liveOps", event.id)
@@ -75,13 +93,32 @@ for _, season in Seasons.list do
 	end
 end
 
+-- Whether there is a way to get it right now: nothing from a feature that is off
+-- or a season that isn't running.
+function Loadout.obtainable(ctx: Ctx, cosmeticId: string): boolean
+	local origin = origins[cosmeticId]
+	if not origin then
+		return true
+	end
+	for _, flag in origin.flags do
+		if ctx.flags[flag] then
+			return true
+		end
+	end
+	local event, season = LiveOps.event(ctx.now, ctx.flags), LiveOps.season(ctx.now, ctx.flags)
+	for _, running in origin.liveOps do
+		if (event and event.id == running) or (season and season.id == running) then
+			return true
+		end
+	end
+	return false
+end
+
 export type ShelfItem = { id: string, owned: boolean, equipped: boolean }
 
 -- Every cosmetic of one kind to show this player: theirs first, then the ones
--- they can get right now. Nothing from a feature that is off or a season that
--- isn't running. Pure.
+-- they can get right now. Pure.
 function Loadout.shelf(p: Profile, ctx: Ctx, kind: Types.CosmeticKind): { ShelfItem }
-	local event, season = LiveOps.event(ctx.now, ctx.flags), LiveOps.season(ctx.now, ctx.flags)
 	local mine: { ShelfItem }, others: { ShelfItem } = {}, {}
 	for _, id in Cosmetics.order do
 		if Cosmetics.byId[id].kind ~= kind then
@@ -91,15 +128,7 @@ function Loadout.shelf(p: Profile, ctx: Ctx, kind: Types.CosmeticKind): { ShelfI
 			table.insert(mine, { id = id, owned = true, equipped = p.equipped[kind] == id })
 			continue
 		end
-		local origin = origins[id]
-		local open = origin == nil
-		for _, flag in if origin then origin.flags else {} do
-			open = open or ctx.flags[flag] == true
-		end
-		for _, running in if origin then origin.liveOps else {} do
-			open = open or (event ~= nil and event.id == running) or (season ~= nil and season.id == running)
-		end
-		if open then
+		if Loadout.obtainable(ctx, id) then
 			table.insert(others, { id = id, owned = false, equipped = false })
 		end
 	end

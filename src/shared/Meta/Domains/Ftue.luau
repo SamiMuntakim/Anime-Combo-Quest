@@ -76,6 +76,7 @@ local STEPS: { Step } = {
 		done = counted("UNITS_LEVELED"),
 	},
 	{ id = "STAGE_2", text = "Now clear Stage 1-2.", target = "Home.Stages", stage = "s1-02" },
+	{ id = "QUESTS_FIRST", text = "Quests pay Gems every day. Take a look!", target = "Home.Quests" },
 	{
 		id = "STAGE_3",
 		text = "Stage 1-3: tap an enemy to make your team focus it.",

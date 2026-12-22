@@ -70,7 +70,7 @@ Opens after Stage 1-10. A wave is worked out from its number, so there is no las
 | Level 30 | 41 |
 | Level 30, all awakenings, masterwork gear | 55 (best 61) |
 
-A checkpoint and a better team go further. Wave 75 is out of reach today.
+A checkpoint and a better team go further. A free player who plays every day is at wave 71 to 76 after a month (`tools/economy_sim`).
 
 ### 3.3 Social Hub Loop ("Owned & Seen") — built
 The layout is in [environments-and-hub.md](../02-visuals-and-audio/environments-and-hub.md) §3.1. The flag is `HUB`; without it the hub is an empty street with the same buttons.

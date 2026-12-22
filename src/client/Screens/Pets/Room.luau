@@ -12,16 +12,11 @@ local Room = {}
 Room.SIZE = Vector2.new(480, 192)
 Room.NEST = Vector2.new(144, 52)
 
-local images: { [string]: any } = {}
-
 local function picture(parent: Instance, name: string, props: { [string]: any }): ImageLabel
 	local data = (PetRoomData :: any)[name]
-	if images[name] == nil then
-		images[name] = Sprites.image(data)
-	end
 	local label = Icons.image(parent, props)
 	label.Name = name
-	label.ImageContent = images[name]
+	label.ImageContent = (Sprites.shared(data))
 	return label
 end
 

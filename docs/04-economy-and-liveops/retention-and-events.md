@@ -28,12 +28,12 @@
 | Cumulative Active Day | Newcomer Milestone Bonus |
 |---:|---|
 | Day 1 | Starter Portrait Frame |
-| Day 2 | **Choice of an unowned Epic** |
+| Day 2 | **Choice of an Epic** (the ones they don't have come first) |
 | Day 3 | `250` Training XP |
 | Day 4 | Refined Weapon + Refined Charm |
 | Day 5 | `25` Awakening Shards |
 | Day 6 | `50` Forge Ore |
-| **Day 7** | **Guaranteed Legendary Selector** (from the 2 launch Legendaries, or `50` Shards if both owned!) |
+| **Day 7** | **Guaranteed Legendary Selector** (any Legendary; the ones they don't have come first) |
 
 - **Veteran Cycle (Post-Day 7):** Repeating **28-active-day** cumulative cycle (never resets on missed days!) keeping the steady `100` Gems/active-day check-in plus escalating cosmetic milestones every 7th active day.
 

@@ -172,7 +172,12 @@ local function nameplate(parent: Frame, unitId: string): Frame
 end
 
 -- Plays it on top of everything in `parent`, then calls `done` once.
+-- Goes straight to `done` when there is no image memory for the unit.
 function Cutscene.play(parent: Frame, unitId: string, done: () -> ())
+	if not BattleSprites.get(unitId) then
+		task.defer(done)
+		return
+	end
 	local def = Units.byId[unitId]
 	local ult = Moves[def.kit.ULT]
 	local root = Kit.group(parent, { Name = "Cutscene", Size = UDim2.fromScale(1, 1), ZIndex = 30 })

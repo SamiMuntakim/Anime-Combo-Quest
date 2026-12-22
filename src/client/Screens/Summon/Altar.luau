@@ -152,7 +152,7 @@ local SPOTS = {
 local function cast(banner: Banners.Banner): { string }
 	local out = {}
 	for _, id in banner.units do
-		if BattleSprites.get(id) then
+		if BattleSprites.has(id) then
 			table.insert(out, id)
 		end
 	end

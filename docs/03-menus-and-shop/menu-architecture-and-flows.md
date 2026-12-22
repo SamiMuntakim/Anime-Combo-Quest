@@ -30,7 +30,7 @@ Since Auto handles execution, **Team Builder is where players make meaningful de
 - **Live Shared-Logic Chase Visualizer Strip:** Calls the exact same pure `previewChain()` engine function as `BattleSim` / Auto AI—showing the team's expected Auto opening action, glowing chase arrows, and hit count!
 - **One-Tap `"Test Team"` Button:** Launches the authoritative Combo Training Dummy right from Team Builder for instant feedback.
 - **`"Build a Chain"` Helper:** Suggests a compatible chain formation from owned units while preserving sustain where possible (helps casuals without solving every strategic nuance).
-- **Saved Loadouts:** **3 free presets** (plus a single optional `+3` Presets Pass `99 R` in `M4`). Never sell extra active combat slots!
+- **Saved Loadouts:** **6 free presets.** Never sell extra active combat slots!
 - **Roster Filtering (Reconciled with v0.8 — No Roles!):** Filter/sort by **Applies Combo State**, **Chases Combo State**, **Top D–S Stat Grade (`HP / ATK / DEF / Crit`)**, **Element**, and **Rarity**.
 
 ---

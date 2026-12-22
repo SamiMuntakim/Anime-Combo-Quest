@@ -103,7 +103,7 @@ function Card.new(
 	local inner = size.X - 16
 	local view = if wide
 		then Vector2.new(size.X * (if size.X < 400 then 0.38 else 0.46) // 2 * 2, size.Y - 22)
-		elseif tall then Vector2.new(inner, size.Y - 186)
+		elseif tall then Vector2.new(inner, size.Y - 206)
 		else Vector2.new(inner, size.Y - 72)
 	Preview.new(face, card.skuId, view, false, { Position = UDim2.fromOffset(8, 6) })
 	extras(face, card, 12)
@@ -145,7 +145,7 @@ function Card.new(
 		local freeWay = Shelf.freeWay(card)
 		Kit.body(face, if freeWay then `{card.text} {freeWay}` else card.text, {
 			Position = UDim2.fromOffset(18, y + 40),
-			Size = UDim2.fromOffset(size.X - 36, 66),
+			Size = UDim2.fromOffset(size.X - 36, 86),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			fit = true,

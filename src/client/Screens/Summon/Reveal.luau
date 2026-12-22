@@ -14,6 +14,7 @@ local Icons = require("../../Battle/Icons")
 local Kit = require("../../UI")
 local Paint = require("../../UI/Paint")
 local Press = require("../../UI/Press")
+local Sprites = require("../../Battle/Sprites")
 local Text = require("../../App/Text")
 
 local Economy = require(ReplicatedStorage.Shared.Data.Economy)
@@ -189,7 +190,7 @@ local function actor(parent: Frame, unitId: string, rarity: string, scale: numbe
 		return figure, function() end
 	end
 	local content, color = image.ImageContent, image.ImageColor3
-	image.ImageContent = sheet.whiteContent
+	image.ImageContent = Sprites.white(sheet)
 	image.ImageColor3 = Theme.tone(rarity).shine
 	local mark = figure.root:FindFirstChild("Icon") :: GuiObject? -- units without art
 	if mark then

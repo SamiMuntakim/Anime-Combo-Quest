@@ -214,6 +214,8 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 	local outlines: { ImageLabel } = {}
 	if sheet then
 		body.Visible, head.Visible = false, false
+		local silhouette = Sprites.white(sheet)
+		Sprites.effects(sheet) -- now, so the first move doesn't stutter
 		local function layer(content: any, z: number): ImageLabel
 			local label = Instance.new("ImageLabel")
 			label.BackgroundTransparency = 1
@@ -227,13 +229,13 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 			return label
 		end
 		for i, offset in { Vector2.new(-2, 0), Vector2.new(2, 0), Vector2.new(0, -2), Vector2.new(0, 2) } do
-			local outline = layer(sheet.whiteContent, 1)
+			local outline = layer(silhouette, 1)
 			outline.Position += UDim2.fromOffset(offset.X, offset.Y)
 			outline.ImageColor3 = Theme.OUTLINE
 			outlines[i] = outline
 		end
 		image = layer(sheet.content, 2)
-		white = layer(sheet.whiteContent, 3);
+		white = layer(silhouette, 3);
 		(white :: ImageLabel).Visible = false
 	end
 

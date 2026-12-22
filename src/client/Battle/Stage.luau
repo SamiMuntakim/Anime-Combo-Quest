@@ -191,7 +191,7 @@ function Stage.new(clock: Clock.Clock, host: Host?): Stage
 	end
 	if not host then
 		local playerGui = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
-		-- Roblox's player list would sit on top of the buttons at the top right.
+		-- The test bench has no Shell to hide it.
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 		screen.Parent = playerGui
 		gui.Parent = playerGui
@@ -302,11 +302,10 @@ end
 
 -- Without image memory there is no picture, but the battle goes on.
 local function makeImage(self: Stage, data: any): any
-	local ok, content = pcall(Sprites.image, data)
-	if not ok then
-		return nil
+	local content = Sprites.image(data)
+	if content then
+		table.insert(self.images, content.Object)
 	end
-	table.insert(self.images, content.Object)
 	return content
 end
 

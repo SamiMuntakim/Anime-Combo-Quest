@@ -35,4 +35,7 @@ JOBS="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)"
 	printf "%s %s\n" "$1" "$(tail -n 1 <<<"$out")"
 ' _ {}
 
+echo "== Economy simulation"
+lune run tools/economy_sim 1 > /dev/null
+
 echo "All checks passed."

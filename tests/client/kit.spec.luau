@@ -242,6 +242,51 @@ return function(t)
 			t.expect(page.world.errors[1]).toBe(nil)
 		end)
 
+		-- Every image counts for good, which is stricter than Roblox.
+		local function limited(megabytes: number): any
+			local left = megabytes * 1e6
+			return function(world: any)
+				local assets = world.services.AssetService
+				local create = assets.CreateEditableImage
+				assets.CreateEditableImage = function(self: any, options: any): any
+					left -= options.Size.X * options.Size.Y * 4
+					return if left < 0 then nil else create(self, options)
+				end
+			end
+		end
+
+		t.it("every screen and a battle work on a device with hardly any image memory", function()
+			for _, megabytes in { 0, 1, 10, 40 } do
+				local page = Page.new({ state = "everything", world = limited(megabytes) })
+				for _, id in { "Home", "Stages", "Units", "Team", "Summon", "Shop", "Pets", "Arena", "Raid" } do
+					page:open(id, {})
+					page:step(0.5)
+				end
+				page:open("Battle", { stageId = "s1-02" })
+				page:step(6)
+				t.expect(page.world.errors[1]).toBe(nil)
+				t.expect(page:has("PAUSE") or page:has("Pause")).toBe(true)
+			end
+		end)
+
+		t.it("keeps only so much, and drops silhouettes and effects after a battle", function()
+			local page = Page.new()
+			local Sprites = page:module("Battle/Sprites")
+			local first
+			page:run(function()
+				first = Sprites.get("yellow_flash")
+				local white = Sprites.white(first)
+				t.expect(Sprites.white(first) == white).toBe(true)
+				Sprites.releaseExtras()
+				t.expect(Sprites.white(first) == white).toBe(false)
+				for i = 1, 40 do
+					Sprites.get("crimson_crow", { key = `s{i}`, recolor = SKIN.recolor })
+				end
+				t.expect(Sprites.get("yellow_flash") == first).toBe(true) -- still held here, so not made twice
+			end)
+			t.expect(page.world.errors[1]).toBe(nil)
+		end)
+
 		t.it("has nothing for a unit without art", function()
 			local page = Page.new()
 			t.expect(page:module("Battle/Sprites").get("nobody", SKIN)).toBe(nil)

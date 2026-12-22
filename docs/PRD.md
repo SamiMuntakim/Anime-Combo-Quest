@@ -171,14 +171,15 @@ Chosen by Sami. If another doc disagrees with this section, this section wins.
 - [x] **D-02 Gacha & Monetization — LOCKED 2026-12-22: copy Anime Pixel Legends** (the old Option B).
   - **Gems** are earned by playing and pay for normal summons. They also come in Robux bundles and VIP.
   - **Paid Gems** are a separate balance sold for Robux, and only pay for a **paid 10x summon** with better odds. Gems can't be turned into Paid Gems.
-  - Robux also buys passes, bundles, skins and small helpers. Every Robux item has a gift version at the same price. Prices are in §7.1.
+  - Robux also buys passes, bundles, skins and small helpers. Every Robux item has a gift version at the same price, except the server celebration, which is for everyone anyway. Prices are in §7.1.
   - **Required by Roblox, so not optional:** because Gems come in Robux bundles, *every* banner counts as a paid random item. All banners show full odds. Players flagged `ArePaidRandomItemsRestricted` can't buy Paid Gems or the paid 10x, get gem-free versions of bundles and VIP, and can buy units directly at fixed prices. They can still summon with Gems they earned.
 - [x] **D-03 Art & Roster — LOCKED 2026-12-22:** Art is made in-house. Sprites are **128×128** ([CONTRACTS.md](./CONTRACTS.md) §6). Launch with **12 units**:
   - **1 Mythic:** Limitless Frost.
   - **3 Legendary:** Yellow Flash, Shrine Tyrant, Lightning Avenger.
   - **4 Epic:** Orange Fox Ninja, Crimson Crow, Tidebreaker, Cherry Blossom Medic.
   - **4 Rare (free starter team):** Iron Monk, Gale Ronin, Venom Shade, Lotus Sage.
-  - Still to draw: the 4 Rares and the Medic.
+  - Still to draw: the 4 Rares and the Medic. They wear recoloured enemy art until then.
+  - **To confirm (Bishesh and Sami):** the build has a 13th unit, the Legendary Jade Empress, added on `main` after this was locked.
 - [x] **D-04 Red Lines — LOCKED 2026-12-22: same limits as Anime Pixel Legends.**
   - **Free:** 1x and 2x battle speed, Auto, and skipping chain/ult animations in battle.
   - **Paid:** 3x battle speed and skipping summon animations.

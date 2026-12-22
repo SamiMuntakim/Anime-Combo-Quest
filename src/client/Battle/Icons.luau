@@ -26,15 +26,6 @@ Icons.MINI = UDim2.fromOffset(18, 18)
 
 local FACE = 12
 
-local sheets: { [any]: any } = {}
-
-local function sheetOf(data: any): any
-	if sheets[data] == nil then
-		sheets[data] = Sprites.image(data)
-	end
-	return sheets[data]
-end
-
 local function setCrop(label: ImageLabel, content: any, crop: Crop)
 	label.ImageContent = content
 	label.ImageRectOffset = Vector2.new(crop.x, crop.y)
@@ -57,7 +48,7 @@ local function setCell(label: ImageLabel, data: any, index: number?)
 	label.Visible = index ~= nil
 	if index then
 		local cell, columns = data.cell, data.width // data.cell
-		setCrop(label, sheetOf(data), { x = index % columns * cell, y = index // columns * cell, size = cell })
+		setCrop(label, (Sprites.shared(data)), { x = index % columns * cell, y = index // columns * cell, size = cell })
 	end
 end
 
@@ -97,9 +88,16 @@ end
 
 type Portrait = { x: number, y: number, size: number, faceX: number, faceY: number, faceSize: number? }
 
-local function setHead(label: ImageLabel, defId: string, element: string, look: number, close: boolean)
+local function setHead(
+	label: ImageLabel,
+	defId: string,
+	element: string,
+	look: number,
+	close: boolean,
+	skin: Sprites.Skin?
+)
 	local at = (IconData.portraits :: { [string]: Portrait })[Manifests.sheetOf(defId)]
-	local sheet = Sprites.get(defId)
+	local sheet = if at then Sprites.get(defId, skin) else nil
 	if not at or not sheet then
 		Icons.setGlyph(label, element)
 		return
@@ -116,8 +114,8 @@ local function setHead(label: ImageLabel, defId: string, element: string, look: 
 end
 
 -- Head and shoulders of a unit, or its element for units without art. `look` mirrors it.
-function Icons.setPortrait(label: ImageLabel, defId: string, element: string, look: number)
-	setHead(label, defId, element, look, false)
+function Icons.setPortrait(label: ImageLabel, defId: string, element: string, look: number, skin: Sprites.Skin?)
+	setHead(label, defId, element, look, false, skin)
 end
 
 -- Just the face, for small spaces.

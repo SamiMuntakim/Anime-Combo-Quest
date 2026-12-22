@@ -41,14 +41,9 @@ local FRAMES = PetData.frames
 local COLUMNS = PetData.width // PetData.cell
 local PLACES = PetData.pets :: { [string]: Place }
 
-local sheet: any = nil
-
 local function picture(parent: Instance, props: { [string]: any }): ImageLabel
-	if sheet == nil then
-		sheet = Sprites.image(PetData)
-	end
 	local label = Icons.image(parent, props)
-	label.ImageContent = sheet
+	label.ImageContent = (Sprites.shared(PetData))
 	return label
 end
 

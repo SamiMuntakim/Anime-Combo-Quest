@@ -3,13 +3,16 @@
 -- the first screen.
 
 local StarterGui = game:GetService("StarterGui")
+local TextChatService = game:GetService("TextChatService")
 local UserInputService = game:GetService("UserInputService")
 
 local Guide = require("./Guide")
+local Icon = require("../UI/Icon")
 local Kit = require("../UI")
 local Manifests = require("../Battle/Manifests")
 local Net = require("./Net")
 local Overlay = require("../UI/Overlay")
+local PixelText = require("../Battle/PixelText")
 local Plaza = require("./Plaza")
 local RaidNews = require("./RaidNews")
 local Router = require("./Router")
@@ -40,22 +43,54 @@ local function firstScreen()
 	Router.open("Home")
 end
 
+-- Menus are the whole game: Roblox's own backpack, health, emotes and player list
+-- have no use here, and would cover our buttons. The chat stays, out of the way at
+-- the bottom right, until the player opens it from Roblox's bar.
+local function makeRoom()
+	for _, name in { "Backpack", "Health", "EmotesMenu", "PlayerList" } do
+		pcall(function()
+			StarterGui:SetCoreGuiEnabled((Enum.CoreGuiType :: any)[name], false)
+		end)
+	end
+	task.spawn(function()
+		local window = TextChatService:WaitForChild("ChatWindowConfiguration", 10) :: any
+		if window then
+			window.HorizontalAlignment = Enum.HorizontalAlignment.Right
+			window.VerticalAlignment = Enum.VerticalAlignment.Bottom
+			window.HeightScale = 0.6
+		end
+	end)
+	-- Roblox may not be ready for this yet, and says so with an error.
+	task.spawn(function()
+		for _ = 1, 10 do
+			local ok = pcall(function()
+				StarterGui:SetCore("ChatActive", false)
+			end)
+			if ok then
+				return
+			end
+			task.wait(1)
+		end
+	end)
+end
+
 function Shell.start()
 	local mounted = Screen.mount()
 	Router.setLayer(mounted.layer("Screens", 1))
 	Overlay.setLayer(mounted.layer("Overlay", 50))
 	local guideLayer = mounted.layer("GuideLayer", 40)
 
-	-- Menus are the whole game: Roblox's own backpack, health and emotes have no use here.
-	for _, kind in { Enum.CoreGuiType.Backpack, Enum.CoreGuiType.Health, Enum.CoreGuiType.EmotesMenu } do
-		pcall(function()
-			StarterGui:SetCoreGuiEnabled(kind, false)
-		end)
-	end
+	makeRoom()
 
+	-- Before any other picture, so that the words and icons are never the ones left out.
+	local drawn = PixelText.load() and Icon.load()
 	local splash = mounted.layer("Splash", 60)
 	Kit.backdrop(splash, "PLAZA")
 	Kit.loading(splash, { text = "GETTING READY" })
+	if not drawn then
+		warn("No image memory. In a published game, turn on Game Settings > Security > Allow Mesh / Image APIs.")
+		Kit.toast("Some pictures can't load on this device. You can still play!", "info")
+	end
 	Net.start(function(attempt)
 		if attempt == 2 then
 			Kit.toast("Can't reach the server yet. Still trying!", "info")

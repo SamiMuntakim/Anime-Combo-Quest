@@ -71,6 +71,7 @@ export type Options = {
 	gallery: boolean?, -- add the kit gallery as a screen
 	edit: ((state: States.State) -> ())?, -- change the player before the client starts
 	serve: ((server: Server.Server) -> ())?, -- change the server before the client starts
+	world: ((world: any) -> ())?, -- change Roblox's side before the client starts
 }
 
 export type Page = typeof(setmetatable(
@@ -118,6 +119,9 @@ function Page.new(options: Options?): Page
 	end
 	if opts.gallery then
 		addScreen(world, "Gallery", "tools/ui/preview/Gallery.luau")
+	end
+	if opts.world then
+		opts.world(world)
 	end
 	world:boot()
 	world:step(0.6)

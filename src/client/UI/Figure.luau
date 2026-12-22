@@ -1,7 +1,7 @@
 --!strict
 -- A unit standing in a menu: its idle animation, its own attacks on request,
--- an optional skin, and the glow of an aura. Units without art are a plain
--- shape with their element on it.
+-- an optional skin, and the glow of an aura. Without its art (or image memory
+-- for it) a unit is its element.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -16,7 +16,7 @@ local Props = require("./Props")
 local Theme = require("./Theme")
 local Tiles = require("./Tiles")
 
-local Units = require(ReplicatedStorage.Shared.Data.Units)
+local Fighters = require(ReplicatedStorage.Shared.Data.Fighters)
 
 local Figure = {}
 Figure.__index = Figure
@@ -71,7 +71,7 @@ end
 -- false leaves a skin's own light out).
 -- An edition or showpiece skin brings its own light, unless an aura is on.
 function Figure.new(parent: Instance, props: Props.Props): Figure
-	local def = Units.byId[props.unitId]
+	local def = Fighters.get(props.unitId)
 	local scale = props.scale or 1
 	local root = Instance.new("Frame")
 	root.Name = "Figure"
@@ -97,7 +97,7 @@ function Figure.new(parent: Instance, props: Props.Props): Figure
 	local self: Figure = setmetatable({
 		root = root,
 		image = nil :: ImageLabel?,
-		sheet = sheet or BattleSprites.get(Icon.SILHOUETTE),
+		sheet = sheet,
 		unitId = props.unitId,
 		look = props.look or 1,
 		stance = "IDLE",
@@ -109,27 +109,24 @@ function Figure.new(parent: Instance, props: Props.Props): Figure
 	}, Figure)
 	root.Parent = parent
 
-	local shape = sheet or BattleSprites.get(Icon.SILHOUETTE) :: BattleSprites.Sheet
-	local size = shape.displaySize * scale
+	if not sheet then
+		Icon.new(root, def.element, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0.5, -56 * scale),
+			Size = UDim2.fromOffset(64 * scale, 64 * scale),
+			ZIndex = 3,
+		})
+		return self
+	end
+	local size = sheet.displaySize * scale
 	local image = Icons.image(root, {
 		Name = "Sprite",
-		AnchorPoint = Vector2.new(0.5, shape.feetY / shape.cell),
+		AnchorPoint = Vector2.new(0.5, sheet.feetY / sheet.cell),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(size, size),
 		ZIndex = 2,
 	})
-	if sheet then
-		image.ImageContent = sheet.content
-	else
-		image.ImageContent = shape.whiteContent
-		image.ImageColor3 = Icon.silhouetteColor(def.element)
-		Icon.new(root, def.element, {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, 0, 0.5, -64 * scale),
-			Size = UDim2.fromOffset(32 * scale, 32 * scale),
-			ZIndex = 3,
-		})
-	end
+	image.ImageContent = sheet.content
 	self.image = image
 	-- Not everyone breathes in step.
 	local offset = #props.unitId * 0.13

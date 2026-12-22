@@ -35,7 +35,7 @@
 | `AWAKEN_MAT` | No | Weekly Quests, Story, Star Chests, every 10th wave, Achievements | Unit Awakening tiers | Full roster awakening |
 | `GEAR_ORE` | Only inside bundles | Story, Weekly Quests, Star Chests, Boss Waves, Salvage | Gear Upgrading (fixed results) | High upgrade levels |
 | `SUMMON_POINTS` | No | 1 for every summon with Gems | Point exchange for a missing unit | Runs out when the roster is complete |
-| `EVENT_TOKEN` | Optional fixed event packs | Seasonal Event Stages/Quests | Fixed Event Shop (expires/converts to small Gold after event) | Automatic post-event sunset |
+| `EVENT_TOKEN` | No | Seasonal Event Stages/Quests | Fixed Event Shop | Leftovers are gone when the event ends |
 
 ### 3.2 Income of a Free Player
 

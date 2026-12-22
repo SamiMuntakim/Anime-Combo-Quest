@@ -6,6 +6,11 @@
 -- Two formats: a single module with one sheet of generic poses, or a folder
 -- from tools/sprites/import_character.py with Body and Effects sheets plus a
 -- clip for each of the unit's moves.
+--
+-- Image memory is small on phones and Roblox names no number, so only the
+-- sheets used last are kept, and whatever doesn't fit is left out: every caller
+-- must cope with no sheet. Published games also need "Allow Mesh / Image APIs"
+-- (docs/06-production-and-launch/studio-checklist.md).
 
 local AssetService = game:GetService("AssetService")
 
@@ -15,8 +20,8 @@ local MoveClip = require("./MoveClip")
 export type EffectAnim = { start: number, count: number, ms: number, loop: boolean }
 
 export type Sheet = {
+	sheetId: string,
 	content: any,
-	whiteContent: any, -- same frames as a white silhouette, for hit flashes
 	cell: number,
 	columns: number,
 	feetY: number, -- feet line inside a cell, in pixels
@@ -25,7 +30,6 @@ export type Sheet = {
 	poses: { [string]: MoveClip.Clip },
 	moves: { [string]: MoveClip.Clip }, -- by kit slot; empty for generic sheets
 	effects: { [string]: EffectAnim },
-	effectContent: any,
 	effectColumns: number,
 }
 
@@ -37,7 +41,70 @@ export type Skin = {
 
 local Sprites = {}
 
-local cache: { [string]: Sheet | false } = {} -- by sheet, or "sheet#skin"
+-- What we made, up to `room` bytes; the one not used for longest goes first.
+type Entry = { value: any, bytes: number, used: number }
+type Shelf = { entries: { [string]: Entry }, bytes: number, room: number }
+
+local MB = 1e6
+local LEAST = 16 * MB
+
+local function newShelf(room: number): Shelf
+	return { entries = {}, bytes = 0, room = room }
+end
+
+-- Bodies, "sheet" or "sheet#skin", and what only battles need: "sheet/white" and
+-- "sheet/effects". A big unit is 3.7 MB as a body and up to 7.4 MB of extras.
+local bodies, extras = newShelf(48 * MB), newShelf(48 * MB)
+-- Sheets somebody still draws from, after they left the shelf.
+local alive: { [string]: Sheet } = setmetatable({}, { __mode = "v" }) :: any
+local uses = 0
+
+local function drop(shelf: Shelf, key: string)
+	shelf.bytes -= shelf.entries[key].bytes
+	shelf.entries[key] = nil
+end
+
+-- Images are never destroyed here: a label may still show one, and Roblox frees
+-- it with its last label.
+local function trim(shelf: Shelf)
+	while shelf.bytes > shelf.room do
+		local oldest: string? = nil
+		for key, entry in shelf.entries do
+			if not oldest or entry.used < shelf.entries[oldest].used then
+				oldest = key
+			end
+		end
+		if not oldest then
+			return
+		end
+		drop(shelf, oldest)
+	end
+end
+
+local function take(shelf: Shelf, key: string): any
+	local entry = shelf.entries[key]
+	if not entry then
+		return nil
+	end
+	uses += 1
+	entry.used = uses
+	return entry.value
+end
+
+local function store(shelf: Shelf, key: string, value: any, bytes: number)
+	uses += 1
+	shelf.entries[key] = { value = value, bytes = bytes, used = uses }
+	shelf.bytes += bytes
+	trim(shelf)
+end
+
+-- This device holds less than we thought.
+local function shrink()
+	for _, shelf in { bodies, extras } do
+		shelf.room = math.max(LEAST, shelf.bytes * 0.75)
+		trim(shelf)
+	end
+end
 
 -- Peach to brown, plus the rosy shade some units have on the dark side of a face
 -- or arm. Hair and clothes in these hues are more saturated.
@@ -66,13 +133,11 @@ end
 
 -- Pixels are run-length encoded as "<count><palette letter>" pairs.
 -- Letters missing from the palette (Z) are transparent.
-local function decode(data: any, withWhite: boolean): (buffer, buffer?)
-	local size = data.width * data.height * 4
-	local color = buffer.create(size)
-	local white = if withWhite then buffer.create(size) else nil
+local function decode(data: any, white: boolean?): buffer
+	local out = buffer.create(data.width * data.height * 4)
 	local packed = {}
 	for key, rgb in data.palette do
-		packed[key] = rgb[1] + rgb[2] * 0x100 + rgb[3] * 0x10000 + 0xFF000000
+		packed[key] = if white then 0xFFFFFFFF else rgb[1] + rgb[2] * 0x100 + rgb[3] * 0x10000 + 0xFF000000
 	end
 	local at = 0
 	for run, key in string.gmatch(data.pixels, "(%d+)(%a)") do
@@ -80,37 +145,47 @@ local function decode(data: any, withWhite: boolean): (buffer, buffer?)
 		local value = packed[key]
 		if value then
 			for i = at, at + (count - 1) * 4, 4 do
-				buffer.writeu32(color, i, value)
-			end
-			if white then
-				buffer.fill(white, at, 255, count * 4)
+				buffer.writeu32(out, i, value)
 			end
 		end
 		at += count * 4
 	end
-	return color, white
+	return out
 end
 
--- Roblox gives nothing, or an error, once a device's image memory is used up.
-local function newImage(data: any): any
+-- Nil once the device's image memory is used up: Roblox gives nothing then, or
+-- an error. That costs little, so asking again later is fine.
+local function draw(data: any, white: boolean?): any
+	local size = Vector2.new(data.width, data.height)
 	local ok, image = pcall(function()
-		return AssetService:CreateEditableImage({ Size = Vector2.new(data.width, data.height) })
+		return AssetService:CreateEditableImage({ Size = size })
 	end)
-	return if ok then image else nil
-end
-
-local function fill(image: any, data: any, pixels: buffer): any
-	image:WritePixelsBuffer(Vector2.zero, Vector2.new(data.width, data.height), pixels)
+	if not ok or not image then
+		shrink()
+		return nil
+	end
+	image:WritePixelsBuffer(Vector2.zero, size, decode(data, white))
 	return Content.fromObject(image)
 end
 
-local function toContent(data: any, pixels: buffer): any
-	return fill(assert(newImage(data), "no image memory left"), data, pixels)
+local function bytesOf(data: any): number
+	return data.width * data.height * 4
 end
 
--- One generated sheet as image content (the icon sheet uses this too).
+-- One generated picture as image content; the caller destroys its `Object`. Nil
+-- without image memory.
 function Sprites.image(data: any): any
-	return toContent(data, (decode(data, false)))
+	return draw(data)
+end
+
+local shared: { [any]: any } = {}
+
+-- A small picture that stays for good, such as the icons. Without image memory it
+-- is empty, the second value is false, and the next call tries again.
+function Sprites.shared(data: any): (any, boolean)
+	local content = shared[data] or draw(data)
+	shared[data] = content
+	return content or Content.none, content ~= nil
 end
 
 -- Generic sheets give one speed per pose; clips give every frame a length.
@@ -125,134 +200,134 @@ local function toClip(pose: any): MoveClip.Clip
 	return { start = pose.start, loop = pose.loop, frames = frames, events = {} }
 end
 
-local function load(module: Instance): Sheet
+local function moduleOf(sheetId: string): Instance?
+	local folder = script.Parent:FindFirstChild("SpriteData")
+	return if folder then folder:FindFirstChild(sheetId) else nil
+end
+
+local function partOf(module: Instance, name: string): any
+	local part = module:FindFirstChild(name)
+	return if part then (require :: any)(part) else nil
+end
+
+local function load(sheetId: string, module: Instance, skin: Skin?): (Sheet?, number)
 	local data = (require :: any)(module)
-	local bodyModule, effectsModule = module:FindFirstChild("Body"), module:FindFirstChild("Effects")
-	local body = if bodyModule then (require :: any)(bodyModule) else data
-	local color, white = decode(body, true)
+	local body = partOf(module, "Body") or data
+	if skin then
+		body = table.clone(body)
+		body.palette = shifted(body.palette, skin.recolor)
+	end
+	local content = draw(body)
+	if not content then
+		return nil, 0
+	end
 	local poses = {}
 	for name, pose in data.poses do
 		poses[name] = toClip(pose)
 	end
-	local effectContent, effectColumns = nil, 1
-	if effectsModule then
-		local effects = (require :: any)(effectsModule)
-		effectContent = toContent(effects, (decode(effects, false)))
-		effectColumns = effects.width // data.cell
-	end
+	local effects = partOf(module, "Effects")
 	return {
-		content = toContent(body, color),
-		whiteContent = toContent(body, white :: buffer),
+		sheetId = sheetId,
+		content = content,
 		cell = data.cell,
 		columns = body.width // data.cell,
 		feetY = data.feetY,
 		displaySize = data.displaySize,
 		bodyHeight = data.bodyHeight,
 		poses = poses,
-		moves = data.moves or {},
+		moves = table.clone(data.moves or {}),
 		effects = data.effects or {},
-		effectContent = effectContent,
-		effectColumns = effectColumns,
-	}
+		effectColumns = if effects then effects.width // data.cell else 1,
+	},
+		bytesOf(body)
 end
 
-local function moduleOf(sheetId: string): Instance?
-	local folder = script.Parent:FindFirstChild("SpriteData")
-	return if folder then folder:FindFirstChild(sheetId) else nil
-end
-
-local function getSheet(sheetId: string): Sheet?
-	local cached = cache[sheetId]
-	if cached ~= nil then
-		return cached or nil
+local function getSheet(sheetId: string, skin: Skin?): Sheet?
+	local key = if skin then `{sheetId}#{skin.key}` else sheetId
+	local known: Sheet? = take(bodies, key)
+	if known then
+		return known
 	end
-	cache[sheetId] = false
 	local module = moduleOf(sheetId)
 	if not module then
 		return nil
 	end
-	local ok, result = pcall(load, module)
-	if not ok then
-		warn(`sprite sheet {sheetId} failed to load, using placeholder: {result}`)
-		return nil
-	end
-	cache[sheetId] = result
-	return result
-end
-
--- Each recolour is a whole sheet (3.5 MB), so only the latest few are kept.
--- One that is still on screen stays alive until its last label is gone.
-local MAX_SKINS = 16
-local recent: { string } = {} -- skin keys, oldest first
-
-local function keep(key: string)
-	local at = table.find(recent, key)
-	if at then
-		table.remove(recent, at)
-	end
-	table.insert(recent, key)
-	if #recent > MAX_SKINS then
-		cache[table.remove(recent, 1) :: string] = nil
-	end
-end
-
--- A recoloured body on the unit's own sheet; hit flash and effects are shared.
--- Without image memory the unit shows its own colours.
-local function getSkin(sheetId: string, skin: Skin): Sheet?
-	local base = getSheet(sheetId)
-	if not base then
-		return nil
-	end
-	local key = `{sheetId}#{skin.key}`
-	if cache[key] == nil then
-		local module = moduleOf(sheetId) :: Instance
-		local body = module:FindFirstChild("Body")
-		local source = (require :: any)(if body then body else module)
-		local image = newImage(source)
-		if not image then
-			return base
+	local sheet: Sheet? = alive[key]
+	local bytes = 0
+	if sheet then
+		bytes = bytesOf(partOf(module, "Body") or (require :: any)(module))
+	else
+		local ok, result, size = pcall(load, sheetId, module, skin)
+		if not ok then
+			warn(`sprite sheet {sheetId} failed to load, using placeholder: {result}`)
+			return nil
 		end
-		local data: any = table.clone(source)
-		data.palette = shifted(data.palette, skin.recolor)
-		local sheet = table.clone(base)
-		sheet.content = fill(image, data, (decode(data, false)))
-		cache[key] = sheet
+		sheet, bytes = result, size
 	end
-	keep(key)
-	return cache[key] or nil
+	if sheet then
+		alive[key] = sheet
+		store(bodies, key, sheet, bytes)
+	end
+	return sheet
 end
 
 -- A borrowed sheet: the mob's art in other colours. Mobs know one or two moves,
 -- so their attack stands in for the rest.
-local borrowed: { [string]: Sheet } = {}
-
 local function getBorrowed(defId: string, manifest: Manifests.Manifest): Sheet?
-	local sheet = getSkin(manifest.sheet, { key = "as_" .. defId, recolor = manifest.recolor })
-	if not sheet then
-		return nil
+	local sheet = getSheet(manifest.sheet, { key = "as_" .. defId, recolor = manifest.recolor })
+	if sheet then
+		local moves: { [string]: any } = sheet.moves
+		for _, slot in { "SKILL", "ULT", "CHASE" } do
+			moves[slot] = moves[slot] or moves.ATTACK
+		end
 	end
-	local known = borrowed[defId]
-	if known and known.content == sheet.content then
+	return sheet
+end
+
+local function extra(sheet: Sheet, name: string, white: boolean?): any
+	local key = `{sheet.sheetId}/{name}`
+	local known = take(extras, key)
+	if known then
 		return known
 	end
-	local copy = table.clone(sheet)
-	copy.moves = {}
-	for _, slot in { "ATTACK", "SKILL", "ULT", "CHASE" } do
-		copy.moves[slot] = sheet.moves[slot] or sheet.moves.ATTACK
+	local module = moduleOf(sheet.sheetId) :: Instance
+	local data = if white then partOf(module, "Body") or (require :: any)(module) else partOf(module, "Effects")
+	local content = if data then draw(data, white) else nil
+	if content then
+		store(extras, key, content, bytesOf(data))
 	end
-	borrowed[defId] = copy
-	return copy
+	return content or Content.none
+end
+
+-- The same frames as a white silhouette, for hit flashes and outlines.
+function Sprites.white(sheet: Sheet): any
+	return extra(sheet, "white", true)
+end
+
+function Sprites.effects(sheet: Sheet): any
+	return extra(sheet, "effects")
+end
+
+-- After a battle: menus need no silhouettes or effects.
+function Sprites.releaseExtras()
+	extras.entries, extras.bytes = {}, 0
+end
+
+-- Whether there is art for a unit, without loading it.
+function Sprites.has(defId: string): boolean
+	return moduleOf(Manifests.sheetOf(defId)) ~= nil
 end
 
 -- `skin` is optional and only changes the body's colours. A unit without its own
--- art comes back in borrowed art (Manifests).
+-- art comes back in borrowed art (Manifests). Nil if there is no art, or no
+-- image memory left for it.
 function Sprites.get(defId: string, skin: Skin?): Sheet?
 	local manifest = Manifests.borrowed(defId)
 	if manifest then
 		return getBorrowed(defId, manifest)
 	end
 	local sheetId = Manifests.sheetOf(defId)
-	return if skin then getSkin(sheetId, skin) else getSheet(sheetId)
+	return getSheet(sheetId, skin) or (if skin then getSheet(sheetId) else nil)
 end
 
 -- Shows one cell of a sheet. Art faces right; a negative width mirrors it.

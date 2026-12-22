@@ -297,6 +297,11 @@ local function buildServices(self: World)
 		SetCore = function() end,
 	})
 	service("TextService", {}, "Folder")
+	service("TextChatService", {
+		WaitForChild = function(): any
+			return {}
+		end,
+	}, "Folder")
 	service("HttpService", {
 		GenerateGUID = function(): string
 			self.timerCount += 1

@@ -479,7 +479,7 @@ function Player.setupUnits(self: Player, units: { Event }, pets: { [string]: Pet
 			maxHp = u.maxHp,
 			skin = self.skins[u.id],
 		}
-		local sheet = Sprites.get(u.defId)
+		local sheet = Sprites.get(u.defId, info.skin)
 		local home = self.stage:home(u.side, u.slot, if sheet then sheet.bodyHeight else nil)
 		self.actors[u.id] = Actor.new(self.clock, self.stage.world, self.stage.overlays, info, home)
 	end

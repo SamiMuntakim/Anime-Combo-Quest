@@ -23,8 +23,8 @@ function Grounds.new(parent: Frame, tint: { number }, scope: Kit.Scope, place: s
 	local color = Theme.toColor(tint)
 	local root = Kit.group(parent, { Name = "Grounds", Size = UDim2.fromScale(1, 1), ZIndex = 0 })
 	local function image(data: any): any
-		local ok, content = pcall(Sprites.image, data)
-		if not ok then
+		local content = Sprites.image(data)
+		if not content then
 			return nil -- out of image memory: the plain backdrop stays
 		end
 		scope:add(function()

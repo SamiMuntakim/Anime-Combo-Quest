@@ -72,6 +72,12 @@ return function(t)
 			t.expect(open.aura_firefly).toBe(nil)
 			t.expect(open.aura_deep_tide ~= nil).toBe(true) -- an achievement
 			t.expect(open.aura_moon_path.owned).toBe(true)
+			for _, id in { "frame_arena_rival", "frame_molten_crown", "title_raid_captain" } do
+				t.expect(Loadout.obtainable(ctx, id)).toBe(false) -- their modes are off
+			end
+			ctx.flags = { ARENA = true, RAIDS = true }
+			t.expect(Loadout.obtainable(ctx, "frame_arena_rival")).toBe(true)
+			t.expect(Loadout.obtainable(ctx, "title_raid_captain")).toBe(true)
 		end)
 
 		t.it("checks every setting", function()

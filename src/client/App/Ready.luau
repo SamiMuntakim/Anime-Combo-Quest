@@ -9,6 +9,7 @@ local Auction = require(ReplicatedStorage.Shared.Meta.Domains.Auction)
 local Banners = require(ReplicatedStorage.Shared.Data.Banners)
 local CheckIn = require(ReplicatedStorage.Shared.Meta.Domains.CheckIn)
 local Events = require(ReplicatedStorage.Shared.Meta.Domains.Events)
+local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
 local Pets = require(ReplicatedStorage.Shared.Meta.Domains.Pets)
 local Quests = require(ReplicatedStorage.Shared.Meta.Domains.Quests)
 local Season = require(ReplicatedStorage.Shared.Meta.Domains.Season)
@@ -94,6 +95,9 @@ local CHECKS: { [string]: (p: any, ctx: any) -> boolean } = {
 	end,
 	Pets = Pets.canHatch,
 	Units = function(p)
+		if not Ftue.unlocked(p, "AWAKEN") then
+			return false
+		end
 		for unitId in p.roster do
 			local cost = Upgrades.awakenCost(p.roster[unitId].awakening)
 			if cost and Upgrades.shortOf(p, cost) == nil then

@@ -11,6 +11,7 @@ local ShopLink = require("../../App/ShopLink")
 local Store = require("../../App/Store")
 
 local Cosmetics = require(ReplicatedStorage.Shared.Data.Cosmetics)
+local Loadout = require(ReplicatedStorage.Shared.Meta.Domains.Loadout)
 local Ownership = require(ReplicatedStorage.Shared.Meta.Ownership)
 local Products = require(ReplicatedStorage.Shared.Data.Products)
 local Units = require(ReplicatedStorage.Shared.Data.Units)
@@ -19,11 +20,14 @@ local Theme = Kit.Theme
 
 local SkinsTab = {}
 
--- "" is the unit's own look.
+-- "" is the unit's own look; then skins they own or can get now.
 function SkinsTab.list(unitId: string): { string }
+	local p, ctx = Store.profile, Store.ctx()
 	local out = { "" }
 	for _, id in Cosmetics.order do
-		if Cosmetics.byId[id].unitId == unitId then
+		if
+			Cosmetics.byId[id].unitId == unitId and (Ownership.has(p, ctx.passes, id) or Loadout.obtainable(ctx, id))
+		then
 			table.insert(out, id)
 		end
 	end
