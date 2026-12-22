@@ -32,7 +32,7 @@ Own the **execution roadmap, milestone exit gates, team/outsourcing workflow, le
 |---|---|---|---|
 | **M0: Plan Freeze** | Skeleton approved | All Wave 0–3 sub-plans `Locked`; Wave 4 Cross-Check passed | Zero open `PRD` D-01..D-08 decisions; `CONTRACTS.md` frozen |
 | **M1: Playable Prototype** | M0 complete | `BattleSim` + CI tests, Fight Screen playback, 6–10 units, 10 Story stages, basic Hub, ProfileStore + Commerce/Policy infra (0 SKUs live) | Internal/friend playtesters ask to play again; zero crash/save/receipt bugs |
-| **M2: Public Soft Launch** | M1 complete + Gameplay Video live | 12–15 units, Summon + Direct Shelf, Basic Gear, Infinite Waves, Quests, **3 SKUs live** | Real-phone FTUE fixed; `D1 ≥ 8%`, `Session ≥ 8–10m`, 0 refund/policy bugs |
+| **M2: Public Soft Launch** | M1 complete + Gameplay Video live | 12 units, Summon + Direct Shelf, Basic Gear, Infinite Waves, Quests, **3 SKUs live** | Real-phone FTUE fixed; `D1 ≥ 8%`, `Session ≥ 8–10m`, 0 refund/policy bugs |
 | **M3: Full Launch Shop + Update 1** | M2 exit metrics hit | Full Launch Shop (5–7 Passes + Products + Skins + Gifts + Bundles), Pets, Async PvP Arena, Expanded Hub | `D1 ≥ 10%`, `Session ≥ 13m`, `1%+` daily buyers, Kids & Select 100 HEP cleared |
 | **M4: Seasons & LiveOps** | M3 exit + `D7 ≥ 3%` | Monthly Season Pass, Seasonal Event (isolated currency), Weekly Skin cadence | Sustainable weekly cadence; `ARPDAU ≥ 2–5 R` |
 | **M5: Scale & Endgame** | M4 + `ARPDAU ≥ 4 R` | Co-op Raids, Auction House (built last!), Real-time Draft PvP, Earnings-based Roblox Ads (≤4%) | Stable scale, zero dupe incidents, profitable ad ROAS |

@@ -230,6 +230,10 @@ function Effects.computeDamage(
 		end
 		damage *= 1 + bonus
 	end
+	local lowHp = if passive then passive.damageVsLowHp else nil
+	if lowHp and target.hp / target.maxHp < lowHp.below then
+		damage *= 1 + lowHp.bonus
+	end
 	return math.max(Config.MIN_DAMAGE, math.floor(damage)), isCrit, isGlancing
 end
 
@@ -242,6 +246,14 @@ function Effects.resolveTargets(state: BattleState, caster: Unit, move: MoveDef,
 	local rule = move.target
 	if move.slot == "CHASE" or rule == "SINGLE_ENEMY" or rule == "SINGLE_ALLY" or rule == nil then
 		return { primary }
+	elseif rule == "SPLASH_ENEMY" then
+		local out = { primary }
+		for _, unit in Query.living(state, primary.side) do
+			if math.abs(unit.slot - primary.slot) == 1 then
+				table.insert(out, unit)
+			end
+		end
+		return out
 	elseif rule == "AOE_ENEMY" or rule == "AOE_ALLY" then
 		local side = if rule == "AOE_ENEMY" then Query.other(caster.side) else caster.side
 		local out = { primary }
@@ -275,6 +287,14 @@ local function scopeUnits(state: BattleState, caster: Unit, effect: Effect, prim
 		return targets
 	elseif scope == "PRIMARY" then
 		return { primary }
+	elseif scope == "OTHERS" then
+		local out = {}
+		for _, unit in targets do
+			if unit ~= primary then
+				table.insert(out, unit)
+			end
+		end
+		return out
 	elseif scope == "SELF" then
 		return { caster }
 	elseif scope == "ALLIES" then
@@ -304,6 +324,7 @@ function Effects.executeMove(
 	local passive = caster.passive
 	local kills = 0
 	local blocked = false
+	local inflicted: { [Types.StatusId]: boolean } = {} -- landed on enemies
 
 	-- Dodge uses itself up to avoid one whole enemy move: damage, statuses and combo state.
 	local dodged: { [Unit]: boolean } = {}
@@ -337,7 +358,10 @@ function Effects.executeMove(
 		elseif op == "HEAL" or op == "SHIELD" then
 			for _, target in recipients do
 				if target.alive then
-					local base = if effect.scale == "MAX_HP" then target.maxHp else Query.effectiveAtk(caster)
+					local base = if effect.scale == "MAX_HP"
+						then target.maxHp
+						elseif effect.scale == "CASTER_MAX_HP" then caster.maxHp
+						else Query.effectiveAtk(caster)
 					local amount = base * (effect.mult or 1)
 					if op == "HEAL" then
 						if passive and passive.healingPct then
@@ -367,14 +391,17 @@ function Effects.executeMove(
 					local chance = effect.chance or 1
 					local sure = effect.sureVs ~= nil and target.statuses[effect.sureVs] ~= nil
 					if sure or chance >= 1 or Rng.chance(state.rng, chance) then
-						Statuses.apply(state, target, status, {
+						local landed = Statuses.apply(state, target, status, {
 							duration = effect.duration,
 							value = if status == "BURN"
 								then math.floor(Query.effectiveAtk(caster) * Config.BURN_ATK_MULT)
-								else 0,
+								else effect.amount or 0,
 							sourceId = caster.id,
 							maxStacks = if passive then passive.poisonMaxStacks else nil,
 						})
+						if landed and target.side ~= caster.side then
+							inflicted[status] = true
+						end
 					end
 				end
 			end
@@ -440,8 +467,22 @@ function Effects.executeMove(
 	if blocked and primary.alive and primaryPassive and primaryPassive.onComboBlocked then
 		Effects.runPassive(state, primary, primaryPassive.onComboBlocked, primary)
 	end
-	if kills > 0 and caster.alive and passive and passive.onKill and #Query.enemies(state, caster) > 0 then
-		Effects.runPassive(state, caster, passive.onKill, caster)
+	local onInflict = if passive then passive.onInflict else nil
+	if onInflict and inflicted[onInflict.status] and caster.alive then
+		if not onInflict.oncePerRound or caster.inflictRound ~= state.round then
+			caster.inflictRound = state.round
+			Effects.runPassive(state, caster, onInflict.effects, caster)
+		end
+	end
+	if kills > 0 and caster.alive and passive and #Query.enemies(state, caster) > 0 then
+		if passive.onKill then
+			Effects.runPassive(state, caster, passive.onKill, caster)
+		end
+		if passive.onEachKill then
+			for _ = 1, kills do
+				Effects.runPassive(state, caster, passive.onEachKill, caster)
+			end
+		end
 	end
 	return applied
 end

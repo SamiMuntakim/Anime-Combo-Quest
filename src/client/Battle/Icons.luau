@@ -1,7 +1,9 @@
 --!strict
--- Pixel icons for the HUD: drawn glyphs (statuses, combo states, elements) and
--- crops of the units' own sprite sheets (moves, portraits). The data comes from
--- tools/ui/draw_icons.py.
+-- Pixel icons for the HUD: drawn glyphs (statuses, combo states, elements), small
+-- versions of them, and icons from the units' own sprites (moves, portraits). The
+-- data comes from tools/ui/draw_icons.py. Show each at twice its size in canvas
+-- pixels (glyphs 32, minis 18, moves 32, portraits 52, faces 24), or a whole
+-- multiple of that, so its pixels match the rest of the screen.
 
 local IconData = require("./IconData")
 local Sprites = require("./Sprites")
@@ -18,7 +20,19 @@ local DRAWN: { [string]: { [string]: string } } = {
 local GENERIC: { [string]: string } =
 	{ ATTACK = "SWORD", SKILL = "GEM", ULT = "BURST", CHASE = "LINK", PASSIVE = "BLOOM" }
 
-local glyphSheet: any = nil
+Icons.GLYPH = UDim2.fromOffset(32, 32)
+Icons.MINI = UDim2.fromOffset(18, 18)
+
+local FACE = 12
+
+local sheets: { [any]: any } = {}
+
+local function sheetOf(data: any): any
+	if sheets[data] == nil then
+		sheets[data] = Sprites.image(data)
+	end
+	return sheets[data]
+end
 
 local function setCrop(label: ImageLabel, content: any, crop: Crop)
 	label.ImageContent = content
@@ -38,17 +52,16 @@ function Icons.image(parent: Instance, props: { [string]: any }): ImageLabel
 	return label
 end
 
-function Icons.setGlyph(label: ImageLabel, name: string)
-	local index = (IconData.glyphs :: { [string]: number })[name]
+local function setCell(label: ImageLabel, data: any, index: number?)
 	label.Visible = index ~= nil
-	if not index then
-		return
+	if index then
+		local cell, columns = data.cell, data.width // data.cell
+		setCrop(label, sheetOf(data), { x = index % columns * cell, y = index // columns * cell, size = cell })
 	end
-	if glyphSheet == nil then
-		glyphSheet = Sprites.image(IconData)
-	end
-	local cell, columns = IconData.cell, IconData.width // IconData.cell
-	setCrop(label, glyphSheet, { x = index % columns * cell, y = index // columns * cell, size = cell })
+end
+
+function Icons.setGlyph(label: ImageLabel, name: string)
+	setCell(label, IconData, (IconData.glyphs :: { [string]: number })[name])
 end
 
 function Icons.glyph(parent: Instance, name: string, props: { [string]: any }): ImageLabel
@@ -57,38 +70,64 @@ function Icons.glyph(parent: Instance, name: string, props: { [string]: any }): 
 	return label
 end
 
+function Icons.setMini(label: ImageLabel, name: string)
+	setCell(label, IconData.minis, (IconData.minis.cells :: { [string]: number })[name])
+end
+
+-- The small version of a status, combo-state or arrow icon.
+function Icons.mini(parent: Instance, name: string, props: { [string]: any }): ImageLabel
+	local label = Icons.image(parent, props)
+	label.Size = Icons.MINI
+	Icons.setMini(label, name)
+	return label
+end
+
 -- `slot` is a kit slot or "PASSIVE".
 function Icons.setMove(label: ImageLabel, defId: string, slot: string)
-	local crops = (IconData.moves :: { [string]: { [string]: Crop } })[defId]
-	local sheet = Sprites.get(defId)
-	if crops and crops[slot] and sheet and sheet.effectContent then
-		label.Visible = true
-		setCrop(label, sheet.effectContent, crops[slot])
+	local moves = IconData.moves
+	local row = (moves.rows :: { [string]: number })[defId]
+	local column = (moves.columns :: { [string]: number })[slot]
+	if row and column then
+		setCell(label, moves, row * (moves.width // moves.cell) + column)
 	else
 		Icons.setGlyph(label, (DRAWN[defId] or GENERIC)[slot])
 	end
 end
 
--- Head shot of a unit, or its element for units without art. `look` mirrors it.
-function Icons.setPortrait(label: ImageLabel, defId: string, element: string, look: number)
-	local crop = (IconData.portraits :: { [string]: Crop })[defId]
+type Portrait = { x: number, y: number, size: number, faceX: number, faceY: number }
+
+local function setHead(label: ImageLabel, defId: string, element: string, look: number, close: boolean)
+	local at = (IconData.portraits :: { [string]: Portrait })[defId]
 	local sheet = Sprites.get(defId)
-	if crop and sheet then
-		label.Visible = true
-		setCrop(label, sheet.content, crop)
-		if look < 0 then
-			label.ImageRectOffset += Vector2.new(crop.size, 0)
-			label.ImageRectSize = Vector2.new(-crop.size, crop.size)
-		end
-	else
+	if not at or not sheet then
 		Icons.setGlyph(label, element)
+		return
 	end
+	local crop: Crop = if close
+		then { x = at.faceX, y = at.faceY, size = FACE }
+		else { x = at.x, y = at.y, size = at.size }
+	label.Visible = true
+	setCrop(label, sheet.content, crop)
+	if look < 0 then
+		label.ImageRectOffset += Vector2.new(crop.size, 0)
+		label.ImageRectSize = Vector2.new(-crop.size, crop.size)
+	end
+end
+
+-- Head and shoulders of a unit, or its element for units without art. `look` mirrors it.
+function Icons.setPortrait(label: ImageLabel, defId: string, element: string, look: number)
+	setHead(label, defId, element, look, false)
+end
+
+-- Just the face, for small spaces.
+function Icons.setFace(label: ImageLabel, defId: string, element: string, look: number)
+	setHead(label, defId, element, look, true)
 end
 
 -- Backdrop that makes a move icon pop, tinted with the unit's own colours.
 function Icons.backdrop(defId: string, element: string): Color3
 	local style = Theme.style(defId, element)
-	return Theme.PANEL:Lerp(style.main, 0.34)
+	return Theme.PANEL_LOW:Lerp(style.main, 0.25)
 end
 
 return Icons

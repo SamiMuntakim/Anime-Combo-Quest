@@ -1,4 +1,4 @@
-# Game Design Document (working title: TBD)
+# Game Design Document — Anime Combo Quest
 
 > Status: Draft v0.8 · Last updated: 2026-12-20
 > Owner: Sami · Contributors: add your name here
@@ -317,7 +317,7 @@ Used for player auto mode **and** PvP defenses.
 > Chase (2 hits): on Knockback → dashes after it, kunai flurry, applies Low Float + Poison
 > Passive: Poison stacks up to 4 instead of 3
 
-> **Lotus Sage** — Epic · Light
+> **Lotus Sage** — Rare · Fire
 > Attack (1 hit): Spirit Palm
 > Skill (3): Bloom, heal lowest-HP ally + cleanse 1 debuff
 > Ult (5): Sacred Garden, heal all allies + Shield all allies
@@ -339,7 +339,7 @@ One basic attack, 16 hits, and it reads like a fight scene: launch, spike, blast
 
 ### 5.11 Presentation
 
-- Battle speed 1x / 2x (3x as a possible game pass).
+- Battle speed 1x / 2x (free), 3x with a game pass.
 - Option to skip chain/ult animations.
 - Turn order bar always visible.
 - Each combo state needs a clear target animation (launched high, popped low, slammed down, blasted away) and chasers move to wherever the target is.
@@ -356,20 +356,21 @@ One basic attack, 16 hits, and it reads like a fight scene: launch, spike, blast
 - Rarities: Rare, Epic, Legendary, Mythic (names TBD).
 - Higher rarity = **better chase links and passives** (e.g. a chase that triggers on two combo states), not just bigger base stats.
 - **Leveling:** XP items.
-- **Awakening:** upgrades a unit's passive and/or ult. The unit keeps its 5-part kit.
+- **Awakening:** upgrades a unit's passive and/or ult. The unit keeps its 5-part kit. Never needs duplicates.
+- **Duplicates:** the first 5 each give a small stat bonus. After that, Legendary and Mythic copies can be sold on the auction house; Rare and Epic copies become Gold.
 
 ### 6.2 Summons
 
-- Banners with gems (free + paid).
+- Normal banners cost Gems. A paid 10x summon with better odds costs Paid Gems (Robux only), as in APL.
 - **Pity system** (guaranteed high-rarity after N pulls).
 - **Odds shown in-game** (Roblox requirement for paid random items).
 - Check `PolicyService` for paid-random-item restrictions by region.
 
 ### 6.3 Gear
 
-- Slots per unit: TBD (APL uses 2).
+- 2 slots per unit, with fixed stats (no random rolls).
 - Stats: ATK, HP, DEF, Crit Rate, Crit Damage (see 5.3). **No speed.**
-- Reforging / upgrading as a resource sink.
+- Upgrading as a resource sink.
 - Tradeable on the auction house.
 
 ### 6.4 Pets
@@ -409,7 +410,7 @@ One basic attack, 16 hits, and it reads like a fight scene: launch, spike, blast
 | First session | Summon, auto-battle, win. Elements shown as color advantage only. |
 | Stage ~5–10 | Manual mode, targeting |
 | Stage ~15–20 | Chases, introduced with a pre-built chain team |
-| Mid-game | Awakening, gear reforging, pets |
+| Mid-game | Awakening, gear upgrades, pets |
 | Endgame | Raids, PvP, auction house |
 
 ### 6.9 Launch roster (draft)
@@ -523,16 +524,16 @@ docs/
 
 ## 9. Open Questions
 
-- [ ] Game title and setting
+- [x] Game title and setting: Anime Combo Quest; APL-style anime-themed worlds with no overarching story ([PRD](./docs/PRD.md) D-01)
 - [ ] Exact cooldown values and chase damage values
 - [ ] Status effect numbers (Burn/Poison damage, Shield size, Silence 1 or 2 turns, Attack/Defense Up/Down %, Regen %, Counterattack damage)
 - [ ] Stat grade numbers, grade costs (is an S in Crit worth the same as an S in ATK?), the 12-point budget, rarity multipliers and the damage constant `K`. Validate with BattleSim runs.
 - [ ] Should chases reduce ult cooldown by 1? (makes chain teams ult more often)
-- [ ] Duplicate units: what do they do? (fodder, awakening material, or power upgrades)
-- [ ] Gear slot count
+- [x] Duplicate units: see §6.1 (PRD D-05)
+- [x] Gear slot count: 2 (PRD D-07)
 - [ ] Pet details (acquisition, upgrade path)
 - [ ] Rarity names and summon rates
-- [ ] Monetization: which game passes; is a paid animation-skip OK?
+- [x] Monetization: same as APL, including a paid summon-animation skip (PRD D-02, D-04)
 - [ ] Art pipeline: who makes sprites, sprite sheet format, animation frame budget
 
 ## 10. Not in scope (parked ideas)

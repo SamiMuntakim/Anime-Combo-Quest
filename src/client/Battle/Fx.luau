@@ -1,12 +1,13 @@
 --!strict
 -- Short-lived effects: damage numbers, impact sparks, shockwave rings,
--- projectiles, cut-in banners and callouts. Placeholder shapes for now; the
+-- projectiles, and cut-in banners. Placeholder shapes for now; the
 -- pixel VFX library replaces the visuals later, not the calls.
 
 local Clock = require("./Clock")
 local Icons = require("./Icons")
 local MoveClip = require("./MoveClip")
 local MoveStaging = require("./MoveStaging")
+local PixelText = require("./PixelText")
 local Sprites = require("./Sprites")
 local Theme = require("./Theme")
 
@@ -20,14 +21,22 @@ export type Fx = typeof(setmetatable(
 		hud: Frame,
 		labels: number,
 		stack: number,
+		screenWidth: () -> number, -- the whole screen, in canvas pixels
 	},
 	Fx
 ))
 
 local MAX_LABELS = 12 -- low-end cap on simultaneous floating numbers
 
-function Fx.new(clock: Clock.Clock, layer: Frame, hud: Frame): Fx
-	return setmetatable({ clock = clock, layer = layer, hud = hud, labels = 0, stack = 0 }, Fx)
+function Fx.new(clock: Clock.Clock, layer: Frame, hud: Frame, screenWidth: () -> number): Fx
+	return setmetatable({
+		clock = clock,
+		layer = layer,
+		hud = hud,
+		labels = 0,
+		stack = 0,
+		screenWidth = screenWidth,
+	}, Fx)
 end
 
 local function fadeOut(clock: Clock.Clock, inst: GuiObject, duration: number, rise: number?)
@@ -52,18 +61,19 @@ local function fadeOut(clock: Clock.Clock, inst: GuiObject, duration: number, ri
 	end)
 end
 
--- Arcade letters are all this wide, as a share of TextSize. Used instead of
--- TextBounds, which is in screen pixels and not ready on a new label.
-local LETTER_WIDTH = 0.545
-
--- Puts an icon just left of a centred label's text.
-local function iconBefore(label: TextLabel, glyph: string, size: number)
-	Icons.glyph(label, glyph, {
+-- Puts an icon just left of a centred label's text: full size beside big text, small beside small.
+function Fx.iconBefore(label: TextLabel, glyph: string)
+	local big = label.TextSize > 22
+	local props = {
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(0.5, -#label.Text * label.TextSize * LETTER_WIDTH / 2 - 4, 0.5, 0),
-		Size = UDim2.fromOffset(size, size),
+		Position = UDim2.new(0.5, -PixelText.measure(label.Text, label.TextSize) / 2 - 4, 0.5, 0),
 		ZIndex = label.ZIndex,
-	})
+	}
+	if big then
+		Icons.glyph(label, glyph, props).Size = Icons.GLYPH
+	else
+		Icons.mini(label, glyph, props)
+	end
 end
 
 local NUMBER_GLYPH: { [string]: string } = { heal = "REGEN", burn = "BURN", poison = "POISON" }
@@ -92,12 +102,12 @@ function Fx.number(self: Fx, pos: Vector2, amount: number, kind: NumberKind)
 		Position = UDim2.fromOffset(pos.X + jitter, pos.Y - lift),
 		Size = UDim2.fromOffset(120, 30),
 		Text = (if kind == "heal" then "+" else "") .. tostring(amount) .. (if kind == "crit" then "!" else ""),
-		TextSize = if kind == "crit" or kind == "burn" or kind == "poison" then 30 else 22,
+		TextSize = if kind == "glance" then 15 else 30,
 		TextColor3 = color,
 		ZIndex = 5,
 	})
 	if NUMBER_GLYPH[kind] then
-		iconBefore(label, NUMBER_GLYPH[kind], 26)
+		Fx.iconBefore(label, NUMBER_GLYPH[kind])
 	end
 	fadeOut(self.clock, label, 0.7, 50)
 	self.clock:animate(0.7, "linear", function(a)
@@ -134,10 +144,9 @@ function Fx.tally(self: Fx): Tally
 		label.Position = UDim2.fromOffset(pos.X, pos.Y)
 		label.Text = tostring(total) .. (if crit then "!" else "")
 		label.TextColor3 = if crit then Theme.CRIT elseif allGlance then Theme.GLANCE else Theme.DAMAGE
-		-- Pop on every hit.
-		local size = if crit then 1 else 0.75
+		-- Pop on every hit, then settle at a size where pixels are whole.
 		self.clock:animate(0.12, "outQuad", function(a)
-			scale.Scale = size * (1.35 - 0.35 * a)
+			scale.Scale = 1.35 - 0.35 * a
 		end)
 	end
 	function tally.close(_: Tally)
@@ -246,7 +255,7 @@ end
 
 -- Plays a clip's effect sprites, attached to the unit. Looping effects follow
 -- the hand or blade frame by frame; one-shots stay where they started. Effects
--- placed on TARGETS play on the ground under each target (see MoveStaging for
+-- placed on TARGETS or AFFECTED units play on the ground under each (see MoveStaging for
 -- the other places). Everything stops if the unit's clip is interrupted.
 function Fx.attach(
 	self: Fx,
@@ -254,7 +263,8 @@ function Fx.attach(
 	clip: MoveClip.Clip,
 	targets: { any },
 	placements: { [string]: MoveStaging.EffectPlacement },
-	title: string?
+	title: string?,
+	affected: { [string]: { any } } -- who the move gives each status (or "HEAL") to
 )
 	local sheet: Sprites.Sheet = actor.sprite
 	local scale = sheet.displaySize / sheet.cell
@@ -266,7 +276,15 @@ function Fx.attach(
 		if placement.at == "DODGE" then
 			continue
 		end
-		local onTargets, onScreen = placement.at == "TARGETS", placement.at == "SCREEN"
+		local onScreen = placement.at == "SCREEN"
+		local grow = placement.scale or 1
+		if placement.fill then
+			grow *= math.max(1, self.screenWidth() / Theme.CANVAS.X)
+		end
+		local under: { any }? = if placement.at == "TARGETS"
+			then targets
+			elseif placement.at == "AFFECTED" then affected[placement.by or ""] or {}
+			else nil
 		local stages, track = event.stages, event.track
 		local held = event.pin == "orb" -- drawn behind the body, so the hand stays visible
 		local from = MoveClip.frameStart(clip, event.first)
@@ -278,7 +296,7 @@ function Fx.attach(
 		from += (event.delay or 0) / 1000
 
 		local labels: { ImageLabel } = {}
-		for i = 1, if onTargets then #targets else 1 do
+		for i = 1, if under then #under else 1 do
 			local label = Instance.new("ImageLabel")
 			label.Name = event.effect
 			label.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -287,7 +305,7 @@ function Fx.attach(
 			label.ResampleMode = Enum.ResamplerMode.Pixelated
 			label.Size = UDim2.fromOffset(sheet.displaySize, sheet.displaySize)
 			label.Visible = false
-			label.ZIndex = 5
+			label.ZIndex = if onScreen then 2 else 5
 			label.Parent = if held or onScreen or placement.behind then actor.root.Parent else self.layer
 			if placement.titled then
 				-- The strip at the bottom left of the panel.
@@ -295,7 +313,6 @@ function Fx.attach(
 					Position = UDim2.fromScale(0.055, 0.635),
 					Size = UDim2.fromScale(0.42, 0.085),
 					Text = string.upper(title or ""),
-					TextScaled = true,
 					TextXAlignment = Enum.TextXAlignment.Left,
 				})
 			end
@@ -341,27 +358,33 @@ function Fx.attach(
 				label.Visible = visible
 				if visible then
 					local look = if onScreen then 1 else actor.look
+					local unit: any = (under or {})[i]
 					local pos = if onScreen
 						then Vector2.zero
-						elseif onTargets then Vector2.new(targets[i].pos.X, targets[i].home.Y)
+						elseif unit then Vector2.new(unit.pos.X, unit.home.Y)
 						else (if placement.at == "START" then start else actor.pos) + Vector2.new(
 							(point[1] - sheet.cell / 2) * actor.look,
 							point[2] - sheet.feetY
 						) * scale
+					local spread = placement.spread
+					if spread and unit then
+						local apart = (Vector2.new(point[1], point[2]) - spread.center) * scale * spread.amount
+						pos += Vector2.new(apart.X * look, apart.Y)
+					end
 					label.Position = UDim2.fromOffset(pos.X + offset.X * look, pos.Y + offset.Y)
 					label.Rotation = angle * look
 					if placement.behind then
-						label.ZIndex = targets[i].root.ZIndex - 1
+						label.ZIndex = (unit or actor).root.ZIndex - 1
 					end
 					if held then
 						local size = sheet.displaySize * (frame.orbScale or 1)
 						label.Size = UDim2.fromOffset(size, size)
 						label.ZIndex = if onScreen then 2 else actor.root.ZIndex + (if placement.front then 1 else -1)
 					elseif stages then
-						local size = sheet.displaySize * stages[index + 1].scale
+						local size = sheet.displaySize * stages[index + 1].scale * grow
 						label.Size = UDim2.fromOffset(size, size)
 					elseif step then
-						local size = sheet.displaySize * step.scale * (placement.scale or 1)
+						local size = sheet.displaySize * step.scale * grow
 						label.Size = UDim2.fromOffset(size, size)
 						if onScreen then
 							label.ZIndex = 2
@@ -482,22 +505,6 @@ function Fx.clones(self: Fx, actor: any, clip: MoveClip.Clip)
 			end
 		end)
 	end
-end
-
-function Fx.callout(self: Fx, pos: Vector2, text: string, color: Color3?, glyph: string?)
-	local label = Theme.label(self.layer, {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromOffset(pos.X, pos.Y),
-		Size = UDim2.fromOffset(220, 20),
-		Text = text,
-		TextSize = 16,
-		TextColor3 = color or Theme.TEXT,
-		ZIndex = 6,
-	})
-	if glyph then
-		iconBefore(label, glyph, 22)
-	end
-	fadeOut(self.clock, label, 0.9, 20)
 end
 
 ---------------------------------------------------------------------------
@@ -758,7 +765,7 @@ function Fx.flames(self: Fx, pos: Vector2, dark: Color3, edge: Color3, duration:
 end
 
 function Fx.screenFlash(self: Fx, color: Color3, strength: number, duration: number)
-	local flash = Theme.frame(self.layer, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = color, ZIndex = 10 })
+	local flash = Theme.cover(self.layer, { BackgroundColor3 = color, ZIndex = 10 })
 	self.clock:animate(duration, "outQuad", function(a)
 		flash.BackgroundTransparency = 1 - math.min(strength, 0.35) * (1 - a) -- capped for photosensitivity
 		if a >= 1 then

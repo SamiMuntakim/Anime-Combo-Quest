@@ -1,34 +1,60 @@
 # Domain 03: Menus, Navigation & Monetization Shop — Overview
 
-> **Status:** Draft v0.3 (**Active MVP · `M2–M3`** · Social Commerce/Seasons Deferred to `M4–M5`)  
-> **Built (2026-12-22), not yet run in Studio.** All screens and the shop exist; see [meta-architecture.md](../05-technical-architecture/meta-architecture.md). The code decides where it differs from this page.  
-> **Parent:** [PRD.md](../PRD.md) · **Authoritative Contracts:** [CONTRACTS.md](../CONTRACTS.md)
+> **Status:** Skeleton v0.1 · **Parent:** [PRD.md](../PRD.md) · **Shared Contracts:** [CONTRACTS.md](../CONTRACTS.md)  
+> **Research Basis:** `PLAYBOOK.md`, `MECHANICS_CATALOG.md`, `POLICY_AND_ETHICS.md`, `CASE_STUDIES.md` (*Anime Pixel Legends*, *RIVALS*, *Dandy's World*, *Tower Defense Simulator*)
 
 ---
 
 ## 1. Domain Charter
 
-Thin index for non-combat mobile UX (4-tab HUD + Team Builder), earnable summons + deterministic shard exchange, the 3-SKU Public Test Shop (`M3`), and deferred `M4–M5` social commerce. All monetization red lines (`C2`, `C3`), continuous price bands, and `M0–M5` gates live in [PRD.md](../PRD.md) and [CONTRACTS.md](../CONTRACTS.md).
+Own the **complete non-combat UI/menu experience AND the entire monetization storefront**—making every menu effortless on phones (≤ 3 taps from intent to action) and building a fair, high-converting, Roblox-compliant shop that turns strong retention into sustainable ARPDAU (`2–5 R` healthy, `10+ R` scale).
 
-### Key Architectural Corrections Applied
-- **Zero Transitive Paid-to-Random Paths (`Option A`):** No `PAID_GEMS`, no VIP/Season `FREE_GEMS`, no paid random-drop multipliers, no paid random gear reforges.
-- **Roblox Pass vs. Product Alignment:** Use **Passes** for permanent one-time account privileges (`PASS_STARTER_STYLE`, `PASS_COMBO_SOUND`), and **Developer Products** for repeatable consumables (`PRODUCT_XP_5`) or state-managed grants—respecting Roblox's Pass/Product semantics over arbitrary product-ratio targets.
-- **Roblox Shop Surface Safety:** Passes are always listed on native Roblox Shop surfaces; contextual, gift, and state-dependent Developer Products MUST be **`robloxShopListed = false`** so players cannot bypass in-game state checks.
-
----
-
-## 2. Sub-Plan Index
-
-| Sub-Plan | Scope Status | Active Milestone | Owns |
-|---|---|---|---|
-| [menu-architecture-and-flows.md](./menu-architecture-and-flows.md) | **Active MVP** | `M2–M3` | 4-destination HUD, Team Builder UX (chase visualizer + Test Team), D–S filters, ≤3-tap audit |
-| [summon-and-acquisition.md](./summon-and-acquisition.md) | **Active MVP** | `M3` | Option A 10-unit banner (`60/30/9/1%`), 3-counter pity (`10/30/75`), Universal Shard Exchange (`25/75/200/500`), `M4` direct-unlock test |
-| [shop-catalog-and-pricing.md](./shop-catalog-and-pricing.md) | **Active MVP** | `M3–M4` | 3-SKU Public Test catalog, `M4` expansion catalog, `robloxShopListed` rules, spend safeguards (`299/999 R`), refund policy |
-| [social-commerce-and-live-offers.md](./social-commerce-and-live-offers.md) | **Deferred Stub** | `M4–M5` | Cosmetic Gifts, Skin Bundles, Server Celebration, Rotating Shop (≥30 skins), Cosmetic Season Pass, 13+ Rewarded Video |
+### Inherited Monetization & Ethics Non-Negotiables
+1. **Products over Passes (`PLAYBOOK.md` & `YOUTUBE_ADDENDUM.md`):** Keep Passes to ~5–7 genuinely permanent perks (priced `99–799 R` so Roblox promotes them). Make everything repeatable, giftable, or cosmetic-edition a **Developer Product**.
+2. **Four-Step Price Ladder:** `25–49 R` → `99–199 R` → `299–499 R` → `799–1,999 R` (1,999 R is the hard ceiling, PRD D-04).
+3. **Gifts on Core SKUs (84/100 top earners & APL):** Every core pass, skin, and bundle gets a separate gift Developer Product with ownership check, `GetUsersPriceLevelsAsync` region check, and receiver opt-out toggle.
+4. **Zero Regret / Policy-Clean UX (`POLICY_AND_ETHICS.md`):**
+   - **No pop-ups on join or defeat.**
+   - **No pushy wording to minors** ("View Item" / "See Price", never "Last Chance!" or fake restarting countdowns).
+   - **Live prices only** (fetched via Roblox API at runtime so Plus 10–20% discounts & Regional Pricing show accurately).
+   - **Every item has a clear custom picture, plain name, and exact contents description**, and **Roblox's built-in Shop icon is switched ON**.
+   - **Paid Random Items strictly gated** by `PolicyService` with live 100% odds AND a **Direct-Purchase / Deterministic Shelf** for restricted regions (Australia, UK <18, Brazil <18/unverified, Belgium/Netherlands).
+   - **Never sell PvP wins or invent pain to sell the cure** (1x/2x battle speed and in-battle animation skip stay free; 3x speed and summon skip are paid, PRD D-04).
 
 ---
 
-## 3. Domain Exit Gate (`M3` Public MVP)
-- [ ] All 8 core tasks verified at **≤ 3 game-UI taps** on physical phones.
-- [ ] Complete transitive resource-flow audit passes with **zero** Robux-to-random path.
-- [ ] All 3 Public Test SKUs (`49 R`, `35 R`, `29 R`) pass receipt durability, refund reversal, live price fetch, and Player Emulator tests.
+## 2. Phased Shop Rollout (Synced to `PRD.md` §5)
+
+| Rollout Phase | Gate | What's Live in the Shop |
+|---|---|---|
+| **Phase 1 (Prototype)** | None | **Nothing on sale** (receipt, refund, PolicyService & gift infra tested end-to-end) |
+| **Phase 2 (Public Test)** | Playtest loop fun | **3 SKUs only:** Starter Pack (`49–99 R`), 1 Small Cosmetic (`35 R`), 1 Repeatable Helper (`25–49 R`) |
+| **Phase 3 (Full Launch Shop)** | `D1 ≥ 8%`, `Session ≥ 8–10m` | Core 5–7 Passes, Full 4-step Price Ladder, Unit Skins, Bundles, **Gifts**, Extra Storage/Loadout Slots, Whole-Server Boosts, Rotating Skin Shelf |
+| **Phase 4 (Seasons)** | `D7 ≥ 3%`, weekly cadence | Monthly Season Pass (`299–499 R`, ~10+ tiers to start) + Seasonal Skin Sets |
+| **Phase 5 (Scale)** | `ARPDAU ≥ 4 R` | Private Servers, Membership / Plus prompts, Earnings-based Roblox Ads |
+
+---
+
+## 3. Sub-Plan Tree
+
+| Sub-Plan | Planning Wave | Owns | Depends On | Feeds Into | Status |
+|---|---|---|---|---|---|
+| [menu-architecture-and-flows.md](./menu-architecture-and-flows.md) | Wave 2C | Complete screen graph, Hub HUD, Team Builder UX (chase-link highlighter!), Inventory/Gear/Pet menus, 3-tap phone rule | `01-gameplay/*`, `shop-catalog-and-pricing` | `ui-kit-and-audio`, `analytics-and-growth` | `Skeleton` |
+| [summon-and-acquisition.md](./summon-and-acquisition.md) | Wave 2B | Banners, rates, pity counter, live 100% odds UI, `PolicyService` branching, Direct-Purchase Shelf for restricted regions | `roster-and-kits`, `currency-and-sinks` | `shop-catalog-and-pricing`, `compliance-and-risk`, `persistence-and-commerce-infra` | `Skeleton` |
+| [shop-catalog-and-pricing.md](./shop-catalog-and-pricing.md) | Wave 2B | Full SKU matrix (Passes vs. Dev Products), 4-step price ladder, contextual placement (+ sign, Hub walk-path, Roblox Shop icon), Free Trials | `progression-gear-pets`, `currency-and-sinks`, `character-design-batching` | `social-commerce-and-live-offers`, `persistence-and-commerce-infra`, `compliance-and-risk` | `Skeleton` |
+| [social-commerce-and-live-offers.md](./social-commerce-and-live-offers.md) | Wave 2B / 2C | Gift flow, All-Pass / Skin Bundles, VIP perks, Whole-Server treats, Rotating Skin Shop, Season Pass, Rewarded Video (13+ only) | `shop-catalog-and-pricing`, `modes-and-social`, `retention-and-events` | `environments-and-hub`, `persistence-and-commerce-infra`, `analytics-and-growth` | `Skeleton` |
+
+---
+
+## 4. Domain-Level Open Decisions
+
+- [x] **PRD D-02** locked: the APL model.
+- [x] Pass list: `VIP`, `2x Drops`, `3x Speed`, `Bigger Gear Bag`, `Skip Summon Animation`, plus `Pet Storage` in Update 1.
+- [ ] Confirm whether Rewarded Video (13+ only, capped 3–4/day, fixed non-required reward like cosmetic try-on or free daily gem bonus) launches in Phase 3 or later.
+
+---
+
+## 5. Domain Planning Gate (Ready for Implementation)
+- [ ] Every screen passes the **≤ 3 taps on a phone** test.
+- [ ] Every SKU has a complete `ProductDef` row (`CONTRACTS.md`) including Type, Price Step, Gift SKU, Refund Rule, and Policy Flag.
+- [ ] Shop passes 100% of `POLICY_AND_ETHICS.md` §8 Pre-Launch Compliance Check.

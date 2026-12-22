@@ -26,28 +26,13 @@
 ## 3. Structured Gaps to Fill
 
 ### 3.1 Master Sprite Technical Spec *(TBD — Lock in Wave 1B)*
-- [ ] **Cell Size:** `TBD` (e.g., `64×64 px` cell inside a `512×512` sheet = `8×8 = 64 frames max`, or `1024×512` = `128 frames`).
-- [ ] **Pivot / Ground Anchor:** Exact pixel coordinate for feet center (e.g., `x=32, y=56`) and hit-center (e.g., `x=32, y=34`) so `HIGH_FLOAT`, `KNOCKDOWN`, and chaser teleports align identically for every unit!
+- [x] **Cell Size:** `128×128 px`, 8 columns, body sheet up to `1024×1024` (64 frames max). See [CONTRACTS.md](../CONTRACTS.md) §6.2.
+- [ ] **Pivot / Ground Anchor:** Feet center is `x=64, y=116`; hit-center is `TBD`. Keep both the same so `HIGH_FLOAT`, `KNOCKDOWN`, and chaser teleports align identically for every unit!
 - [ ] **Outline & Shading Rules:** Dark tinted outlines (or pure black), max palette colors per character (`12–16` colors for clean pixel readability + fast palette-swap skinning!), consistent top-left light source, facing right by default (flipped horizontally for enemy team).
-- [ ] **Portrait / Card Crop Spec:** Separate high-clarity `64×64` or `96×96` bust portrait (for Turn Order bar, Unit Card, Chain Cut-In banner, and Store Icons).
+- [ ] **Portrait / Card Crop Spec:** Separate high-clarity `128×128` bust portrait (for Turn Order bar, Unit Card, Chain Cut-In banner, and Store Icons).
 
-### 3.2 Canonical Pose & Frame Budget (The Shared Animation Grid) *(TBD)*
-Every character uses the **exact same row/column layout** so the animation playback engine is 100% data-driven and zero-code per unit!
-
-| Row # | Canonical Pose State | Target Frame Count | Used For |
-|---|---|---|---|
-| 0 | `IDLE` | `TBD (4 frames)` | Hub follower, battlefield standby |
-| 1 | `DASH / TELEPORT_BLUR` | `TBD (2 frames)` | Approaching target & chase transitions |
-| 2 | `ATTACK_LIGHT` | `TBD (4 frames)` | Basic attack / rapid multi-hit flurry (looped for high hit counts!) |
-| 3 | `SKILL_CAST` | `TBD (4–6 frames)` | Skill & Chase strike pose (paired with modular VFX!) |
-| 4 | `ULT_CHARGE + RELEASE` | `TBD (4–6 frames)` | Dramatic ult wind-up + release |
-| 5 | `HURT / HITSTUN` | `TBD (2 frames)` | Normal hit impact |
-| 6 | `AIR_FLOAT` | `TBD (2 frames)` | Shared by `HIGH_FLOAT` & `LOW_FLOAT` (height controlled procedurally!) |
-| 7 | `KNOCKDOWN / KNOCKBACK` | `TBD (2 frames)` | Slammed ground pose + tumbling/recoil pose |
-| 8 | `VICTORY / KO` | `TBD (2–3 frames)` | Results screen flex + defeated pose |
-| **Total** | **9 canonical rows** | **`~26–34 frames/unit`** | **Fits cleanly inside one 512×512 (64×64 cells) sheet!** |
-
-*(Verify exact rows & frame count with `move-and-vfx-design.md` before drawing a single unit!)*
+### 3.2 Canonical Pose & Frame Budget (The Shared Animation Grid)
+Every unit uses the same 11 clips and 50 frames, so the animation engine needs no per-unit code. The table is in [CONTRACTS.md](../CONTRACTS.md) §6.2.
 
 ### 3.3 Shared Body Archetype Templates (Batching Accelerator) *(TBD)*
 Group all units into **3–4 reusable base pixel silhouettes/rigs** so artists never start from a blank canvas:
@@ -61,7 +46,7 @@ Define the assembly-line stages for a batch of units (e.g., Batch 1 = 4 Free Sta
 1. **Batch Brief Table:** Silhouette hook, vibe reference (internal only), element color palette, weapon/prop, archetype base, which symbols/logos must be replaced with original stand-ins.
 2. **Stage 1 — Silhouette & Color Blockout (All units in batch side-by-side):** Verify instant readability at phone scale and zero overlap between silhouettes.
 3. **Stage 2 — Idle + Portrait Sign-off + IP Risk Check:** Approve before animating!
-4. **Stage 3 — Canonical Pose Sheet Pass:** Fill rows 0–8 using archetype base + character layers.
+4. **Stage 3 — Canonical Pose Sheet Pass:** Draw all 11 clips using archetype base + character layers.
 5. **Stage 4 — Export, Pack & Manifest Validation:** Auto-pack to PNG, verify integer grid, upload to Roblox, register `visualManifestId` in `Data/VisualManifests`.
 
 ### 3.5 Rarity Visual Hierarchy & Skin/Edition Batching *(TBD)*
@@ -85,15 +70,15 @@ Define the assembly-line stages for a batch of units (e.g., Batch 1 = 4 Free Sta
 
 ## 5. Open Questions
 
-- [ ] Who is producing the pixel art (founder + Aseprite, commissioned pixel artist, or assisted workflow), and what is the realistic unit-per-week rate?
-- [ ] `48×48` vs. `64×64` px cell size? (`64×64` fits 64 frames in `512×512` and gives great anime detail on desktop + mobile.)
+- [ ] Pixel art is made in-house (PRD D-03). What is the realistic unit-per-week rate?
+- [x] Cell size is `128×128` (PRD D-03).
 - [ ] Should Hub followers reuse the exact `IDLE` + `DASH/WALK` frames from the combat sheet (zero extra sprites needed for the Social Hub!)? *(Strong yes!)*
 
 ---
 
 ## 6. Planning Definition of Done
 
-- [ ] Exact cell size, sheet dimensions, pivot coordinates, and canonical pose row table locked.
+- [x] Exact cell size, sheet dimensions, pivot coordinates, and canonical pose table locked.
 - [ ] 3–4 shared base body archetypes defined.
 - [ ] Batch production checklist + IP safety sign-off criteria finalized.
 - [ ] Skin tier cost/output model aligned with `shop-catalog-and-pricing.md` and `retention-and-events.md`.

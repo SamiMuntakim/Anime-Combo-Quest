@@ -18,9 +18,14 @@ local cornerChanged = Signal.new()
 
 export type Mounted = {
 	gui: ScreenGui,
+	safe: ScreenGui, -- empty; the part of the screen without notches
 	canvas: Frame,
+	scale: UIScale, -- of the canvas
 	layer: (name: string, z: number) -> Frame,
 }
+
+-- The one on screen, for anything that needs the device's real size.
+Screen.current = nil :: Mounted?
 
 -- Canvas pixels on the left of the top row that Roblox's own menu button
 -- covers. Runs fn now and whenever it changes; returns a function that stops it.
@@ -95,9 +100,11 @@ function Screen.mount(): Mounted
 	gui.Parent = playerGui
 	fit()
 
-	return {
+	local mounted: Mounted = {
 		gui = gui,
+		safe = safe,
 		canvas = canvas,
+		scale = scaler,
 		layer = function(name: string, z: number): Frame
 			local frame = Instance.new("Frame")
 			frame.Name = name
@@ -108,6 +115,8 @@ function Screen.mount(): Mounted
 			return frame
 		end,
 	}
+	Screen.current = mounted
+	return mounted
 end
 
 return Screen

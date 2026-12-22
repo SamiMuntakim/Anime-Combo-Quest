@@ -15,7 +15,7 @@ Own the **visual identity, scalable pixel-art batching pipelines, combat choreog
   - Zero franchise logos, headbands, crests, clan symbols, or copyrightable text.
   - **Recognizable parodies (Locked 2026-12-21, [CONTRACTS.md](../CONTRACTS.md) §7):** each unit should read instantly as the character it's based on (hair, colors, outfit, props) and its moves should mirror that character's signature abilities — drawn 100% by us, with parody names and original move names.
   - **1-to-1 Swappable Manifest Rule:** Every unit's visuals live behind a single `visualManifestId` (one sprite sheet + portrait + palette metadata) so any flagged unit can be swapped in minutes with zero code changes.
-- **Fully 2D, Anime Pixel Legends-style (Locked 2026-12-21, [CONTRACTS.md](../CONTRACTS.md) §6):** Battles, menus and the Social Hub are all 2D pixel art in `ScreenGui`s on a 960×540 reference canvas. No 3D world or 3D avatar; players appear as their showcase unit sprite. Experience Avatar setting stays on R15 (default) so no R6 DevEx rule applies.
+- **Fully 2D, Anime Pixel Legends-style (Locked 2026-12-21, [CONTRACTS.md](../CONTRACTS.md) §6):** Battles, menus and the Social Hub are all 2D pixel art in `ScreenGui`s on a 852×480 reference canvas. No 3D world or 3D avatar; players appear as their showcase unit sprite. Experience Avatar setting stays on R15 (default) so no R6 DevEx rule applies.
 - **Phone-First Readability & Performance (`PLAYBOOK.md`):** Crisp nearest-neighbor (`ResamplerMode.Pixelated`) pixel rendering, high-contrast silhouettes on small screens, and capped particle/VFX budgets on low-end phones.
 - **Store Discovery Icons (`PLATFORM_TOOLS.md` §3):** Every shop pass, product, skin, and bundle MUST have a clean custom icon/thumbnail so Roblox Home & Search feature them.
 
@@ -51,7 +51,7 @@ Own the **visual identity, scalable pixel-art batching pipelines, combat choreog
 ## 4. Domain-Level Open Decisions
 
 - [x] **Render Pipeline:** **Pure 2D `ScreenGui` pixel sprites for everything** (battles, menus, hub). Locked 2026-12-21.
-- [x] **Canvas Resolution:** `64×64` px cells on a 512×512 sheet, packed 31-frame contract ([CONTRACTS.md](../CONTRACTS.md) §6.2).
+- [x] **Canvas Resolution:** `128×128` px cells, 50-frame contract ([CONTRACTS.md](../CONTRACTS.md) §6.2).
 - [ ] **Style Anchor:** Chibi-heroic pixel proportion (like APL / *MapleStory* / *Naruto* GBA) vs. taller 16-bit fighting-game proportions (like *Jump Ultimate Stars*).
 
 ---

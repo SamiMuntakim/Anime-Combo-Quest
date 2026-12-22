@@ -3,22 +3,27 @@
     python tools/ui/draw_icons.py [preview.png]
 
 Writes src/client/Battle/IconData.luau. Status, combo-state and element glyphs
-are drawn below; move icons and portraits are crops of each unit's own sprite
-sheets, so they always match the animations.
+are drawn below; move icons and portraits come from each unit's own sprite
+sheets, so they always match the animations. Move icons are shrunk here to the
+size they are shown at, because shrinking pixel art in the game garbles it.
 """
 
-import re
-import sys
+from itertools import groupby
 from pathlib import Path
+import re
+from string import ascii_letters
+import sys
 
+import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 SPRITES = ROOT / "src/client/Battle/SpriteData"
 CELL, COLUMNS = 16, 8
-OUTLINE = (20, 16, 30)
+OUTLINE = (12, 10, 34)
 
 COLORS = {
+    "t": (73, 255, 220), "T": (9, 167, 176), "l": (227, 255, 125), "v": (128, 78, 255),
     "w": (255, 255, 255), "W": (205, 212, 232), "k": (52, 46, 72), "K": (112, 108, 140),
     "r": (232, 62, 62), "R": (150, 28, 48), "o": (255, 140, 40), "y": (255, 214, 64),
     "Y": (255, 246, 170), "g": (90, 220, 110), "G": (34, 140, 72), "b": (110, 190, 255),
@@ -29,398 +34,586 @@ COLORS = {
 # At most 14 x 14; a dark outline is added around every shape.
 GLYPHS = {
     "BURN": """
-......r.....
-.....rr.....
-.....rrr..r.
-..r.rror.rr.
-..rrroorrrr.
-.rrroooorrr.
-.rroooyoorr.
-rrrooyyoorrr
-rroooyyyoorr
-rrooyYYyyorr
-.rroyYYyorr.
-..rrrooorr..""",
+......r
+.....ro
+.....ror...r
+..r.rroo..ro
+..roroyorroo
+.rooooyyooyor
+.royoyYyoyyor
+royyyYwyYYyor
+royYyYwwYyorR
+royYwwwYyyoR
+.royYwYyyoR
+..RrooyorR
+....RRRR""",
     "POISON": """
-.....pp.....
-.....pp.....
-....pppp....
-....pppp....
-...pppppp...
-..pwpppppp..
-..pwppppppP.
-.ppwpkppkpP.
-.pppppppppP.
-.pppkpkpkPP.
-..pppkpkPP..
-....PPPP....""",
+...pppppp
+..pmwwmmpp
+.pmwwmppppP
+pmwmmpppppvP
+pmmpppppppvP
+ppkkkppkkkvP
+pvkkkvvkkkvP
+.PvppkkppvP
+...vppppvP
+...pvpvpv
+.p.P.P.P.P.p
+pp........pp
+.P........P""",
     "STUN": """
-.....yy.....
-.....yy.....
-....yyyy....
-yyyyyYYyyyyy
-.yyyYwwYyyy.
-..yyYwwYyy..
-...yyYYyy...
-..yyyyyyyy..
-..yyyooyyy..
-.yyyo..oyyy.
-.yyo....oyy.
-.yo......oy.""",
+......y.....t
+......Y....twT
+..t..yYy....T
+.....YwY
+yyYYYwwwYYYyy
+.oyYwwwwwYyo
+..oyYwwwYyo
+...yYwwwYy
+...YYyYyYy
+..yYyo.oyYy
+..yo.....oy
+.T....t
+twT
+.T""",
     "SILENCE": """
-.wwwwwwwwrr.
-wwwwwwwwrrrw
-wwwwwwwrrrww
-wwkwwkrrrkww
-wwwwwrrrwwww
-wwwwrrrwwwww
-wwwrrrwwwwww
-.wrrrwwwwww.
-.rrrww......
-rrrww.......
-.r.w........""",
-    "ATTACK_UP": """
-........www.
-.......wwWw.
-......wwWw..
-.g...wwWw...
-ggg.wwWw....
-ggggwWw.....
-.g.nyw......
-.g.nny......
-.gnn.nn.....
-.nn.........
-.n..........""",
-    "ATTACK_DOWN": """
-.www........
-.wWww.......
-..wWww......
-...wWww...r.
-....wWww..r.
-.....wWwy.r.
-......wynrrr
-......ynnrrr
-.....nn.nnr.
-.........nn.
-..........n.""",
-    "DEFENSE_UP": """
-WWWWWWWW....
-WBBBBBBW..g.
-WBbbBBBW.ggg
-WBbBBBBWgggg
-WBbBBBBW.ggg
-WBBBBBBW.g..
-WBBBBBBW.g..
-.WBBBBW..g..
-..WBBW......
-...WW.......""",
-    "DEFENSE_DOWN": """
-WWWW.WWW....
-WKKK.KKW....
-WKK.KKKW..r.
-WKKK.KKW..r.
-WKKK.KKW..r.
-WKK.KKKWrrrr
-WKK.KKKW.rrr
-.WKK.KW...r.
-..WK.W......
-...W........""",
+..wwwwwwww
+.wwWWWWWWWw..r
+wwWWWWWWWWRrrr
+wWWkkkkkkRrrWw
+wWWWWWWWRrrWWw
+wWkkkkkRrrkkWw
+wWWWWWRrrWWWWw
+wWkkkRrrkkkWWw
+.WWWrrrWWWWW
+..WrrrWWWWK
+..rrrW
+...WW""",
     "SHIELD": """
-.wwwwwwwwww.
-.wbbbbBBBBw.
-.wbYbbBBBBw.
-.wbYbbBBBBw.
-.wbYbbBBBBw.
-.wbbbbBBBBw.
-.wbbbbBBBBw.
-..wbbbBBBw..
-..wbbbBBBw..
-...wbbBBw...
-....wbBw....
-.....ww.....""",
+......ww
+....wwttww
+..wwttwwttww
+wwttbbwwbbttww
+wtbBbbwwbbbBtw
+wtbBbwwwwbbBtw
+wbBBbwwwwbbBbw
+WbBBbbwwbbbBbW
+.WbBBbwwbbBbW
+.WbBBbwwbbBbW
+..WbBBwwBBbW
+...WbbwwbbW
+.....WbbW
+......WW""",
     "REGEN": """
-............
-..mm....mm..
-.mmmm..mmmm.
-mmwmmmmmmmmm
-mwmmmwwmmmmm
-mmmmmwwmmmmM
-mmmwwwwwwmmM
-.mmwwwwwwmM.
-..mmmwwmmM..
-...mmwwmM...
-....mmmM....
-.....mM.....""",
+.......w
+......twt
+.......t
+..ggg...ggg
+.glwllglwwlg
+glwlllllwwwlg
+glglllwwlllgg
+gggllwwwwwlgg
+.Gggllwwllgg
+..Ggglwwlgg
+...Gggllgg
+....Ggggg
+.....GGG""",
     "COUNTERATTACK": """
-....oooo....
-..oooooooo..
-.ooo....ooo.
-.oo......oo.
-oo.......ooo
-oo......oooo
-.........ooo
-..........o.
-.oo.....oo..
-.ooo...ooo..
-..oooooooo..
-....oooo....""",
+...o
+..oy...yyyyy
+.oyYyyyYYYYyy
+oyYwwwwwYyyooy
+.oyYyooo...roy
+..oy........ro
+...o....w...ro
+.......ww...ro
+......wW....o
+..y..wW.....r
+...ywW.....r
+...oyy
+..o..y
+.r""",
     "TAUNT": """
-....rrrr....
-...rrrrrr...
-...rrwrrr...
-...rrwrrr...
-...rrrrrr...
-....rrrr....
-....rrrr....
-....rrrr....
-.....rr.....
-............
-....rrrr....
-....rrrr....""",
+....r.....r
+...ro.....or
+r.rooy...yoor
+rrrooyyyyyyorr
+rooyYYYYYYYoor
+rYYooYYYooYYor
+rrowwooowworor
+.RryyyryyyrR
+.RroorrroorR
+..RorwwwroR
+...RrrrrrR
+....RoooR
+.....RRR""",
     "GUARD": """
-.yy......yy.
-yyyy....yyyy
-.WWWWWWWWWW.
-.WyyyyyyyyW.
-.WyYYyyYYyW.
-.WyYYyyYYyW.
-.WyyyyyyyyW.
-..WyyYYyyW..
-..WyyyyyyW..
-...WyyyyW...
-....WyyW....
-.....WW.....""",
+.......yy
+.....yyYYyy
+...yyYYwwYYyy
+..yYyooyyooyYy
+..yYooyyyyooyY
+.yYooyYwwYyooy
+yYyyYYyooYyyYy
+oyowwyy..yywwo
+.oowwy....yww
+..oyyy....yyy
+...royyyyyyo
+....rooooo
+.....RrrR""",
+    "CHARM": """
+..y...y...y
+..yy.yYy.yy
+..yyyyYyyyy
+..oyyyyyyyo
+.mmmm...mmmm
+mmwwmm.mmmmmM
+mwwmmmmmmmmmM
+mwmmmmmmmmmmM
+mmmmmmmmmmmmM
+.mmmmmmmmmmM
+..mmmmmmmMM
+...mmmmmMM
+.....mMM""",
+    "PROVOKE": """
+....rrrr
+..rrrrrrrr
+.rrooooorrr
+.rooooooorr
+rkkoooookkrR
+rokkoookkorR
+roowkokwoorR
+roowkokwoorR
+rooooooooorR
+.rookkkoorR
+.rokoookorR
+..rrooorrR
+....RRRR""",
     "DODGE": """
-......bbb...
-.....bbbbb..
-.....bbbbb..
-......bbb...
-bbbb.bbbbb..
-....bbbbbbb.
-.bbbbbbbb.b.
-.....bbbb...
-bbbbbbbbbb..
-....bb..bb..
-...bb....bb.
-..bb......bb""",
-    # Combo states
+.........tttt
+.......ttwwwt
+..t...twwwttT
+....ttwwttTT
+..ttwwttT..T
+ttwwwtT...t
+..ttT....tw
+.......ttwt
+..TT.ttwwtT
+....twwtT
+..ttwtT
+.ttT""",
     "HIGH_FLOAT": """
-.....bb.....
-....bbbb....
-...bbbbbb...
-..bbb..bbb..
-.bbb....bbb.
-.....bb.....
-....bbbb....
-...bbbbbb...
-..bbb..bbb..
-.bbb....bbb.""",
+......Y
+.....YwY
+....YwwwY
+...YwwwwwY
+..YwwYYYwwY
+.YwYY...YYwY
+......y
+.....yYy
+....yYwYy
+...yYwwwYy
+..yYYywyYYy
+.oyy.ywy.yyo
+.....oyo
+......o""",
     "LOW_FLOAT": """
-.....bb.....
-....bbbb....
-...bbbbbb...
-..bbbbbbbb..
-.bbbbbbbbbb.
-....bbbb....
-....bbbb....
-............
-.KKKKKKKKKK.""",
+......t
+.....twt
+....twwwt
+...twwwwwt
+..twwwwwWwt
+.twwttwttwwt
+twt.TtwT.Ttwt
+T...TtwT....T
+....TttT
+....TttT
+.....TT""",
     "KNOCKDOWN": """
-....oooo....
-....oooo....
-....oooo....
-.oooooooooo.
-..oooooooo..
-...oooooo...
-....oooo....
-.....oo.....
-............
-.KKKKKKKKKK.""",
+.....rr
+....roor
+....roor
+.r..roor..r
+.or.ryyr.ro
+.oyyyyyyyyo
+..oyyYYyyo
+...oyYYyo
+....oyyo
+r....oo....r
+.o........o
+oooyyyyyyooo""",
     "KNOCKBACK": """
-......y.....
-......yy....
-......yyy...
-yy.yyyyyyy..
-yy.yyyyyyyy.
-yy.yyyyyyyy.
-yy.yyyyyyy..
-......yyy...
-......yy....
-......y.....""",
+....o...y
+....yo..Yy
+.....Yy.YYy
+......Yy.YYy
+..ooooyYy.yYy
+yyYYYYYwYy.yYy
+..ooooyYy.yYy
+......Yy.YYy
+.....Yy.YYy
+....yo..Yy
+....o...y""",
     "THEN": """
-..w....
-..ww...
-..www..
-..wwww.
-..www..
-..ww...
-..w....""",
-    # Elements
+....W
+....ww
+....www
+wwwwwwww
+WWWWwwww
+....www
+....ww
+....W""",
     "FIRE": """
-....r....
-...rr....
-..rrrr.r.
-.rrorrrr.
-.rrooorr.
-rrooyoorr
-rroyyyorr
-.rryYyrr.
-..rrrrr..""",
+.......y
+......yo
+.....yyo
+....yYyo..o
+...yYYyor.oo
+..yYYyor.roo
+.yYYyoorroyo
+oyYYyoooyYyo
+oyYyoooyYyor
+royyooyYyoor
+.roooooyoor
+..rrrooorR
+....RRRR""",
     "WIND": """
-....ggg...
-...g...g..
-.......g..
-ggggggg...
-..........
-gggggggg..
-........g.
-.ggggg..g.
-......gg..""",
+........tttt
+.......twtttT
+..t.....T..wt
+....ttttttwwT
+tttwwwwwwttT
+.TTTTTTT...t
+......ttttwwT
+..tttwwwttTT
+twwwttT
+TttT..tttt
+......Tttwt
+......t..wt
+.......ttT""",
     "WATER": """
-....b....
-....b....
-...bbb...
-...bbb...
-..bbbbb..
-.bwbbbbB.
-.bwbbbbB.
-.bbwbbBB.
-..bbBBB..""",
+......b
+.....btb
+.....btb
+....btwtb
+...btwwwtb
+..btwwtttb
+.btwwttttbb
+.btwtttbtbB
+btwtttbbbbbB
+bttttbbbBtBB
+.bbbbBBbtBB
+..BBBBBBBv
+...vvvvv""",
     "LIGHT": """
-....y....
-.y..y..y.
-..yyyyy..
-..yYYYy..
-yyyYYYyyy
-..yYYYy..
-..yyyyy..
-.y..y..y.
-....y....""",
+......Y
+..y...Y...y
+...Y.ywY.Y
+....YwwwY
+...YwwwwwY
+..YwwwYwwwY
+YYwwwYYYwwwYY
+..YwwwYwwwY
+...YwwwwwY
+....YwwwY
+...Y.ywY.Y
+..y...Y...y
+......Y""",
     "DARK": """
-...ppp...
-.pppp....
-.ppp.....
-pppp.....
-pppp.....
-pppp....p
-.pppp.ppp
-.pppppppP
-...pppP..""",
-    # Move icons for units without their own art
-    "FIST": """
-.sss.ss.ss..
-sssssssssss.
-sSssSssSsss.
-sSssSssSsssS
-sSssSssSsssS
-ssssssssssSS
-sssssssssSS.
-.ssSSSSSSS..
-..SSSSSSS...
-..mmmmmmm...
-..mMMMMMm...
-..mmmmmmm...""",
-    "PALM": """
-..g......g..
-.ggg....ggg.
-..g..gg..g..
-....gggg....
-...ggggggg..
-...gwwggwg..
-...ggwwwgg..
-..ss.ggg.ss.
-.sss..g..sss
-.ssss...ssss
-..ssssssssS.
-...sssssSS..""",
-    "QUAKE": """
-......m.....
-..m..mMm..m.
-.mMm..m..mMm
-..m......m..
-.....yy.....
-nnnnnyynnnnn
-nnn.nyynn.nn
-nnnn.yyn.nnn
-SnnnnyynnnnS
-SSn.nnyynnSS
-.SSSnnyySSS.
-..SSSSyySS..""",
-    "UPPERCUT": """
-.....mm.....
-....mmmm....
-...mmmmmm...
-..mm.mm.mm..
-....ssss....
-...ssssss...
-...sSsSss...
-...ssssss...
-...ssssss...
-....ssss....
-....MMMM....
-....MMMM....""",
-    "BLOOM": """
-....mmm.....
-...mmmmm....
-.mmmmmmmmm..
-mmmmmMmmmmm.
-mmmmyyymmmm.
-.mmMyYyMmm..
-.mmmyyymmm..
-mmmmmMmmmmm.
-mmmmm.mmmmm.
-.mmm...mmm..
-.....G......
-....GG......""",
+.....pppp
+...pmmwp
+..pmwwp
+.pmwwp.....m
+.pwwp.....mwm
+pmmp.......m
+pppv
+pppv......p
+.pppv....pwp
+.vpppvvvppp
+..vppppppv
+...vvvvvv""",
+    "SOUND": """
+.....w
+...www...w
+..wwww.w..w
+wwwwww..w..w
+wwwwww..w..w
+wwwwww..w..w
+..wwww.w..w
+...www...w
+.....w""",
+    "AUTO": """
+....ttttt
+..ttttttttt.t
+.tt.......ttt
+tt.......tttt
+tt...w
+.....www
+.....wwww
+......ww...tt
+tttt..w....tt
+ttt.......tt
+t.ttttttttt
+...tttttt""",
+    "SKIP": """
+ww...ww....ww
+www..www...ww
+wwww.wwww..ww
+wwwwwwwwww.ww
+wwww.wwww..ww
+www..www...ww
+ww...ww....ww""",
+    "SPEED": """
+......yyyy
+.....yYYy
+....yYYy
+...yYYy
+..yYYYYyyy
+.yyyyyyYy
+.....yYy
+....yYy
+...yYy
+..yy
+.y""",
+    "REPLAY": """
+....wwwww
+.w.wwwwwww
+.www.....ww
+.wwww.....ww
+.wwwww....ww
+..........ww
+..........ww
+.ww......ww
+..ww....ww
+...wwwwww
+....wwww""",
+    "PAUSE": """
+wwww...wwww
+wwww...wwww
+wwww...wwww
+wwww...wwww
+wwww...wwww
+wwww...wwww
+wwww...wwww
+wwww...wwww
+wwWW...wwWW
+WWWW...WWWW""",
+    "ATTACK_UP": """
+.........www
+........wwbW
+.......wwbW
+......wwbW
+.....wwbW
+....wwbW
+...wwbW
+.ywwbW....g
+..yyW....glg
+..oyy...glwlg
+.o..y..glwwwlg
+y........glg
+.........glg
+.........ggg""",
+    "ATTACK_DOWN": """
+.........www
+........wwbW
+.......wwbW
+......wwbW
+.....wwbW
+....wwbW
+...wwbW
+.ywwbW...rrr
+..yyW....ryr
+..oyy....ryr
+.o..y..rrYYYrr
+y.......roYor
+.........ror
+..........r""",
+    "DEFENSE_UP": """
+....wwww
+..wwttttww
+wwtttwwtttww
+wtbbbwwbbbtw
+wtbBbwwbBbtw
+wbBBBwwBBBbw
+.wbBBwwBBbw
+.WbbBw....g
+..Wbbw...glg
+...Wbb..glwlg
+.....W.glwwwlg
+.........glg
+.........glg
+.........ggg""",
+    "DEFENSE_DOWN": """
+....wwww
+..wwttttww
+wwtttwwtttww
+wtbbbwwbbbtw
+wtbBbwwbBbtw
+wbBBBwwBBBbw
+.wbBBwwBBbw
+.WbbBw...rrr
+..Wbbw...ryr
+...Wbb...ryr
+.....W.rrYYYrr
+........roYor
+.........ror
+..........r""",
     "SWORD": """
 .........www
-........wwWw
-.......wwWw.
-......wwWw..
-.....wwWw...
-....wwWw....
-.y.wwWw.....
-.yywWw......
-..yyw.......
-.nnyyy......
-nnn..yy.....
-nn..........""",
-    "BURST": """
-.....yy.....
-.y...yy...y.
-..yy.oo.yy..
-..yooooooy..
-...oYYYYo...
-yyooYwwYooyy
-yyooYwwYooyy
-...oYYYYo...
-..yooooooy..
-..yy.oo.yy..
-.y...yy...y.
-.....yy.....""",
-    "LINK": """
-...WWWW.....
-..WWWWWW....
-.WWW..WWW...
-.WW....WW...
-.WWW..KKKK..
-..WWWKKWWKK.
-...WKKWW.KK.
-....KK....KK
-....KKK..KKK
-.....KKKKKK.
-......KKKK..""",
-    "GEM": """
-...YYYYYY...
-..yYYYYYYy..
-.yyyYYYYyyy.
-yyyyyYYyyyyy
-.yyyyyyyyyo.
-..yyyyyyyo..
-...yyyyyo...
-....yyyo....
-.....yo.....""",
+........wwbW
+.......wwbW
+......wwbW
+.....wwbW
+....wwbW
+...wwbW
+.ywwbW
+..yyW
+..oyy
+.o..y
+y""",
+    "TURN": """
+......yy
+.....yYYy
+....yYwwYy
+...yYwwwwYy
+..yYwwwwwwYy
+.yYwwYYYYwwYy
+yYYyyooooyyYYy
+yyo..oyyo..oyy
+.....oyyo
+.....oyyo
+.....oooo""",
+    "FIST": """
+.....ss.ss
+...ssYYsYYss
+.ssYYssSssYYs
+sYYssSsSssSsS
+sssSsSsSssSsS
+ssSSSSSSSSSSS
+.SsssssssssS
+.sYYsssssssS
+..ssssSSSSS
+...SSSSSSS
+...mwwmmmp
+...mmmmMMP
+...MMMMMPP""",    "PALM": """
+......t....l
+.....twt..lwl
+..l...t....l
+.lwl..g..
+..l..gwg...s
+....gwwwg.ssS
+.....gwg.sssS
+sss...g.sssS
+sYYsssssYsS
+.SsssssssS
+..SSSSSSS
+...mmwwmM
+...MMMMMP""",    "QUAKE": """
+.....m..m
+...p.mwwm.p
+.m.MmwwwwmM.m
+.wm.MmwwmM.mw
+.mwmmMmmMmmwm
+..MmwwmmwwmM
+n..PMmwwmMP..n
+nn..PMmmMP..nn
+SSnn..MM..nnSS
+nSsnSS..SSnsSn
+.nnSnS..SnSnn
+...nn....nn""",    "UPPERCUT": """
+......w
+.....wmw
+....wmwmw
+...wmwwwmw
+..wmwmwmwmw
+.mmmMwmwMmmm
+....MmmM
+.ss.ss.ss.
+sYYsYYsYYss
+sssSssSssSs
+SsssssSSSSS
+.SsssssssS
+..SSSSSSS
+...mwmmM""",    "BLOOM": """
+.....m.m
+....mwwwm
+.mm.mwwwm.mm
+mwwm.mwm.mwwm
+mwwwmmmmmwwwm
+.mmmmYYYmmmm
+..MmyYwYymM
+.mwmmyyymmwm
+mwwwmmmmmwwwm
+.mm.mwwwm.mm
+....mwwwm
+...g.mmm.g
+..ggg.M.ggg
+....gGGGg""",    "BURST": """
+......Y..o
+.o....w.y
+.yo..YwYy..Y
+..yoYwwwY.y
+..oYwwwwwYo
+.yYwwYYYwwYy
+YYwwYYwYYwwYY
+.yYwwYYYwwYy
+..oYwwwwwYo
+..y.YwwwYoy
+.Y..yYwY..oy
+....y.w....o
+...o..Y""",    "LINK": """
+...tttt
+..twwwwt
+.twT..Twt
+twT...Twt
+twT..Twt
+twt.Twt.pppp
+.twtwt.pwwwpp
+..TTT.pwp..wp
+.....pwp..pwp
+....pwp..pwp
+....pwwppwp
+.....ppppp""",    "GEM": """
+...ttttttt
+..twttwttwt
+.twwtwwwtwwt
+twwtwwwwwtwwt
+bbbtttttttbbb
+.BbbtwwwtbbB
+..BbbtwtbbB
+...BbtwtbB
+....BbtbB
+.....BbB
+......B""",
 }
+
+# Small versions (at most 9 x 9, outline not added) for status rows and move cards.
+MINI = 9
+MINIS = {
+    "BURN": "....r....|...rr....|...ror...|..rroor..|.rrooorr.|.rooyoor.|.royyyor.|.rroyyrr.|..rrrrr..",
+    "POISON": "..ppppp..|.ppppppp.|pmppppppp|pkkppkkpp|pkkppkkpp|ppppppppp|.ppkkppp.|..ppppp..|..p.p.p..",
+    "STUN": "....y....|....y....|...yyy...|yyyyYyyyy|.yyYYYyy.|..yyYyy..|..yyyyy..|.yyy.yyy.|.y.....y.",
+    "SILENCE": ".wwwwwww.|wwwwwwwww|wrwwwwwrw|wwrwwwrww|wwwrrrwww|wwwwwwwww|.wwwwwww.|..ww.....|..w......",
+    "SHIELD": "bbbbbbbbb|bwwbbbbBb|bwbbbbbBb|bbbbbbbBb|bbbbbbbBb|.bbbbbBb.|.bbbbbBb.|..bbbBb..|....b....",
+    "REGEN": "...ggg...|...gwg...|...gwg...|ggggwgggg|gwwwwwwwg|ggggwgggg|...gwg...|...gwg...|...ggg...",
+    "COUNTERATTACK": "..o......|.oo......|ooooooo..|.oo....o.|..o....oo|.......oo|......oo.|.ooooo...|.........",
+    "TAUNT": "...rrr...|..rrrrr..|..rrrrr..|..rrrrr..|...rrr...|...rrr...|.........|...rrr...|...rrr...",
+    "GUARD": "yyy.y.yyy|yyyyyyyyy|yyyoooyyy|yyoyyyoyy|yyoyyyoyy|.yyoooyy.|.yyyyyyy.|..yyyyy..|....y....",
+    "CHARM": "..y.y.y..|..yyyyy..|.........|.mm...mm.|mwwm.mmmm|mwmmmmmmm|.mmmmmmm.|...mmm...|....m....",
+    "PROVOKE": ".rr...rr.|rr.....rr|r..rrr..r|...rrr...|...rrr...|...rrr...|r..rrr..r|rr.....rr|.rr...rr.",
+    "DODGE": "b...b....|.b...b...|..b...b..|...b...b.|....b...b|...b...b.|..b...b..|.b...b...|b...b....",
+    "ATTACK_UP": "....g....|...ggg...|..ggggg..|.ggggggg.|ggggggggg|...ggg...|...ggg...|...ggg...|...ggg...",
+    "ATTACK_DOWN": "...rrr...|...rrr...|...rrr...|...rrr...|rrrrrrrrr|.rrrrrrr.|..rrrrr..|...rrr...|....r....",
+    "DEFENSE_UP": "ggggggggg|gggg.gggg|ggg...ggg|gg.....gg|gggg.gggg|.ggg.ggg.|.ggggggg.|..ggggg..|....g....",
+    "DEFENSE_DOWN": "rrrrrrrrr|rrrr.rrrr|rrrr.rrrr|rr.....rr|rrr...rrr|.rrr.rrr.|.rrrrrrr.|..rrrrr..|....r....",
+    "HIGH_FLOAT": "....t....|...ttt...|..tt.tt..|.tt.t.tt.|...ttt...|..tt.tt..|.tt...tt.|.........|ttttttttt",
+    "LOW_FLOAT": ".........|....t....|...ttt...|..ttttt..|.ttttttt.|...ttt...|...ttt...|.........|ttttttttt",
+    "KNOCKDOWN": "...ooo...|...ooo...|...ooo...|.ooooooo.|..ooooo..|...ooo...|....o....|.........|ooooooooo",
+    "KNOCKBACK": "y...y....|yy..yy...|.yy..yy..|..yy..yy.|...yy..yy|..yy..yy.|.yy..yy..|yy..yy...|y...y....",
+    "THEN": ".........|....w....|....ww...|wwwwwww..|wwwwwwww.|wwwwwww..|....ww...|....w....|.........",
+}
+SMALL = 16  # move icons on the cards
 
 # unit -> slot -> (effect, stage from 1, crop or None for the whole shape)
 # A crop is (x, y, size) inside the 128 x 128 cell.
@@ -430,8 +623,8 @@ MOVES = {
         "CHASE": ("orb", 1, None), "PASSIVE": ("blink", 1, None),
     },
     "lightning_avenger": {
-        "ATTACK": ("slash", 1, None), "SKILL": ("discharge", 1, None), "ULT": ("inferno", 2, None),
-        "CHASE": ("blast", 1, None), "PASSIVE": ("eye", 4, (53, 48, 32)),
+        "ATTACK": ("arc", 1, None), "SKILL": ("current", 3, None), "ULT": ("pyre", 2, None),
+        "CHASE": ("ignition", 2, None), "PASSIVE": ("iris", 1, (47, 45, 46)),
     },
     "orange_fox_ninja": {
         "ATTACK": ("sweep", 3, None), "SKILL": ("smoke", 1, None), "ULT": ("orb", 1, None),
@@ -445,8 +638,28 @@ MOVES = {
         "ATTACK": ("fracture", 2, None), "SKILL": ("well", 1, None), "ULT": ("eclipse", 1, None),
         "CHASE": ("repulse", 2, None), "PASSIVE": ("infinity", 3, (36, 38, 52)),
     },
+    "shrine_tyrant": {
+        "ATTACK": ("rend", 1, None), "SKILL": ("arrow", 4, None), "ULT": ("altar", 3, None),
+        "CHASE": ("cut", 1, None), "PASSIVE": ("altar", 1, (36, 52, 56)),
+    },
+    "tidebreaker": {
+        "ATTACK": ("jet", 1, None), "SKILL": ("flurry", 3, None), "ULT": ("fist", 2, None),
+        "CHASE": ("launch", 1, None), "PASSIVE": ("wake", 3, None),
+    },
+    "jade_empress": {
+        "ATTACK": ("heart", 3, None), "SKILL": ("camellia", 4, None), "ULT": ("aegis", 2, None),
+        "CHASE": ("silk", 2, None), "PASSIVE": ("charm", 3, None),
+    },
 }
-PORTRAIT = 30  # sprite pixels
+PORTRAIT = 26  # sprite pixels
+# Top left of each face, 12 pixels square, for the turn order.
+FACES = {
+    "yellow_flash": (56, 62), "lightning_avenger": (58, 62), "orange_fox_ninja": (58, 63), "crimson_crow": (58, 60),
+    "limitless_frost": (58, 61), "shrine_tyrant": (57, 57), "tidebreaker": (57, 61),
+    "jade_empress": (57, 58), "redwake_deckhand": (61, 63), "redwake_corsair": (59, 59), "redwake_viper": (61, 64),
+    "redwake_marksman": (60, 63), "redwake_tempest": (61, 63), "redwake_surgeon": (60, 61), "redwake_brute": (61, 54),
+    "redwake_guard": (62, 63), "redwake_headsman": (61, 57), "redwake_captain": (59, 59),
+}
 
 
 def read_sheet(path):
@@ -492,6 +705,50 @@ def draw_glyph(name, art):
     return icon
 
 
+def draw_mini(name, art):
+    rows = art.split("|")
+    assert len(rows) == MINI and all(len(row) == MINI for row in rows), name
+    icon = Image.new("RGBA", (MINI, MINI))
+    for y, row in enumerate(rows):
+        for x, key in enumerate(row):
+            if key != ".":
+                icon.putpixel((x, y), COLORS[key] + (255,))
+    return icon
+
+
+def shrink(art):
+    """Averages the art down to an icon, ignoring the empty pixels, with hard edges."""
+    a = np.array(art).astype(float)
+    a[..., :3] *= a[..., 3:] / 255
+    a = np.array(Image.fromarray(a.astype("uint8")).resize((SMALL, SMALL), Image.BOX)).astype(float)
+    solid = a[..., 3] > 90
+    a[solid, :3] = (a[solid, :3] * 255 / a[solid, 3:]).clip(0, 255)
+    a[..., 3] = solid * 255
+    a[~solid] = 0
+    return Image.fromarray(a.astype("uint8"))
+
+
+def encode(image, keys=None):
+    """Run-length pixels plus the palette, in the format Sprites.image reads."""
+    letters = iter(c for c in ascii_letters if c != "Z")
+    keys = dict(keys or {})
+    pixels = [tuple(p) for p in np.array(image).reshape(-1, 4).tolist()]
+    names = []
+    for r, g, b, a in pixels:
+        if a and (r, g, b) not in keys:
+            keys[(r, g, b)] = next(letters)
+        names.append(keys[(r, g, b)] if a else "Z")
+    return "".join(f"{len(list(run))}{key}" for key, run in groupby(names)), keys
+
+
+def sheet_lines(name, image, cell):
+    pixels, keys = encode(image)
+    out = [f"\t{name} = {{", f"\t\tcell = {cell},", f"\t\twidth = {image.width},", f"\t\theight = {image.height},"]
+    out.append("\t\tpalette = {")
+    out += [f"\t\t\t{key} = {{ {r}, {g}, {b} }}," for (r, g, b), key in keys.items()]
+    return out + ["\t\t},", f'\t\tpixels = "{pixels}",']
+
+
 def square(box):
     x0, y0, x1, y1 = box
     size = min(max(x1 - x0, y1 - y0) + 2, 128)
@@ -523,39 +780,56 @@ def main():
         out.append(f"\t\t{key} = {{ {rgb[0]}, {rgb[1]}, {rgb[2]} }},")
     out += ["\t},", f'\tpixels = "{"".join(runs)}",', "\t-- Cell of each glyph, from 0.", "\tglyphs = {"]
     out += [f"\t\t{name} = {i}," for i, name in enumerate(names)]
-    out += ["\t},", "\t-- Crops of each unit's Effects sheet, in sheet pixels.", "\tmoves = {"]
+    out.append("\t},")
+
+    out.append("\t-- Small status, combo-state and arrow icons.")
+    minis = Image.new("RGBA", (MINI * COLUMNS, MINI * -(-len(MINIS) // COLUMNS)))
+    for i, (name, art) in enumerate(MINIS.items()):
+        minis.paste(draw_mini(name, art), (i % COLUMNS * MINI, i // COLUMNS * MINI))
+    out += sheet_lines("minis", minis, MINI) + ["\t\tcells = {"]
+    out += [f"\t\t\t{name} = {i}," for i, name in enumerate(MINIS)] + ["\t\t},", "\t},"]
+
+    out.append("\t-- Move icons: one row per unit, cut from its Effects sheet.")
+    slots = list(next(iter(MOVES.values())))
+    small = Image.new("RGBA", (SMALL * len(slots), SMALL * len(MOVES)))
     shots = []
-    for unit, slots in MOVES.items():
+    for row, (unit, art) in enumerate(MOVES.items()):
         effects = read_sheet(SPRITES / unit / "Effects.luau")
         info = (SPRITES / unit / "init.luau").read_text(encoding="utf-8")
         info = info[info.rindex("\teffects = {"):]
-        out.append(f"\t\t{unit} = {{")
-        for slot, (effect, stage, crop) in slots.items():
+        for column, slot in enumerate(slots):
+            effect, stage, crop = art[slot]
             index = int(re.search(rf"\b{effect} = \{{ start = (\d+)", info)[1]) + stage - 1
-            x, y, size = crop or square(cell_of(effects, index).getbbox())
-            columns = effects.width // 128
-            x, y = x + index % columns * 128, y + index // columns * 128
-            out.append(f"\t\t\t{slot} = {{ x = {x}, y = {y}, size = {size} }},")
-            shots.append(effects.crop((x, y, x + size, y + size)))
-        out.append("\t\t},")
-    out += ["\t},", "\t-- Head crops of each unit's Body sheet (first idle frame).", "\tportraits = {"]
-    for unit in MOVES:
+            cell = cell_of(effects, index)
+            x, y, size = crop or square(cell.getbbox())
+            icon = shrink(cell.crop((x, y, x + size, y + size)))
+            small.paste(icon, (column * SMALL, row * SMALL))
+            shots.append(icon)
+    solid = small.getchannel("A")
+    small = small.convert("RGB").quantize(48, dither=Image.Dither.NONE).convert("RGBA")
+    small.putalpha(solid)
+    out += sheet_lines("moves", small, SMALL)
+    out += ["\t\trows = {"] + [f"\t\t\t{unit} = {i}," for i, unit in enumerate(MOVES)] + ["\t\t},"]
+    out += ["\t\tcolumns = {"] + [f"\t\t\t{slot} = {i}," for i, slot in enumerate(slots)] + ["\t\t},"]
+    out += ["\t},", "\t-- Head of each unit in its Body sheet (first idle frame): shoulders up, and the face alone.", "\tportraits = {"]
+    for unit in FACES:
         body = cell_of(read_sheet(SPRITES / unit / "Body.luau"), 0)
         top = body.getbbox()[1]
         x0, _, x1, _ = body.crop((0, top, 128, top + 16)).getbbox()
         x, y = (x0 + x1 - PORTRAIT) // 2, top - 2
-        out.append(f"\t\t{unit} = {{ x = {x}, y = {y}, size = {PORTRAIT} }},")
+        face_x, face_y = FACES[unit]
+        out.append(f"\t\t{unit} = {{ x = {x}, y = {y}, size = {PORTRAIT}, faceX = {face_x}, faceY = {face_y} }},")
         shots.append(body.crop((x, y, x + PORTRAIT, y + PORTRAIT)))
     out += ["\t},", "}", ""]
     (ROOT / "src/client/Battle/IconData.luau").write_text("\n".join(out), encoding="utf-8", newline="\n")
 
     if len(sys.argv) > 1:
-        view = Image.new("RGBA", (1024, 1000), (60, 56, 84, 255))
-        big = sheet.resize((sheet.width * 6, sheet.height * 6), 0)
+        view = Image.new("RGBA", (800, 800), (60, 56, 84, 255))
+        big = sheet.resize((sheet.width * 5, sheet.height * 5), 0)
         view.paste(big, (0, 0), big)
         for i, shot in enumerate(shots):
             shot = shot.resize((90, 90), 0)
-            view.paste(shot, (i % 10 * 100, big.height + 10 + i // 10 * 100), shot)
+            view.paste(shot, (i % 8 * 100, big.height + 10 + i // 8 * 100), shot)
         view.save(sys.argv[1])
 
 

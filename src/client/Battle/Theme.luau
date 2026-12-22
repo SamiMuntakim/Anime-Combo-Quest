@@ -1,21 +1,24 @@
 --!strict
--- Battle screen layout constants (960×540 reference canvas) and colors.
+-- Battle screen layout constants (852×480 reference canvas), colors and the
+-- building blocks of the HUD. One art pixel is two canvas pixels everywhere, so
+-- every size and position here is an even number.
+
+local PixelText = require("./PixelText")
 
 local Theme = {}
 
-Theme.CANVAS = Vector2.new(960, 540)
-Theme.GROUND_Y = 400 -- leaves room for the move bar
-Theme.FONT = Enum.Font.Arcade -- callouts, numbers, short words
-Theme.FONT_BODY = Enum.Font.BuilderSansBold -- names and sentences
+Theme.CANVAS = Vector2.new(852, 480)
+Theme.PIXEL = 2 -- canvas pixels per art pixel
+Theme.GROUND_Y = 324 -- leaves room for the move bar
 
--- Slot 1 stands closest to the centre. Back slots sit a little higher for depth.
-Theme.SLOT_X = { 400, 315, 230, 145 }
-Theme.SLOT_DEPTH = { 0, -14, -28, -42 }
+-- Distance from the centre on the narrowest screens; slot 1 stands closest to it. Slots 2 and 4 form a back row.
+Theme.SLOT_X = { 110, 194, 278, 362 }
+Theme.SLOT_DEPTH = { 0, -68, 0, -68 }
 
 -- Combo-state positions relative to the target's home (x is away from attacker).
 local STATE_OFFSET: { [string]: Vector2 } = {
-	HIGH_FLOAT = Vector2.new(0, -140),
-	LOW_FLOAT = Vector2.new(0, -70),
+	HIGH_FLOAT = Vector2.new(0, -120),
+	LOW_FLOAT = Vector2.new(0, -60),
 	KNOCKDOWN = Vector2.new(0, 0),
 	KNOCKBACK = Vector2.new(110, 0),
 }
@@ -40,7 +43,9 @@ local ELEMENT_COLOR: { [string]: Color3 } = {
 export type StatusInfo = { label: string, color: Color3, buff: boolean, order: number }
 local STATUS: { [string]: StatusInfo } = {
 	STUN = { label = "Stun", color = Color3.fromRGB(255, 220, 80), buff = false, order = 1 },
+	CHARM = { label = "Charm", color = Color3.fromRGB(255, 130, 176), buff = false, order = 1.5 },
 	SILENCE = { label = "Silence", color = Color3.fromRGB(235, 235, 250), buff = false, order = 2 },
+	PROVOKE = { label = "Taunted", color = Color3.fromRGB(255, 120, 110), buff = false, order = 2.5 },
 	BURN = { label = "Burn", color = Color3.fromRGB(255, 130, 50), buff = false, order = 3 },
 	POISON = { label = "Poison", color = Color3.fromRGB(200, 120, 250), buff = false, order = 4 },
 	DEFENSE_DOWN = { label = "Defense Down", color = Color3.fromRGB(255, 110, 100), buff = false, order = 5 },
@@ -84,6 +89,21 @@ local STYLES: { [string]: Style } = {
 		dark = Color3.fromRGB(110, 50, 200),
 		burst = { Color3.fromRGB(190, 235, 255), Color3.fromRGB(80, 160, 255), Color3.new(1, 1, 1) },
 	},
+	shrine_tyrant = {
+		main = Color3.fromRGB(244, 72, 86),
+		dark = Color3.fromRGB(95, 16, 37),
+		burst = { Color3.fromRGB(255, 197, 52), Color3.fromRGB(195, 36, 69), Color3.fromRGB(255, 240, 220) },
+	},
+	tidebreaker = {
+		main = Color3.fromRGB(64, 184, 182),
+		dark = Color3.fromRGB(195, 35, 34),
+		burst = { Color3.fromRGB(255, 213, 92), Color3.fromRGB(64, 184, 182), Color3.new(1, 1, 1) },
+	},
+	jade_empress = {
+		main = Color3.fromRGB(241, 71, 112),
+		dark = Color3.fromRGB(86, 9, 29),
+		burst = { Color3.fromRGB(255, 143, 169), Color3.fromRGB(244, 185, 41), Color3.new(1, 1, 1) },
+	},
 	cherry_blossom_medic = {
 		main = Color3.fromRGB(255, 130, 170),
 		dark = Color3.fromRGB(110, 230, 160),
@@ -102,38 +122,72 @@ Theme.STATE_LABEL = STATE_LABEL
 Theme.ELEMENT_COLOR = ELEMENT_COLOR
 Theme.STATUS = STATUS
 
-Theme.TEXT = Color3.fromRGB(255, 255, 255)
-Theme.OUTLINE = Color3.fromRGB(20, 16, 30)
-Theme.DAMAGE = Color3.fromRGB(255, 255, 255)
-Theme.CRIT = Color3.fromRGB(255, 214, 64)
-Theme.GLANCE = Color3.fromRGB(170, 170, 170)
-Theme.HEAL = Color3.fromRGB(110, 240, 130)
-Theme.BURN = Color3.fromRGB(255, 140, 60)
-Theme.POISON = Color3.fromRGB(170, 110, 230)
-Theme.HP = Color3.fromRGB(90, 220, 110)
-Theme.HP_ENEMY = Color3.fromRGB(235, 80, 80)
-Theme.HP_MID = Color3.fromRGB(245, 200, 60)
-Theme.HP_LOW = Color3.fromRGB(255, 110, 50)
-Theme.SHIELD = Color3.fromRGB(150, 210, 255)
-Theme.PANEL = Color3.fromRGB(28, 24, 44)
-Theme.PANEL_LIGHT = Color3.fromRGB(50, 44, 76)
-Theme.EDGE = Color3.fromRGB(92, 82, 130)
-Theme.GOLD = Color3.fromRGB(255, 214, 110)
-Theme.BUFF = Color3.fromRGB(28, 92, 100)
-Theme.DEBUFF = Color3.fromRGB(122, 30, 48)
+local rgb = Color3.fromRGB
 
+Theme.TEXT = rgb(255, 255, 255)
+Theme.OUTLINE = rgb(21, 10, 30)
+Theme.DAMAGE = rgb(255, 255, 255)
+Theme.CRIT = rgb(255, 216, 79)
+Theme.GLANCE = rgb(183, 166, 200)
+Theme.HEAL = rgb(127, 240, 140)
+Theme.BURN = rgb(255, 150, 70)
+Theme.POISON = rgb(200, 130, 250)
+Theme.HP = rgb(79, 200, 95)
+Theme.HP_ENEMY = rgb(238, 74, 85)
+Theme.HP_MID = rgb(240, 180, 60)
+Theme.HP_LOW = rgb(255, 80, 70)
+Theme.SHIELD = rgb(86, 182, 255)
+Theme.EMPTY = rgb(58, 20, 40)
+Theme.PANEL = rgb(47, 39, 88)
+Theme.PANEL_LOW = rgb(37, 30, 72)
+Theme.EDGE = rgb(138, 98, 216)
+Theme.GOLD = rgb(255, 216, 79)
+Theme.BUFF = rgb(22, 98, 104)
+Theme.DEBUFF = rgb(130, 28, 58)
+Theme.PINK = rgb(255, 80, 110)
+Theme.MINT = rgb(74, 220, 192)
+Theme.AURA = rgb(143, 240, 255) -- outline of the fighter whose turn it is
+
+-- The colours of a panel: its rim, the lit edge of the rim, and a two-tone fill.
+export type Skin = { rim: Color3, light: Color3, fill: Color3, low: Color3 }
+
+local function skin(rim: Color3, light: Color3, fill: Color3, low: Color3): Skin
+	return { rim = rim, light = light, fill = fill, low = low }
+end
+
+Theme.SKIN = {
+	GOLD = skin(rgb(232, 168, 60), rgb(255, 228, 154), rgb(47, 42, 102), rgb(38, 33, 84)),
+	PURPLE = skin(rgb(138, 98, 216), rgb(201, 173, 255), rgb(106, 69, 184), rgb(86, 54, 156)),
+	BLUE = skin(rgb(74, 155, 232), rgb(168, 220, 255), rgb(53, 120, 196), rgb(42, 98, 166)),
+	GREEN = skin(rgb(79, 192, 106), rgb(164, 242, 154), rgb(54, 154, 82), rgb(42, 126, 68)),
+	ORANGE = skin(rgb(216, 118, 60), rgb(255, 192, 138), rgb(184, 90, 42), rgb(154, 70, 34)),
+	RED = skin(rgb(216, 74, 82), rgb(255, 159, 149), rgb(176, 50, 63), rgb(142, 38, 54)),
+	OFF = skin(rgb(104, 94, 130), rgb(160, 150, 188), rgb(70, 62, 96), rgb(56, 49, 80)),
+}
+
+-- A dark panel with a coloured rim, for move cards and tooltips.
+function Theme.panelSkin(color: Color3): Skin
+	return skin(color:Lerp(Color3.new(), 0.28), color, Theme.PANEL, Theme.PANEL_LOW)
+end
+
+function Theme.selectedSkin(color: Color3): Skin
+	return skin(color:Lerp(Color3.new(), 0.15), color, rgb(90, 36, 80), rgb(70, 28, 66))
+end
+
+-- `TextSize` picks a whole multiple of the pixel font: up to 22 is 1x, up to 37 is 2x.
 function Theme.label(parent: Instance, props: { [string]: any }): TextLabel
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
-	label.Font = Theme.FONT
+	label.BorderSizePixel = 0
 	label.TextColor3 = Theme.TEXT
-	label.TextStrokeColor3 = Theme.OUTLINE
 	label.TextStrokeTransparency = 0
+	label.TextSize = 15
 	label.TextScaled = false
 	for k, v in props do
 		(label :: any)[k] = v
 	end
 	label.Parent = parent
+	PixelText.attach(label)
 	return label
 end
 
@@ -147,28 +201,108 @@ function Theme.frame(parent: Instance, props: { [string]: any }): Frame
 	return frame
 end
 
--- A hard-edged border drawn outside `parent`.
-function Theme.edge(parent: Instance, color: Color3, thickness: number): UIStroke
-	local stroke = Instance.new("UIStroke")
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.LineJoinMode = Enum.LineJoinMode.Miter
-	stroke.Color = color
-	stroke.Thickness = thickness
-	stroke.Parent = parent
-	return stroke
+-- A frame that covers the whole screen from inside the canvas, whatever the screen's shape.
+function Theme.cover(parent: Instance, props: { [string]: any }): Frame
+	local frame = Theme.frame(parent, props)
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.Position = UDim2.fromScale(0.5, 0.5)
+	frame.Size = UDim2.fromScale(9, 9)
+	return frame
 end
 
--- Text that shrinks (and wraps) to fit its box, never above TextSize `max`.
-function Theme.fitLabel(parent: Instance, max: number, props: { [string]: any }): TextLabel
-	local label = Theme.label(parent, props)
-	label.Font = Theme.FONT_BODY
-	label.TextWrapped = true
-	label.TextScaled = true
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = max
-	limit.MinTextSize = 6
-	limit.Parent = label
-	return label
+export type Plaque = {
+	root: Frame,
+	glow: Frame, -- bright outer edge, shown on the selected card
+	rim: Frame,
+	lights: { Frame },
+	fill: Frame,
+	low: Frame,
+}
+
+-- A chunky pixel panel: dark outline with cut corners, coloured rim, two-tone fill.
+function Theme.plaque(parent: Instance, props: { [string]: any }, colors: Skin): Plaque
+	local root = Theme.frame(parent, props)
+	root.BackgroundTransparency = 1
+	local function part(x: number, y: number, w: number, h: number, color: Color3): Frame
+		return Theme.frame(root, {
+			Position = UDim2.fromOffset(x, y),
+			Size = UDim2.new(1, -w, 1, -h),
+			BackgroundColor3 = color,
+			ZIndex = 0,
+		})
+	end
+	local glow = part(-2, -2, -4, -4, rgb(255, 228, 154))
+	glow.Visible = false
+	part(2, 0, 4, 0, Theme.OUTLINE)
+	part(0, 2, 0, 4, Theme.OUTLINE)
+	local rim = part(2, 2, 4, 6, colors.rim)
+	local top = part(2, 2, 4, 0, colors.light)
+	top.Size = UDim2.new(1, -4, 0, 2)
+	local left = part(2, 2, 0, 6, colors.light)
+	left.Size = UDim2.new(0, 2, 1, -6)
+	local fill = part(4, 4, 8, 10, colors.fill)
+	local low = part(4, 0, 8, 0, colors.low)
+	low.Position = UDim2.new(0, 4, 0.5, 0)
+	low.Size = UDim2.new(1, -8, 0.5, -6)
+	return { root = root, glow = glow, rim = rim, lights = { top, left }, fill = fill, low = low }
+end
+
+function Theme.paint(plaque: Plaque, colors: Skin)
+	plaque.rim.BackgroundColor3 = colors.rim
+	for _, light in plaque.lights do
+		light.BackgroundColor3 = colors.light
+	end
+	plaque.fill.BackgroundColor3 = colors.fill
+	plaque.low.BackgroundColor3 = colors.low
+end
+
+-- A small framed square for portraits and icons: dark outline, coloured edge, fill.
+-- Returns the inside, the edge and the whole tile.
+function Theme.tile(parent: Instance, props: { [string]: any }, edge: Color3, fill: Color3): (Frame, Frame, Frame)
+	local outside = Theme.frame(parent, props)
+	outside.BackgroundColor3 = Theme.OUTLINE
+	local rim = Theme.frame(outside, {
+		Position = UDim2.fromOffset(2, 2),
+		Size = UDim2.new(1, -4, 1, -4),
+		BackgroundColor3 = edge,
+	})
+	local inside = Theme.frame(rim, {
+		Position = UDim2.fromOffset(2, 2),
+		Size = UDim2.new(1, -4, 1, -4),
+		BackgroundColor3 = fill,
+	})
+	return inside, rim, outside
+end
+
+export type Button = { hit: TextButton, plaque: Plaque, label: TextLabel }
+
+-- A panel to press. `reach` adds invisible height below it, so fingers don't miss.
+function Theme.button(parent: Instance, text: string, props: { [string]: any }, colors: Skin, reach: number?): Button
+	local hit = Instance.new("TextButton")
+	hit.BackgroundTransparency = 1
+	hit.AutoButtonColor = false
+	hit.Text = ""
+	for k, v in props do
+		(hit :: any)[k] = v
+	end
+	hit.Size += UDim2.fromOffset(0, reach or 0)
+	local plaque = Theme.plaque(hit, { Name = "Face", Size = UDim2.new(1, 0, 1, -(reach or 0)) }, colors)
+	local label = Theme.label(plaque.root, { Size = UDim2.new(1, 0, 1, -2), Text = text })
+	-- Sinks a pixel while held.
+	local function press(down: boolean)
+		plaque.root.Position = UDim2.fromOffset(0, if down then 2 else 0)
+	end
+	hit.MouseButton1Down:Connect(function()
+		press(true)
+	end)
+	hit.MouseButton1Up:Connect(function()
+		press(false)
+	end)
+	hit.MouseLeave:Connect(function()
+		press(false)
+	end)
+	hit.Parent = parent
+	return { hit = hit, plaque = plaque, label = label }
 end
 
 return Theme

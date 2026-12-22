@@ -1,65 +1,87 @@
 # Sub-Plan: Summon System & Compliant Acquisition
 
-> **Status:** Draft v0.3 (**Active MVP · `M3`** — Aligned with `GAME_DESIGN.md` v0.8 + Astra Review)  
-> **Built (2026-12-22), not yet run in Studio.** `Domains/Summon.luau`, `Data/Banners.luau`, `Screens/Summon`. The code decides where it differs from this page.  
+> **Status:** Skeleton v0.1 · **Planning Wave:** Wave 2B  
 > **Parent:** [03-menus-and-shop/OVERVIEW.md](./OVERVIEW.md)  
-> **Depends On:** [PRD.md](../PRD.md) (`D-02`, `D-05`), [roster-and-kits.md](../01-gameplay/roster-and-kits.md), [currency-and-sinks.md](../04-economy-and-liveops/currency-and-sinks.md)  
+> **Depends On:** [PRD.md](../PRD.md) (Decision D-02!), [roster-and-kits.md](../01-gameplay/roster-and-kits.md), [currency-and-sinks.md](../04-economy-and-liveops/currency-and-sinks.md)  
 > **Feeds Into:** [shop-catalog-and-pricing.md](./shop-catalog-and-pricing.md), [compliance-and-risk.md](../06-production-and-launch/compliance-and-risk.md), [persistence-and-commerce-infra.md](../05-technical-architecture/persistence-and-commerce-infra.md)
 
 ---
 
 ## 1. Purpose & Scope
 
-**Owns:** Option A **Earnable-Only Summon Banners**, exact 10-unit odds & 3-counter pity math, live Details odds disclosure, duplicate Universal Shard conversion, Deterministic Unit Exchange Shop, free summon-skip UX, and the deferred `M4` Direct Robux Early-Unlock shelf.
+**Owns:** How players acquire units—Standard & Featured Banners, pull costs (1x / 10x), exact rarity odds & pity mechanics, live odds disclosure UI, duplicate conversion, AND the **mandatory Roblox Paid-Random-Item compliance path** (Direct-Purchase / Deterministic Shelf for restricted players in Australia, UK <18, Brazil <18/unverified, Belgium, Netherlands).  
+**Does NOT own:** Non-unit Shop passes/skins ([shop-catalog-and-pricing.md](./shop-catalog-and-pricing.md)) or combat unit kits ([roster-and-kits.md](../01-gameplay/roster-and-kits.md)).
 
 ---
 
-## 2. Option A Clean Separation (Locked Baseline `D-02`)
+## 2. Locked Foundations (from `POLICY_AND_ETHICS.md` §3 & `GAME_DESIGN.md` §6.2)
 
-- **Zero Robux-to-Random Path:** Summons spend ONLY earnable **`FREE_GEMS`** (`100` Gems = 1 pull; `1,000` Gems = 10 pulls; identical per-pull math). No `PAID_GEMS`, no Gems in VIP/Season/Bundles, no paid luck boosts.
-- **No Deceptive Scripted Pulls:** The **4 guaranteed starter units** are granted separately as explicit prologue rewards. Every player's very first Summon Altar pull uses the true published odds below!
-- **Atomic Server Roll:** Server validates Gems, rolls private server RNG (separate from combat PRNG!), updates pity, debits Gems, grants unit/shards, and commits to ProfileStore BEFORE sending reveal data to the client.
-- **Honest Transparency & Compliance Note:** Even under Option A, always show live base + current conditional odds, pity counters, and duplicate yields in a labeled **Details** view; complete the Roblox Maturity Questionnaire strictly after auditing the actual implemented reward graph (Option A minimizes compliance risk—never assume it automatically guarantees any rating without audit).
-
----
-
-## 3. Canonical `M3` Permanent Banner (10 Units)
-
-*One permanent banner at `M3` (a single Mythic does not warrant a separate featured banner!). Introduce 4-week Featured Rotations (`50%` of rarity pool + featured hard pity) only once **≥ 16 units and ≥ 2 Mythics** exist.*
-
-| Rarity | Base Odds | Individual Odds (10 Units: `4/3/2/1`) | Independent Pity Guarantee | Duplicate Yield (Universal Shards) |
-|---|---:|---:|---|---:|
-| `RARE` | `60%` | `15.0%` each (4 units) | — | `5` |
-| `EPIC` | `30%` | `10.0%` each (3 units) | **Epic or higher within 10 pulls** | `10` |
-| `LEGENDARY` | `9%` | `4.5%` each (2 units) | **Legendary or higher within 30 pulls** | `25` |
-| `MYTHIC` | `1%` | `1.0%` (1 unit) | **Mythic within 75 pulls** | `50` |
-| **Total** | **100.0%** | **100.0%** | **All 3 counters carry over across equivalent banner families!** | Never empty |
-
-### Exact 3-Counter Pity Semantics (Zero Ambiguity)
-1. Track **three independent counters**: pulls since last `Epic+`, last `Legendary+`, and last `Mythic`.
-2. When a guarantee triggers on pull `N`, **promote lower-rarity probability into the guaranteed tier** while keeping higher tiers intact (`Epic` pity → `0 / 90 / 9 / 1%`; `Legendary` pity → `0 / 0 / 99 / 1%`; `Mythic` pity → `0 / 0 / 0 / 100%`).
-3. If multiple guarantees trigger simultaneously, apply the **highest tier due**.
-4. Reset **every counter satisfied** by the resulting rarity (e.g., pulling a Legendary resets both `Epic+` and `Legendary+`).
-5. Process 10-pulls sequentially using the exact same single-pull rules. Never reset counters when a future featured banner rotates!
+- **Hard Legal/Platform Rule (`POLICY_AND_ETHICS.md` §3):**
+  - **Paid Random Item Definition:** Anything bought with Robux *OR with a currency that can be bought with Robux* whose result is random (banners, rate-ups, pity counters, luck boosts, random refreshes, bundles containing even 1 random item).
+  - **Free-Only Exemption:** A banner/chest that can **ONLY** be earned and opened by playing (zero Robux path into that currency) is **NOT** a paid random item!
+  - **Mandatory Requirements if Paid Random Items Exist:**
+    1. Live odds shown before purchase for every outcome, summing to **exact 100.00%** (dynamically updating when pity triggers or ownership changes).
+    2. **No empty result** (duplicates raise the unit's grade, then become a tradable copy or Gold, see [CONTRACTS.md](../CONTRACTS.md) §2.1).
+    3. Server calls `PolicyService:GetPolicyInfoForPlayerAsync()` on join (`pcall`, safe-default = restricted on error!) and enforces `ArePaidRandomItemsRestricted` **on the server** (not just hidden in UI!).
+    4. Declare paid random items accurately in the Roblox Maturity Questionnaire (if declared without implementing the check, the game disappears in restricted countries; note Australia IARC ratings from Feb 2027 push paid chance to M!).
+- **Paid Summon-Skip (PRD D-04, copied from APL):** Skipping summon animations is a 99 R pass. Mythic cutscenes still play. Keep the normal reveal short so it isn't a chore without the pass.
+- **Server-First Roll (`MECHANICS_CATALOG.md` #7):** The server rolls, saves the unit/pity to ProfileStore, and THEN sends the reveal animation to the client (disconnecting mid-animation never loses a pull).
 
 ---
 
-## 4. Deterministic Acquisition Routes (Zero Bad-Luck Despair)
+## 3. Structured Gaps to Fill
 
-- **Free Daily Pull:** Cumulative daily check-in grants **`100` Free Gems** (= exactly 1 pull; folded into the economy budget—no separate ticket currency!).
-- **Deterministic Universal Shard Exchange (`Active in M3`):** Uses the **exact same Universal Awakening Shards** (`AWAKEN_MAT`—no extra Exchange Token currency!) so players choose between awakening owned units or unlocking a specific missing unit:
-  - Any `RARE`: **`25` Shards** · `EPIC`: **`75` Shards** · `LEGENDARY`: **`200` Shards** · `MYTHIC`: **`500` Shards**.
-- **Direct Robux Early-Unlock Shelf (`Deferred to M4` — NOT in `M3` 3-SKU Test!):** After proving core demand in `M3`, test fixed direct-price unlocks shown alongside the free Shard route (`Rare 49 R`, `Epic 149 R`, `Legendary 399 R`, `Mythic 799 R`—server rejects already-owned purchases, no paid competitive power advantage!).
+### 3.1 Acquisition Model *(Locked 2026-12-22, PRD D-02)*
+Copies Anime Pixel Legends:
+- **Normal banners** cost `FREE_GEMS`: earned by playing, and also included in Robux bundles and VIP.
+- **Paid 10x summon** costs `PAID_GEMS`, which are only sold for Robux. Better odds than normal banners (APL: 1% Mythic, 20% Legendary).
+- **All banners count as paid random items**, because Gems come in Robux bundles. Every banner shows full odds.
+- **Restricted players** (`ArePaidRandomItemsRestricted == true`) can't buy `PAID_GEMS` or the paid 10x. Their bundles and VIP contain no gems, gifts containing gems are refused, and they can buy units directly at fixed prices (§3.3). They can still summon with earned Gems.
+
+### 3.2 Banner Structure, Odds & Pity Table *(TBD)*
+| Rarity | Base Pull Rate | Pity Guarantee | Duplicate Yield |
+|---|---|---|---|
+| `RARE` | `TBD%` (e.g., 70%) | — | Grade +1, up to +5, then `TBD` Gold |
+| `EPIC` | `TBD%` (e.g., 23%) | Guaranteed ≥1 Epic per 10-pull (`TBD`) | Grade +1, up to +5, then `TBD` Gold |
+| `LEGENDARY` | `TBD%` (e.g., 6%) | Guaranteed at `N` pulls (`TBD`, e.g., 40–50) | Grade +1, up to +5, then a tradable copy |
+| `MYTHIC` | `TBD%` (e.g., 1%) | Hard pity at `N` pulls (`TBD`, e.g., 100–120); carries across featured banners? | Grade +1, up to +5, then a tradable copy |
+| **Total** | **100.00%** | Live counter always visible on banner | Never empty! |
+
+- [ ] **Standard Banner vs. Featured Rate-Up Banner:** Rotation cadence (e.g., biweekly featured Mythic + 2 Legendaries), 50/50 vs. 100% featured pity rule.
+- [ ] **First-Session Starter Summon:** Guaranteed helpful chain-enabler on first 10-pull so new players immediately feel powerful (clearly labeled as fixed starter gift, not fake random odds!).
+
+### 3.3 Direct-Purchase / Deterministic Shelf Spec *(TBD)*
+*(For restricted players; whether everyone else can use it too is open.)*
+- [ ] Exact pricing table for `RARE`, `EPIC`, `LEGENDARY`, `MYTHIC` units (show both free earnable route AND direct Robux early-unlock option on the same card per `MECHANICS_CATALOG.md` #22!).
+- [ ] Rotating direct featured unit shelf (honest schedule, zero fake scarcity timers).
+- [ ] Universal Pity Exchange Shop (earn 1 Token per free pull → deterministically buy ANY featured unit after `N` pulls, eliminating bad-luck despair!).
+
+### 3.4 Summon Presentation & Social Hype *(TBD)*
+- [ ] 1x and 10x reveal flow (snappy <3 seconds; **Skip toggle** on screen for pass owners).
+- [ ] Server-wide Hub announcement banner + Summon Altar VFX burst when any player pulls a `LEGENDARY` or `MYTHIC` (huge social proof!).
 
 ---
 
-## 5. Summon Reveal UX & Social Hype
-- **Fast & Free Skip:** Single pull reveal `≤ 1.5s`, 10-pull summary `≤ 3.0s`, **100% FREE instant skip** right on screen (with optional replay for major acquisitions).
-- **Local-Server Mythic Celebration:** Optional local Hub chime/banner on Mythic pulls ONLY with player consent + cooldown; strictly suppressed during active combat.
+## 4. Cross-Plan Interfaces
+
+- **Consumes from `roster-and-kits.md`:** Complete launch unit pool by rarity + featured banner schedule.
+- **Consumes from `currency-and-sinks.md`:** Pull cost (`FREE_GEMS` per 1x/10x) vs. weekly free-gem income so F2P players hit pity at a satisfying cadence.
+- **Outputs to `persistence-and-commerce-infra.md`:** Server-side RNG roll, atomic ProfileStore save, pity counter schema, and `PolicyService` server gate.
+- **Outputs to `compliance-and-risk.md`:** Exact live-odds formula + Player Emulator test cases for AU, UK (<18), BR (<18), BE, NL.
 
 ---
 
-## 6. Planning Definition of Done (`M3` Exit)
-- [ ] Exact 3-counter pity math unit-tested across single pulls, 10-pulls, simultaneous triggers, and live Details odds recalculation.
-- [ ] Atomic debit → roll → pity → ProfileStore save verified crash-safe.
-- [ ] Deterministic Shard Exchange (`25/75/200/500`) verified against 10-unit saturation telemetry.
+## 5. Open Questions
+
+- [x] **PRD D-02:** the APL model (Option B). See §3.1.
+- [ ] Should Featured Banner pity carry over to the next Featured Banner? *(Strongly recommended: huge player goodwill and zero buyer regret!)*
+- [ ] Should we include a free daily single pull (or ad-free daily login pull) to bring players back to the Summon Altar every day?
+
+---
+
+## 6. Planning Definition of Done
+
+- [x] Summon model locked (§3.1).
+- [ ] Exact rarity rates (summing to 100.00%), pity rules, and duplicate conversion tables finalized.
+- [ ] Direct-Purchase / Exchange Shelf prices & free routes specified for every rarity tier.
+- [ ] Verified in `compliance-and-risk.md` against all 5 restricted markets.

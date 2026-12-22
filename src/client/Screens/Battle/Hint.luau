@@ -69,7 +69,7 @@ local TIPS: { [string]: string } = {
 	["s1-02"] = "Tap a small icon over a fighter to see what it does.",
 	["s1-03"] = "Tap an enemy: your whole team will focus it.",
 	["s1-04"] = "Turn AUTO off to pick a move yourself, then tap an enemy.",
-	["s1-05"] = "The arrows under an enemy show who will chase.",
+	["s1-05"] = "The faces under an enemy show who will chase.",
 }
 
 function Hint.tip(parent: Frame, stageId: string)
@@ -81,17 +81,17 @@ function Hint.tip(parent: Frame, stageId: string)
 		Name = "StageTip",
 		tone = "raised",
 		edge = Kit.Theme.GOLD,
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromOffset(480, 62),
-		Size = UDim2.fromOffset(520, 40),
+		-- Left of the turn order, under Roblox's own buttons.
+		Position = UDim2.fromOffset(12, 64),
+		Size = UDim2.fromOffset(300, 56),
 		ZIndex = 4,
 	})
-	Kit.icon(panel, "INFO", { Position = UDim2.fromOffset(6, 4) })
+	Kit.icon(panel, "INFO", { Position = UDim2.fromOffset(6, 12) })
 	Kit.body(panel, text, {
 		Position = UDim2.fromOffset(44, 0),
 		Size = UDim2.new(1, -54, 1, 0),
 		TextYAlignment = Enum.TextYAlignment.Center,
-		fit = true,
+		TextWrapped = true,
 	})
 	Kit.Motion.slide(panel, 0, -30, 0.25)
 	task.delay(TIP_SECONDS, function()

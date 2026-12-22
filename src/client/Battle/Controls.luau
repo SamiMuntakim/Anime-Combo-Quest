@@ -11,6 +11,7 @@ local Clock = require("./Clock")
 local HealthBar = require("./HealthBar")
 local Icons = require("./Icons")
 local MoveText = require("./MoveText")
+local PixelText = require("./PixelText")
 local Sfx = require("./Sfx")
 local Stage = require("./Stage")
 local StatusChips = require("./StatusChips")
@@ -25,17 +26,28 @@ local KEYS = { [Enum.KeyCode.One] = "ATTACK", [Enum.KeyCode.Two] = "SKILL", [Enu
 -- The two parts of a kit that work on their own; tapping them only explains them.
 local AUTOMATIC = { "CHASE", "PASSIVE" }
 
-local COLOR_SELECTED = Color3.fromRGB(150, 74, 34)
-local COLOR_AUTOMATIC = Color3.fromRGB(38, 34, 56)
-local PLATE = Vector2.new(176, 92) -- the active unit, on the left
-local CARD = Vector2.new(147, 70)
-local CARD_Y = 22
-local TARGET = Vector2.new(80, 124) -- tap box around a unit
-local CHASER = 16 -- size of the chaser portraits under a target
+local PLATE = Vector2.new(168, 84) -- the active unit, on the left
+local CARD = Vector2.new(132, 84)
+local GAP = 2
+-- About 10 letters fit beside a card's icon; where to split a word longer than that.
+local SPLITS: { [string]: string } = { Heartstring = "Heart- string" }
+local DOCK_WIDTH = PLATE.X + 4 + 5 * CARD.X + 4 * GAP
+local DOCK_MARGIN = 4 -- under the cards
+local TARGET = Vector2.new(68, 124) -- tap box around a unit
+local CHASER = 24 -- size of the chaser faces under a target
+local TEXT = 15 -- TextSize
+
+local ACCENTS: { [string]: Color3 } = {
+	ATTACK = Color3.fromRGB(255, 119, 105),
+	SKILL = Color3.fromRGB(98, 204, 255),
+	ULT = Theme.GOLD,
+	CHASE = Theme.MINT,
+	PASSIVE = Color3.fromRGB(199, 155, 255),
+}
 
 type Card = {
 	button: TextButton,
-	edge: UIStroke,
+	plaque: Theme.Plaque,
 	iconBox: Frame,
 	icon: ImageLabel,
 	shade: Frame,
@@ -83,25 +95,30 @@ export type Controls = typeof(setmetatable(
 	Controls
 ))
 
--- Icon box, name and a line of small text or icons. Shared by every kit part.
+-- Icon, kind, name and the combo states involved. Shared by every kit part.
 local function makeCard(parent: Frame, slot: string, x: number): Card
-	local b = Instance.new("TextButton")
-	b.Name = slot
-	b.Position = UDim2.fromOffset(x, CARD_Y)
-	b.Size = UDim2.fromOffset(CARD.X, CARD.Y)
-	b.BorderSizePixel = 0
-	b.AutoButtonColor = false
-	b.Text = ""
-	b.Parent = parent
-	local edge = Theme.edge(b, Theme.EDGE, 2)
-	local iconBox =
-		Theme.frame(b, { Name = "IconBox", Position = UDim2.fromOffset(7, 10), Size = UDim2.fromOffset(50, 50) })
-	Theme.edge(iconBox, Theme.OUTLINE, 2)
-	local icon = Icons.image(iconBox, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(46, 46),
+	local made = Theme.button(parent, "", {
+		Name = slot,
+		Position = UDim2.fromOffset(x, 0),
+		Size = UDim2.fromOffset(CARD.X, CARD.Y),
+	}, Theme.panelSkin(ACCENTS[slot]))
+	local face = made.plaque.root
+	Theme.label(face, {
+		Position = UDim2.fromOffset(44, 8),
+		Size = UDim2.fromOffset(80, 14),
+		Text = slot,
+		TextColor3 = ACCENTS[slot],
+		TextStrokeTransparency = 1,
+		TextXAlignment = Enum.TextXAlignment.Left,
 	})
+	local outside = Theme.frame(face, {
+		Name = "IconBox",
+		Position = UDim2.fromOffset(6, 8),
+		Size = UDim2.fromOffset(36, 36),
+		BackgroundColor3 = Theme.OUTLINE,
+	})
+	local iconBox = Theme.frame(outside, { Position = UDim2.fromOffset(2, 2), Size = UDim2.fromOffset(32, 32) })
+	local icon = Icons.image(iconBox, { Size = UDim2.fromScale(1, 1) })
 	local shade = Theme.frame(iconBox, {
 		Name = "Shade",
 		Size = UDim2.fromScale(1, 1),
@@ -110,55 +127,46 @@ local function makeCard(parent: Frame, slot: string, x: number): Card
 		Visible = false,
 		ZIndex = 2,
 	})
-	local cooldown = Theme.label(shade, { Size = UDim2.fromScale(1, 1), Text = "", TextSize = 34 })
-	local silence = Icons.glyph(shade, "SILENCE", {
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.fromScale(1, 1),
-		Size = UDim2.fromOffset(30, 30),
-		Visible = false,
-	})
 	return {
-		button = b,
-		edge = edge,
+		button = made.hit,
+		plaque = made.plaque,
 		iconBox = iconBox,
 		icon = icon,
 		shade = shade,
-		cooldown = cooldown,
-		silence = silence,
-		name = Theme.fitLabel(b, 14, {
-			Position = UDim2.fromOffset(64, 8),
-			Size = UDim2.fromOffset(CARD.X - 70, 32),
+		cooldown = Theme.label(shade, { Size = UDim2.fromScale(1, 1), Text = "", TextSize = 30 }),
+		silence = Icons.glyph(shade, "SILENCE", { Size = Icons.GLYPH, Visible = false }),
+		name = Theme.label(face, {
+			Position = UDim2.fromOffset(44, 24),
+			Size = UDim2.fromOffset(CARD.X - 50, 48),
+			LineHeight = 8 / 9,
+			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			Text = "",
 		}),
-		tag = Theme.frame(b, {
+		tag = Theme.frame(face, {
 			Name = "Tag",
-			Position = UDim2.fromOffset(61, 43),
-			Size = UDim2.fromOffset(CARD.X - 62, 18),
+			Position = UDim2.fromOffset(8, 58),
+			Size = UDim2.fromOffset(CARD.X - 12, 18),
 			BackgroundTransparency = 1,
 		}),
 	}
 end
 
--- A run of icons and short words, e.g. [knockdown] > [knockback].
-local function drawTag(tag: Frame, parts: { { glyph: string?, text: string?, color: Color3? } })
+-- A run of small icons, e.g. [knockdown] > [knockback], then a word if there is room.
+local function drawTag(tag: Frame, glyphs: { string }, word: string?)
 	tag:ClearAllChildren()
-	local x = 0
-	for _, part in parts do
-		if part.glyph then
-			Icons.glyph(tag, part.glyph, { Position = UDim2.fromOffset(x, 1), Size = UDim2.fromOffset(16, 16) })
-			x += 18
-		end
-		if part.text then
-			Theme.fitLabel(tag, 12, {
-				Position = UDim2.fromOffset(x, 0),
-				Size = UDim2.new(1, -x, 1, 0),
-				Text = part.text,
-				TextColor3 = part.color or Theme.GOLD,
-				TextXAlignment = Enum.TextXAlignment.Left,
-			})
-		end
+	for i, glyph in glyphs do
+		Icons.mini(tag, glyph, { Position = UDim2.fromOffset((i - 1) * 22, 0) })
+	end
+	if word then
+		Theme.label(tag, {
+			Position = UDim2.fromOffset(#glyphs * 22 + 2, 2),
+			Size = UDim2.fromOffset(90, 14),
+			Text = word,
+			TextColor3 = Theme.GOLD,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
 	end
 end
 
@@ -166,56 +174,69 @@ function Controls.new(clock: Clock.Clock, stage: Stage.Stage, sfx: Sfx.Sfx): Con
 	local hud = stage.hud
 	local targetLayer =
 		Theme.frame(hud, { Name = "Targets", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 5 })
+	-- Unit plate and cards, floating over the deck at the bottom of the screen.
 	local dock = Theme.frame(hud, {
 		Name = "Dock",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromOffset(480, 540),
-		Size = UDim2.fromOffset(960, 102),
-		BackgroundColor3 = Theme.PANEL,
+		Size = UDim2.fromOffset(DOCK_WIDTH, CARD.Y),
+		BackgroundTransparency = 1,
 		Visible = false,
 		ZIndex = 10,
 	})
-	Theme.frame(dock, { Name = "Rim", Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = Theme.EDGE })
-
-	local plateBox = Theme.frame(dock, {
+	stage:whenFit(function()
+		local bottom = math.floor(stage.safe.Max.Y / 2) * 2
+		dock.Position = UDim2.fromOffset((Theme.CANVAS.X - DOCK_WIDTH) / 2, bottom - DOCK_MARGIN - CARD.Y)
+	end)
+	local plateBox = Theme.plaque(dock, {
 		Name = "Plate",
-		Position = UDim2.fromOffset(8, 8),
-		Size = UDim2.fromOffset(PLATE.X, PLATE.Y - 8),
-		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(PLATE.X, PLATE.Y),
+	}, Theme.panelSkin(Theme.SKIN.GOLD.light)).root
+	local outside = Theme.frame(plateBox, {
+		Name = "Face",
+		Position = UDim2.fromOffset(6, 8),
+		Size = UDim2.fromOffset(56, 68),
+		BackgroundColor3 = Theme.OUTLINE,
 	})
-	local face =
-		Theme.frame(plateBox, { Name = "Face", Position = UDim2.fromOffset(2, 4), Size = UDim2.fromOffset(60, 60) })
-	Theme.edge(face, Theme.GOLD, 2)
+	local face = Theme.frame(outside, {
+		Position = UDim2.fromOffset(2, 2),
+		Size = UDim2.new(1, -4, 1, -4),
+		ClipsDescendants = true,
+	})
 	local plate: Plate = {
 		box = face,
-		picture = Icons.image(face, { Size = UDim2.fromScale(1, 1) }),
-		element = Icons.image(
-			face,
-			{ Position = UDim2.fromOffset(-6, -6), Size = UDim2.fromOffset(24, 24), ZIndex = 2 }
-		),
-		name = Theme.fitLabel(plateBox, 14, {
-			Position = UDim2.fromOffset(72, 0),
-			Size = UDim2.fromOffset(PLATE.X - 76, 22),
+		picture = Icons.image(face, { Position = UDim2.fromOffset(0, 12), Size = UDim2.fromOffset(52, 52) }),
+		element = Icons.image(plateBox, { Position = UDim2.fromOffset(-6, -8), Size = Icons.GLYPH, ZIndex = 2 }),
+		name = Theme.label(plateBox, {
+			Position = UDim2.fromOffset(66, 10),
+			Size = UDim2.fromOffset(PLATE.X - 68, 32),
+			LineHeight = 8 / 9,
+			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
 			Text = "",
 		}),
 		bar = HealthBar.new(clock, plateBox, false, true, {
-			Position = UDim2.fromOffset(72, 25),
-			Size = UDim2.fromOffset(PLATE.X - 80, 16),
+			Position = UDim2.fromOffset(66, 54),
+			Size = UDim2.fromOffset(PLATE.X - 72, 22),
 		}),
+		-- Above the plate, stacking up if there are many.
 		chips = Theme.frame(plateBox, {
 			Name = "Statuses",
-			Position = UDim2.fromOffset(72, 47),
-			Size = UDim2.fromOffset(PLATE.X - 80, 36),
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromOffset(26, -4),
+			Size = UDim2.fromOffset(PLATE.X - 26, 24),
 			BackgroundTransparency = 1,
 		}),
 	}
 
-	local info = Theme.fitLabel(dock, 13, {
+	-- What the chosen move does, over the cards. A second line grows upwards.
+	local info = Theme.label(dock, {
 		Name = "Info",
-		Position = UDim2.fromOffset(PLATE.X + 16, 5),
-		Size = UDim2.fromOffset(960 - PLATE.X - 24, 15),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromOffset(PLATE.X + 8, -8),
+		Size = UDim2.fromOffset(DOCK_WIDTH - PLATE.X - 8, 32),
+		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Bottom,
 		Text = "",
 	})
 
@@ -243,24 +264,28 @@ function Controls.new(clock: Clock.Clock, stage: Stage.Stage, sfx: Sfx.Sfx): Con
 	}, Controls)
 
 	for i, slot in { "ATTACK", "SKILL", "ULT", "CHASE", "PASSIVE" } do
-		local card = makeCard(dock, slot, PLATE.X + 16 + (i - 1) * (CARD.X + 6))
+		local card = makeCard(dock, slot, PLATE.X + 4 + (i - 1) * (CARD.X + GAP))
 		self.cards[slot] = card
 		local automatic = table.find(AUTOMATIC, slot) ~= nil
-		if not automatic then
-			-- Keyboard shortcut, on the corner of the icon.
-			local key = Theme.frame(card.button, {
+		if not automatic and UserInputService.KeyboardEnabled then
+			-- Keyboard shortcut.
+			Theme.label(card.plaque.root, {
 				Name = "Key",
-				Position = UDim2.fromOffset(2, 4),
-				Size = UDim2.fromOffset(16, 16),
-				BackgroundColor3 = Theme.OUTLINE,
-				ZIndex = 3,
+				Position = UDim2.fromOffset(CARD.X - 18, 8),
+				Size = UDim2.fromOffset(10, 14),
+				Text = tostring(i),
+				TextColor3 = Theme.GLANCE,
+				TextStrokeTransparency = 1,
+				TextXAlignment = Enum.TextXAlignment.Right,
 			})
-			Theme.label(key, { Size = UDim2.fromScale(1, 1), Text = tostring(i), TextSize = 12 })
 		end
 		card.button.Activated:Connect(function()
 			sfx:play("tap")
 			if automatic then
-				self.inspect = if self.inspect == slot then nil else slot
+				self.inspect = if self.inspect == slot
+						and UserInputService:GetLastInputType() == Enum.UserInputType.Touch
+					then nil
+					else slot
 				self:refresh()
 			else
 				self:tapMove(slot)
@@ -268,12 +293,24 @@ function Controls.new(clock: Clock.Clock, stage: Stage.Stage, sfx: Sfx.Sfx): Con
 		end)
 		-- Hovering explains a part without choosing it.
 		card.button.MouseEnter:Connect(function()
+			if UserInputService:GetLastInputType() == Enum.UserInputType.Touch then
+				return
+			end
 			self.inspect = slot
+			if automatic then
+				card.plaque.glow.Visible = true
+			end
 			self:refreshInfo()
 		end)
 		card.button.MouseLeave:Connect(function()
+			if UserInputService:GetLastInputType() == Enum.UserInputType.Touch then
+				return
+			end
 			if self.inspect == slot then
 				self.inspect = nil
+				if automatic then
+					card.plaque.glow.Visible = false
+				end
 				self:refreshInfo()
 			end
 		end)
@@ -309,6 +346,7 @@ function Controls.new(clock: Clock.Clock, stage: Stage.Stage, sfx: Sfx.Sfx): Con
 				local at, zoom = stage:toScreen(actor.pos + Vector2.new(0, 4)), stage.view.zoom
 				box.button.Position = UDim2.fromOffset(at.X, at.Y)
 				box.button.Size = UDim2.fromOffset(TARGET.X * zoom, TARGET.Y * zoom)
+				box.button.ZIndex = math.max(1, actor.pos.Y // 8) -- the front row is tapped first
 			end
 		end
 		local shown = if self.shownId then self.actors[self.shownId] else nil
@@ -316,7 +354,7 @@ function Controls.new(clock: Clock.Clock, stage: Stage.Stage, sfx: Sfx.Sfx): Con
 			plate.bar:set(shown.hp, shown.shield, shown.maxHp)
 			if self.chipsVersion ~= shown.statusVersion then
 				self.chipsVersion = shown.statusVersion
-				StatusChips.draw(plate.chips, shown.statuses, 16, 5, false)
+				StatusChips.draw(plate.chips, shown.statuses, 4, false)
 			end
 		end
 	end)
@@ -343,15 +381,14 @@ function Controls.setActors(self: Controls, actors: { [string]: Actor.Actor })
 			-- Both under the feet, so they never cover names and HP bars.
 			chain = Theme.frame(b, {
 				Name = "Chain",
-				Position = UDim2.new(0, 0, 1, 5),
+				Position = UDim2.new(0, 0, 1, 2),
 				Size = UDim2.new(1, 0, 0, CHASER),
 				BackgroundTransparency = 1,
 			}),
 			tag = Theme.label(b, {
 				AnchorPoint = Vector2.new(0.5, 0),
-				Size = UDim2.fromOffset(160, 12),
+				Size = UDim2.fromOffset(120, 14),
 				Text = "",
-				TextSize = 13,
 				RichText = true,
 			}),
 		}
@@ -470,31 +507,33 @@ function Controls.showUnit(self: Controls, unit: any)
 		Icons.setMove(card.icon, unit.defId, slot)
 		if slot == "PASSIVE" then
 			card.name.Text = if unit.passive then unit.passive.name else "-"
-			drawTag(card.tag, { { text = "PASSIVE" } })
 			continue
 		end
 		local move = unit.kit[slot]
-		card.name.Text = move.name
+		card.name.Text = SPLITS[move.name] or move.name
 		local cooldown = if slot == "CHASE" then 0 else unit.cooldowns[slot]
 		local silenced = unit.statuses.SILENCE ~= nil and (slot == "SKILL" or slot == "ULT")
 		card.shade.Visible = cooldown > 0 or silenced
 		card.cooldown.Text = if cooldown > 0 then tostring(cooldown) else ""
 		card.silence.Visible = silenced and cooldown <= 0
 		local result = MoveText.applies(move)
+		local glyphs: { string } = {}
 		if slot == "CHASE" then
-			local parts: { any } = {}
 			for _, trigger in move.triggers do
-				table.insert(parts, { glyph = trigger })
+				table.insert(glyphs, trigger)
 			end
 			if result then
-				table.insert(parts, { glyph = "THEN" })
-				table.insert(parts, { glyph = result })
+				table.insert(glyphs, "THEN")
+				table.insert(glyphs, result)
 			end
-			drawTag(card.tag, parts)
+			drawTag(card.tag, glyphs)
 		elseif result then
-			drawTag(card.tag, { { glyph = result, text = Theme.STATE_LABEL[result] } })
+			local label = Theme.STATE_LABEL[result]
+			-- A three-line name needs the space.
+			local short = #PixelText.wrap(move.name, TEXT, card.name.Size.X.Offset) < 3
+			drawTag(card.tag, { result }, if short then label:sub(1, 1) .. label:sub(2):lower() else nil)
 		else
-			drawTag(card.tag, { { text = slot, color = Theme.GLANCE } })
+			drawTag(card.tag, {})
 		end
 	end
 end
@@ -506,7 +545,8 @@ function Controls.pulsePassive(self: Controls, unitId: string)
 	end
 	local card = self.cards.PASSIVE
 	self.clock:animate(0.7, "outQuad", function(a)
-		card.button.BackgroundColor3 = Theme.GOLD:Lerp(COLOR_AUTOMATIC, a)
+		card.plaque.fill.BackgroundColor3 = Theme.GOLD:Lerp(Theme.PANEL, a)
+		card.plaque.low.BackgroundColor3 = Theme.GOLD:Lerp(Theme.PANEL_LOW, a)
 	end)
 end
 
@@ -549,15 +589,14 @@ function Controls.refresh(self: Controls)
 	for slot, card in self.cards do
 		local selected = slot == self.selected
 		if table.find(AUTOMATIC, slot) then
-			card.button.BackgroundColor3 = COLOR_AUTOMATIC
-			card.edge.Color = if self.inspect == slot then Theme.GOLD else Theme.EDGE
+			card.plaque.glow.Visible = self.inspect == slot
 			continue
 		end
 		local legal = self:action(slot) ~= nil
-		card.button.BackgroundColor3 = if selected then COLOR_SELECTED else Theme.PANEL_LIGHT
-		card.edge.Color = if selected then Theme.GOLD else Theme.EDGE
-		card.button.Position = UDim2.fromOffset(card.button.Position.X.Offset, if selected then CARD_Y - 1 else CARD_Y)
-		card.name.TextTransparency = if waiting and legal then 0 else 0.45
+		card.plaque.glow.Visible = selected
+		Theme.paint(card.plaque, (if selected then Theme.selectedSkin else Theme.panelSkin)(ACCENTS[slot]))
+		card.button.Position = UDim2.fromOffset(card.button.Position.X.Offset, if selected then -4 else 0)
+		card.name.TextTransparency = if waiting and not legal then 0.35 else 0
 	end
 	self:refreshInfo()
 
@@ -572,7 +611,7 @@ function Controls.refresh(self: Controls)
 		if isTarget and unit then
 			rows = self:drawForecast(box, unit, self.state.units[id])
 		end
-		box.tag.Position = UDim2.new(0.5, 0, 1, 5 + rows * (CHASER + 2))
+		box.tag.Position = UDim2.new(0.5, 0, 1, 4 + rows * CHASER)
 	end
 end
 
@@ -587,18 +626,17 @@ function Controls.drawForecast(self: Controls, box: TargetBox, unit: any, target
 	self.forecasts[key] = forecast
 	local count = #forecast.chasers
 	-- Squeezed together when a passive makes the chain longer than usual.
-	local pitch = math.min(CHASER + 4, (TARGET.X + 2) / math.max(count, 1))
+	local pitch = math.min(CHASER + 2, (TARGET.X + 40) // math.max(count, 1))
 	for i, id in forecast.chasers do
 		local chaser = self.state.units[id]
 		local face = Theme.frame(box.chain, {
 			Name = id,
-			Position = UDim2.new(0.5, (i - 1 - count / 2) * pitch + (pitch - CHASER) / 2, 0, 0),
+			Position = UDim2.new(0.5, (i - 1) * pitch - (count * pitch) // 4 * 2, 0, 0),
 			Size = UDim2.fromOffset(CHASER, CHASER),
 			BackgroundColor3 = Icons.backdrop(chaser.defId, chaser.element),
 			ZIndex = i,
 		})
-		Theme.edge(face, Theme.CRIT, 1)
-		Icons.setPortrait(
+		Icons.setFace(
 			Icons.image(face, { Size = UDim2.fromScale(1, 1) }),
 			chaser.defId,
 			chaser.element,
@@ -612,7 +650,9 @@ function Controls.drawForecast(self: Controls, box: TargetBox, unit: any, target
 	elseif forecast.damage > 0 then
 		table.insert(
 			tags,
-			if forecast.lethal then `<font color="#{Theme.CRIT:ToHex()}">KO!</font>` else `{forecast.damage}`
+			if forecast.lethal
+				then `{forecast.damage} <font color="#{Theme.CRIT:ToHex()}">KO!</font>`
+				else `{forecast.damage}`
 		)
 		local relation = Query.elementRelation(unit.element, target.element)
 		if relation > 0 then

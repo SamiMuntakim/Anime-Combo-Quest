@@ -1,4 +1,4 @@
-# Anime Combo Quest (Working Title)
+# Anime Combo Quest
 
 A pixel-art, turn-based anime chase-combo RPG for Roblox.
 

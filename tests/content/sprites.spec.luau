@@ -3,6 +3,7 @@
 
 local fs = require("@lune/fs")
 
+local Mobs = require("../../src/shared/Data/Mobs")
 local MoveClip = require("../../src/client/Battle/MoveClip")
 local Moves = require("../../src/shared/Data/Moves")
 local Units = require("../../src/shared/Data/Units")
@@ -51,7 +52,7 @@ return function(t: any)
 				for _, pose in POSES do
 					assert(data.poses[pose], `missing {pose}`)
 				end
-				for slot, moveId in Units.byId[id].kit :: any do
+				for slot, moveId in (Units.byId[id] or Mobs.byId[id]).kit :: any do
 					local clip = data.moves[slot]
 					assert(clip, `missing {slot}`)
 					local hits = math.max(Moves[moveId].hits, 1)
@@ -86,6 +87,12 @@ return function(t: any)
 		end
 	end)
 
+	t.it("every mob has its own sprites", function()
+		for _, id in Mobs.order do
+			assert(fs.isDir(`{ROOT}/{id}`), `{id} has no sprites`)
+		end
+	end)
+
 	t.describe("move clip timing", function()
 		local function frame(ms: number, hit: boolean?): MoveClip.ClipFrame
 			return { ms = ms, hit = hit }
@@ -106,6 +113,15 @@ return function(t: any)
 			local one, three = MoveClip.hitTimes(clip, 1), MoveClip.hitTimes(clip, 3)
 			assert(#one == 1 and one[1] == 0.2)
 			assert(#three == 3 and three[1] == 0.1 and three[2] == 0.2)
+		end)
+
+		t.it("uses the pack's own hit times when the counts agree", function()
+			local timed = table.clone(clip)
+			timed.frames =
+				{ frame(100), { ms = 100, hit = true, hits = { 0, 90 } }, { ms = 200, hit = true, hits = { 50 } } }
+			local three = MoveClip.hitTimes(timed, 3)
+			assert(math.abs(three[2] - 0.19) < 1e-9 and math.abs(three[3] - 0.25) < 1e-9)
+			assert(MoveClip.hitTimes(timed, 2)[2] == 0.2)
 		end)
 	end)
 end

@@ -156,9 +156,59 @@ return function(t)
 			t.expect(a1.statuses.SHIELD.value).toBe(100)
 			t.expect(a1.statuses.ATTACK_UP ~= nil).toBeTruthy()
 		end)
+
+		t.it("Know Your Place: hits harder below half HP only", function()
+			local function dealt(share: number): number
+				local tyrant = F.unit({ passive = Passives.shrine_tyrant_passive })
+				local state = start({ tyrant }, F.dummies(1))
+				state.units.B1.hp = state.units.B1.maxHp * share
+				local events = BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+				local total = 0
+				for _, e in F.ofType(events, "HIT_LANDED") do
+					total += e.damage
+				end
+				return total
+			end
+			t.expect(dealt(0.5)).toBe(dealt(1))
+			t.expect(dealt(0.49)).toBe(math.floor(dealt(1) * 1.2))
+		end)
+
+		t.it("Know Your Place: heals once for every enemy his Ult defeats", function()
+			local state = start({ roster("shrine_tyrant") }, F.dummies(3))
+			local a1 = state.units.A1
+			a1.cooldowns.ULT = 0
+			a1.hp = 1
+			state.units.B1.hp, state.units.B2.hp = 1, 1
+			BattleSim.step(state, { slot = "ULT", targetId = "B3" })
+			t.expect(a1.hp).toBe(1 + 2 * math.floor(a1.maxHp * 0.15))
+		end)
+
+		t.it("Rising Tide: a chase takes a turn off his Ult, and keeps the target up for the next chaser", function()
+			local state = start(Snapshot.team({ "tidebreaker", "limitless_frost", "shrine_tyrant" }), F.dummies(1))
+			BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+			F.stepUntilAwaiting(state, "A2")
+			state.units.A1.cooldowns.ULT = 4
+			state.units.B1.hp = state.units.B1.maxHp
+			local chased = {}
+			for _, e in F.ofType(BattleSim.step(state, { slot = "SKILL", targetId = "B1" }), "CHASE_TRIGGERED") do
+				table.insert(chased, `{e.chaser} {e.trigger}`)
+			end
+			t.expect(table.concat(chased, ",")).toBe("A1 HIGH_FLOAT,A2 HIGH_FLOAT")
+			t.expect(state.units.A1.cooldowns.ULT).toBe(3)
+		end)
 	end)
 
 	t.describe("Kits", function()
+		t.it("Breaker Cannon strips two buffs before it lands", function()
+			local state = start({ roster("tidebreaker") }, F.dummies(1))
+			state.units.A1.cooldowns.ULT = 0
+			give(state, "B1", "SHIELD", 5000)
+			give(state, "B1", "DEFENSE_UP")
+			local events = BattleSim.step(state, { slot = "ULT", targetId = "B1" })
+			t.expect(#F.ofType(events, "STATUS_DISPELLED")).toBe(2)
+			t.expect(F.ofType(events, "HIT_LANDED")[1].shieldAbsorbed).toBe(0)
+		end)
+
 		t.it("Lightning Avenger's chase Burns, and Storm Lance always Stuns a Burning target", function()
 			local launcher = F.unit({
 				kit = {

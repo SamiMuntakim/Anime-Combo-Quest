@@ -80,29 +80,37 @@ export type Actor = typeof(setmetatable(
 		statusVersion: number, -- goes up on every status change
 		stateLabel: TextLabel,
 		marker: Frame,
+		outlines: { ImageLabel }, -- a one-pixel edge round the sprite
+		active: boolean,
 	},
 	Actor
 ))
 
 local WIDTH, HEIGHT = 64, 104
-local BAR_WIDTH = 78 -- units stand 85 apart
-local NAME_Y = 15 -- the name sits this far above the bottom of the bar
+local BAR_WIDTH = 118 -- element icon and health bar; units in a row stand 128 apart
+local BAR_HEIGHT = 32
+local CHIPS_PER_ROW = 3
 
 function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info, home: Vector2): Actor
 	local color = Theme.ELEMENT_COLOR[info.element] or Color3.new(0.8, 0.8, 0.8)
 	local facing = if info.side == "A" then 1 else -1
 
+	-- An ellipse in whole art pixels.
 	local shadow = Theme.frame(world, {
 		Name = info.id .. "_Shadow",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Size = UDim2.fromOffset(64, 14),
-		BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 0.55,
+		Size = UDim2.fromOffset(68, 14),
+		BackgroundTransparency = 1,
 		ZIndex = 1,
 	})
-	local shadowCorner = Instance.new("UICorner")
-	shadowCorner.CornerRadius = UDim.new(1, 0)
-	shadowCorner.Parent = shadow
+	for i, inset in { 20, 8, 2, 0, 2, 8, 20 } do
+		Theme.frame(shadow, {
+			Position = UDim2.fromOffset(inset, (i - 1) * 2),
+			Size = UDim2.new(1, -2 * inset, 0, 2),
+			BackgroundColor3 = Theme.OUTLINE,
+			BackgroundTransparency = 0.5,
+		})
+	end
 
 	local root = Theme.frame(world, {
 		Name = info.id,
@@ -160,38 +168,24 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 	})
 	outlined(arm)
 
-	-- Overhead, from the bottom up: health bar, name, status chips.
+	-- Overhead, from the bottom up: health bar with the element, status chips.
 	local overlay = Theme.frame(overlays, {
 		Name = info.id .. "_Overlay",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Size = UDim2.fromOffset(BAR_WIDTH, 80),
+		Size = UDim2.fromOffset(BAR_WIDTH, BAR_HEIGHT),
 		BackgroundTransparency = 1,
 	})
 	local bar = HealthBar.new(clock, overlay, info.side == "B", false, {
 		Name = "Hp",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 14, 1, -2),
-		Size = UDim2.fromOffset(BAR_WIDTH - 14, 12),
+		Position = UDim2.fromOffset(26, 6),
+		Size = UDim2.fromOffset(BAR_WIDTH - 26, 22),
 	})
-	Icons.glyph(overlay, info.element, {
-		Name = "Element",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0, 6, 1, -8),
-		Size = UDim2.fromOffset(20, 20),
-		ZIndex = 5,
-	})
-	Theme.fitLabel(overlay, 12, {
-		Name = "Name",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 0, 1, -NAME_Y),
-		Size = UDim2.new(1, 0, 0, 13),
-		Text = string.match(info.name, "%S+$") or info.name, -- last word; full names overlap
-	})
+	Icons.glyph(overlay, info.element, { Name = "Element", Size = Icons.GLYPH, ZIndex = 5 })
 	local chips = Theme.frame(overlay, {
 		Name = "Statuses",
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 0, 1, -NAME_Y - 14),
-		Size = UDim2.fromOffset(BAR_WIDTH, 20),
+		Position = UDim2.fromOffset(0, 2),
+		Size = UDim2.fromOffset(BAR_WIDTH, 24),
 		BackgroundTransparency = 1,
 	})
 	local stateLabel = Theme.label(overlays, {
@@ -199,19 +193,23 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		AnchorPoint = Vector2.new(0.5, 0),
 		Size = UDim2.fromOffset(120, 14),
 		Text = "",
-		TextSize = 12,
 		TextColor3 = Color3.fromRGB(120, 230, 255),
 	})
 	local marker = Theme.frame(overlays, {
 		Name = info.id .. "_Marker",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Size = UDim2.fromOffset(70, 6),
-		BackgroundColor3 = Color3.fromRGB(255, 240, 120),
+		Size = UDim2.fromOffset(72, 8),
+		BackgroundColor3 = Theme.OUTLINE,
 		Visible = false,
 	})
-
+	Theme.frame(marker, {
+		Position = UDim2.fromOffset(2, 2),
+		Size = UDim2.new(1, -4, 1, -4),
+		BackgroundColor3 = Theme.GOLD,
+	})
 	local sheet = Sprites.get(info.defId, info.skin)
 	local image: ImageLabel?, white: ImageLabel? = nil, nil
+	local outlines: { ImageLabel } = {}
 	if sheet then
 		body.Visible, head.Visible = false, false
 		local function layer(content: any, z: number): ImageLabel
@@ -226,8 +224,14 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 			label.Parent = root
 			return label
 		end
-		image = layer(sheet.content, 1)
-		white = layer(sheet.whiteContent, 2);
+		for i, offset in { Vector2.new(-2, 0), Vector2.new(2, 0), Vector2.new(0, -2), Vector2.new(0, 2) } do
+			local outline = layer(sheet.whiteContent, 1)
+			outline.Position += UDim2.fromOffset(offset.X, offset.Y)
+			outline.ImageColor3 = Theme.OUTLINE
+			outlines[i] = outline
+		end
+		image = layer(sheet.content, 2)
+		white = layer(sheet.whiteContent, 3);
 		(white :: ImageLabel).Visible = false
 	end
 
@@ -269,6 +273,8 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		statusVersion = 0,
 		stateLabel = stateLabel,
 		marker = marker,
+		outlines = outlines,
+		active = false,
 	}, Actor)
 	self:setPose("IDLE")
 	self:setPos(home)
@@ -281,9 +287,9 @@ function Actor.height(self: Actor): number
 	return if self.sprite then self.sprite.bodyHeight or HEIGHT else HEIGHT
 end
 
--- Just above the name and status chips, where callouts go.
+-- Just above the health bar and status chips, where callouts go.
 function Actor.labelTop(self: Actor): Vector2
-	return self.pos - Vector2.new(0, self:height() + 4 + NAME_Y + 16 + self.chipsHeight)
+	return self.pos - Vector2.new(0, self:height() + 8 + BAR_HEIGHT + self.chipsHeight)
 end
 
 function Actor.setPos(self: Actor, pos: Vector2)
@@ -299,11 +305,6 @@ function Actor.setPos(self: Actor, pos: Vector2)
 	self.shadow.Position = UDim2.fromOffset(pos.X, self.home.Y)
 	local overlayY = if lying then pos.Y - 50 else pos.Y - self:height() - 4
 	self.overlay.Position = UDim2.fromOffset(pos.X, overlayY)
-	-- Names only while standing at home, so units mid-chain don't pile up labels.
-	local nameLabel = self.overlay:FindFirstChild("Name") :: TextLabel?
-	if nameLabel then
-		nameLabel.Visible = (pos - self.home).Magnitude < 4
-	end
 	self.stateLabel.Position = UDim2.fromOffset(pos.X, pos.Y + 6)
 	self.marker.Position = UDim2.fromOffset(self.home.X, self.home.Y + 10)
 end
@@ -403,12 +404,20 @@ function Actor.updateFrame(self: Actor)
 		local shade = if self.spotlit then 1 else 0.38
 		self.image.ImageColor3 = Color3.new():Lerp(self.statusFx:tint(self.clock.now), shade)
 		-- Half there while a dodge is ready.
-		self.image.ImageTransparency = if self.statuses.DODGE then 0.25 + 0.12 * math.sin(self.clock.now * 5) else 0
+		local faded = if self.statuses.DODGE then 0.25 + 0.12 * math.sin(self.clock.now * 5) else 0
+		self.image.ImageTransparency = faded
+		for _, outline in self.outlines do
+			outline.ImageColor3 = if self.active and self.spotlit then Theme.AURA else Theme.OUTLINE
+			outline.ImageTransparency = faded
+		end
 	end
 	local clip = self.clip or sheet.poses[self.pose] or sheet.poses.IDLE
 	local cellIndex = clip.start + MoveClip.frameAt(clip, self.clock.now - self.poseAt) - 1
 	for _, label in { self.image, self.white } :: { ImageLabel } do
 		Sprites.show(label, cellIndex, sheet.cell, sheet.columns, self.look)
+	end
+	for _, outline in self.outlines do
+		Sprites.show(outline, cellIndex, sheet.cell, sheet.columns, self.look)
 	end
 end
 
@@ -486,7 +495,7 @@ end
 
 function Actor.drawStatuses(self: Actor)
 	self.statusVersion += 1
-	self.chipsHeight = StatusChips.draw(self.chips, self.statuses, 17, 4, true)
+	self.chipsHeight = StatusChips.draw(self.chips, self.statuses, CHIPS_PER_ROW, true)
 end
 
 -- `details` is only needed when a status starts or refreshes.
@@ -502,11 +511,11 @@ function Actor.setStatus(self: Actor, status: string, on: boolean, details: Stat
 	end
 end
 
--- The sim counts durations down at the start of the unit's turn (Stun waits for
--- the turn it skips) and only logs the ones that end, so keep count here.
+-- The sim counts durations down at the start of the unit's turn (Stun and Charm wait
+-- for the turn they skip) and only logs the ones that end, so keep count here.
 function Actor.countDownStatuses(self: Actor)
 	for id, status in self.statuses do
-		if id ~= "STUN" then
+		if id ~= "STUN" and id ~= "CHARM" then
 			status.turns = math.max(0, status.turns - 1)
 		end
 	end
@@ -520,10 +529,14 @@ end
 
 function Actor.setActive(self: Actor, active: boolean)
 	self.marker.Visible = active
+	self.active = active
 end
 
 function Actor.kill(self: Actor)
 	self.alive = false
+	for _, outline in self.outlines do
+		outline.ImageColor3 = Theme.OUTLINE
+	end
 	self.airborne = false
 	self:setPose("KO")
 	-- Units KO'd mid-air fall to the ground.
@@ -539,6 +552,9 @@ function Actor.kill(self: Actor)
 		head.BackgroundTransparency = a * 0.6
 		if image then
 			image.ImageTransparency = a * 0.6
+			for _, outline in self.outlines do
+				outline.ImageTransparency = a * 0.6
+			end
 		end
 	end)
 	self.shadow.Visible = false

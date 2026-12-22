@@ -81,26 +81,34 @@ function Query.elementRelation(attacker: Types.Element, defender: Types.Element)
 	return 0
 end
 
+local MODIFIERS: { [Types.StatusId]: number } = {
+	ATTACK_UP = Config.ATTACK_MOD,
+	ATTACK_DOWN = Config.ATTACK_MOD,
+	DEFENSE_UP = Config.DEFENSE_MOD,
+	DEFENSE_DOWN = Config.DEFENSE_MOD,
+}
+
+-- Strength of an Attack / Defense Up or Down with this `value`; nil for other statuses.
+function Query.modifier(id: Types.StatusId, value: number): number?
+	local usual = MODIFIERS[id]
+	return if usual and value > 0 then value else usual
+end
+
+local function modifierOn(unit: Unit, id: Types.StatusId): number
+	local status = unit.statuses[id]
+	return if status then Query.modifier(id, status.value) or 0 else 0
+end
+
 function Query.effectiveAtk(unit: Unit): number
-	local mod = 1
-	if unit.statuses.ATTACK_UP then
-		mod += Config.ATTACK_MOD
-	end
-	if unit.statuses.ATTACK_DOWN then
-		mod -= Config.ATTACK_MOD
-	end
-	return unit.stats.atk * mod
+	return unit.stats.atk * (1 + modifierOn(unit, "ATTACK_UP") - modifierOn(unit, "ATTACK_DOWN"))
 end
 
 function Query.effectiveDef(unit: Unit): number
-	local mod = 1
-	if unit.statuses.DEFENSE_UP then
-		mod += Config.DEFENSE_MOD
-	end
-	if unit.statuses.DEFENSE_DOWN then
-		mod -= Config.DEFENSE_MOD
-	end
-	return unit.stats.def * mod
+	return unit.stats.def * (1 + modifierOn(unit, "DEFENSE_UP") - modifierOn(unit, "DEFENSE_DOWN"))
+end
+
+function Query.isBackRow(unit: Unit): boolean
+	return unit.slot % 2 == 0
 end
 
 function Query.isImmuneToCombo(unit: Unit, comboState: Types.ComboState): boolean

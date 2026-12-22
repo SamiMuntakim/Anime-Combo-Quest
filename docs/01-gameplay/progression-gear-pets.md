@@ -9,7 +9,7 @@
 
 ## 1. Purpose & Scope
 
-**Owns:** Every vertical and horizontal power-progression lever outside raw unit acquisition—unit leveling, awakening, gear (slots, rarities, substats, upgrading, reforging), pets (Update 1), team power calculation, and the progression difficulty curve across Story and Infinite Waves.  
+**Owns:** Every vertical and horizontal power-progression lever outside raw unit acquisition—unit leveling, awakening, gear (slots, rarities, stats, upgrading), pets (Update 1), team power calculation, and the progression difficulty curve across Story and Infinite Waves.  
 **Does NOT own:** Currency faucet/sink balancing spreadsheet ([currency-and-sinks.md](../04-economy-and-liveops/currency-and-sinks.md)) or Auction House trading mechanics ([auction-house-and-trading.md](../04-economy-and-liveops/auction-house-and-trading.md)).
 
 ---
@@ -20,7 +20,7 @@
 - **Awakening:** Upgrades a unit's `Passive` and/or `Ult` without breaking the 5-part kit structure.
 - **Gear Stats (NO Speed!):** `HP`, `ATK`, `DEF`, `CRIT_RATE`, `CRIT_DMG` (the 5 canonical stats; no status chance/resist exists). Tradeable on the Auction House later (so every gear instance needs a unique immutable server UUID from day 1!).
 - **Pets (Update 1):** Do NOT take one of the 4 combat slots. Each pet provides **1 team-wide passive** + **1 battle-start effect** (e.g., apply status, team shield). Also visible following the player in the Social Hub!
-- **Policy Guardrail (from `POLICY_AND_ETHICS.md` §3):** **Upgrades that can fail** and **random stat rerolls bought with Robux (or Robux-buyable currency)** count as **Paid Random Items**! Gear upgrading MUST NOT fail for paid currency, and Gear Reforging must use **free earnable ore only** (or deterministic stat selection) to stay clean!
+- **Policy Guardrail (from `POLICY_AND_ETHICS.md` §3):** **Upgrades that can fail** and **random stat rerolls bought with Robux (or Robux-buyable currency)** count as **Paid Random Items**! Gear upgrading MUST NOT fail for paid currency, and gear has no random rerolls (PRD D-07).
 - **Storage Fair-Limit Rule (from `MECHANICS_CATALOG.md` #21):** Extra Gear/Pet/Unit storage slots are strong, fair sellers (APL sells +250 gear bag / +100 pet bag at 149 R, +1 team/roster slots escalating 99/199/349/499), **provided the free base limit is generous and never punishes early play**.
 
 ---
@@ -35,14 +35,14 @@
 
 ### 3.2 Awakening System *(TBD)*
 - [ ] Number of Awakening tiers (e.g., `0 → 1 → 2 → 3` or `★1 → ★5`).
-- [ ] Exact unlock materials (duplicates/shards + farmable elemental essence so free players can awaken any owned unit over time).
+- [ ] Exact unlock materials (farmable shards and essence, never duplicates, so free players can awaken any owned unit over time).
 - [ ] Power & visual payoff per tier (stat bump, Passive/Ult upgrade, unit card frame upgrade, Hub aura).
 
 ### 3.3 Gear System (MVP Basic → Full) *(TBD)*
-- [ ] **Slot Count per Unit:** Decide (`2 slots` like APL: e.g., Weapon + Charm/Relic, OR `4 slots`). *Recommendation: start with 2 clean slots for phone readability & low menu friction.*
-- [ ] **Gear Rarities & Main/Substats:** Define fixed main stat per slot + 1–3 substats from the 7 legal stats.
+- [x] **Slot Count per Unit:** 2 slots (PRD D-07), e.g. Weapon + Charm/Relic.
+- [ ] **Gear Rarities & Stats:** Fixed stats per item, no random rolls (PRD D-07), from the 5 canonical stats.
 - [ ] **Set Bonuses? (Optional):** Decide whether 2-piece sets exist (e.g., `+15% DEF`, `+15% Crit Rate`) to add team-building counter-play for Async PvP.
-- [ ] **Upgrading & Reforging:** Deterministic upgrade levels (+0 to +10, 100% success rate, no failure frustration) + free-ore Reforge rules (explicitly isolated from Robux so it never triggers paid-random-item laws).
+- [ ] **Upgrading:** Fixed upgrade levels (+0 to +10, 100% success rate). No random reforging: ore is sold in bundles, so it would become a paid random item.
 - [ ] **Salvage / Auto-Sell:** Converting spare low-rarity gear into upgrade ore/gold; free bag size (e.g., 150–250 slots) vs. paid expansion.
 
 ### 3.4 Pets System *(Update 1 Spec Stub)*
@@ -67,9 +67,9 @@
 
 ## 5. Open Questions
 
-- [ ] 2 gear slots vs. 4 gear slots? (2 slots keeps UI tiny on mobile and matches APL.)
+- [x] 2 gear slots (PRD D-07).
 - [ ] Can players freely swap gear between units at 0 cost? *(Strongly recommended: free unequip encourages team experimentation around chase chains!)*
-- [ ] Should Awakening require *only* unit-specific dupes, or allow universal farmable shards so F2P players can max a Mythic over weeks? *(Universal shards = huge retention driver and anti-P2W win.)*
+- [x] Awakening uses farmable shards only, never duplicates (PRD D-05).
 
 ---
 

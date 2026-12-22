@@ -290,6 +290,10 @@ function Page.problems(self: Page): { string }
 	end
 	local at, size = canvas.AbsolutePosition, canvas.AbsoluteSize
 	local scale = size.X / 960
+	-- The battle hangs its HUD from the edges of the screen instead of the canvas.
+	local safe = self.world.gui:FindFirstChild("AppSafeArea")
+	local safeAt = (safe.AbsolutePosition - at) / scale
+	local safeEnd = safeAt + safe.AbsoluteSize / scale
 	for _, node in canvas:GetDescendants() do
 		if not node:IsA("GuiObject") or not shown(node) then
 			continue
@@ -322,7 +326,13 @@ function Page.problems(self: Page): { string }
 			if w < 39.5 or h < 39.5 then
 				table.insert(out, string.format("button too small: %s is %.0fx%.0f", name, w, h))
 			end
-			if x < -0.5 or x + w > 960.5 or (not inScroll and (y < -0.5 or y + h > 540.5)) then
+			local left, top, right, bottom = 0, 0, 960, 540
+			if node:FindFirstAncestor("Hud") then
+				-- Its art pixels are rounded, which can cost a pixel or two.
+				left, top, right, bottom = safeAt.X - 2, safeAt.Y - 2, safeEnd.X + 2, safeEnd.Y + 2
+			end
+			local wide = x < left - 0.5 or x + w > right + 0.5
+			if wide or (not inScroll and (y < top - 0.5 or y + h > bottom + 0.5)) then
 				table.insert(
 					out,
 					string.format("button off the canvas: %s at %.0f,%.0f size %.0fx%.0f", name, x, y, w, h)

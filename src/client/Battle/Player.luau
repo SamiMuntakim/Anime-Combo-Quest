@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Actor = require("./Actor")
 local BattleStats = require("./BattleStats")
+local Callouts = require("./Callouts")
 local Clock = require("./Clock")
 local Fx = require("./Fx")
 local Hud = require("./Hud")
@@ -59,9 +60,10 @@ export type Player = typeof(setmetatable(
 		skip: boolean,
 		combo: number,
 		lastCaster: Actor.Actor?,
+		favored: string?, -- whose passive just went off in this move, for the healing that follows
 		clones: { Actor.Actor },
 		tallies: { [Actor.Actor]: Fx.Tally }, -- damage totals for the move playing now
-		calls: { [Actor.Actor]: { at: number, count: number } }, -- recent callouts, so they stack
+		callouts: Callouts.Callouts,
 		onPassive: ((unitId: string) -> ())?,
 		onHit: ((by: Actor.Actor, target: Actor.Actor, hit: Event, combo: number) -> ())?,
 		skins: { [string]: Sprites.Skin }, -- by unit id, "A1"
@@ -86,9 +88,10 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 		skip = false,
 		combo = 0,
 		lastCaster = nil :: Actor.Actor?,
+		favored = nil :: string?,
 		clones = {},
 		tallies = {},
-		calls = {},
+		callouts = Callouts.new(clock, stage),
 		onPassive = nil :: ((unitId: string) -> ())?,
 		onHit = nil :: ((Actor.Actor, Actor.Actor, Event, number) -> ())?,
 		skins = {},
@@ -101,6 +104,17 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 			clone:updateFrame()
 		end
 		self:aimCamera()
+		self.callouts:update()
+	end)
+	-- Units spread out on wider screens, so follow the screen when it changes.
+	stage:whenFit(function()
+		for _, actor in self.actors do
+			local waiting = (actor.pos - actor.home).Magnitude < 1
+			actor.home = stage:home(actor.info.side, actor.info.slot)
+			if waiting then
+				actor:teleport(actor.home)
+			end
+		end
 	end)
 	return self
 end
@@ -125,13 +139,9 @@ function Player.aimCamera(self: Player)
 	self.stage:look(center - Vector2.new(0, 60), zoom)
 end
 
--- Floating text over a unit. Several in a row stack upwards instead of overlapping.
+-- Floating words over a unit.
 function Player.callout(self: Player, actor: Actor.Actor, text: string, color: Color3?, glyph: string?)
-	local now = self.clock.now
-	local last = self.calls[actor]
-	local count = if last and now - last.at < 0.6 then last.count + 1 else 0
-	self.calls[actor] = { at = now, count = count }
-	self.fx:callout(actor:labelTop() - Vector2.new(0, 24 * (count % 5)), text, color, glyph)
+	self.callouts:add(actor, text, color, glyph)
 end
 
 ---------------------------------------------------------------------------
@@ -351,8 +361,12 @@ function Player.applyComboState(self: Player, target: Actor.Actor, state: string
 		if self.shot then
 			self.shot = { a = target, b = by, zoom = math.min(self.shot.zoom + 0.15, 1.6) }
 		end
+		local again = state == "HIGH_FLOAT" and target.airborne and target.pos.Y <= ground + offset.Y + 10
 		target.airborne = true
 		target:setPose("AIR")
+		if again then -- already up there: thrown higher, then falls back to the same height
+			return target:arcTo(Vector2.new(x, ground + offset.Y), 0.3, 60)
+		end
 		return target:moveTo(Vector2.new(x, ground + offset.Y), if state == "HIGH_FLOAT" then 0.16 else 0.1, "outQuad")
 	elseif state == "KNOCKDOWN" then
 		target.airborne = false
@@ -366,9 +380,41 @@ function Player.applyComboState(self: Player, target: Actor.Actor, state: string
 		target:setPose("KNOCKBACK")
 		self.sfx:play("blast")
 		self.stage:shake(4)
-		local newX = math.clamp(x + away * offset.X, 80, Theme.CANVAS.X - 80)
+		local newX = math.clamp(x + away * offset.X, self.stage.safe.Min.X + 60, self.stage.safe.Max.X - 60)
 		return target:moveTo(Vector2.new(newX, ground), 0.15, "outQuad")
 	end
+end
+
+-- Who the move itself heals ("HEAL") or gives each status to; not what passives add afterwards.
+function Player.affected(self: Player, beat: Beat): { [string]: { Actor.Actor } }
+	local out: { [string]: { Actor.Actor } } = {}
+	for _, e in beat.after do
+		if e.type == "PASSIVE_TRIGGERED" then
+			break
+		end
+		local key = if e.type == "HEAL_APPLIED"
+			then "HEAL"
+			elseif e.type == "STATUS_APPLIED" or e.type == "STATUS_REFRESHED" then e.status
+			else nil
+		if key then
+			out[key] = out[key] or {}
+			table.insert(out[key], self.actors[e.target])
+		end
+	end
+	return out
+end
+
+-- Shows one status of a beat (landed or blocked) ahead of its other results.
+function Player.reveal(self: Player, beat: Beat, status: string)
+	local rest = {}
+	for _, e in beat.after do
+		if e.status == status then
+			self:handle(e)
+		else
+			table.insert(rest, e)
+		end
+	end
+	beat.after = rest
 end
 
 -- Applies the non-hit results of a beat in log order (states, statuses, heals, deaths).
@@ -395,7 +441,7 @@ function Player.setupUnits(self: Player, units: { Event })
 	self.shot, self.finalHit = nil, nil
 	table.clear(self.actors)
 	table.clear(self.clones)
-	table.clear(self.calls)
+	self.callouts:clear()
 	for _, u in units do
 		local info: Actor.Info = {
 			id = u.id,
@@ -409,7 +455,7 @@ function Player.setupUnits(self: Player, units: { Event })
 			skin = self.skins[u.id],
 		}
 		self.actors[u.id] =
-			Actor.new(self.clock, self.stage.world, self.stage.overlays, info, Stage.home(u.side, u.slot))
+			Actor.new(self.clock, self.stage.world, self.stage.overlays, info, self.stage:home(u.side, u.slot))
 	end
 	self.hud:setUnits(units :: any)
 end
@@ -439,6 +485,7 @@ function Player.handle(self: Player, e: Event)
 		self.hud:setRound(e.round, e.order)
 		self:pause(0.2)
 	elseif t == "TURN_START" then
+		self.favored = nil
 		for id, actor in self.actors do
 			actor:setActive(id == e.unit)
 		end
@@ -484,6 +531,10 @@ function Player.handle(self: Player, e: Event)
 	elseif t == "HEAL_APPLIED" then
 		local actor = self.actors[e.target]
 		actor:setHp(e.hp)
+		local healer = if self.favored == e.source then self.actors[e.source or ""] else nil
+		if healer and healer.sprite and healer.sprite.effects.renew then
+			self.fx:once(healer.sprite, "renew", actor.pos) -- healing from a passive has no move to show it
+		end
 		if e.amount > 0 then
 			self.fx:number(actor.pos - Vector2.new(0, 90), e.amount, "heal")
 			self.sfx:play("heal")
@@ -512,6 +563,7 @@ function Player.handle(self: Player, e: Event)
 			self:callout(actor, STATUS_LOST[t], Color3.fromRGB(220, 235, 255), e.status)
 		end
 	elseif t == "PASSIVE_TRIGGERED" then
+		self.favored = e.unit
 		self:callout(self.actors[e.unit], string.upper(e.name) .. "!", Theme.GOLD)
 		if self.onPassive then
 			self.onPassive(e.unit)
@@ -527,6 +579,11 @@ function Player.handle(self: Player, e: Event)
 		local actor = self.actors[e.unit]
 		self:callout(actor, "STUNNED", Theme.STATUS.STUN.color, "STUN")
 		actor:setStatus("STUN", false)
+		self:pause(0.4)
+	elseif t == "CHARM_SKIPPED_TURN" then
+		local actor = self.actors[e.unit]
+		self:callout(actor, "CHARMED", Theme.STATUS.CHARM.color, "CHARM")
+		actor:setStatus("CHARM", false)
 		self:pause(0.4)
 	elseif t == "UNIT_DEFEATED" then
 		self.actors[e.unit]:kill()
@@ -646,6 +703,7 @@ function Player.playBeat(self: Player, beat: Beat)
 	-- Support moves light everyone; attacks light only the fighters.
 	self:spotlight(if #beat.hits > 0 then beat else nil)
 	self.lastCaster = beat.caster
+	self.favored = nil
 	local move = if beat.moveId then Moves[beat.moveId] else nil
 	if beat.kind == "ACTION_CAST" then
 		if move and move.slot == "ULT" then

@@ -9,7 +9,7 @@ local MenuIconData = require("./MenuIconData")
 local Sprites = require("../Battle/Sprites")
 local Theme = require("./Theme")
 
-local Units = require(ReplicatedStorage.Shared.Data.Units)
+local Fighters = require(ReplicatedStorage.Shared.Data.Fighters)
 
 local Icon = {}
 
@@ -64,7 +64,7 @@ function Icon.portrait(parent: Instance, unitId: string, props: { [string]: any 
 	for key, value in props do
 		(label :: any)[key] = value
 	end
-	local element = Units.byId[unitId].element
+	local element = Fighters.get(unitId).element
 	local sheet = Sprites.get(unitId, skin)
 	if sheet then
 		Icons.setPortrait(label, unitId, element, 1)

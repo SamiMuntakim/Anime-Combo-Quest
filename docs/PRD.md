@@ -1,6 +1,6 @@
-# Product Requirements Document (PRD) — Anime Combo Quest (Working Title)
+# Product Requirements Document (PRD) — Anime Combo Quest
 
-> **Status:** Skeleton v0.1 · **Last Updated:** 2026-12-20  
+> **Status:** Skeleton v0.2 — all 8 root decisions locked · **Last Updated:** 2026-12-22  
 > **Seed Document:** [GAME_DESIGN.md](../GAME_DESIGN.md) (Draft v0.6)  
 > **Market & Monetization Basis:** `/Users/bisheshkhanal/Desktop/projects/roblox-game-research/` (Dec 2026 dataset)  
 > **Planning How-To:** [PLANNING_PROCESS.md](./PLANNING_PROCESS.md) · **Shared Contracts:** [CONTRACTS.md](./CONTRACTS.md)  
@@ -10,7 +10,7 @@
 
 ## 1. Executive Summary & Pitch
 
-**Anime Combo Quest** (working title) is a **pixel-art, turn-based anime gacha RPG** on Roblox combining:
+**Anime Combo Quest** is a **pixel-art, turn-based anime gacha RPG** on Roblox combining:
 - **Accessible collection & progression meta** proven by *Anime Pixel Legends* (summons, gear, pets, story stages, infinite waves, raids, skins, social hub).
 - **Tactical turn-based chase-combo combat** inspired by *Naruto Online* and *Summoners War* (4-unit slots, no speed stat, 4 physical combo states that trigger automatic multi-unit fight-scene chase chains, auto-first / manual-optional).
 
@@ -50,7 +50,7 @@ Synthesizing `roblox-game-research` (`PLAYBOOK.md`, `GENRES.md`, `POLICY_AND_ETH
 | Who can pay (16+ first audience) | 2 / 2 | Turn-based anime RPGs skew 13–18+. Fits Roblox's 16+ launch gate and unlocks the **+42% US 18+ DevEx rate ($0.0054/R)** if we avoid R6 (we show no 3D avatar at all and leave the experience on R15). |
 | What do I own? | 2 / 2 | Growing roster of units, skins, gear, pets, titles, hub cosmetics. |
 | Who sees what I own? | 2 / 2 | **Only if we build the Social Hub** (follower unit/pet, Mythic summon server announcements, VIP tags, Arena podiums). *Without a hub, this drops to 0.* |
-| Fair friction / pacing | 2 / 2 | Multiple fair sinks: unit leveling, gear crafting/reforging, storage space, battle speed, cosmetic collecting. |
+| Fair friction / pacing | 2 / 2 | Multiple fair sinks: unit leveling, gear crafting/upgrading, storage space, battle speed, cosmetic collecting. |
 | Better with friends? | 1 / 2 | Hub flexing, gifting, whole-server boosts, async PvP rivalries at launch; rises to 2/2 with Co-op Raids in Update 2. |
 | Cheap weekly sellables? | 1 / 2 | **Needs batched art pipeline.** Unit skins/recolor editions, VFX/kill sounds, and seasonal bundles make weekly drops cheap once sprite templates exist. |
 | **Total** | **14 / 16** | **Strong earning potential**, contingent on solving the three structural risks below. |
@@ -62,7 +62,7 @@ Why `GENRES.md` warned solo devs away from Anime RPGs (47/100 owner score despit
 | Risk | Evidence from Research | Mandatory Architectural Mitigation | Sub-Plan Owner |
 |---|---|---|---|
 | **1. Art & Animation Bottleneck** | Anime RPGs need large rosters (APL advertises 90+); hand-animating unique frames per move breaks small teams. | **Batched modular pixel-art pipeline:** shared humanoid pixel base rig/template, limited canonical pose sheets (idle, attack, hit, float, knockdown, dash), procedural motion (tweens, hitstop, smears, screen shake), and a reusable elemental VFX library. | [character-design-batching.md](./02-visuals-and-audio/character-design-batching.md), [move-and-vfx-design.md](./02-visuals-and-audio/move-and-vfx-design.md) |
-| **2. Paid Random Item (Gacha) Regulation & Backlash** | Paid chance is blocked for **all of Australia**, **under-18 UK**, **under-18/unverified Brazil**, regulated in **Belgium/Netherlands**; Roblox Home (Aug 2026) penalizes buyer regret; APL's 99R summon-skip drew top player complaints. | **Compliant & fair shop architecture:** server-enforced `PolicyService` checks; live 100% odds; **Direct-Purchase / Deterministic Shelf** for restricted regions (or strictly separating free-earned summon currency from paid direct-purchase items); never lock basic animation-skip QoL behind Robux; lead with repeatable **Developer Products**, Skins, Bundles, Gifts, and honest Passes. | [summon-and-acquisition.md](./03-menus-and-shop/summon-and-acquisition.md), [shop-catalog-and-pricing.md](./03-menus-and-shop/shop-catalog-and-pricing.md), [compliance-and-risk.md](./06-production-and-launch/compliance-and-risk.md) |
+| **2. Paid Random Item (Gacha) Regulation & Backlash** | Paid chance is blocked for **all of Australia**, **under-18 UK**, **under-18/unverified Brazil**, regulated in **Belgium/Netherlands**; Roblox Home (Aug 2026) penalizes buyer regret; APL's 99R summon-skip drew top player complaints. | **Same model as APL, with the required checks (D-02):** server-enforced `PolicyService` checks, live 100% odds, and for restricted players no paid summons, gem-free versions of bundles and VIP, and a direct-purchase unit shelf. **Accepted risk:** APL's paid summon-skip is copied even though it drew complaints there (D-04). | [summon-and-acquisition.md](./03-menus-and-shop/summon-and-acquisition.md), [shop-catalog-and-pricing.md](./03-menus-and-shop/shop-catalog-and-pricing.md), [compliance-and-risk.md](./06-production-and-launch/compliance-and-risk.md) |
 | **3. Anime IP / DMCA Exposure** | Roblox prohibits unauthorized IP; takedowns (*Vox Seas*, alleged *Anime Adventures*) disrupt live games for weeks or permanently. | **Swappable sprite architecture + parody art rules ([CONTRACTS.md](./CONTRACTS.md) §7):** recognizable homage designs drawn 100% by us (no tracing), mandatory fallback sprite per unit, zero franchise names/logos/symbols/move names, 1-to-1 swappable sprite-sheet manifest per unit ID so any flagged design can be swapped in minutes without touching code. | [02-visuals-and-audio/OVERVIEW.md](./02-visuals-and-audio/OVERVIEW.md), [compliance-and-risk.md](./06-production-and-launch/compliance-and-risk.md) |
 
 ---
@@ -89,8 +89,8 @@ We align feature scope directly with the proven monetization rollout gates from 
 |---|---|---|---|---|
 | **Phase 0: Full Plan** | Stage 0 (Idea) | Lock this entire PRD tree + `CONTRACTS.md` | Monetization thesis & ethics red lines locked | All Wave 1–3 sub-plans marked `Locked` |
 | **Phase 1: Vertical Slice / Prototype** | Stage 1 (Prototype) | `BattleSim` pure engine + unit tests, Fight Screen playback, Auto/Manual, 6–10 starter units, 10 Story stages, basic Hub, ProfileStore + Receipt/Refund/Policy infra | **Nothing on sale yet** (commerce & policy infra built and Emulator-tested) | Playtesters ask to play again; zero data/receipt bugs |
-| **Phase 2: Small Public Test (Soft Launch)** | Stage 2–3 (Test & Fix First Minutes) | Full MVP loop: 12–15 launch units, Summons (with pity + compliance shelf), Leveling/Awakening, Basic Gear, Story Ch.1–2 + Infinite Waves, Daily Quests, basic Social Hub | **3 items only:** Starter Pack (49–99 R), 1 Small Cosmetic (35 R), 1 Repeatable Helper (25–49 R) | Tested on real phones; first-3-min FTUE fixed; **D1 ≥ 8%**, **Session ≥ 8–10 min** |
-| **Phase 3: Launch Shop & Growth** | Stage 4–5 (Full Shop & Repeat Levers) | Expanded roster (~20–30 units), Unit Skins, Pets, Async PvP Arena, Hub showcase & server announcements | **Full Core Shop:** 5–7 Passes (VIP, 2x Drops/XP, Storage, 3x Speed), Price Ladder (25–1,299 R), Skins, Bundles, **Gift copies**, Whole-server boosts, Rotating Skin Shelf | **D1 ≥ 10%**, **1%+ buyers**, **Session ≥ 13 min** |
+| **Phase 2: Small Public Test (Soft Launch)** | Stage 2–3 (Test & Fix First Minutes) | Full MVP loop: 12 launch units, Summons (with pity + compliance shelf), Leveling/Awakening, Basic Gear, Story Ch.1–2 + Infinite Waves, Daily Quests, basic Social Hub | **3 items only:** Starter Pack (49–99 R), 1 Small Cosmetic (35 R), 1 Repeatable Helper (25–49 R) | Tested on real phones; first-3-min FTUE fixed; **D1 ≥ 8%**, **Session ≥ 8–10 min** |
+| **Phase 3: Launch Shop & Growth** | Stage 4–5 (Full Shop & Repeat Levers) | Expanded roster (~20–30 units), Unit Skins, Pets, Async PvP Arena, Hub showcase & server announcements | **Full Core Shop:** 6 Passes (VIP, 2x Drops, Gear Bag, Pet Storage, 3x Speed, Skip Summon Animation), Paid Gem packs + paid 10x summon, Price Ladder (25–1,999 R), Skins, Bundles, **Gift copies**, Whole-server boosts, Rotating Skin Shelf | **D1 ≥ 10%**, **1%+ buyers**, **Session ≥ 13 min** |
 | **Phase 4: Seasons & LiveOps** | Stage 6 (Season) | Monthly themed events (isolated event currency), PvP Seasons, Battle Pass track (10+ tiers to start) | Season Pass (299–499 R), Event Bundles, Cosmetic Editions | **D7 ≥ 3%**, sustainable weekly/biweekly drop cadence |
 | **Phase 5: Endgame & Scale** | Stage 7 (Scale) | Co-op Raids / Guild Bosses, **Auction House** (built last!), Real-time Draft PvP | Private Servers, Membership/Plus links, Earnings-based Roblox Ads (≤4% reinvestment) | **ARPDAU ≥ 4 R**, zero dupe/exploit incidents |
 
@@ -163,20 +163,54 @@ docs/
 
 ---
 
-## 7. Executive Decisions to Lock First (Wave 0)
+## 7. Executive Decisions (Wave 0) — All Locked
 
-Before filling out detailed leaf sub-plans, these **8 root decisions** must be locked here because every downstream branch depends on them:
+Chosen by Sami. If another doc disagrees with this section, this section wins.
 
-- [ ] **D-01 Final Title, Setting & Visual Hook:** Final game name, original world framing (why these anime-inspired warriors fight together), and 1-sentence thumbnail hook.
-- [ ] **D-02 Gacha / Paid-Random-Item Strategy:** Choose exact model:
-  - *Option A (Cleanest compliance):* Summon Gems are earnable-only (no Robux→Summon path); Robux buys direct units/shards on a deterministic shelf, skins, passes, storage, boosts, bundles.
-  - *Option B (Dual-path compliant gacha):* Paid Gems can summon in unrestricted regions (with live odds + pity), while restricted players (`ArePaidRandomItemsRestricted`) see an equivalent Direct-Purchase / Fixed-Order Shelf.
-- [ ] **D-03 Team Size & Art Production Reality:** Who creates pixel art (in-house vs. commissioned vs. hybrid), target sprite resolution (e.g., 32×32 vs. 48×48 vs. 64×64), and launch roster count (10 vs. 13 vs. 16 units).
-- [ ] **D-04 Core Monetization Red Lines:** Confirm our strict ethical guardrails (e.g., free 1x/2x battle speed & summon animation skip? Paid 3x speed OK? Zero paid PvP stat advantage? Max SKU price ceiling ~1,299–1,999 R?).
-- [ ] **D-05 Duplicate Unit Rule:** What happens when a player pulls a duplicate unit? (Awakening shards / star promotion / universal shop currency — affects Roster, Summon odds, Economy, and Persistence.)
+- [x] **D-01 Title & World — LOCKED 2026-12-22:** The title is **Anime Combo Quest**. The world is set up like Anime Pixel Legends: no overarching story, just a series of worlds, each a pixel parody of a famous anime setting with its own enemies and boss. One world = one Story chapter. World names are our own ([CONTRACTS.md](./CONTRACTS.md) §7 applies to places too). Thumbnail hook: "Build a team of 4 and unleash a 20-hit anime combo."
+- [x] **D-02 Gacha & Monetization — LOCKED 2026-12-22: copy Anime Pixel Legends** (the old Option B).
+  - **Gems** are earned by playing and pay for normal summons. They also come in Robux bundles and VIP.
+  - **Paid Gems** are a separate balance sold for Robux, and only pay for a **paid 10x summon** with better odds. Gems can't be turned into Paid Gems.
+  - Robux also buys passes, bundles, skins and small helpers. Every Robux item has a gift version at the same price. Prices are in §7.1.
+  - **Required by Roblox, so not optional:** because Gems come in Robux bundles, *every* banner counts as a paid random item. All banners show full odds. Players flagged `ArePaidRandomItemsRestricted` can't buy Paid Gems or the paid 10x, get gem-free versions of bundles and VIP, and can buy units directly at fixed prices. They can still summon with Gems they earned.
+- [x] **D-03 Art & Roster — LOCKED 2026-12-22:** Art is made in-house. Sprites are **128×128** ([CONTRACTS.md](./CONTRACTS.md) §6). Launch with **12 units**:
+  - **1 Mythic:** Limitless Frost.
+  - **3 Legendary:** Yellow Flash, Shrine Tyrant, Lightning Avenger.
+  - **4 Epic:** Orange Fox Ninja, Crimson Crow, Tidebreaker, Cherry Blossom Medic.
+  - **4 Rare (free starter team):** Iron Monk, Gale Ronin, Venom Shade, Lotus Sage.
+  - Still to draw: the 4 Rares and the Medic.
+- [x] **D-04 Red Lines — LOCKED 2026-12-22: same limits as Anime Pixel Legends.**
+  - **Free:** 1x and 2x battle speed, Auto, and skipping chain/ult animations in battle.
+  - **Paid:** 3x battle speed and skipping summon animations.
+  - **Never sold:** stats, or wins in PvP. Paid summons can still get a player strong units sooner; that is accepted.
+  - **Highest price for one item:** 1,999 R.
+- [x] **D-05 Duplicates — LOCKED 2026-12-22:** The first 5 duplicates of a unit each give a small stat bonus (starting value +2%, +10% at most). They are a bonus, never needed: all content must be beatable without them, and awakening doesn't use them. After that, extra **Legendary and Mythic** copies can be traded or sold on the auction house. Extra Rare and Epic copies turn into Gold. Details: [CONTRACTS.md](./CONTRACTS.md) §2.1.
 - [x] **D-06 Social Hub Scope for MVP — LOCKED 2026-12-21:** The **whole game is 2D**, Anime Pixel Legends-style. The Hub is a 2D side-view pixel plaza where every player appears as their showcase unit sprite, with Summon Altar, Battle Gate, Shop and Leaderboard stations (also on HUD buttons). No 3D world or avatar. See [CONTRACTS.md](./CONTRACTS.md) §6.
-- [ ] **D-07 Gear & Pet MVP Boundary:** Confirm Gear is simplified in MVP (e.g., 2 slots matching APL) and Pets ship in Update 1 (or light MVP version?).
-- [ ] **D-08 Platform & Target Device Baseline:** Confirm **Mobile Portrait vs. Landscape** (landscape is standard for Roblox + 4v4 side-view fight scenes) and minimum phone spec target.
+- [x] **D-07 Gear & Pets — LOCKED 2026-12-22:** 2 gear slots per unit, with fixed stats and fixed upgrades (no random rolls). Pets ship in Update 1.
+- [x] **D-08 Platform — LOCKED 2026-12-22:** Landscape, phone first, computer supported. Aim for 60 FPS and never drop below 30 on a 4 GB Android phone.
+
+### 7.1 Anime Pixel Legends price reference
+
+From fan guides read on 2026-12-22, not the game itself. **They disagree on several prices, so check the in-game shop before setting ours.** Prices are in Robux.
+
+| Item | APL price | Notes |
+|---|---:|---|
+| VIP pass | 199 | +25% gems from playing, daily gems, gold tag |
+| 3x Speed pass | 149 | 2x is free in most guides |
+| Bigger Bag pass | 149 | +250 gear slots |
+| More Pet Storage pass | 149 | +100 pet slots (ours: with pets in Update 1) |
+| Skip Summon Animation pass | 99 | Mythic cutscenes still play |
+| 2x Drops pass | 399 | Gear drops only, not summons |
+| Paid Gem packs | 79 / 199 / 399 / 999 | Double on first purchase; gem amounts differ between guides |
+| Paid 10x summon | 500 Paid Gems (one guide says 800) | 1% Mythic, 20% Legendary; no pity mentioned |
+| Starter / Hero / Legend bundles | 99 / 499 / 1,499 | One per account; from one guide only |
+| Skins | 399–599 | |
+| Skin bundle | 1,999 | Their most expensive item |
+| Revive | 49 | PvE only, 3 per run; from one guide only |
+
+Not copied: Instant Crest Roll, because we have no crests.
+
+Sources: [Paid Gems](https://allthings.how/anime-pixel-legends-paid-gems-prices-bundles-and-paid-x10-summons/) · [Passes](https://www.animepixel-legends.wiki/game-passes/) · [Shop](https://www.u7buy.com/blog/anime-pixel-legends-shop-guide/) · [Auction house](https://www.u7buy.com/blog/anime-pixel-legends-auction-house-guide/) · [Worlds](https://animepixellegendstierlist.site/wiki/)
 
 ---
 

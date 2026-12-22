@@ -21,7 +21,8 @@ local function canChase(unit: Unit, comboState: Types.ComboState, chased: { [str
 	if not unit.alive or unit.statuses.STUN or chased[unit.id] then
 		return false
 	end
-	local triggers = unit.kit.CHASE.triggers
+	local chase: Types.MoveDef? = unit.kit.CHASE -- mobs have none
+	local triggers = if chase then chase.triggers else nil
 	return triggers ~= nil and table.find(triggers, comboState) ~= nil
 end
 
@@ -96,6 +97,10 @@ function Chains.resolve(
 			comboCount = ctx.combo,
 		})
 		current = Effects.executeMove(state, chaser, move, target, ctx)
+		local passive = chaser.passive
+		if passive and passive.onChase and chaser.alive and not isBattleOver() then
+			Effects.runPassive(state, chaser, passive.onChase, chaser)
+		end
 	end
 	return chases
 end

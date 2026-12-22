@@ -6,15 +6,19 @@
 export type EffectPlacement = {
 	-- Where it plays, if not on the caster:
 	--   TARGETS: on the ground under every target
+	--   AFFECTED: on the ground under everyone the move gives `by` to
 	--   START: where the caster stood when the move began
 	--   SCREEN: at a fixed spot on the canvas (`offset`), behind the fighters and never mirrored
 	--   BEAM: stretched from the hand to the farthest target
 	--   DODGE: not during the move; it plays when the unit dodges something
-	at: ("TARGETS" | "START" | "SCREEN" | "BEAM" | "DODGE")?,
+	at: ("TARGETS" | "AFFECTED" | "START" | "SCREEN" | "BEAM" | "DODGE")?,
+	by: string?, -- AFFECTED: a status, or "HEAL"
 	offset: Vector2?, -- extra canvas pixels
-	scale: number?, -- size multiplier (tracked effects)
+	scale: number?, -- size multiplier (tracked and staged effects)
+	fill: boolean?, -- grow with screens wider than the canvas (a panel as wide as the canvas)
 	front: boolean?, -- draw a held effect in front of the body instead of behind it
-	behind: boolean?, -- draw a TARGETS effect behind the target, to wrap around it
+	behind: boolean?, -- draw it behind the target (TARGETS) or behind the caster
+	spread: { center: Vector2, amount: number }?, -- TARGETS: scatter by where the art puts it, around `center` (in the cell)
 	titled: boolean?, -- write the move's name on it (SCREEN panels with an empty title strip)
 }
 
@@ -32,24 +36,28 @@ export type Staging = {
 	dashIn: boolean?, -- run up in the DASH pose before the clip starts
 	travel: { number }?, -- { first, last } clip frames during which the unit closes in
 	blinks: { Blink }?,
+	drop: number?, -- `travel` ends this many canvas pixels below the target, to strike it from underneath
+	land: number?, -- frame during which the unit alone drops to the ground
 	dive: number?, -- frame during which the unit drops to the ground, taking an airborne target with it
 	blinkHome: boolean?, -- teleport home afterwards instead of running
 	distance: number?, -- how far from the target it stops, in canvas pixels
 	dim: number?, -- how dark the arena gets
+	reveal: { frame: number, status: string }?, -- this status shows up when `frame` begins, before the rest
 	effects: { [string]: EffectPlacement }?,
 }
 
 local MoveStaging: { [string]: Staging } = {
-	lightning_avenger_attack = { dashIn = true, distance = 80 },
-	-- Charges at home, sprints on frames 5-6, palm lands on frame 7.
-	lightning_avenger_skill = { travel = { 5, 6 }, distance = 58, dim = 0.45 },
-	-- Runs down the target dragging the blade, first cut on frame 4.
-	lightning_avenger_chase = { travel = { 1, 3 }, distance = 84 },
+	lightning_avenger_attack = { dashIn = true, distance = 88 },
+	-- Charges at home, sprints on frame 5, palm lands on frame 6.
+	lightning_avenger_skill = { travel = { 5, 5 }, distance = 74, dim = 0.45 },
+	-- Dives at the downed target, then punch, sweep, knee and flying heel.
+	lightning_avenger_chase = { travel = { 1, 1 }, distance = 60 },
+	-- Never leaves his spot: the eye fills the arena, then black fire rises under every target.
 	lightning_avenger_ult = {
-		dim = 0.65,
+		dim = 0.7,
 		effects = {
-			eye = { offset = Vector2.new(0, -80) }, -- clears the HP bar and move name
-			inferno = { at = "TARGETS" },
+			iris = { at = "SCREEN", offset = Vector2.new(426, 210), scale = 1.62 },
+			pyre = { at = "TARGETS" },
 		},
 	},
 
@@ -111,7 +119,7 @@ local MoveStaging: { [string]: Staging } = {
 	crimson_crow_ult = {
 		dim = 0.75,
 		effects = {
-			iris = { at = "SCREEN", offset = Vector2.new(480, 150), titled = true },
+			iris = { at = "SCREEN", offset = Vector2.new(426, 134), titled = true },
 			grasp_back = { at = "TARGETS", offset = Vector2.new(0, -52), behind = true },
 			grasp_front = { at = "TARGETS", offset = Vector2.new(0, -52) },
 		},
@@ -138,11 +146,124 @@ local MoveStaging: { [string]: Staging } = {
 	limitless_frost_ult = {
 		dim = 0.8,
 		effects = {
-			infinity = { at = "SCREEN", offset = Vector2.new(480, 160) },
-			void = { at = "SCREEN", offset = Vector2.new(480, 230) },
+			infinity = { at = "SCREEN", offset = Vector2.new(426, 142) },
+			void = { at = "SCREEN", offset = Vector2.new(426, 204) },
 			beam = { at = "BEAM" },
 			nova = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 0.75 },
 		},
+	},
+
+	-- Never moves: two flicks of the finger, and the cuts open on the target.
+	shrine_tyrant_attack = {
+		effects = {
+			rend = {
+				at = "TARGETS",
+				offset = Vector2.new(0, -62),
+				spread = { center = Vector2.new(144, 80), amount = 1 },
+				scale = 2.2,
+			},
+			nick = {
+				at = "TARGETS",
+				offset = Vector2.new(0, -62),
+				spread = { center = Vector2.new(144, 80), amount = 1 },
+				scale = 1.6,
+			},
+		},
+	},
+	-- Draws an arrow of fire at home; it bursts three times where it lands.
+	shrine_tyrant_skill = {
+		dim = 0.45,
+		effects = {
+			arrow = { front = true },
+			inferno = { at = "TARGETS", offset = Vector2.new(0, -66), scale = 1.25 },
+		},
+	},
+	-- Appears beside the target at its height, shreds it, kicks it away, then drops.
+	shrine_tyrant_chase = {
+		dim = 0.35,
+		blinks = { { frame = 1, distance = 82 } },
+		land = 7,
+		blinkHome = true,
+	},
+	-- The shrine rises behind him, and everyone in front of it is cut to pieces.
+	shrine_tyrant_ult = {
+		dim = 0.75,
+		effects = {
+			altar = { behind = true },
+			cleave = {
+				at = "TARGETS",
+				offset = Vector2.new(0, -56),
+				spread = { center = Vector2.new(136, 70), amount = 0.45 },
+				scale = 1.3,
+			},
+		},
+	},
+
+	-- Stops well short: the arm does the rest.
+	tidebreaker_attack = { dashIn = true, distance = 112 },
+	tidebreaker_skill = { dashIn = true, distance = 62, dim = 0.3 },
+	-- Springs up under the floating target: knee, then an uppercut that sends it higher.
+	tidebreaker_chase = { travel = { 1, 2 }, distance = 34, drop = 70, land = 7 },
+	-- Winds up at home, steps in, and the giant fist covers the last stretch.
+	tidebreaker_ult = {
+		travel = { 8, 10 },
+		distance = 180,
+		dim = 0.6,
+		effects = { fist = { front = true }, blast = { scale = 1.4 } },
+	},
+
+	-- Blows a kiss from home; the crowned heart only appears if it charms.
+	jade_empress_attack = {
+		effects = { charm = { at = "AFFECTED", by = "CHARM", offset = Vector2.new(0, -94) } },
+	},
+	jade_empress_skill = {
+		dim = 0.35,
+		effects = { renew = { at = "AFFECTED", by = "HEAL" } },
+	},
+	-- Runs up to the blasted-away target and lifts it with her heel.
+	jade_empress_chase = {
+		travel = { 1, 3 },
+		distance = 80,
+		effects = { renew = { at = "AFFECTED", by = "HEAL" } },
+	},
+	-- Her gaze fills the arena, hearts bloom over whoever falls for it, then the vow shields the team.
+	jade_empress_ult = {
+		dim = 0.7,
+		reveal = { frame = 8, status = "CHARM" },
+		effects = {
+			gaze = { at = "SCREEN", offset = Vector2.new(426, 204), scale = 1.45, fill = true },
+			charm = { at = "AFFECTED", by = "CHARM", offset = Vector2.new(0, -94) },
+			aegis = { at = "AFFECTED", by = "ATTACK_UP", offset = Vector2.new(0, -62) },
+		},
+	},
+
+	-- Redwake Pirates. Most run up and strike with the weapon's reach as the distance.
+	redwake_deckhand_attack = { dashIn = true, distance = 76 },
+	redwake_corsair_attack = { dashIn = true, distance = 92 },
+	redwake_viper_attack = { dashIn = true, distance = 72 },
+	redwake_brute_attack = { dashIn = true, distance = 82 },
+	redwake_guard_attack = { dashIn = true, distance = 66 },
+	redwake_headsman_attack = { dashIn = true, distance = 64 },
+	redwake_captain_attack = { dashIn = true, distance = 78 },
+	redwake_marksman_attack = {
+		effects = { spark = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.5 } },
+	},
+	redwake_tempest_attack = {
+		effects = { pierce = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.75 } },
+	},
+	redwake_surgeon_attack = {
+		effects = { renew = { at = "AFFECTED", by = "HEAL" } },
+	},
+	-- Rushes in with the axe raised; the ground breaks under everyone it hits.
+	redwake_headsman_skill = {
+		travel = { 3, 5 },
+		distance = 60,
+		dim = 0.4,
+		effects = { fault = { at = "TARGETS" } },
+	},
+	redwake_captain_skill = {
+		dim = 0.35,
+		effects = { aegis = { at = "AFFECTED", by = "ATTACK_UP", offset = Vector2.new(0, -66) } },
 	},
 
 	orange_fox_ninja_attack = { dashIn = true, distance = 76 },

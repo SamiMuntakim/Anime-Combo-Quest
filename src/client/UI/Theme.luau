@@ -25,6 +25,7 @@ export type ToneName =
 local rgb = Color3.fromRGB
 local WHITE = Color3.new(1, 1, 1)
 local INK = Battle.OUTLINE
+local PANEL_LIGHT = rgb(66, 56, 118)
 
 local function tone(deep: Color3, base: Color3, light: Color3, shine: Color3, text: Color3?): Tone
 	return { deep = deep, base = base, light = light, shine = shine, text = text or WHITE }
@@ -32,18 +33,18 @@ end
 
 local Theme = {}
 
-Theme.CANVAS = Battle.CANVAS
+Theme.CANVAS = Vector2.new(960, 540)
 Theme.PIXEL = 2 -- canvas pixels per art pixel
 
 -- Pixel font: headings, numbers and short labels. These sizes keep its pixels even.
-Theme.FONT = Battle.FONT
+Theme.FONT = Enum.Font.Arcade
 Theme.SMALL = 15
 Theme.LABEL = 22
 Theme.HEADING = 29
 Theme.TITLE = 44
 Theme.HUGE = 59
 -- Everything that is a sentence.
-Theme.FONT_BODY = Battle.FONT_BODY
+Theme.FONT_BODY = Enum.Font.BuilderSansBold
 Theme.BODY = 18
 Theme.NOTE = 16
 
@@ -55,12 +56,12 @@ Theme.GOOD = rgb(120, 235, 130)
 Theme.BAD = rgb(255, 120, 110)
 Theme.READY = rgb(236, 52, 64)
 Theme.PANEL = Battle.PANEL
-Theme.PANEL_LIGHT = Battle.PANEL_LIGHT
+Theme.PANEL_LIGHT = PANEL_LIGHT
 Theme.EDGE = Battle.EDGE
 
 local TONES: { [string]: Tone } = {
 	panel = tone(rgb(20, 17, 34), Battle.PANEL, Battle.EDGE, rgb(142, 128, 190)),
-	raised = tone(rgb(34, 29, 54), Battle.PANEL_LIGHT, rgb(112, 100, 158), rgb(160, 146, 208)),
+	raised = tone(rgb(34, 29, 54), PANEL_LIGHT, rgb(112, 100, 158), rgb(160, 146, 208)),
 	quiet = tone(rgb(40, 34, 64), rgb(76, 67, 112), rgb(120, 108, 166), rgb(176, 162, 220)),
 	gold = tone(rgb(176, 72, 20), rgb(255, 158, 36), rgb(255, 214, 70), rgb(255, 246, 170)),
 	blue = tone(rgb(24, 50, 140), rgb(48, 108, 224), rgb(110, 182, 255), rgb(196, 230, 255)),

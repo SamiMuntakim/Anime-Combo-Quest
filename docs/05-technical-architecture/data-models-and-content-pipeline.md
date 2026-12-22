@@ -39,7 +39,7 @@ Define exact field names, types, optionality, and invariants for each data table
 ### 3.2 Automated CI Content Validators (Prevent Bugs & Policy Violations at PR Time!) *(TBD)*
 List every static assertion our CI script runs over `src/shared/Data/` on every commit:
 - [ ] **Combat Invariants:** No unit has both `SUPER_ARMOR` and `TAUNT`; every unit has all 5 kit parts; no Passive applies a Combo State; Super Armor share ≤ ~10% of roster.
-- [ ] **Odds & Policy Invariants:** Every Banner's base odds sum to **exact 100.00%**; every `isPaidRandomItem == true` SKU declares a `fallbackDirectSkuId` (if Option B) or triggers a build failure if Option A forbids paid random items!
+- [ ] **Odds & Policy Invariants:** Every Banner's base odds sum to **exact 100.00%**; every `isPaidRandomItem == true` SKU declares a `fallbackDirectSkuId`, and every SKU containing `FREE_GEMS` or `PAID_GEMS` declares what restricted players get instead.
 - [ ] **Shop Invariants:** Every `ProductDef` has non-empty `iconAssetId` and `description`; no Bundle contains a random item unless flagged; no Quest requires spending paid currency.
 - [ ] **Art Manifest Integrity:** Every `UnitDef.visualManifestId`, `MoveDef.vfxTemplateId`, and `SkinDef.unitId` resolves to a valid existing entry (zero broken links!).
 - [ ] **IP Hygiene Lint (Simple Safeguard):** Blocklist check preventing accidental official anime names/franchise terms from sneaking into `displayName` or move names!

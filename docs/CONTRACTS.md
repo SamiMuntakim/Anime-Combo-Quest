@@ -1,6 +1,6 @@
 # Shared Cross-Domain Contracts (Single Source of Truth)
 
-> **Status:** Skeleton v0.2 · Last updated 2026-12-21 — combat taxonomy reconciled with [GAME_DESIGN.md](../GAME_DESIGN.md) v0.8 (11 statuses, 5 stats, no status chance/resist); rendering and IP-art contracts added (§6–7). Lock remaining `TBD` fields in Wave 0–1.  
+> **Status:** Skeleton v0.3 · Last updated 2026-12-22 — sprites set to 128×128 with the 50-frame layout the finished units use (§6); currencies and duplicate copies follow PRD D-02 and D-05 (§2). Lock remaining `TBD` fields in Wave 0–1.  
 > **Parent:** [PRD.md](./PRD.md) · **Governance:** [PLANNING_PROCESS.md](./PLANNING_PROCESS.md)
 
 Every domain (`01-gameplay` through `06-production-and-launch`) **must** reference these canonical IDs, taxonomies, and cross-domain interfaces rather than inventing local definitions.
@@ -29,6 +29,8 @@ Every domain (`01-gameplay` through `06-production-and-launch`) **must** referen
 | `POISON` | Debuff | Damage at start of target's turn, scales off **target max HP** | Stacks up to 3 (4 via passive) | 2 turns |
 | `STUN` | Debuff | Skip next turn, can't chase; grants 1-turn Stun Immunity after it ends | Refresh only | 1 turn |
 | `SILENCE` | Debuff | Attack only (no Skill/Ult); cooldowns still tick; chases still work | Refresh only | `TBD (1 or 2 turns)` |
+| `CHARM` | Debuff | Skip next turn, but chases and counterattacks still work; Stun Immunity blocks it and follows it | Can't be stacked or extended | 1 turn |
+| `PROVOKE` | Debuff | Shown as "Taunted": has to target whoever applied it, until that unit falls | Refresh only | 1 turn |
 | `ATTACK_DOWN` | Debuff | ATK −X% (suggested 30%) | Refresh only | 2 turns |
 | `DEFENSE_DOWN` | Debuff | DEF −X% (suggested 50%) | Refresh only | 2 turns |
 | `SHIELD` | Buff | Absorbs damage up to an amount | Keep the larger shield (no stack) | 2 turns or until broken |
@@ -73,18 +75,26 @@ Every domain (`01-gameplay` through `06-production-and-launch`) **must** referen
 
 ## 2. Canonical Currencies & Resource Types
 
-*To be finalized with exact free/paid wall rules in Wave 0 (D-02) and [currency-and-sinks.md](./04-economy-and-liveops/currency-and-sinks.md).*
+*Follows PRD D-02 (Anime Pixel Legends model). Amounts live in [currency-and-sinks.md](./04-economy-and-liveops/currency-and-sinks.md).*
 
 | Canonical ID | Working Name | Paid with Robux? | Can Buy Random Items? | Primary Sinks |
 |---|---|---|---|---|
-| `GOLD` | Gold / Coins (`TBD`) | `TBD (Prefer No)` | No | Unit leveling, gear upgrades, AH listing fee |
-| `FREE_GEMS` | Gems (`TBD`) | No (earnable only) | Yes (Free Banners) | Summons, daily shop refreshes, QoL |
-| `PAID_GEMS` | Super Gems (`TBD` — depends on D-02) | Yes (if Option B) | Only if unrestricted + Direct Shelf exists | Direct-shelf unlocks, skins, bundles, banners (unrestricted) |
+| `GOLD` | Gold / Coins (`TBD`) | No | No | Unit leveling, gear upgrades, auction fees |
+| `FREE_GEMS` | Gems (`TBD`) | Not sold alone, but included in Robux bundles and VIP. Restricted players get versions without gems | Yes (normal banners) | Summons, awakening fee (`TBD`) |
+| `PAID_GEMS` | Paid Gems (`TBD`) | Yes (packs and bundles) | Yes: the paid 10x summon only, never for restricted players | Paid 10x summon |
 | `UNIT_XP` | XP Scrolls / Tomes | Indirect via bundles | No | Leveling units |
-| `AWAKEN_MAT` | Awakening Shards / Dupes | No / Direct Shelf `TBD` | No | Awakening passive/ult |
-| `GEAR_ORE` | Reforge Ore (`TBD`) | Indirect via bundles | **WARNING:** Paid reroll = paid random item! Keep free or deterministic. | Gear upgrades/reforging |
+| `AWAKEN_MAT` | Awakening Shards | No | No | Awakening passive/ult. Earned by playing; duplicates are never required |
+| `GEAR_ORE` | Ore (`TBD`) | Indirect via bundles | No. Upgrades are fixed. **WARNING:** adding random rerolls would make ore a paid random item | Gear upgrades |
 | `ARENA_TICKET` | Arena Tickets | Optional small refill `TBD` | No | Async PvP attacks |
 | `EVENT_TOKEN` | Seasonal Event Currency | Optional event packs | No (fixed event shop) | Limited-time event store (expires/isolated per Roblox guidance) |
+
+### 2.1 Duplicate copies (Locked 2026-12-22, PRD D-05)
+
+- A unit has a `grade` from 0 to 5. Each of the first 5 duplicates raises it by 1.
+- Grade gives a small stat bonus only: starting value **+2% HP, ATK and DEF per grade, +10% at most**. It never changes a kit, chase, passive or awakening.
+- All content must be beatable at grade 0.
+- After grade 5, `LEGENDARY` and `MYTHIC` duplicates are kept as spare copies that can be traded or sold on the auction house. `RARE` and `EPIC` duplicates turn into `GOLD` (`TBD` amount) and can't be traded.
+- Each spare copy has its own server ID and `originSource`, so `IsPaidItemTradingAllowed` can be enforced on copies that came from paid summons.
 
 ---
 
@@ -95,15 +105,15 @@ Exact Luau type definitions will live in [data-models-and-content-pipeline.md](.
 ### `UnitDef` (Gameplay ↔ Visuals ↔ Shop ↔ Tech)
 - `id` (immutable string, e.g. `"sand_gourd_guardian"`)
 - `displayName`, `epithet`, `rarity`, `element`, `role`
-- `baseStats` (7 canonical stats) + `growthCurveId`
+- `baseStats` (5 canonical stats) + `growthCurveId`
 - `kit`: `{ attackId, skillId, ultId, chaseId, passiveId }`
 - `visualManifestId` (**1-to-1 hot-swappable sprite & animation bundle** — decouples art from gameplay for IP/DMCA safety)
 - `skinIds`: list of valid `SkinDef.id`
-- `acquisitionSources`: `{ bannerIds, directShelfProductId?, storyUnlock?, shardCost? }`
+- `acquisitionSources`: `{ bannerIds, directShelfProductId?, storyUnlock? }`
 
 ### `MoveDef` (Gameplay ↔ Move/VFX Design ↔ Fight Screen)
 - `id`, `slot` (`ATTACK | SKILL | ULT | CHASE`)
-- `targetMode` (`SINGLE_ENEMY | AOE_ENEMY | SINGLE_ALLY | AOE_ALLY | SELF`)
+- `targetMode` (`SINGLE_ENEMY | SPLASH_ENEMY | AOE_ENEMY | SINGLE_ALLY | AOE_ALLY | SELF`)
 - `cooldown`, `startsOnCooldown`
 - `hitCount` (cosmetic split, e.g., 1..10 hits) + `damageMultiplier`
 - `appliesComboState` (`ComboState?` — primary target only on AoE)
@@ -123,7 +133,7 @@ Exact Luau type definitions will live in [data-models-and-content-pipeline.md](.
 - `grants`: deterministic payload (never random unless flagged!)
 - `isPaidRandomItem`: boolean (triggers `ArePaidRandomItemsRestricted` server gate + live odds UI)
 - `fallbackDirectSkuId?` (what restricted-region players see instead)
-- `priceStepTier`: `STEP_1_25_49 | STEP_2_99_199 | STEP_3_299_499 | STEP_4_799_1299`
+- `priceStepTier`: `STEP_1_25_49 | STEP_2_99_199 | STEP_3_299_499 | STEP_4_799_1999`
 - `storeIconAssetId`, `plainDescription` (required for Roblox Home/Search item discovery)
 
 ### `BattleLogEvent` (BattleSim ↔ Fight Screen ↔ Move/VFX)
@@ -135,7 +145,7 @@ Pure ordered stream emitted by `BattleSim.run(teamA, teamB, seed, options)`:
 - `COMBO_STATE_APPLIED` (target, state)
 - `CHASE_TRIGGERED` (chaser, triggerState, moveId, resultingState, runningComboCount)
 - `STATUS_APPLIED`, `STATUS_REFRESHED`, `STATUS_CLEANSED`, `STATUS_DISPELLED` (a buff was stripped), `HEAL_APPLIED`, `SHIELD_APPLIED`, `SHIELD_BROKEN`
-- `COUNTERATTACK_TRIGGERED` (unit, attacker — resolves after the enemy's action + chain), `STUN_SKIPPED_TURN`
+- `COUNTERATTACK_TRIGGERED` (unit, attacker — resolves after the enemy's action + chain), `STUN_SKIPPED_TURN`, `CHARM_SKIPPED_TURN`
 - `PASSIVE_TRIGGERED` (unit, passiveId, name — its effects follow as normal events)
 - `UNIT_DEFEATED`
 - `TURN_END`, `BATTLE_END` (winner, summaryStats)
@@ -160,8 +170,8 @@ Pure ordered stream emitted by `BattleSim.run(teamA, teamB, seed, options)`:
 ## 5. Open Contract Gaps (To Lock in Wave 0–1)
 
 - [ ] Lock exact rarity display names (`Rare / Epic / Legendary / Mythic` vs. custom anime rank names).
-- [ ] Lock free vs. paid currency separation (PRD D-02).
-- [ ] Lock exact canonical animation pose list per character sprite sheet (proposed 31-frame packed contract in §6.2).
+- [x] Lock free vs. paid currency separation (PRD D-02) — see §2.
+- [x] Lock exact canonical animation pose list per character sprite sheet — see §6.2.
 - [ ] Lock BattleSim deterministic RNG seed & manual-input turn protocol (step-by-step server turns vs. full-battle sim for auto/async PvP).
 - [ ] Lock Analytics Event Naming Convention (`event_name`, required properties: `placement`, `session_num`, `player_stage`).
 
@@ -172,30 +182,33 @@ Pure ordered stream emitted by `BattleSim.run(teamA, teamB, seed, options)`:
 The **entire game is 2D**, Anime Pixel Legends-style: battles, menus **and the Social Hub** are drawn with `ScreenGui` / `ImageLabel` pixel sprites. There is no 3D world, no 3D avatar and no 3D camera.
 
 ### 6.1 Rules every domain builds against
-- `Players.CharacterAutoLoads = false`; the client is a full-screen `ScreenGui` app on a **960×540 reference canvas**, landscape, scaled to the device with `UIScale` and letterboxing.
-- All sprites use `ResamplerMode.Pixelated`. Unit sprite cells are **96×96 px**, displayed at 192 reference px (1 sprite pixel = 2 canvas pixels). **Style (chosen by Sami, 2026-12-21): bright 16-bit sprites, not chibi.** Figures are ~60 px tall, about 4 heads. Saturated flat colours with one shadow tone; no black lines inside the figure (areas are edged in a darker shade of their own colour); one dark outline around the silhouette. Heads are hand-placed pixels, bodies are posed by the rig.
+- `Players.CharacterAutoLoads = false`; the client is a full-screen `ScreenGui` app on a **852×480 reference canvas**, landscape, scaled to the device with `UIScale`. No letterboxing: the backdrop and HUD bars extend past the canvas to the screen edges.
+- All sprites use `ResamplerMode.Pixelated`. Unit sprite cells are **128×128 px**, displayed at 256 reference px (1 sprite pixel = 2 canvas pixels). **Style (chosen by Sami, 2026-12-21): bright 16-bit sprites, not chibi.** Figures are ~60 px tall, about 4 heads. Saturated flat colours with one shadow tone; no black lines inside the figure (areas are edged in a darker shade of their own colour); one dark outline around the silhouette. Heads are hand-placed pixels, bodies are posed by the rig.
 - All positions in data (combo-state offsets, emitter sockets, hub stations) are in reference-canvas pixels.
 - **Social Hub = 2D side-view plaza.** Each player appears as their chosen showcase unit sprite (in its equipped skin), walking left/right; positions are relayed by the server at low rate and interpolated. Every station (Battle, Summon, Shop, Quests, Leaderboard) is also a HUD button (3-tap rule).
 
-### 6.2 Sprite sheet frame contract (per unit, 96×96 cells, 6 columns)
+### 6.2 Sprite sheet frame contract (per unit, 128×128 cells, 8 columns)
 
-Sheets are generated by `tools/sprites/<unit>.py`, which writes the preview data (`src/client/Battle/SpriteData/`) and a PNG for upload (`assets/sprites/`). Each sheet carries its own pose table, so frame counts may differ per unit; every unit must provide all of these poses.
+Art comes in as `assets/characters/<unit_id>/` and is imported with `tools/sprites/import_character.py`, which writes the game data to `src/client/Battle/SpriteData/<unit_id>/`. Pack format: [assets/characters/README.md](../assets/characters/README.md). All 7 finished units use exactly these clips and frame counts:
 
-| Pose | Frames | Used for |
-|---|---:|---|
-| `IDLE` | 4 | Standing |
-| `DASH` (also hub walk) | 4 | Run cycle: approach and return |
-| `WINDUP` | 2 | Charging a signature move |
-| `ATTACK` | 3 | Basic attack |
-| `CHASE` | 2 | Signature strike (chase, skill, ult impact) |
-| `CAST` | 1 | Ranged and support moves |
-| `HURT` | 1 | Hit while standing |
-| `AIR` | 2 | High / Low Float |
-| `KNOCKDOWN` | 1 | Slammed |
-| `KNOCKBACK` | 1 | Blasted back |
-| `KO` | 1 | Defeated |
+| Clip | Pose or slot | Frames | Used for |
+|---|---|---:|---|
+| `idle` | `IDLE` | 4 | Standing |
+| `dash` | `DASH` | 2 | Approach and return, hub walk |
+| `attack` | `ATTACK` | 6 | Basic attack |
+| `skill` | `SKILL` | 10 | Skill |
+| `chase` | `CHASE` | 8 | Chase |
+| `ult` | `ULT` | 14 | Ult |
+| `hurt` | `HURT` | 1 | Hit while standing |
+| `airborne` | `AIR` | 2 | High / Low Float |
+| `knockdown` | `KNOCKDOWN` | 1 | Slammed |
+| `knockback` | `KNOCKBACK` | 1 | Blasted back |
+| `ko` | `KO` | 1 | Defeated |
+| **Total** | | **50** | |
 
-Sprites face right; feet sit on y = 88 of the cell. A 96×96 bust portrait per unit/skin is still to come.
+The body sheet is 1024×896 (56 cells). 1024×1024 is the limit, so a unit can have at most 64 body frames. Effects go on their own sheet, also with 128×128 cells, centred on (64, 64).
+
+Sprites face right; the pivot is (64, 116), so feet sit on y = 116 of the cell. A 128×128 bust portrait per unit/skin is still to come.
 
 ---
 

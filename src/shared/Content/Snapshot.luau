@@ -1,12 +1,13 @@
 --!strict
--- Builds BattleSim UnitSnapshots from content data and a player's profile
--- (level, awakening, gear). Shared Data tables are never changed; whatever
+-- Builds BattleSim UnitSnapshots from content data (playable units and mobs) and
+-- a player's profile (level, awakening, gear). Shared Data tables are never changed; whatever
 -- awakening alters is copied first. BattleSim itself never reads Data/.
 
 local Awakening = require("./Awakening")
 local Economy = require("../Data/Economy")
 local Gear = require("../Data/Gear")
 local MetaTypes = require("../Meta/Types")
+local Mobs = require("../Data/Mobs")
 local Moves = require("../Data/Moves")
 local Passives = require("../Data/Passives")
 local Stages = require("../Data/Stages")
@@ -25,13 +26,23 @@ export type UnitOptions = {
 }
 
 function Snapshot.stats(unitId: string, level: number?, opts: UnitOptions?): Types.Stats
+	local growth = 1 + StatGrades.GROWTH_PER_LEVEL * ((level or 1) - 1)
+	local mob = Mobs.byId[unitId]
+	if mob then
+		return {
+			hp = math.floor(mob.stats.hp * growth),
+			atk = math.floor(mob.stats.atk * growth),
+			def = math.floor(mob.stats.def * growth),
+			critRate = mob.stats.crit,
+			critDmg = StatGrades.CRIT_DMG,
+		}
+	end
 	local def = Units.byId[unitId]
 	assert(def, `unknown unit {unitId}`)
 	local options: UnitOptions = opts or {}
 	local gear: { [MetaTypes.StatId]: number } = options.gear or {}
 	local v = StatGrades.VALUES
 	local rarity = StatGrades.RARITY_MULT[def.rarity]
-	local growth = 1 + StatGrades.GROWTH_PER_LEVEL * ((level or 1) - 1)
 	if (options.awakening or 0) >= 3 then
 		growth *= 1 + Economy.AWAKEN_STATS
 	end
@@ -44,9 +55,8 @@ function Snapshot.stats(unitId: string, level: number?, opts: UnitOptions?): Typ
 	}
 end
 
+-- A playable unit, or a mob: those may lack a Skill and have no Ult, Chase or Passive.
 function Snapshot.unit(unitId: string, opts: UnitOptions?): Types.UnitSnapshot
-	local def = Units.byId[unitId]
-	assert(def, `unknown unit {unitId}`)
 	local options: UnitOptions = opts or {}
 	local awakening = options.awakening or 0
 	local function move(id: string): Types.MoveDef
@@ -54,6 +64,22 @@ function Snapshot.unit(unitId: string, opts: UnitOptions?): Types.UnitSnapshot
 		assert(m, `unit {unitId} references unknown move {id}`)
 		return m
 	end
+	local mob = Mobs.byId[unitId]
+	if mob then
+		local kit: Types.Kit = {}
+		for slot, moveId in mob.kit :: { [Types.KitSlot]: string } do
+			kit[slot] = move(moveId)
+		end
+		return {
+			defId = mob.id,
+			name = mob.name,
+			element = mob.element,
+			stats = Snapshot.stats(unitId, options.level),
+			kit = kit,
+		}
+	end
+	local def = Units.byId[unitId]
+	assert(def, `unknown unit {unitId}`)
 	local ult, passive = move(def.kit.ULT), Passives[def.passive]
 	return {
 		defId = def.id,

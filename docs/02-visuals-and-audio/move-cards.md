@@ -47,7 +47,7 @@ Effects use their own prompt:
 
 ## 4. Storm Duelist (`lightning_avenger`)
 
-> **Status:** not what is in the game. The imported art and its own move cards are in `assets/characters/lightning_avenger/`.
+> **Status:** not what is in the game. The imported art and its own move cards are in `assets/characters/LightningAvenger-Sprites/`.
 
 ### Attack: Arc Slash — 6 frames, 3 hits
 1. Sabre drawn back

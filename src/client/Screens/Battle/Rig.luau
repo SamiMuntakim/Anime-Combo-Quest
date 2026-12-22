@@ -14,6 +14,7 @@ local Fx = require("../../Battle/Fx")
 local Hud = require("../../Battle/Hud")
 local Kit = require("../../UI")
 local Player = require("../../Battle/Player")
+local Screen = require("../../App/Screen")
 local SoundIds = require("../../Battle/SoundIds")
 local Stage = require("../../Battle/Stage")
 local Store = require("../../App/Store")
@@ -45,13 +46,23 @@ local made: Rig? = nil
 local function build(): Rig
 	local holder = Kit.group(nil :: any, { Name = "Arena", Size = UDim2.fromScale(1, 1) })
 	local clock = Clock.new()
-	local stage = Stage.new(clock, holder)
-	local hud = Hud.new(clock, stage.hud)
-	-- This screen has its own buttons.
-	for _, button in { hud.autoButton, hud.speedButton, hud.skipButton, hud.replayButton, hud.soundButton } do
-		button.Visible = false
+	local screen = Screen.current :: Screen.Mounted
+	local stage = Stage.new(clock, {
+		frame = holder,
+		canvas = screen.canvas,
+		scale = screen.scale,
+		full = screen.gui,
+		safe = screen.safe,
+	})
+	local hud = Hud.new(clock, stage)
+	-- The stage picker is for the test bench (Battle/Demo).
+	for _, button in { hud.backButton, hud.nextButton } do
+		button.hit.Visible = false
 	end
-	local fx = Fx.new(clock, stage.fx, stage.hud)
+	hud.stageLabel.Visible = false
+	local fx = Fx.new(clock, stage.fx, stage.hud, function()
+		return stage.full.Width
+	end)
 	local sfx = Kit.Sound.sfx()
 	local player = Player.new(clock, stage, hud, fx, sfx)
 	local controls = Controls.new(clock, stage, sfx)
@@ -129,6 +140,7 @@ function Rig.mount(parent: Frame): Rig
 	local rig = made or build()
 	made = rig
 	rig.holder.Parent = parent
+	rig.stage:fit() -- the screen may have changed since
 	return rig
 end
 

@@ -30,6 +30,8 @@
 ## 3. Structured Gaps to Fill
 
 ### 3.1 Story Mode (Chapters & Stages) *(TBD — MVP)*
+**In the game now:** chapter 1, "Redwake Harbor", 10 stages against the Redwake Pirates (mid-boss Cinder at 5, Captain Rosa at 10). Stages are in `src/shared/Data/Stages.luau`, enemies in `Mobs.luau` and `MobMoves.luau`. All stages are open, with no rewards or saved progress yet. Check difficulty with `lune run tools/stage_check`.
+
 - [ ] Chapter structure (e.g., 10 stages per chapter; Stage 5 = Mid-Boss; Stage 10 = Chapter Boss with signature chase team).
 - [ ] Launch chapter count (e.g., Ch. 1–2 = 20 stages; Hard Mode toggle for replayability without new art!).
 - [ ] Star Rating rules (`1★` Clear, `2★` No unit defeated, `3★` Clear within N rounds OR land X-hit combo) + Chapter Star milestone chests.

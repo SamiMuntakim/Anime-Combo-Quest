@@ -14,13 +14,11 @@ type Look = {
 	place: (gui: any, i: number, n: number, t: number, height: number, lying: boolean) -> (),
 }
 
-local function glyph(name: string, size: number): (parent: Frame) -> GuiObject
+local CENTERED = { AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 4 }
+
+local function mini(name: string): (parent: Frame) -> GuiObject
 	return function(parent)
-		return Icons.glyph(parent, name, {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Size = UDim2.fromOffset(size, size),
-			ZIndex = 4,
-		})
+		return Icons.mini(parent, name, CENTERED)
 	end
 end
 
@@ -30,10 +28,10 @@ local function at(gui: GuiObject, x: number, y: number)
 end
 
 -- Pieces that drift up (or down) beside the body and fade.
-local function drift(name: string, size: number, count: number, direction: number, period: number): Look
+local function drift(name: string, count: number, direction: number, period: number): Look
 	return {
 		count = count,
-		make = glyph(name, size),
+		make = mini(name),
 		place = function(gui, i, n, t, height, lying)
 			local phase = (t / period + i / n) % 1
 			local side = if i % 2 == 0 then -1 else 1
@@ -50,35 +48,42 @@ local FLAME_X = { -26, -9, 10, 27, -18, 19 }
 local LOOKS: { [string]: Look } = {
 	BURN = {
 		count = 6,
-		make = glyph("BURN", 24),
+		make = mini("BURN"),
 		place = function(gui, i, _, t, height, lying)
 			local flicker = math.sin(t * 13 + i * 2.1)
-			local size = (if i <= 4 then 28 else 20) + flicker * 4
-			gui.Size = UDim2.fromOffset(size * 0.85, size)
 			-- Four at the feet, two licking up the body.
 			local y = if i <= 4 then 10 elseif lying then 22 else height * 0.42 + math.sin(t * 5 + i) * 8
 			at(gui, FLAME_X[i], y + flicker * 2)
 			gui.ImageTransparency = 0.08 + 0.12 * math.abs(flicker)
 		end,
 	},
-	POISON = drift("POISON", 16, 4, 1, 1.3),
-	REGEN = drift("REGEN", 16, 3, 1, 1.5),
-	ATTACK_UP = drift("ATTACK_UP", 18, 2, 1, 1.6),
-	DEFENSE_UP = drift("DEFENSE_UP", 18, 2, 1, 1.6),
-	ATTACK_DOWN = drift("ATTACK_DOWN", 18, 2, -1, 1.6),
-	DEFENSE_DOWN = drift("DEFENSE_DOWN", 18, 2, -1, 1.6),
+	POISON = drift("POISON", 4, 1, 1.3),
+	REGEN = drift("REGEN", 3, 1, 1.5),
+	ATTACK_UP = drift("ATTACK_UP", 2, 1, 1.6),
+	DEFENSE_UP = drift("DEFENSE_UP", 2, 1, 1.6),
+	ATTACK_DOWN = drift("ATTACK_DOWN", 2, -1, 1.6),
+	DEFENSE_DOWN = drift("DEFENSE_DOWN", 2, -1, 1.6),
 	STUN = {
 		count = 3,
-		make = glyph("STUN", 18),
+		make = mini("STUN"),
 		place = function(gui, i, n, t, height, lying)
 			local angle = t * 4 + i / n * math.pi * 2
 			at(gui, math.cos(angle) * 26, (if lying then 34 else height - 4) + math.sin(angle) * 7)
 			gui.ZIndex = if math.sin(angle) < 0 then 4 else 0 -- behind the head on the far side
 		end,
 	},
+	CHARM = {
+		count = 3,
+		make = mini("CHARM"),
+		place = function(gui, i, n, t, height, lying)
+			local angle = t * 2.5 + i / n * math.pi * 2
+			at(gui, math.cos(angle) * 30, (if lying then 34 else height - 8) + math.sin(angle) * 9)
+			gui.ZIndex = if math.sin(angle) < 0 then 4 else 0
+		end,
+	},
 	SILENCE = {
 		count = 1,
-		make = glyph("SILENCE", 28),
+		make = mini("SILENCE"),
 		place = function(gui, _, _, t, height, lying)
 			at(gui, 32, (if lying then 40 else height - 8) + math.sin(t * 3) * 2)
 		end,
@@ -94,8 +99,11 @@ local LOOKS: { [string]: Look } = {
 			local corner = Instance.new("UICorner")
 			corner.CornerRadius = UDim.new(1, 0)
 			corner.Parent = bubble
-			local stroke = Theme.edge(bubble, Color3.fromRGB(200, 232, 255), 2)
+			local stroke = Instance.new("UIStroke")
+			stroke.Color = Color3.fromRGB(200, 232, 255)
+			stroke.Thickness = 2
 			stroke.Transparency = 0.25
+			stroke.Parent = bubble
 			return bubble
 		end,
 		place = function(gui, _, _, t, height, lying)
@@ -112,6 +120,7 @@ local TINT: { [string]: Color3 } = {
 	BURN = Color3.fromRGB(255, 150, 110),
 	POISON = Color3.fromRGB(205, 150, 255),
 	STUN = Color3.fromRGB(190, 190, 205),
+	CHARM = Color3.fromRGB(255, 170, 205),
 }
 
 local StatusFx = {}
@@ -166,7 +175,7 @@ end
 
 -- Body colour for the worst status, pulsing; white if there is none.
 function StatusFx.tint(self: StatusFx, t: number): Color3
-	for _, status in { "STUN", "BURN", "POISON" } do
+	for _, status in { "STUN", "CHARM", "BURN", "POISON" } do
 		if self.pieces[status] then
 			return Color3.new(1, 1, 1):Lerp(TINT[status], 0.65 + 0.35 * math.sin(t * 6))
 		end

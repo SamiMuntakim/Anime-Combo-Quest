@@ -10,6 +10,7 @@ local Router = require("../../App/Router")
 local Store = require("../../App/Store")
 local Text = require("../../App/Text")
 
+local Fighters = require(ReplicatedStorage.Shared.Data.Fighters)
 local Query = require(ReplicatedStorage.Shared.BattleSim.Query)
 local Snapshot = require(ReplicatedStorage.Shared.Content.Snapshot)
 local StageData = require(ReplicatedStorage.Shared.Data.Stages)
@@ -44,7 +45,7 @@ end
 -- Who in the team hits this enemy harder, and who it hits harder.
 function Detail.matchup(team: { string }, enemyId: string): ({ string }, { string })
 	local good, bad = {}, {}
-	local enemy = Units.byId[enemyId].element
+	local enemy = Fighters.get(enemyId).element
 	for _, unitId in team do
 		local unit = Units.byId[unitId]
 		if Query.elementRelation(unit.element, enemy) > 0 then
@@ -63,7 +64,7 @@ local function enemies(parent: Frame, stage: Info.StageDef, team: { string })
 	local gap = 10
 	local x = (WIDE - count * size - (count - 1) * gap) / 2
 	for i, enemy in stage.enemies do
-		local def = Units.byId[enemy.unitId]
+		local def = Fighters.get(enemy.unitId)
 		local tile: TextButton = Instance.new("TextButton")
 		tile.Name = "Enemy" .. i
 		tile.AutoButtonColor = false

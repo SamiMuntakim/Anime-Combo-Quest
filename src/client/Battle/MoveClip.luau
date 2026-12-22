@@ -7,6 +7,7 @@ export type ClipFrame = {
 	ms: number,
 	hit: boolean?, -- contact frame
 	hitDelay: number?, -- ms into the frame before the hit lands (thrown weapons)
+	hits: { number }?, -- ms into the frame of each hit, when the pack times every one
 	angle: number?, -- blade angle, clockwise degrees
 	hand: Point?,
 	offhand: Point?,
@@ -87,6 +88,15 @@ function MoveClip.hitTimes(clip: Clip, hits: number): { number }
 	end
 	assert(#contacts > 0, "clip has no contact frame")
 	local times = {}
+	for _, index in contacts do
+		for _, ms in clip.frames[index].hits or {} do
+			table.insert(times, MoveClip.frameStart(clip, index) + ms / 1000)
+		end
+	end
+	if #times == hits then
+		return times -- the art and the combat data agree
+	end
+	table.clear(times)
 	for k, index in contacts do
 		local share = hits // #contacts
 		if k > #contacts - hits % #contacts then

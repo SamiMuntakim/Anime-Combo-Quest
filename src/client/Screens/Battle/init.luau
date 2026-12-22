@@ -500,7 +500,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		payOut(battle, stage, startedAt, mine)
 	end
 
-	bar = Bar.new(root, rig, ctx.scope, pauseMenu, endRun)
+	bar = Bar.new(rig, ctx.scope, pauseMenu, endRun)
 	return {
 		root = root,
 		onOpen = function()

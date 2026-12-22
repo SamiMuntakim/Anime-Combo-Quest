@@ -1,57 +1,80 @@
 # Sub-Plan: Currencies, Faucets & Sinks Ledger
 
-> **Status:** Draft v0.3 (**Active MVP · `M2–M3`** — Aligned with `GAME_DESIGN.md` v0.8 + Astra Review)  
-> **Built (2026-12-22), not yet run in Studio.** Numbers live in `Data/Economy.luau`; `lune run tools/economy_sim` checks them. The code decides where it differs from this page.  
+> **Status:** Skeleton v0.1 · **Planning Wave:** Wave 2B  
 > **Parent:** [04-economy-and-liveops/OVERVIEW.md](./OVERVIEW.md)  
-> **Depends On:** [PRD.md](../PRD.md) (`D-02`, `D-05`), [progression-gear-pets.md](../01-gameplay/progression-gear-pets.md), [quests-and-onboarding.md](../01-gameplay/quests-and-onboarding.md), [modes-and-social.md](../01-gameplay/modes-and-social.md)  
+> **Depends On:** [PRD.md](../PRD.md) (Decision D-02), [progression-gear-pets.md](../01-gameplay/progression-gear-pets.md), [quests-and-onboarding.md](../01-gameplay/quests-and-onboarding.md), [modes-and-social.md](../01-gameplay/modes-and-social.md)  
 > **Feeds Into:** [summon-and-acquisition.md](../03-menus-and-shop/summon-and-acquisition.md), [shop-catalog-and-pricing.md](../03-menus-and-shop/shop-catalog-and-pricing.md), [persistence-and-commerce-infra.md](../05-technical-architecture/persistence-and-commerce-infra.md)
 
 ---
 
 ## 1. Purpose & Scope
 
-**Authoritative owner** of the 5-resource MVP balance sheet, free Gem pacing (calibrated to avoid immediate 10-unit roster exhaustion!), farming throughput, promo code caps, and inflation monitoring.
+**Owns:** The unified **Economy Ledger**—defining every currency & upgrade material, enforcing strict Free vs. Paid currency walls, balancing every Faucet (Story, Infinite Waves, Quests, Daily Check-In, Arena, Codes) against every Sink (Summons, Leveling, Awakening, Gear Upgrading/Reforging, AH Taxes), and preventing inflation.  
+**Does NOT own:** Real-Robux SKU pricing ([shop-catalog-and-pricing.md](../03-menus-and-shop/shop-catalog-and-pricing.md)) or combat stat scaling ([progression-gear-pets.md](../01-gameplay/progression-gear-pets.md)).
 
 ---
 
-## 2. Five MVP Resources (`PAID_GEMS` Deleted — Direct Robux Pricing Throughout)
+## 2. Locked Foundations
 
-Two permanent HUD counters (`GOLD`, `FREE_GEMS`) + three Team/Inventory upgrade materials (`UNIT_XP`, `AWAKEN_MAT`, `GEAR_ORE`). Every grant and spend executes through ONE server ledger function recording `amount`, `balance`, `source`, `resourceId`, and `boostContribution`.
-
-- **Gold Sinks:** Leveling (`20 + 10L`), Awakening (`500 / 1,000 / 2,000`), Gear Upgrades (`50 × nextLevel`), Deterministic Reforge (`250`), later cosmetic Gold shop.
-- **Gem Sinks:** **Summons ONLY during MVP** (`100` Gems = 1 pull, `1,000` Gems = 10 pulls; zero alternate uses so economy interpretation stays crystal clear).
-- **Paid Accelerators Bound:** Zero VIP XP bonus; zero permanent loot multiplier. Paid XP helpers (`PRODUCT_XP_5` / `PRODUCT_XP_15`) double **base fixed XP on eligible PvE victories only** (always balanced around the unboosted F2P curve!).
-
----
-
-## 3. Exact `M3` Resource & Summon Budget (Calibrated for 10-Unit Pool!)
-
-*Why 20 Week-1 pulls instead of 40–50:* Mathematical modeling on a 10-unit pool (`4/3/2/1`) shows 40 pulls already reach `9.03/10` unique units with `87%` duplicates! Pacing early pulls keeps collection exciting while leaning on Universal Awakening Shards & Exchange choices:
-
-- **Exact Ordinary Gem Faucets:** Prologue (`300`), Stage 5 (`100`), Ch. 1 Clear (`500`), Daily Check-In (`100`/active day = 1 free pull/day), Completed Weekly Track (`400`/wk) → **Steady-State = `1,100` Gems/week (`11` pulls/week)**. *(Future first-clear chapters & real outage compensation budgeted separately.)*
-
-| Horizon | Cumulative Earned Gems | Random Pulls | Cumulative Gold Target | Cumulative Training XP | Expected Team Milestone |
-|---|---:|---:|---:|---:|---|
-| **First 15 min** | `500` | **5** *(+4 starters)* | `2,400` | `1,200` | 4 starters + first pulls + Stage 5–6 + first gear |
-| **Day 1** | `1,000` | **10** | `5,000` | `2,500` | Ch. 1 cleared + Infinite Waves unlocked |
-| **Day 7** | `2,000` | **20** | `18,000` | `9,000` | Developed main 4-unit squad + first Awakenings |
-| **Day 30** | `5,500` | **55** | `65,000` | `32,500` | Multiple built squads + Shard Exchange targets |
-
-### Baseline Farming Throughput (No Stamina — Balanced per Minute!)
-- **Normal Story Repeat:** ~`100` Gold / `50` Training XP per win.
-- **Infinite Waves:** ~`40` Gold / `20` XP per ordinary wave; **Boss Waves (every 5)** grant `5×` normal wave (`200` Gold / `100` XP) + fixed Forge Ore & Gear drops. **Gems ONLY on designated first clears.**
-- **Promo Codes Cap:** Maximum **`200` Gems per 28 days** across ordinary promo codes (prefer titles/cosmetics so codes never destabilize banner pacing; real outage compensation restores exact lost items separately).
+- **Single Server Ledger (`MECHANICS_CATALOG.md` #6):** Every currency grant and spend routes through ONE authoritative server module with structured audit logs.
+- **Compliance Currency Wall (`POLICY_AND_ETHICS.md` §3):** Any currency purchasable with Robux makes *any* random mechanic it can buy a **Paid Random Item**! Under PRD D-02, `PAID_GEMS` and `FREE_GEMS` (sold inside bundles) both count, so restricted players must never receive either through Robux, gifts or trades. `GEAR_ORE` can be in bundles only because gear upgrades aren't random.
+- **Event Currency Isolation (`PLAYBOOK.md` Mistake #6):** Seasonal events MUST mint and spend their own temporary `EVENT_TOKEN` so holiday events never cause permanent `FREE_GEMS` / `GOLD` hyperinflation.
+- **Transparent Real Cost (`POLICY_AND_ETHICS.md` line 7):** Where an in-game paid currency sits between Robux and an item, show clear pricing and avoid awkward leftover bundle traps.
 
 ---
 
-## 4. Roster Saturation & Inflation Monitoring (`M3` Mandatory Telemetry)
+## 3. Structured Gaps to Fill
 
-1. **5 Mandatory Saturation Probes (`M3`):** Track (a) duplicate pull frequency, (b) % of players spending Universal Shards on Awakening, (c) % using Deterministic Shard Exchange, (d) days until a player perceives their collection as complete, (e) % building alternate formations (including non-chain squads!).
-2. **Spender Sensitivity Cohorts:** Compare F2P vs. `49 R` cosmetic buyer vs. weekly `29 R` XP-helper buyer vs. regular helper buyer.
-3. **Inflation Alert Rule:** Trigger economy review if median 7-day resource income exceeds spending by **`> 30%`** for **2 consecutive weeks** on active non-capped accounts.
+### 3.1 Master Currency & Material Matrix *(TBD)*
+| Currency ID | Buyable w/ Robux? | Sources (Faucets) | Sinks | Soft Cap / Anti-Inflation Valve |
+|---|---|---|---|---|
+| `GOLD` | No | Story, Waves, Quests, Gear Salvage, extra Rare/Epic copies | Leveling, Awakening, Gear Upgrade, AH Listing/Tax | High-tier gear upgrading + cosmetic gold shop (`TBD`) |
+| `FREE_GEMS` | Only inside bundles and VIP | First-clears, Daily/Weekly Quests, Achievements, Arena Seasons, Codes | Summon Banners (1x/10x), Minor QoL | Banner rotation |
+| `PAID_GEMS` | Yes | Robux Packs, Bundles | Paid 10x summon only | Can't be earned or traded |
+| `UNIT_XP` | Indirect / 2x Boost | Story, Waves, Quests | Unit Leveling (Lv. 1–60) | Raising multiple chase-team builds |
+| `AWAKEN_MAT` | No | Boss Waves, Weekly Quests | Unit Awakening tiers | Full roster awakening |
+| `GEAR_ORE` | Only inside bundles | Gear Salvage, Infinite Waves, Quests | Gear Upgrading (fixed results) | High upgrade levels |
+| `EVENT_TOKEN` | Optional fixed event packs | Seasonal Event Stages/Quests | Fixed Event Shop (expires/converts to small Gold after event) | Automatic post-event sunset |
+
+### 3.2 F2P Income & Spending Simulation (Day 1 / Week 1 / Month 1) *(TBD)*
+Fill the target F2P budget to ensure Session 1 feels exciting and Week 1 hits meaningful milestones:
+
+| Horizon | Target `FREE_GEMS` Earned | Equivalent Pulls | Target `GOLD` / `UNIT_XP` | Expected Team Milestone |
+|---|---|---|---|---|
+| **Session 1 (15 min)** | `TBD` | `TBD (e.g., 10–15 pulls)` | `TBD` | 4-unit chain team Lv. 10+, Ch. 1 mid-boss |
+| **Day 1 (Total)** | `TBD` | `TBD` | `TBD` | Ch. 1 cleared, Infinite Waves unlocked |
+| **Week 1 (Daily Play)** | `TBD` | `TBD (e.g., 40–50 pulls)` | `TBD` | 1st Legendary pity hit! Ch. 2 cleared, basic geared team |
+| **Month 1 (Steady)** | `TBD` | `TBD (e.g., 100–120 pulls)` | `TBD` | 1st Mythic pity hit! Competitive Async PvP team |
+
+### 3.3 Paid Accelerator & VIP Impact Bounds *(TBD)*
+- [ ] Model **VIP (+25% gems + daily gems)** and **2x Drops Pass** side-by-side against F2P so:
+  - Paid perks feel genuinely rewarding (never nerfed later!).
+  - Normal F2P curve is balanced for **non-boosted players** (`MECHANICS_CATALOG.md` #3: log boosted and normal earnings separately so economy never silently shifts against F2P!).
+
+### 3.4 Promo Codes & Compensation Guidelines *(TBD)*
+- [ ] Cap free promo-code gem payouts so milestone/launch codes generate social hype without breaking the monthly pull budget.
 
 ---
 
-## 5. Planning Definition of Done (`M2–M3`)
-- [ ] All reward tables in `Data/Stages.luau` & `Data/Quests.luau` sum cleanly to the Day 1 / Day 7 / Day 30 targets above.
-- [ ] Single authoritative server ledger implemented with retry-safe economy logging and inflation queries.
+## 4. Cross-Plan Interfaces
+
+- **Consumes from `progression-gear-pets.md`:** Upgrade cost curves (Gold, XP, Ore, Shards).
+- **Consumes from `quests-and-onboarding.md` & `modes-and-social.md`:** Every reward faucet trigger.
+- **Outputs to `summon-and-acquisition.md`:** Exact cost per 1x/10x pull and pity targets.
+- **Outputs to `persistence-and-commerce-infra.md`:** Server currency ledger functions, overflow/negative-balance guards, and separate `normal_earned` vs. `boosted_earned` analytics tags.
+
+---
+
+## 5. Open Questions
+
+- [x] A second `PAID_GEMS` currency is used, as in APL (PRD D-02).
+- [ ] What is the exact gem cost of 1 pull (e.g., `100` or `150` or `200` Gems — clean mental math like `100 Gems = 1 pull, 1,000 Gems = 10 pulls` is easiest for players)?
+
+---
+
+## 6. Planning Definition of Done
+
+- [ ] Master Currency Matrix finalized with strict compliance walls verified.
+- [ ] Day 1 / Week 1 / Month 1 F2P vs. Boosted economy table balanced in a companion sheet or markdown tables.
+- [ ] Promo code & Event Currency isolation rules locked.
+- [ ] Zero unbounded faucets or missing endgame sinks identified.

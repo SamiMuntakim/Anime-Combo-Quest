@@ -1,7 +1,7 @@
 --!strict
 -- Auto mode and PvP defense AI (GAME_DESIGN.md §5.9).
 --   Action: Ult if ready → Skill if ready → Attack (heals wait until needed).
---   Enemy target: Taunt (enforced by legal targets) → focus target → longest
+--   Enemy target: Taunt (enforced by legal targets) → focus target → the move's `aim` → longest
 --   chain → element advantage → lowest HP → lowest slot.
 --   Ally target: lowest HP %.
 
@@ -18,6 +18,16 @@ local AI = {}
 
 local PRIORITY: { Types.ActionSlot } = { "ULT", "SKILL", "ATTACK" }
 
+-- How well a target fits the move's `aim`; higher is better.
+local function aimScore(move: Types.MoveDef, target: Unit): number
+	if move.aim == "LOWEST_HP" then
+		return -target.hp
+	elseif move.aim then
+		return if Query.isBackRow(target) == (move.aim == "BACK") then 1 else 0
+	end
+	return 0
+end
+
 local function pickEnemyTarget(state: BattleState, unit: Unit, action: Types.LegalAction): string
 	local focusTable = state.options.focus
 	local focus = if focusTable then focusTable[unit.side] else nil
@@ -32,7 +42,7 @@ local function pickEnemyTarget(state: BattleState, unit: Unit, action: Types.Leg
 		local chain = #Chains.preview(state, unit, action.slot, target).chasers
 		local advantage = Query.elementRelation(unit.element, target.element)
 		-- Lexicographic: higher is better for each component.
-		local key = { chain, advantage, -target.hp, -target.slot }
+		local key = { aimScore(unit.kit[action.slot], target), chain, advantage, -target.hp, -target.slot }
 		local better = bestKey == nil
 		if bestKey then
 			for i = 1, #key do
@@ -64,6 +74,9 @@ end
 
 -- A move that heals and deals no damage is held until someone is actually hurt.
 local function isWastedHeal(state: BattleState, unit: Unit, slot: Types.ActionSlot): boolean
+	if slot == "ATTACK" then
+		return false -- the fallback, so a healer without a real attack still acts
+	end
 	local heals = false
 	for _, effect in unit.kit[slot].effects do
 		if effect.op == "DAMAGE" then
