@@ -343,8 +343,12 @@ function Player.applyComboState(self: Player, target: Actor.Actor, state: string
 		if self.shot then
 			self.shot = { a = target, b = by, zoom = math.min(self.shot.zoom + 0.15, 1.6) }
 		end
+		local again = state == "HIGH_FLOAT" and target.airborne and target.pos.Y <= ground + offset.Y + 10
 		target.airborne = true
 		target:setPose("AIR")
+		if again then -- already up there: thrown higher, then falls back to the same height
+			return target:arcTo(Vector2.new(x, ground + offset.Y), 0.3, 60)
+		end
 		return target:moveTo(Vector2.new(x, ground + offset.Y), if state == "HIGH_FLOAT" then 0.16 else 0.1, "outQuad")
 	elseif state == "KNOCKDOWN" then
 		target.airborne = false

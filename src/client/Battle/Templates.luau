@@ -108,7 +108,7 @@ local function beam(d: any, beat: any)
 	end, 6, 26, c.style.main, 0.35))
 	c:setPose("CAST")
 	local from = hand(c)
-	local to = Vector2.new(if c.facing > 0 then Theme.CANVAS.X + 40 else -40, chest(t).Y)
+	local to = Vector2.new(if c.facing > 0 then d.stage.full.Max.X + 40 else d.stage.full.Min.X - 40, chest(t).Y)
 	local outer = d.fx:line(from, to, 46, c.style.main, 3)
 	local inner = d.fx:line(from, to, 22, WHITE, 4)
 	d.stage:shake(8)
@@ -518,7 +518,7 @@ local function authored(d: any, beat: any, clip: MoveClip.Clip)
 	if travel then
 		atFrame(travel[1], function()
 			local seconds = MoveClip.frameStart(clip, travel[2] + 1) - MoveClip.frameStart(clip, travel[1])
-			c:moveTo(d:front(c, t, distance), seconds, "inQuad")
+			c:moveTo(d:front(c, t, distance) + Vector2.new(0, staging.drop or 0), seconds, "inQuad")
 		end)
 	end
 	local ground = t.home.Y
@@ -547,6 +547,12 @@ local function authored(d: any, beat: any, clip: MoveClip.Clip)
 			if t.airborne then
 				t:moveTo(Vector2.new(t.pos.X, t.home.Y), seconds, "inQuad")
 			end
+		end)
+	end
+	local land = staging.land
+	if land then
+		atFrame(land, function()
+			c:moveTo(Vector2.new(c.pos.X, ground), clip.frames[land].ms / 1000, "inQuad")
 		end)
 	end
 	if #steps > 0 then

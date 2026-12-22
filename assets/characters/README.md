@@ -27,6 +27,10 @@ flies for 90 ms. The square `prison` picture is replaced by `grasp_back` and `gr
 `limitless_frost` is also a copy. Its `infinity` panels have slanted, outlined edges, and its `manifest.json` uses two importer options:
 `tracks` (effects follow `ticks` exactly) and `aliases` (parts of one effect placed separately). The blast hits 50 ms later.
 
+`shrine_tyrant` and `tidebreaker` are imported from `Shrine-Tyrant-Sprites` and `Tidebreaker-Sprites`, exactly as delivered.
+`PACKS` holds the only changes: Shrine Tyrant's arrow flies for 150 ms instead of 100, and his altar follows `ticks`. If a
+manifest has `hit_events`, every hit and its effect land at the listed time.
+
 After changing any art or timing, rebuild the game data:
 
 ```powershell

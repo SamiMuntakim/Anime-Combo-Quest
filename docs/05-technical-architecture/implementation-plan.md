@@ -172,7 +172,7 @@ Moves.flame_fist_chase = {
 }
 ```
 
-Effect ops (MVP): `DAMAGE`, `HEAL`, `SHIELD`, `STATUS` (with `chance`, `duration`, `scope = PRIMARY|ALL_TARGETS|SELF|ALLIES`), `COMBO`, `CLEANSE`, `TAUNT`, `GUARD`. Also `DISPEL`, `SKILL_CHARGE` and `ULT_CHARGE`. `sureVs = <status>` makes damage always crit, or a status always land, on a target with that status; `missingHpBonus` scales damage with the caster's missing HP. Passives are plain modifiers plus effect lists that run on an event (`onBattleStart`, `onDodge`, `onKill`, `onComboBlocked`, `lastStand`); see `PassiveDef` in `BattleSim/Types.luau`. Anything that can't be expressed (e.g. *Copy Eye Sensei copies the last enemy combo state*) goes into `Custom.luau` under a named key referenced from data — a deliberate, visible escape hatch instead of `if unit.id == ...` scattered through the engine.
+Effect ops (MVP): `DAMAGE`, `HEAL`, `SHIELD`, `STATUS` (with `chance`, `duration`, `scope = PRIMARY|ALL_TARGETS|SELF|ALLIES`), `COMBO`, `CLEANSE`, `TAUNT`, `GUARD`. Also `DISPEL`, `SKILL_CHARGE` and `ULT_CHARGE`. `sureVs = <status>` makes damage always crit, or a status always land, on a target with that status; `missingHpBonus` scales damage with the caster's missing HP. Passives are plain modifiers plus effect lists that run on an event (`onBattleStart`, `onDodge`, `onKill`, `onEachKill`, `onChase`, `onComboBlocked`, `lastStand`); see `PassiveDef` in `BattleSim/Types.luau`. Anything that can't be expressed (e.g. *Copy Eye Sensei copies the last enemy combo state*) goes into `Custom.luau` under a named key referenced from data — a deliberate, visible escape hatch instead of `if unit.id == ...` scattered through the engine.
 
 ### 3.4 Determinism details
 
@@ -223,7 +223,7 @@ Async Arena (Update 1) uses `BattleSim.run` upfront with both teams on AI and st
 ### 5.1 Screen setup
 
 - `Players.CharacterAutoLoads = false` — no 3D avatar. Camera is fixed/unused; a full-screen `ScreenGui` (`IgnoreGuiInset = true`, `ScreenInsets = DeviceSafeInsets` for HUD) is the whole game.
-- **Virtual canvas:** a 960×540 `Frame` letterboxed and scaled with `UIScale` to fit any screen. All positions in data/templates use these reference pixels (matching the review's trajectory table). Landscape only.
+- **Virtual canvas:** a 960×540 `Frame` scaled with `UIScale` to fit any screen; the backdrop and HUD bars extend past it to the screen edges, so there are no black bars. All positions in data/templates use these reference pixels (matching the review's trajectory table). Landscape only.
 - Sprites: 64×64 source cells drawn at 2× (128 reference px) with `ResamplerMode = Pixelated`. Final screen scale is rarely an exact integer on phones; on modern high-DPI screens this is acceptable — check on a real low-end Android early.
 - Layering via `ZIndex` bands: background → back lane → units (sorted by Y) → VFX → floating numbers → HUD → cut-ins → modals.
 
@@ -307,11 +307,11 @@ Rokit/Rojo/Wally/StyLua/Selene/luau-lsp configured, `default.project.json`, Lune
 Battle screen with placeholder sprites: canvas, `SpriteActor`, `Clock`, 4 templates (melee, air juggle, teleport kick, ground slam), combo-state motion, combo counter, HP bars, turn strip, 1×/2×/skip. Run the battle **locally on the client** from `BattleSim.run` (no networking yet) to iterate on feel fast.
 **Exit:** review's *Experiment A* — fresh testers understand the chain; it feels good on a real phone at 2×.
 
-**Status (2026-12-21): built, not yet tested on people or phones.** `src/client/Battle/`: `Clock` (time scale, hitstop, cancellable motions), `Stage` (960×540 letterboxed canvas, shake), `Actor` (placeholder Frame-built units — swapped for sprite sheets later without touching the rest), `Fx`, `Hud` (turn strip, combo counter with 10/20 escalation, chase banner, 1X/2X, SKIP, REPLAY, result panel), `Templates` (all 8 move templates; melee, air juggle, teleport kick and ground slam are the four from the plan) and `Player` (groups the event log into beats and plays them). Verified in Studio: the opening 18-hit chain reads as launch → chase → juggle → slam; 2X, Skip, KO and Victory screens and Replay work. Still open for the exit gate: Experiment A with fresh testers and a real-phone frame-rate check.
+**Status (2026-12-21): built, not yet tested on people or phones.** `src/client/Battle/`: `Clock` (time scale, hitstop, cancellable motions), `Stage` (960×540 canvas with full-screen backdrop, shake), `Actor` (placeholder Frame-built units — swapped for sprite sheets later without touching the rest), `Fx`, `Hud` (turn strip, combo counter with 10/20 escalation, chase banner, 1X/2X, SKIP, REPLAY, result panel), `Templates` (all 8 move templates; melee, air juggle, teleport kick and ground slam are the four from the plan) and `Player` (groups the event log into beats and plays them). Verified in Studio: the opening 18-hit chain reads as launch → chase → juggle → slam; 2X, Skip, KO and Victory screens and Replay work. Still open for the exit gate: Experiment A with fresh testers and a real-phone frame-rate check.
 
 **M2 refinement (2026-12-21), waiting on art approval:**
 - **Roster:** Yellow Flash, Cherry Blossom Medic, Lightning Avenger and Orange Fox Ninja chase in a closed loop (HF → KD → KB → LF → HF). The five GDD example units are now test fixtures (`isFixture`).
-- **Demo lineup:** Crimson Crow currently stands in for Cherry Blossom Medic (`Demo.luau`). He chases both launches (HF and LF → KD). Limitless Frost stands in for Yellow Flash on the enemy team only.
+- **Demo lineup:** all seven units with art (`Demo.luau`); Shrine Tyrant is on both teams to fill the eighth place. Cherry Blossom Medic joins once she has sprites.
 - **Balance:** K 200, HP grades 640/590/540/490/440, chase multiplier 0.45, and `secondSideShield` (12% max HP) for the side that goes second in even fights. Opener win rate 98% → 56%; ~7 rounds. `tools/skill_gap.luau` measures whether manual play beats Auto.
 - **Auto:** pure heals wait until an ally is below 80% HP.
 - **Manual mode:** `Controls.luau`; the demo now steps one turn at a time. Auto toggle and focus target included.

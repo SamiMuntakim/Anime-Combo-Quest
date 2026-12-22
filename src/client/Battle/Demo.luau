@@ -18,14 +18,16 @@ local Snapshot = require(ReplicatedStorage.Shared.Content.Snapshot)
 
 local Demo = {}
 
-local TEAM_A = { "yellow_flash", "crimson_crow", "lightning_avenger", "orange_fox_ninja" }
--- Slot order matters a lot: this one is close to even on Auto and lets Limitless Frost reach his Ult.
-local TEAM_B = { "limitless_frost", "crimson_crow", "orange_fox_ninja", "lightning_avenger" }
+-- All seven units with art are here; Shrine Tyrant fights on both sides to fill the eighth place.
+-- Slot order matters a lot: this one is close to even on Auto, and Tidebreaker comes before the
+-- other High Float chasers because he keeps the target up for them.
+local TEAM_A = { "tidebreaker", "orange_fox_ninja", "yellow_flash", "shrine_tyrant" }
+local TEAM_B = { "lightning_avenger", "crimson_crow", "shrine_tyrant", "limitless_frost" }
 
 function Demo.start()
 	local clock = Clock.new()
 	local stage = Stage.new(clock)
-	local hud = Hud.new(clock, stage.hud)
+	local hud = Hud.new(clock, stage)
 	local fx = Fx.new(clock, stage.fx, stage.hud)
 	local sfx = Sfx.new()
 	local player = Player.new(clock, stage, hud, fx, sfx)

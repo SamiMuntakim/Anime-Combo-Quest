@@ -230,6 +230,10 @@ function Effects.computeDamage(
 		end
 		damage *= 1 + bonus
 	end
+	local lowHp = if passive then passive.damageVsLowHp else nil
+	if lowHp and target.hp / target.maxHp < lowHp.below then
+		damage *= 1 + lowHp.bonus
+	end
 	return math.max(Config.MIN_DAMAGE, math.floor(damage)), isCrit, isGlancing
 end
 
@@ -440,8 +444,15 @@ function Effects.executeMove(
 	if blocked and primary.alive and primaryPassive and primaryPassive.onComboBlocked then
 		Effects.runPassive(state, primary, primaryPassive.onComboBlocked, primary)
 	end
-	if kills > 0 and caster.alive and passive and passive.onKill and #Query.enemies(state, caster) > 0 then
-		Effects.runPassive(state, caster, passive.onKill, caster)
+	if kills > 0 and caster.alive and passive and #Query.enemies(state, caster) > 0 then
+		if passive.onKill then
+			Effects.runPassive(state, caster, passive.onKill, caster)
+		end
+		if passive.onEachKill then
+			for _ = 1, kills do
+				Effects.runPassive(state, caster, passive.onEachKill, caster)
+			end
+		end
 	end
 	return applied
 end

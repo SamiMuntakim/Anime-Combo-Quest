@@ -72,6 +72,8 @@ Source of truth: `src/shared/Data/Moves.luau` and `Passives.luau`. Percentages a
 | **Orange Fox Ninja** | 100% | 160%, Counterattack on self, Low Float | 260%, up to +50% more as he loses HP, Knockback | Knockback → 45%, Low Float | **Never Stay Down:** once per battle survives a lethal turn at 1 HP, loses all debuffs, gains Regen and Attack Up |
 | **Crimson Crow** | 100%, Ult 1 turn sooner | Dodge the next enemy move | 240%, ignores DEF, Stun, Attack Down for 3 turns | High or Low Float → 45%, Knockdown | **Never There:** starts with Dodge up; dodging Silences the attacker for its next turn |
 | **Limitless Frost** | 100%, Low Float | Strips 1 buff, then 160%, High Float | 150% to all, Silences all for their next turn, Knockdown | High Float → 45%, Knockback | **Infinity:** immune to combo states; each one blocked takes 1 turn off his Skill |
+| **Shrine Tyrant** | 100%, 30% Defense Down | 180%, Burn, Knockdown | 160% to all, Defense Down on the primary target, High Float | Knockdown or High Float → 65%, Knockback | **Know Your Place:** +20% damage to enemies below half HP; heals 15% of max HP for each enemy his moves defeat |
+| **Tidebreaker** | 100%, Knockback | 160%, Defense Up on self, Low Float | Strips 2 buffs, then 280%, Knockback | High Float → 45%, High Float again | **Rising Tide:** every chase takes 1 turn off his Ult |
 | **Cherry Blossom Medic** | 100%, High Float | Heals the lowest-HP ally 260%, removes 1 debuff, Attack Up on self | 150% to all, Regen on allies, Knockdown | Low Float → 45%, High Float | **Overflowing Bloom:** half of her healing past full HP becomes a Shield |
 
 ### 3.4 Duplicate Unit & Awakening Design *(TBD — Blocked by PRD D-05)*

@@ -5,11 +5,13 @@
 local BattleStats = require("./BattleStats")
 local Clock = require("./Clock")
 local Icons = require("./Icons")
+local Stage = require("./Stage")
 local Theme = require("./Theme")
 
 type UnitInfo = { id: string, defId: string, element: string, name: string }
 type Cell = { root: Frame, edge: UIStroke, picture: ImageLabel, arrow: Frame }
 
+local RAIL_HEIGHT = 62
 local CELL, CELL_ACTIVE, CELL_GAP = 40, 48, 8
 local COLOR_ALLY = Color3.fromRGB(65, 238, 164)
 local COLOR_ENEMY = Color3.fromRGB(255, 70, 104)
@@ -48,7 +50,7 @@ export type Hud = typeof(setmetatable(
 local function button(parent: Instance, text: string, x: number, glyph: string?): TextButton
 	local b = Instance.new("TextButton")
 	b.AnchorPoint = Vector2.new(1, 0)
-	b.Position = UDim2.fromOffset(x, 8)
+	b.Position = UDim2.new(1, x - Theme.CANVAS.X, 0, 8) -- `x` counts from the right edge
 	b.Size = UDim2.fromOffset(80, 46)
 	b.BackgroundColor3 = Theme.PANEL_LIGHT
 	b.BorderSizePixel = 0
@@ -74,12 +76,20 @@ local function button(parent: Instance, text: string, x: number, glyph: string?)
 	return b
 end
 
-function Hud.new(clock: Clock.Clock, parent: Frame): Hud
+function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
+	local parent = stage.hud
 	local root = Theme.frame(parent, { Name = "HudRoot", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 
-	local rail =
-		Theme.frame(root, { Name = "Rail", Size = UDim2.fromOffset(960, 62), BackgroundColor3 = Theme.OUTLINE })
-	local roundPanel = Theme.ribbon(rail, 98, 56, Theme.PINK)
+	-- The rail runs to the screen edges; the bar on it holds everything and stays in the safe area.
+	local rail = Theme.frame(root, { Name = "Rail", BackgroundColor3 = Theme.OUTLINE })
+	local bar = Theme.frame(root, { Name = "TopBar", BackgroundTransparency = 1 })
+	stage:whenFit(function()
+		local safe = stage.safe
+		stage:spanBar(rail, safe.Min.Y, safe.Min.Y + RAIL_HEIGHT)
+		bar.Position = UDim2.fromOffset(safe.Min.X, safe.Min.Y)
+		bar.Size = UDim2.fromOffset(safe.Width, RAIL_HEIGHT)
+	end)
+	local roundPanel = Theme.ribbon(bar, 98, 56, Theme.PINK)
 	Theme.label(
 		roundPanel,
 		{ Position = UDim2.fromOffset(0, 5), Size = UDim2.fromOffset(98, 16), Text = "ROUND", TextSize = 15 }
@@ -91,9 +101,9 @@ function Hud.new(clock: Clock.Clock, parent: Frame): Hud
 		TextSize = 32,
 		TextColor3 = Theme.GOLD,
 	})
-	local strip = Theme.frame(root, {
+	local strip = Theme.frame(bar, {
 		Name = "TurnStrip",
-		Position = UDim2.fromOffset(121, 6),
+		Position = UDim2.new(0.5, 121 - Theme.CANVAS.X / 2, 0, 6),
 		Size = UDim2.fromOffset(8 * (CELL + CELL_GAP) + CELL_ACTIVE - CELL, 40),
 		BackgroundTransparency = 1,
 	})
@@ -137,21 +147,25 @@ function Hud.new(clock: Clock.Clock, parent: Frame): Hud
 		TextColor3 = Color3.fromRGB(255, 236, 160),
 	})
 
-	local soundButton = button(root, "SOUND", 598, "SOUND")
-	local autoButton = button(root, "AUTO", 686, "AUTO")
-	local skipButton = button(root, "SKIP", 774, "SKIP")
-	local speedButton = button(root, "1X", 862, "SPEED")
-	local replayButton = button(root, "REPLAY", 950, "REPLAY")
+	local soundButton = button(bar, "SOUND", 598, "SOUND")
+	local autoButton = button(bar, "AUTO", 686, "AUTO")
+	local skipButton = button(bar, "SKIP", 774, "SKIP")
+	local speedButton = button(bar, "1X", 862, "SPEED")
+	local replayButton = button(bar, "REPLAY", 950, "REPLAY")
 
 	-- Beside the HUD rather than in it, so it also covers the move bar.
 	local result = Theme.frame(parent, {
 		Name = "Result",
 		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 60,
+	})
+	Theme.cover(result, {
+		Name = "Shade",
 		BackgroundColor3 = Theme.OUTLINE,
 		BackgroundTransparency = 0.09,
 		Active = true, -- taps don't reach the battle behind
-		Visible = false,
-		ZIndex = 60,
 	})
 	local streak = Theme.ribbon(result, 464, 56, Theme.PINK)
 	streak.Position = UDim2.fromOffset(240, 30)

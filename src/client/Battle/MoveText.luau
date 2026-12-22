@@ -72,7 +72,7 @@ function MoveText.describe(move: any): string
 		elseif e.op == "CLEANSE" then
 			table.insert(parts, `Removes {e.count or 1} debuff`)
 		elseif e.op == "DISPEL" then
-			table.insert(parts, `Strips {e.count or 1} buff`)
+			table.insert(parts, `Strips {e.count or 1} buff{if (e.count or 1) > 1 then "s" else ""}`)
 		elseif e.op == "COMBO" then
 			table.insert(parts, Theme.STATE_LABEL[e.state])
 		elseif OP_TEXT[e.op] then

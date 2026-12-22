@@ -90,6 +90,7 @@ export type PassiveDef = {
 	maxHpPct: number?,
 	critRateVsComboState: number?,
 	damageVsStatus: { [StatusId]: number }?,
+	damageVsLowHp: { below: number, bonus: number }?, -- against targets below this share of max HP
 	healingPct: number?,
 	poisonMaxStacks: number?,
 	immuneComboStates: { ComboState }?,
@@ -99,7 +100,9 @@ export type PassiveDef = {
 	chaseVsStatus: { status: StatusId, triggers: { ComboState } }?,
 	onBattleStart: { Effect }?,
 	onDodge: { Effect }?, -- avoided an enemy move
-	onKill: { Effect }?, -- one of its moves defeated an enemy
+	onKill: { Effect }?, -- one of its moves defeated an enemy (once per move)
+	onEachKill: { Effect }?, -- same, but runs once per enemy defeated
+	onChase: { Effect }?, -- it chased
 	onComboBlocked: { Effect }?, -- its immunity stopped a combo state
 	-- Once per battle: survives a lethal blow at 1 HP, can't drop lower that turn, then runs these.
 	lastStand: { Effect }?,

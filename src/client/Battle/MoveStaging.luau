@@ -14,7 +14,8 @@ export type EffectPlacement = {
 	offset: Vector2?, -- extra canvas pixels
 	scale: number?, -- size multiplier (tracked and staged effects)
 	front: boolean?, -- draw a held effect in front of the body instead of behind it
-	behind: boolean?, -- draw a TARGETS effect behind the target, to wrap around it
+	behind: boolean?, -- draw it behind the target (TARGETS) or behind the caster
+	spread: { center: Vector2, amount: number }?, -- TARGETS: scatter by where the art puts it, around `center` (in the cell)
 	titled: boolean?, -- write the move's name on it (SCREEN panels with an empty title strip)
 }
 
@@ -32,6 +33,8 @@ export type Staging = {
 	dashIn: boolean?, -- run up in the DASH pose before the clip starts
 	travel: { number }?, -- { first, last } clip frames during which the unit closes in
 	blinks: { Blink }?,
+	drop: number?, -- `travel` ends this many canvas pixels below the target, to strike it from underneath
+	land: number?, -- frame during which the unit alone drops to the ground
 	dive: number?, -- frame during which the unit drops to the ground, taking an airborne target with it
 	blinkHome: boolean?, -- teleport home afterwards instead of running
 	distance: number?, -- how far from the target it stops, in canvas pixels
@@ -144,6 +147,65 @@ local MoveStaging: { [string]: Staging } = {
 			beam = { at = "BEAM" },
 			nova = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 0.75 },
 		},
+	},
+
+	-- Never moves: two flicks of the finger, and the cuts open on the target.
+	shrine_tyrant_attack = {
+		effects = {
+			rend = {
+				at = "TARGETS",
+				offset = Vector2.new(0, -62),
+				spread = { center = Vector2.new(144, 80), amount = 1 },
+				scale = 2.2,
+			},
+			nick = {
+				at = "TARGETS",
+				offset = Vector2.new(0, -62),
+				spread = { center = Vector2.new(144, 80), amount = 1 },
+				scale = 1.6,
+			},
+		},
+	},
+	-- Draws an arrow of fire at home; it bursts three times where it lands.
+	shrine_tyrant_skill = {
+		dim = 0.45,
+		effects = {
+			arrow = { front = true },
+			inferno = { at = "TARGETS", offset = Vector2.new(0, -66), scale = 1.25 },
+		},
+	},
+	-- Appears beside the target at its height, shreds it, kicks it away, then drops.
+	shrine_tyrant_chase = {
+		dim = 0.35,
+		blinks = { { frame = 1, distance = 82 } },
+		land = 7,
+		blinkHome = true,
+	},
+	-- The shrine rises behind him, and everyone in front of it is cut to pieces.
+	shrine_tyrant_ult = {
+		dim = 0.75,
+		effects = {
+			altar = { behind = true },
+			cleave = {
+				at = "TARGETS",
+				offset = Vector2.new(0, -56),
+				spread = { center = Vector2.new(136, 70), amount = 0.45 },
+				scale = 1.3,
+			},
+		},
+	},
+
+	-- Stops well short: the arm does the rest.
+	tidebreaker_attack = { dashIn = true, distance = 112 },
+	tidebreaker_skill = { dashIn = true, distance = 62, dim = 0.3 },
+	-- Springs up under the floating target: knee, then an uppercut that sends it higher.
+	tidebreaker_chase = { travel = { 1, 2 }, distance = 34, drop = 70, land = 7 },
+	-- Winds up at home, steps in, and the giant fist covers the last stretch.
+	tidebreaker_ult = {
+		travel = { 8, 10 },
+		distance = 180,
+		dim = 0.6,
+		effects = { fist = { front = true }, blast = { scale = 1.4 } },
 	},
 
 	orange_fox_ninja_attack = { dashIn = true, distance = 76 },

@@ -107,5 +107,14 @@ return function(t: any)
 			assert(#one == 1 and one[1] == 0.2)
 			assert(#three == 3 and three[1] == 0.1 and three[2] == 0.2)
 		end)
+
+		t.it("uses the pack's own hit times when the counts agree", function()
+			local timed = table.clone(clip)
+			timed.frames =
+				{ frame(100), { ms = 100, hit = true, hits = { 0, 90 } }, { ms = 200, hit = true, hits = { 50 } } }
+			local three = MoveClip.hitTimes(timed, 3)
+			assert(math.abs(three[2] - 0.19) < 1e-9 and math.abs(three[3] - 0.25) < 1e-9)
+			assert(MoveClip.hitTimes(timed, 2)[2] == 0.2)
+		end)
 	end)
 end

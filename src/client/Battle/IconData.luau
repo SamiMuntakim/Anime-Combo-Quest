@@ -112,6 +112,20 @@ return {
 			CHASE = { x = 676, y = 35, size = 57 },
 			PASSIVE = { x = 292, y = 422, size = 52 },
 		},
+		shrine_tyrant = {
+			ATTACK = { x = 48, y = 176, size = 35 },
+			SKILL = { x = 424, y = 297, size = 48 },
+			ULT = { x = 267, y = 395, size = 107 },
+			CHASE = { x = 49, y = 48, size = 32 },
+			PASSIVE = { x = 36, y = 436, size = 56 },
+		},
+		tidebreaker = {
+			ATTACK = { x = 42, y = 168, size = 48 },
+			SKILL = { x = 296, y = 296, size = 48 },
+			ULT = { x = 160, y = 418, size = 62 },
+			CHASE = { x = 557, y = 44, size = 39 },
+			PASSIVE = { x = 305, y = 50, size = 32 },
+		},
 	},
 	-- Head crops of each unit's Body sheet (first idle frame).
 	portraits = {
@@ -120,5 +134,7 @@ return {
 		orange_fox_ninja = { x = 45, y = 55, size = 30 },
 		crimson_crow = { x = 47, y = 55, size = 30 },
 		limitless_frost = { x = 51, y = 55, size = 30 },
+		shrine_tyrant = { x = 48, y = 54, size = 30 },
+		tidebreaker = { x = 49, y = 55, size = 30 },
 	},
 }

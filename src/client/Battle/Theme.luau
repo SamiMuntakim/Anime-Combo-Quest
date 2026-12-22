@@ -84,6 +84,16 @@ local STYLES: { [string]: Style } = {
 		dark = Color3.fromRGB(110, 50, 200),
 		burst = { Color3.fromRGB(190, 235, 255), Color3.fromRGB(80, 160, 255), Color3.new(1, 1, 1) },
 	},
+	shrine_tyrant = {
+		main = Color3.fromRGB(244, 72, 86),
+		dark = Color3.fromRGB(95, 16, 37),
+		burst = { Color3.fromRGB(255, 197, 52), Color3.fromRGB(195, 36, 69), Color3.fromRGB(255, 240, 220) },
+	},
+	tidebreaker = {
+		main = Color3.fromRGB(64, 184, 182),
+		dark = Color3.fromRGB(195, 35, 34),
+		burst = { Color3.fromRGB(255, 213, 92), Color3.fromRGB(64, 184, 182), Color3.new(1, 1, 1) },
+	},
 	cherry_blossom_medic = {
 		main = Color3.fromRGB(255, 130, 170),
 		dark = Color3.fromRGB(110, 230, 160),
@@ -147,6 +157,15 @@ function Theme.frame(parent: Instance, props: { [string]: any }): Frame
 		(frame :: any)[k] = v
 	end
 	frame.Parent = parent
+	return frame
+end
+
+-- A frame that covers the whole screen from inside the canvas, whatever the screen's shape.
+function Theme.cover(parent: Instance, props: { [string]: any }): Frame
+	local frame = Theme.frame(parent, props)
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.Position = UDim2.fromScale(0.5, 0.5)
+	frame.Size = UDim2.fromScale(9, 9)
 	return frame
 end
 

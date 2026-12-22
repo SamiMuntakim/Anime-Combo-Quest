@@ -1,8 +1,10 @@
 --!strict
--- The battle ScreenGui: a 960×540 reference canvas, letterboxed and scaled to
--- any screen, with layers for the world, effects, overhead widgets and HUD.
+-- The battle ScreenGui: a 960×540 reference canvas scaled to fit any screen, with
+-- layers for the world, effects, overhead widgets and HUD. Fights always happen
+-- inside the canvas; the backdrop and HUD bars reach past it to the screen edges.
 
 local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
 
 local ArenaData = require("./ArenaData")
 local Clock = require("./Clock")
@@ -18,14 +20,28 @@ local REST: View = { center = Vector2.new(480, 270), zoom = 1 }
 local AIM = Vector2.new(480, 235)
 local CAMERA_SPEED = 9
 
+-- Backdrop scaling keeps this line in place, so units always stand on the terrace.
+local FLOOR_Y = 350
+-- How much of each mirrored side copy can show before a second sun comes into view.
+local SIDE_ART = 380
+-- Spare art and HUD bar past the screen edges, so shaking never uncovers them.
+local BLEED = 24
+
 local Stage = {}
 Stage.__index = Stage
 
 export type Stage = typeof(setmetatable(
 	{} :: {
 		gui: ScreenGui,
+		screen: ScreenGui, -- covers the whole device; fills behind the battle and measures the edges
 		canvas: Frame,
 		scale: UIScale,
+		origin: Vector2, -- the canvas corner inside `gui`, in screen pixels
+		-- Both in canvas pixels, so they start below zero when the screen is wider or taller.
+		full: Rect, -- the whole screen
+		safe: Rect, -- the part clear of notches and Roblox's own buttons
+		onFit: { () -> () },
+		backdrop: Frame,
 		camera: Frame,
 		cameraScale: UIScale,
 		view: View,
@@ -55,17 +71,21 @@ function Stage.new(clock: Clock.Clock): Stage
 	gui.Name = "Battle"
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.ResetOnSpawn = false
+	gui.ClipToDeviceSafeArea = false -- the backdrop and bars run under notches
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
-	Theme.frame(gui, { Name = "Letterbox", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0) })
+	local screen = Instance.new("ScreenGui")
+	screen.Name = "BattleScreen"
+	screen.ScreenInsets = Enum.ScreenInsets.None
+	screen.ClipToDeviceSafeArea = false
+	screen.ResetOnSpawn = false
+	screen.DisplayOrder = -1
+	Theme.frame(screen, { Name = "Fill", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.OUTLINE })
 
 	local canvas = Theme.frame(gui, {
 		Name = "Canvas",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(Theme.CANVAS.X, Theme.CANVAS.Y),
-		BackgroundColor3 = Color3.fromRGB(40, 50, 90),
-		ClipsDescendants = true,
+		BackgroundTransparency = 1,
 		ZIndex = 2,
 	})
 	local scale = Instance.new("UIScale")
@@ -76,16 +96,26 @@ function Stage.new(clock: Clock.Clock): Stage
 	local zoom = Instance.new("UIScale")
 	zoom.Parent = camera
 
-	Icons.image(camera, {
-		Name = "SunsetTerrace",
-		Size = UDim2.fromScale(1, 1),
-		ImageContent = Sprites.image(ArenaData),
-	})
+	-- The arena art, with a mirrored copy on each side for screens wider than 16:9.
+	local backdrop = Theme.frame(camera, { Name = "SunsetTerrace", BackgroundTransparency = 1 })
+	local art = Sprites.image(ArenaData)
+	for side = -1, 1 do
+		local mirrored = side ~= 0
+		Icons.image(backdrop, {
+			Name = if mirrored then "Mirror" else "Art",
+			-- Tucked one pixel under the middle copy, so rounding never leaves a seam.
+			Position = UDim2.new(side, -side, 0, 0),
+			Size = UDim2.fromScale(1, 1),
+			ImageContent = art,
+			ImageRectOffset = Vector2.new(if mirrored then ArenaData.width else 0, 0),
+			ImageRectSize = Vector2.new(if mirrored then -ArenaData.width else ArenaData.width, ArenaData.height),
+			ZIndex = if mirrored then 1 else 2,
+		})
+	end
 
 	local world = layer(camera, "World", 10)
-	local dim = Theme.frame(camera, {
+	local dim = Theme.cover(camera, {
 		Name = "Dim",
-		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = Color3.new(0, 0, 0),
 		BackgroundTransparency = 1,
 		ZIndex = 9,
@@ -96,8 +126,14 @@ function Stage.new(clock: Clock.Clock): Stage
 
 	local self = setmetatable({
 		gui = gui,
+		screen = screen,
 		canvas = canvas,
 		scale = scale,
+		origin = Vector2.zero,
+		full = Rect.new(Vector2.zero, Theme.CANVAS),
+		safe = Rect.new(Vector2.zero, Theme.CANVAS),
+		onFit = {},
+		backdrop = backdrop,
 		camera = camera,
 		cameraScale = zoom,
 		view = REST,
@@ -111,10 +147,18 @@ function Stage.new(clock: Clock.Clock): Stage
 		shakeAmount = 0 :: number,
 	}, Stage)
 
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		self:fit()
-	end)
-	gui.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
+	for _, each in { gui, screen } do
+		for _, property in { "AbsoluteSize", "AbsolutePosition" } do
+			each:GetPropertyChangedSignal(property):Connect(function()
+				self:fit()
+			end)
+		end
+	end
+	local playerGui = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
+	-- Roblox's player list would sit on top of the buttons at the top right.
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+	screen.Parent = playerGui
+	gui.Parent = playerGui
 	self:fit()
 
 	-- The camera glides to its goal. It runs on real time, so it keeps moving
@@ -137,22 +181,73 @@ function Stage.new(clock: Clock.Clock): Stage
 	table.insert(clock.onStep, function(c: Clock.Clock)
 		if self.shakeAmount > 0.1 then
 			local t = c.real * 60
-			self.canvas.Position =
-				UDim2.new(0.5, math.sin(t * 1.7) * self.shakeAmount, 0.5, math.cos(t * 2.3) * self.shakeAmount)
+			self.canvas.Position = UDim2.fromOffset(
+				self.origin.X + math.sin(t * 1.7) * self.shakeAmount,
+				self.origin.Y + math.cos(t * 2.3) * self.shakeAmount
+			)
 			self.shakeAmount *= 0.85
 		else
 			self.shakeAmount = 0
-			self.canvas.Position = UDim2.fromScale(0.5, 0.5)
+			self.canvas.Position = UDim2.fromOffset(self.origin.X, self.origin.Y)
 		end
 	end)
 	return self
 end
 
 function Stage.fit(self: Stage)
-	local size = self.gui.AbsoluteSize
-	if size.X > 0 and size.Y > 0 then
-		self.scale.Scale = math.min(size.X / Theme.CANVAS.X, size.Y / Theme.CANVAS.Y)
+	local size, fullSize = self.gui.AbsoluteSize, self.screen.AbsoluteSize
+	if size.X <= 0 or size.Y <= 0 or fullSize.X <= 0 or fullSize.Y <= 0 then
+		return
 	end
+	local canvas = Theme.CANVAS
+	local scale = math.min(size.X / canvas.X, size.Y / canvas.Y)
+	-- Spare room is split evenly left and right, and above and below the floor line.
+	local spare = size / scale - canvas
+	local corner = Vector2.new(-spare.X / 2, -spare.Y * FLOOR_Y / canvas.Y)
+	local safe = Rect.new(corner, corner + size / scale)
+	local fullCorner = corner + (self.screen.AbsolutePosition - self.gui.AbsolutePosition) / scale
+	local fullEnd = fullCorner + fullSize / scale
+	self.scale.Scale = scale
+	self.origin = -corner * scale
+	self.canvas.Position = UDim2.fromOffset(self.origin.X, self.origin.Y)
+	self.safe = safe
+	self.full = Rect.new(fullCorner:Min(safe.Min), fullEnd:Max(safe.Max))
+
+	-- Enlarge the art only when it and its mirrored sides can't cover the arena.
+	local half, view = canvas.X / 2, self:arena()
+	local art = math.max(
+		1,
+		(math.max(half - view.Min.X, view.Max.X - half) + BLEED) / (half + SIDE_ART),
+		(FLOOR_Y - view.Min.Y) / FLOOR_Y,
+		(view.Max.Y - FLOOR_Y) / (canvas.Y - FLOOR_Y)
+	)
+	self.backdrop.Position = UDim2.fromOffset(half - half * art, FLOOR_Y - FLOOR_Y * art)
+	self.backdrop.Size = UDim2.fromOffset(canvas.X * art, canvas.Y * art)
+
+	self:setView(self.view)
+	for _, callback in self.onFit do
+		callback()
+	end
+end
+
+-- What the backdrop has to cover: everything below the top bar.
+function Stage.arena(self: Stage): Rect
+	return Rect.new(self.full.Min.X, self.safe.Min.Y, self.full.Max.X, self.full.Max.Y)
+end
+
+-- Runs now and again whenever the screen changes size.
+function Stage.whenFit(self: Stage, callback: () -> ())
+	table.insert(self.onFit, callback)
+	callback()
+end
+
+-- Stretches a HUD bar across the whole screen, from canvas height `top` to `bottom`.
+-- Bars that touch the top or bottom of the safe area also cover what lies beyond it.
+function Stage.spanBar(self: Stage, bar: Frame, top: number, bottom: number)
+	local low = if top <= self.safe.Min.Y then self.full.Min.Y - BLEED else top
+	local high = if bottom >= self.safe.Max.Y then self.full.Max.Y + BLEED else bottom
+	bar.Position = UDim2.fromOffset(self.full.Min.X - BLEED, low)
+	bar.Size = UDim2.fromOffset(self.full.Width + 2 * BLEED, high - low)
 end
 
 function Stage.setView(self: Stage, view: View)
@@ -164,11 +259,13 @@ end
 
 -- Where a world point is on the HUD layer right now.
 function Stage.toScreen(self: Stage, point: Vector2): Vector2
-	local zoom, size = self.view.zoom, Theme.CANVAS
+	local zoom, arena = self.view.zoom, self:arena()
 	local corner = AIM - self.view.center * zoom
 	-- Never show past the edge of the backdrop.
-	return Vector2.new(math.clamp(corner.X, size.X * (1 - zoom), 0), math.clamp(corner.Y, size.Y * (1 - zoom), 0))
-		+ point * zoom
+	return Vector2.new(
+		math.clamp(corner.X, arena.Max.X * (1 - zoom), arena.Min.X * (1 - zoom)),
+		math.clamp(corner.Y, arena.Max.Y * (1 - zoom), arena.Min.Y * (1 - zoom))
+	) + point * zoom
 end
 
 -- Glides to a shot; no arguments means back to the whole arena.
@@ -200,6 +297,7 @@ end
 
 function Stage.destroy(self: Stage)
 	self.gui:Destroy()
+	self.screen:Destroy()
 end
 
 return Stage

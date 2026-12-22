@@ -29,7 +29,8 @@ POSES = {
 }
 MOVES = {"ATTACK": "attack", "SKILL": "skill", "CHASE": "chase", "ULT": "ult"}
 # Units whose art is not in assets/characters/<unit_id>/, and frame lengths to
-# change on import: {clip: {frame: ms}}. The delivered pack stays as it came.
+# change on import: {clip: {frame: ms}}. `tracks` lists effects that follow the
+# pack's `ticks` exactly: {clip: [effect]}. The delivered pack stays as it came.
 PACKS = {
     "lightning_avenger": {
         "folder": "LightningAvenger-Sprites",
@@ -37,6 +38,12 @@ PACKS = {
         # preview, and a first cut that can be seen.
         "ms": {"attack": {2: 100}, "skill": {5: 150}, "chase": {1: 150}},
     },
+    "shrine_tyrant": {
+        "folder": "Shrine-Tyrant-Sprites",
+        "ms": {"skill": {6: 150}},  # the arrow crosses the whole arena
+        "tracks": {"ult": ["altar"]},  # rises out of the ground, tick by tick
+    },
+    "tidebreaker": {"folder": "Tidebreaker-Sprites"},
 }
 PINS = ("hand", "offhand", "tip", "blade", "orb")
 
@@ -118,7 +125,7 @@ def lua(value):
 
 
 def clip(data):
-    keep = ("ms", "hit", "hitDelay", "angle", "orbScale", *PINS)
+    keep = ("ms", "hit", "hitDelay", "hits", "angle", "orbScale", *PINS)
     result = {
         "start": data["start"],
         "loop": data["loop"],
@@ -208,7 +215,18 @@ def tracks(ticks, tick, effects):
     return events
 
 
-def from_manifest(manifest, new_ms):
+def released(move, ticks):
+    """Effects that are held, then shot: {effect: frame it leaves the hand}."""
+    result = {}
+    for layers in ticks if "hit_events" in move else []:
+        frame = next(layer[2] for layer in layers if layer[0] == "body")
+        for layer in layers:
+            if layer[0] == "projectile":
+                result.setdefault(layer[1], frame)
+    return result
+
+
+def from_manifest(manifest, new_ms, tracked):
     """Converts a manifest.json pack to the Timeline.json layout."""
     tick, loops = manifest["tick_ms"], manifest["loops"]
     assert manifest["cell"][0] == manifest["cell"][1], "cells must be square"
@@ -229,7 +247,9 @@ def from_manifest(manifest, new_ms):
         effects[alias] = effects[effect] | {"alias": True}
 
     for name, move in manifest["moves"].items():
-        move = move | {"fx": one_per_target(move)}
+        cues = move.get("hit_events", [])  # exact time of every hit, if the pack has them
+        if not cues:
+            move = move | {"fx": one_per_target(move)}
         data = body[name]
         frames = data["frames"]
         for frame, point in zip(frames, move["hands"], strict=True):
@@ -240,6 +260,14 @@ def from_manifest(manifest, new_ms):
         for index, ms in delays.items():
             assert ms < frames[index - 1]["ms"], f"{name}: hit {index} lands after its frame"
             frames[index - 1]["hitDelay"] = ms
+
+        cue_delays = {}
+        for cue in cues:
+            index = cue["frame"]
+            delay = cue["ms"] - sum(move["ms"][:index - 1])
+            assert 0 <= delay < frames[index - 1]["ms"], f"{name}: a hit is outside frame {index}"
+            frames[index - 1].setdefault("hits", []).append(delay)
+            cue_delays[index, *cue["point"]] = delay
 
         data["clones"] = []
         for first, last, pose, pose_frame, x, y in move.get("clones", []):
@@ -253,6 +281,13 @@ def from_manifest(manifest, new_ms):
         if move.get("tracks"):
             data["events"] = tracks(ticks, tick, effects)
             continue
+        followed = tracked.get(name, [])
+        if followed:
+            assert name not in new_ms, f"{name}: ticks don't match changed frame lengths"
+            data["events"] = tracks([[layer for layer in layers if layer[0] == "body" or layer[1] in followed]
+                                     for layers in ticks], tick, effects)
+            move["fx"] = [entry for entry in move["fx"] if entry[0] not in followed]
+        shots, shot = released(move, ticks), set()
         for effect, first, x, y, *scale in expand_loops(move, ticks, effects):
             if effects[effect]["loop"] and first in delays:
                 # Thrown: leaves the hand now and reaches the target when the hit lands.
@@ -260,6 +295,17 @@ def from_manifest(manifest, new_ms):
                          "angle": 0, "flight": delays[first]}
                 data["events"].append(event | {"scale": scale[0]} if scale else event)
                 continue
+            if effect in shots and first >= shots[effect]:
+                # Let go: reaches the target on the next contact frame.
+                if effect not in shot:
+                    shot.add(effect)
+                    contact = min(int(i) for i in move["hits"] if int(i) > first)
+                    flight = sum(f["ms"] for f in frames[first - 1:contact - 1])
+                    data["events"].append({"effect": effect, "first": first, "last": contact - 1, "pin": [x, y],
+                                           "angle": 0, "flight": flight, "scale": scale[0] if scale else 1})
+                continue
+            if effect in shots and "orb" in frames[first - 1]:
+                continue  # listed again for the same frame
             if effects[effect]["loop"]:
                 # A looping effect lists one entry per frame: it is held, and moves and grows.
                 assert held.setdefault(effect, first) == first, f"{name}: {effect} skips a frame"
@@ -270,7 +316,8 @@ def from_manifest(manifest, new_ms):
             sized = stages(move, ticks, tick, effect, scale[0]) if scale else None
             assert not sized or len(sized) == effects[effect]["count"], f"{name}: {effect} skips a stage"
             length = sum(s["ms"] for s in sized) if sized else effects[effect]["count"] * tick
-            delay = delays.get(first, 0)  # impacts wait for the projectile
+            # Impacts wait for the projectile, or for their own hit.
+            delay = delays.get(first, 0) or cue_delays.get((first, x, y), 0)
             last, left = first, delay + length - frames[first - 1]["ms"]
             while left > 0 and last < len(frames):
                 last += 1
@@ -296,7 +343,7 @@ def main(unit):
         timeline = json.loads((source / "Timeline.json").read_text(encoding="utf-8"))
     else:
         timeline = from_manifest(json.loads((source / "manifest.json").read_text(encoding="utf-8")),
-                                 pack.get("ms", {}))
+                                 pack.get("ms", {}), pack.get("tracks", {}))
     cell, body, effects = timeline["cell"], timeline["body"], timeline["effects"]
     foot_x, foot_y = timeline["feet"]
     assert foot_x * 2 == cell, "feet must be centred, or mirroring shifts the character"

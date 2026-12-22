@@ -30,6 +30,7 @@ local COLOR_AUTOMATIC = Color3.fromRGB(36, 33, 64)
 local PLATE = Vector2.new(189, 105) -- the active unit, on the left
 local CARD = Vector2.new(144, 74)
 local CARD_Y = 28
+local DOCK_HEIGHT = 110
 local TARGET = Vector2.new(92, 124) -- tap box around a unit
 local CHASER = 16 -- size of the chaser portraits under a target
 
@@ -193,11 +194,9 @@ function Controls.new(clock: Clock.Clock, stage: Stage.Stage, sfx: Sfx.Sfx): Con
 	local hud = stage.hud
 	local targetLayer =
 		Theme.frame(hud, { Name = "Targets", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 5 })
+	-- The dock runs to the screen edges; its contents stay together in the middle.
 	local dock = Theme.frame(hud, {
 		Name = "Dock",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromOffset(480, 540),
-		Size = UDim2.fromOffset(960, 110),
 		BackgroundColor3 = Theme.PANEL,
 		Visible = false,
 		ZIndex = 10,
@@ -205,7 +204,18 @@ function Controls.new(clock: Clock.Clock, stage: Stage.Stage, sfx: Sfx.Sfx): Con
 	Theme.frame(dock, { Name = "Rim", Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = Theme.PINK })
 
 	Theme.bevel(dock)
-	local plateBox = Theme.frame(dock, {
+	local content = Theme.frame(dock, {
+		Name = "Content",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Size = UDim2.fromOffset(Theme.CANVAS.X, DOCK_HEIGHT),
+		BackgroundTransparency = 1,
+	})
+	stage:whenFit(function()
+		local bottom = stage.safe.Max.Y
+		stage:spanBar(dock, bottom - DOCK_HEIGHT, bottom)
+		content.Position = UDim2.fromOffset(Theme.CANVAS.X / 2 - dock.Position.X.Offset, 0)
+	end)
+	local plateBox = Theme.frame(content, {
 		Name = "Plate",
 		Position = UDim2.fromOffset(8, 8),
 		Size = UDim2.fromOffset(PLATE.X, PLATE.Y - 8),
@@ -249,7 +259,7 @@ function Controls.new(clock: Clock.Clock, stage: Stage.Stage, sfx: Sfx.Sfx): Con
 		}),
 	}
 
-	local info = Theme.fitLabel(dock, 16, {
+	local info = Theme.fitLabel(content, 16, {
 		Name = "Info",
 		Position = UDim2.fromOffset(PLATE.X + 16, 4),
 		Size = UDim2.fromOffset(960 - PLATE.X - 24, 19),
@@ -281,7 +291,7 @@ function Controls.new(clock: Clock.Clock, stage: Stage.Stage, sfx: Sfx.Sfx): Con
 	}, Controls)
 
 	for i, slot in { "ATTACK", "SKILL", "ULT", "CHASE", "PASSIVE" } do
-		local card = makeCard(dock, slot, PLATE.X + 16 + (i - 1) * (CARD.X + 6))
+		local card = makeCard(content, slot, PLATE.X + 16 + (i - 1) * (CARD.X + 6))
 		self.cards[slot] = card
 		local automatic = table.find(AUTOMATIC, slot) ~= nil
 		if not automatic then

@@ -82,6 +82,21 @@ local list: { PassiveDef } = {
 			{ op = "STATUS", status = "ATTACK_UP", scope = "SELF" },
 		},
 	},
+	-- An executioner: weak enemies fall faster, and every one that falls feeds him.
+	{
+		id = "shrine_tyrant_passive",
+		name = "Know Your Place",
+		text = "+20% damage to enemies below half HP. Heals 15% of max HP for each enemy he defeats.",
+		damageVsLowHp = { below = 0.5, bonus = 0.2 },
+		onEachKill = { { op = "HEAL", scale = "MAX_HP", mult = 0.15, scope = "SELF" } },
+	},
+	-- The more he joins the team's combos, the sooner the giant fist comes out.
+	{
+		id = "tidebreaker_passive",
+		name = "Rising Tide",
+		text = "Every chase takes a turn off his Ult cooldown.",
+		onChase = { { op = "ULT_CHARGE", count = 1 } },
+	},
 }
 
 local Passives: { [string]: PassiveDef } = {}

@@ -348,10 +348,15 @@ function Fx.attach(
 							(point[1] - sheet.cell / 2) * actor.look,
 							point[2] - sheet.feetY
 						) * scale
+					local spread = placement.spread
+					if spread and onTargets then
+						local apart = (Vector2.new(point[1], point[2]) - spread.center) * scale * spread.amount
+						pos += Vector2.new(apart.X * look, apart.Y)
+					end
 					label.Position = UDim2.fromOffset(pos.X + offset.X * look, pos.Y + offset.Y)
 					label.Rotation = angle * look
 					if placement.behind then
-						label.ZIndex = targets[i].root.ZIndex - 1
+						label.ZIndex = (if onTargets then targets[i] else actor).root.ZIndex - 1
 					end
 					if held then
 						local size = sheet.displaySize * (frame.orbScale or 1)
@@ -758,7 +763,7 @@ function Fx.flames(self: Fx, pos: Vector2, dark: Color3, edge: Color3, duration:
 end
 
 function Fx.screenFlash(self: Fx, color: Color3, strength: number, duration: number)
-	local flash = Theme.frame(self.layer, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = color, ZIndex = 10 })
+	local flash = Theme.cover(self.layer, { BackgroundColor3 = color, ZIndex = 10 })
 	self.clock:animate(duration, "outQuad", function(a)
 		flash.BackgroundTransparency = 1 - math.min(strength, 0.35) * (1 - a) -- capped for photosensitivity
 		if a >= 1 then

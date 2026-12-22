@@ -70,7 +70,9 @@ return function(t)
 
 		t.it("passives never apply combo states", function()
 			for id, passive in Passives do
-				for _, key in { "onBattleStart", "onDodge", "onKill", "onComboBlocked", "lastStand" } do
+				for _, key in
+					{ "onBattleStart", "onDodge", "onKill", "onEachKill", "onChase", "onComboBlocked", "lastStand" }
+				do
 					for _, effect in (passive :: any)[key] or {} do
 						if effect.op == "COMBO" then
 							error(`{id}: passive applies a combo state`)

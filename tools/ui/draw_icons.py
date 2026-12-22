@@ -568,6 +568,14 @@ MOVES = {
         "ATTACK": ("fracture", 2, None), "SKILL": ("well", 1, None), "ULT": ("eclipse", 1, None),
         "CHASE": ("repulse", 2, None), "PASSIVE": ("infinity", 3, (36, 38, 52)),
     },
+    "shrine_tyrant": {
+        "ATTACK": ("rend", 1, None), "SKILL": ("arrow", 4, None), "ULT": ("altar", 3, None),
+        "CHASE": ("cut", 1, None), "PASSIVE": ("altar", 1, (36, 52, 56)),
+    },
+    "tidebreaker": {
+        "ATTACK": ("jet", 1, None), "SKILL": ("flurry", 3, None), "ULT": ("fist", 2, None),
+        "CHASE": ("launch", 1, None), "PASSIVE": ("wake", 3, None),
+    },
 }
 PORTRAIT = 30  # sprite pixels
 
