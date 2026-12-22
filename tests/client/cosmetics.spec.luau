@@ -5,6 +5,8 @@ local roblox = require("@lune/roblox")
 
 local Cosmetics = require("../../src/shared/Data/Cosmetics")
 local Page = require("../../tools/ui/preview/Page")
+local StandInArt = require("../../src/shared/Data/StandInArt")
+local Units = require("../../src/shared/Data/Units")
 
 return function(t)
 	t.describe("Cosmetics", function()
@@ -28,6 +30,19 @@ return function(t)
 				page:run(page:module("App/Router").back)
 			end
 			t.expect(table.concat(found, "\n")).toBe("")
+		end)
+
+		t.it("the shop knows which units still borrow their art", function()
+			local Manifests = Page.new({}):module("Battle/Manifests")
+			local borrowed, listed = {}, table.clone(StandInArt)
+			for id in Units.byId do
+				if not Manifests.hasOwnArt(id) then
+					table.insert(borrowed, id)
+				end
+			end
+			table.sort(borrowed)
+			table.sort(listed)
+			t.expect(table.concat(borrowed, " ")).toBe(table.concat(listed, " "))
 		end)
 
 		t.it("auras, trails and frames each have their own colours", function()

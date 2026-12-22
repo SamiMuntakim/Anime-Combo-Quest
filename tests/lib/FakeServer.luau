@@ -19,10 +19,12 @@ export type Cloud = {
 	topics: { [string]: { (any) -> () } },
 	failing: boolean, -- every DataStore call errors
 	writes: number,
+	maps: { [string]: { [string]: any } }, -- MemoryStore sorted maps; they never expire here
+	mapsFailing: boolean,
 }
 
 function FakeServer.cloud(): Cloud
-	return { stores = {}, topics = {}, failing = false, writes = 0 }
+	return { stores = {}, topics = {}, failing = false, writes = 0, maps = {}, mapsFailing = false }
 end
 
 -- What DataStores and remotes both refuse: mixed or odd keys, gaps, NaN, functions.
@@ -90,6 +92,7 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 		warnings = {} :: { string },
 		analytics = {} :: { any },
 		passes = {} :: { [number]: any }, -- what Roblox says about each pass id
+		policies = {} :: { [number]: any }, -- and about each user id; "FAIL" for no answer
 		skew = 0, -- seconds added to the clock
 	}
 	local speed = opts.speed or 60
@@ -146,6 +149,64 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 		}
 	end
 
+	-- The part of OrderedDataStores we use. Saved with the others.
+	local function getOrdered(_: any, name: string): any
+		local ordered = getStore(nil, name)
+		function ordered.GetSortedAsync(_, ascending: boolean, size: number): any
+			ordered:GetAsync("") -- waits, and fails with the rest
+			local rows = {}
+			for key, value in cloud.stores[name] do
+				table.insert(rows, { key = key, value = value })
+			end
+			table.sort(rows, function(a, b)
+				return if ascending then a.value < b.value else a.value > b.value
+			end)
+			return {
+				GetCurrentPage = function()
+					return table.move(rows, 1, math.min(size, #rows), 1, {})
+				end,
+			}
+		end
+		return ordered
+	end
+
+	local function getSortedMap(_: any, name: string): any
+		local data = cloud.maps[name] or {}
+		cloud.maps[name] = data
+		local function call()
+			wait(0.05)
+			assert(not cloud.mapsFailing, "InternalError")
+		end
+		return {
+			SetAsync = function(_, key: string, value: any, expiration: number, sortKey: number?)
+				call()
+				assert(expiration > 0 and expiration <= 3888000, "expiration is out of range")
+				checkPlain(value, key)
+				data[key] = { key = key, value = Table.clone(value), sortKey = sortKey }
+			end,
+			RemoveAsync = function(_, key: string)
+				call()
+				data[key] = nil
+			end,
+			GetRangeAsync = function(_, direction: any, count: number)
+				call()
+				assert(count <= 200, "count is out of range")
+				local rows = {}
+				for _, row in data do
+					table.insert(rows, Table.clone(row))
+				end
+				local up = direction.Name == "Ascending"
+				table.sort(rows, function(a, b)
+					if a.sortKey ~= b.sortKey then
+						return (a.sortKey < b.sortKey) == up
+					end
+					return (a.key < b.key) == up
+				end)
+				return table.move(rows, 1, math.min(count, #rows), 1, {})
+			end,
+		}
+	end
+
 	-- Services --------------------------------------------------------------
 	local Players: any = { PlayerAdded = signal(), PlayerRemoving = signal() }
 	local present: { any } = {}
@@ -173,7 +234,17 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 	local services: { [string]: any } = {
 		Players = Players,
 		ReplicatedStorage = ReplicatedStorage,
-		DataStoreService = { GetDataStore = getStore },
+		DataStoreService = { GetDataStore = getStore, GetOrderedDataStore = getOrdered },
+		MemoryStoreService = { GetSortedMap = getSortedMap },
+		UserService = {
+			GetUserInfosByUserIdsAsync = function(_, userIds: { number })
+				local out = {}
+				for i, userId in userIds do
+					out[i] = { Id = userId, DisplayName = `Player {userId}`, Username = `player{userId}` }
+				end
+				return out
+			end,
+		},
 		RunService = {
 			Heartbeat = heartbeat,
 			IsStudio = function()
@@ -222,8 +293,10 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 			PromptProductPurchaseFinished = signal(),
 		},
 		PolicyService = {
-			GetPolicyInfoForPlayerAsync = function()
-				return { ArePaidRandomItemsRestricted = false, AreAdsAllowed = true }
+			GetPolicyInfoForPlayerAsync = function(_, player: any)
+				local policy = server.policies[player.UserId]
+				assert(policy ~= "FAIL", "502: API Services rejected request")
+				return policy or { ArePaidRandomItemsRestricted = false, AreAdsAllowed = true }
 			end,
 		},
 		AnalyticsService = {
@@ -276,8 +349,8 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 			Random = {
 				new = function()
 					return {
-						NextNumber = function()
-							return math.random()
+						NextNumber = function(_, low: number?, high: number?)
+							return (low or 0) + math.random() * ((high or 1) - (low or 0))
 						end,
 						NextInteger = function(_, low: number, high: number)
 							return math.random(low, high)
@@ -288,10 +361,16 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 			Instance = {
 				new = function(class: string)
 					local instance: any = { ClassName = class, SetExperimentalFeatures = function() end }
-					if class == "RemoteEvent" then
+					if class == "RemoteEvent" or class == "UnreliableRemoteEvent" then
+						instance.OnServerEvent = signal()
 						function instance.FireClient(_, player: any, message: any)
-							checkPlain(message, "message")
-							table.insert(player.messages, Table.clone(message))
+							if type(message) == "buffer" then
+								assert(buffer.len(message) <= 1000, "too big for an unreliable message")
+							else
+								checkPlain(message, "message")
+							end
+							local list = if instance.Name == "Sync" then player.messages else player.plaza
+							table.insert(list, if type(message) == "buffer" then message else Table.clone(message))
 						end
 					end
 					return setmetatable({}, {
@@ -362,6 +441,7 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 			DisplayName = `Player {userId}`,
 			Parent = Players,
 			messages = {} :: { any }, -- what Sync sent
+			plaza = {} :: { any }, -- what the two plaza events sent
 			kicked = nil :: string?,
 		}
 		function player.Kick(self, message: string)
@@ -387,6 +467,11 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 		local result = ReplicatedStorage.Net.Request.OnServerInvoke(player, name, Table.clone(args))
 		checkPlain(result, "result")
 		return result
+	end
+
+	-- What the client's Plaza or PlazaMoves:FireServer would do.
+	function server.fire(player: any, remote: string, ...: any)
+		ReplicatedStorage.Net[remote].OnServerEvent:Fire(player, ...)
 	end
 
 	function server.waitFor(what: string, check: () -> any): any

@@ -10,9 +10,12 @@ local Kit = require("../UI")
 local Manifests = require("../Battle/Manifests")
 local Net = require("./Net")
 local Overlay = require("../UI/Overlay")
+local Plaza = require("./Plaza")
+local RaidNews = require("./RaidNews")
 local Router = require("./Router")
 local Screen = require("./Screen")
 local Store = require("./Store")
+local Tiles = require("../UI/Tiles")
 
 local Shell = {}
 
@@ -20,11 +23,13 @@ local function applySettings()
 	local settings = Store.profile.settings
 	Kit.Motion.reduced = settings.reducedMotion
 	Kit.Sound.setVolume(settings.sfx)
+	Kit.Music.setVolume(settings.music)
 end
 
 -- Art that was taken down shows a stand-in from the next picture on.
 local function applySession()
 	Manifests.setDisabled(Store.session.disabledArt)
+	Tiles.petsOn = Store.flag("PETS")
 end
 
 local function firstScreen()
@@ -56,6 +61,8 @@ function Shell.start()
 			Kit.toast("Can't reach the server yet. Still trying!", "info")
 		end
 	end)
+	Plaza.start()
+	RaidNews.start()
 	applySettings()
 	Store.on({ "settings" }, applySettings)
 	Store.watch({ "session" }, applySession)
@@ -68,6 +75,7 @@ function Shell.start()
 			Router.back()
 		end
 	end)
+	Router.changed:connect(Kit.Music.screen)
 	firstScreen()
 	splash:Destroy()
 	Guide.start(guideLayer)

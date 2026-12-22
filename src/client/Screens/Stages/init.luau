@@ -74,8 +74,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 					elseif id == "event" and event then
 						choose(EventRoad.nextUp(event))
 					else
-						local chapter = StageData.chapters[1].stages
-						choose(Stages.nextStory(p) or chapter[#chapter])
+						choose(Stages.nextStory(p) or Map.enter(StageData.chapters[#StageData.chapters]))
 					end
 				end,
 			})
@@ -86,7 +85,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		elseif open == "event" and event then
 			EventRoad.draw(place, event, chosen.id, choose)
 		else
-			Map.draw(place, chosen.chapter or 1, chosen.id, choose)
+			Map.draw(place, StageData.chapterOf(chosen), chosen.id, choose)
 		end
 		Detail.draw(detail, chosen)
 	end

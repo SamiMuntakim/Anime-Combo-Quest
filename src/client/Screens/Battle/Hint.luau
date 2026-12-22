@@ -70,6 +70,12 @@ local TIPS: { [string]: string } = {
 	["s1-03"] = "Tap an enemy: your whole team will focus it.",
 	["s1-04"] = "Turn AUTO off to pick a move yourself, then tap an enemy.",
 	["s1-05"] = "The faces under an enemy show who will chase.",
+	["s2-01"] = "They all go for your front row. Put your toughest unit there!",
+	["s2-02"] = "Smoke dodges one move. Hit it with a small one first.",
+	["s2-04"] = "Silence stops Skills and Ults for a turn. Attacks still work.",
+	["s2-05"] = "Bosses can chase too! Watch what launches your team.",
+	["s2-06"] = "Tap Salve so your team stops her from healing.",
+	["s2-07"] = "Bramble hits back. A few big hits beat many small ones.",
 }
 
 function Hint.tip(parent: Frame, stageId: string)

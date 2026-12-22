@@ -1,0 +1,236 @@
+--!strict
+-- The hub: a plaza everyone in the server walks around on, one thing to do
+-- next, and the way to everything else.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local CosmeticArt = require("../UI/CosmeticArt")
+local CosmeticFx = require("../UI/CosmeticFx")
+local EarnGuide = require("../App/EarnGuide")
+local Guide = require("../App/Guide")
+local Hud = require("@self/Hud")
+local Kit = require("../UI")
+local Lead = require("../App/Lead")
+local Press = require("../UI/Press")
+local Router = require("../App/Router")
+local Screen = require("../App/Screen")
+local Screens = require("../Screens")
+local Store = require("../App/Store")
+local View = require("@self/View")
+
+local Cosmetics = require(ReplicatedStorage.Shared.Data.Cosmetics)
+local Quests = require(ReplicatedStorage.Shared.Meta.Domains.Quests)
+
+local Theme = Kit.Theme
+
+local function playerPlate(root: Frame, scope: Kit.Scope)
+	local plate = Kit.group(root, { Name = "Player", Size = UDim2.fromOffset(280, 64), ZIndex = 5 })
+	scope:add(Screen.watchCorner(function(corner)
+		plate.Position = UDim2.fromOffset(12 + corner, 10)
+	end))
+	local function draw()
+		plate:ClearAllChildren()
+		local profile = Store.profile
+		local lead, skin = Lead.get()
+		local title = Cosmetics.byId[profile.equipped.TITLE or ""]
+		Kit.slant(plate, {
+			tone = "panel",
+			width = 232,
+			height = 48,
+			flat = true,
+			straight = "left",
+		}, { Name = "Back", Position = UDim2.fromOffset(40, 8), ZIndex = 0 })
+		local face = Kit.panel(plate, {
+			Name = "Face",
+			Size = UDim2.fromOffset(64, 64),
+			tone = "raised",
+			edge = Theme.GOLD,
+		})
+		Kit.portrait(face, lead, {
+			Position = UDim2.fromOffset(4, 4),
+			Size = UDim2.fromOffset(56, 56),
+		}, Kit.skin(skin))
+		if profile.equipped.FRAME then
+			CosmeticArt.frame(face, profile.equipped.FRAME, 64)
+		end
+		local name = (Players.LocalPlayer :: Player).DisplayName
+		Kit.body(plate, name, {
+			Name = "PlayerName",
+			Position = UDim2.fromOffset(74, 10),
+			Size = UDim2.fromOffset(160, 24),
+			TextSize = 20,
+			fit = true,
+		})
+		local stars = 0
+		for _, count in profile.story.stars do
+			stars += count
+		end
+		if title then
+			CosmeticArt.nameplate(plate, title.id, { Position = UDim2.fromOffset(66, 32), height = 26 })
+		else
+			Kit.icon(plate, "STAR", { Position = UDim2.fromOffset(74, 32), Size = UDim2.fromOffset(20, 20) })
+			Kit.heading(plate, tostring(stars), {
+				Name = "Stars",
+				Position = UDim2.fromOffset(98, 32),
+				Size = UDim2.fromOffset(100, 20),
+				TextSize = Theme.SMALL,
+				TextXAlignment = Enum.TextXAlignment.Left,
+			})
+		end
+		local tap = Press.button("OpenProfile")
+		tap.Size = UDim2.fromScale(1, 1)
+		tap.ZIndex = 5
+		tap.Parent = plate
+		Press.bind(tap, {
+			press = function()
+				Router.open("Profile")
+			end,
+		})
+	end
+	scope:add(Store.watch({ "teams", "roster", "equipped", "story" }, draw))
+end
+
+-- One line that always says what to do next and takes the player there.
+local function objective(root: Frame, scope: Kit.Scope)
+	local pill = Kit.group(root, {
+		Name = "Objective",
+		Position = UDim2.fromOffset(12, 86),
+		Size = UDim2.fromOffset(384, 48),
+		ZIndex = 5,
+	})
+	local function draw()
+		pill:ClearAllChildren()
+		local step = Guide.step()
+		local view = Quests.view(Store.profile, Store.ctx()).main
+		local text, screen = view.text, view.screen
+		if step then
+			text = step.text
+			screen = string.match(step.target, "^Home%.(%w+)$") or "Battle"
+		end
+		local open = Screens.canOpen(screen)
+		local button = Kit.button(pill, {
+			Name = "Go",
+			Size = UDim2.fromScale(1, 1),
+			kind = "quiet",
+			enabled = open,
+			onPress = function()
+				Router.open(screen, if screen == "Battle" then { stageId = "prologue" } else nil)
+			end,
+		})
+		Kit.icon(button.face, "STORY", { Position = UDim2.fromOffset(10, 5) })
+		local counted = not step and view.target > 1
+		Kit.body(button.face, text, {
+			Name = "Text",
+			Position = UDim2.fromOffset(50, 2),
+			Size = UDim2.new(1, if counted then -160 else -90, 1, -4),
+			TextYAlignment = Enum.TextYAlignment.Center,
+			fit = true,
+		})
+		if counted then
+			Kit.heading(button.face, `{math.min(view.progress, view.target)}/{view.target}`, {
+				Name = "Count",
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -40, 0, 0),
+				Size = UDim2.new(0, 70, 1, 0),
+				TextSize = Theme.SMALL,
+				TextColor3 = Theme.GOLD,
+				TextXAlignment = Enum.TextXAlignment.Right,
+			})
+		end
+		Kit.icon(button.face, "ARROW_RIGHT", {
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -10, 0.5, 0),
+			Size = UDim2.fromOffset(24, 24),
+		})
+	end
+	scope:add(Store.watch({ "ftue", "story", "counters", "roster", "wallet", "waves" }, draw))
+end
+
+local function currencies(root: Frame, scope: Kit.Scope)
+	local strip = Kit.currencies(root, {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 10),
+		ZIndex = 5,
+		onPlus = EarnGuide.open,
+	})
+	scope:add(Store.watch({ "wallet" }, function()
+		strip.set(Store.profile.wallet)
+	end))
+end
+
+-- Someone is treating the whole server to extra XP: fireworks over the town
+-- and a banner that says who and for how long.
+local function celebration(root: Frame, sky: Frame, scope: Kit.Scope)
+	local note = Kit.group(root, {
+		Name = "Celebration",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 64),
+		Size = UDim2.fromOffset(372, 52),
+		ZIndex = 5,
+	})
+	local shown = 0
+	local function clear()
+		sky:ClearAllChildren()
+		note:ClearAllChildren()
+	end
+	scope:add(Store.watch({ "session" }, function()
+		local party = Store.session.celebration
+		local endsAt = if party and party.endsAt > Store.now() then party.endsAt else 0
+		if endsAt == shown then
+			return
+		end
+		shown = endsAt
+		clear()
+		if not party or endsAt == 0 then
+			return
+		end
+		CosmeticFx.fireworks(
+			Kit.group(sky, { Position = UDim2.fromOffset(60, 60), Size = UDim2.fromOffset(840, 200) }),
+			Vector2.new(840, 200),
+			4
+		)
+		local banner = Kit.panel(note, { Name = "Banner", tone = "violet", Size = UDim2.fromScale(1, 1) })
+		Kit.icon(banner, "EVENT", { Position = UDim2.fromOffset(10, 10) })
+		Kit.body(banner, `{party.fromName} started a party for everyone!`, {
+			Position = UDim2.fromOffset(50, 5),
+			Size = UDim2.new(1, -60, 0, 22),
+			fit = true,
+		})
+		Kit.countdown(banner, {
+			Position = UDim2.fromOffset(50, 26),
+			Size = UDim2.new(1, -60, 0, 20),
+			TextColor3 = Theme.GOOD,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			endsAt = endsAt,
+			now = Store.now,
+			prefix = `{Store.session.serverXpMult}x Training XP: `,
+			onDone = clear,
+		})
+	end))
+end
+
+return {
+	title = "HOME",
+	backdrop = "DUSK",
+	header = false,
+	build = function(ctx: Screens.Ctx): Screens.Built
+		local root = Instance.new("Frame")
+		root.Name = "Home"
+		root.BackgroundTransparency = 1
+		root.Size = UDim2.fromScale(1, 1)
+
+		local view = View.new(root, ctx.scope)
+		playerPlate(root, ctx.scope)
+		currencies(root, ctx.scope)
+		celebration(root, view.sky, ctx.scope)
+		objective(root, ctx.scope)
+		Hud.build(root, ctx.scope, view.emote)
+		return {
+			root = root,
+			destroy = function()
+				root:Destroy()
+			end,
+		}
+	end,
+} :: Screens.Screen

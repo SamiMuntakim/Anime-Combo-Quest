@@ -40,8 +40,8 @@ function LiveConfig.flags(): { [string]: boolean }
 	return current.flags
 end
 
-function LiveConfig.isDisabled(skuId: string): boolean
-	return current.disabledProducts[skuId] == true
+function LiveConfig.disabledProducts(): { [string]: boolean }
+	return current.disabledProducts
 end
 
 function LiveConfig.disabledArt(): { [string]: boolean }

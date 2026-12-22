@@ -1,7 +1,7 @@
 --!strict
 -- Robux: prompts, receipts, passes, live prices, gifts, refunds and the server
 -- celebration. The order of steps for a purchase is in Lib/Receipts, what it
--- gives is in Meta/Domains/Store.
+-- gives is in Meta/Purchases.
 --
 -- ProcessReceipt is used on purpose instead of the newer BindReceiptHandler:
 -- its handler may not yield, and we wait for the player's save.
@@ -13,7 +13,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local Flags = require(ReplicatedStorage.Shared.Meta.Flags)
 local Products = require(ReplicatedStorage.Shared.Data.Products)
 local Store = require(ReplicatedStorage.Shared.Meta.Domains.Store)
 local Table = require(ReplicatedStorage.Shared.Meta.Table)
@@ -37,6 +36,9 @@ local PRICE_SECONDS = 10 * 60
 local CONFIRM_MIN, CONFIRM_MAX = 0.7, 120 -- seconds between "are you sure?" and the second tap
 local XP_MULT = 1.5
 local SMALLEST_CREDIT = 30 -- seconds of celebration worth carrying over
+-- Where the game may say a prompt came from. Anything else counts as "other".
+local PLACEMENTS =
+	{ shop = true, summon = true, units = true, gear = true, pets = true, season = true, profile = true, waves = true }
 
 local CommerceService = {}
 
@@ -45,6 +47,7 @@ local spent: { [Player]: number } = {} -- Robux this session
 local confirming: { [Player]: { skuId: string, at: number } } = {}
 -- "buyer:sku" -> true while the open gift prompt is the one that made the intent.
 local openedNow: { [string]: boolean } = {}
+local placements: { [Player]: { [string]: string } } = {} -- SKU -> where its last prompt was opened
 local testPasses: { [Player]: { [string]: boolean } } = {} -- Studio
 local working: { [string]: boolean } = {} -- purchase ids being handled right now
 
@@ -68,6 +71,19 @@ local function attempt(call: () -> any): (boolean, any)
 		end
 	end
 	return false, value
+end
+
+-- For analytics. A purchase we never prompted for came from Roblox's own page,
+-- or was paid for on an earlier visit.
+local function placementOf(player: Player, skuId: string): string
+	local mine = placements[player]
+	return mine and mine[skuId] or "unknown"
+end
+
+local function remember(player: Player, skuId: string, placement: string)
+	placements[player] = placements[player] or {}
+	placements[player][skuId] = placement
+	AnalyticsService.event(player, "shop_prompt", { sku = skuId, placement = placement })
 end
 
 ---------------------------------------------------------------------------
@@ -280,6 +296,7 @@ local function checkPasses(player: Player)
 		SessionService.setPasses(player, passes, trials)
 	end
 	if complete then
+		SessionService.setPassesKnown(player)
 		SessionService.run(player, "Store.syncPasses", {})
 	end
 end
@@ -300,7 +317,13 @@ local function onPassPrompt(player: Player, passId: number, purchased: boolean)
 			if not session then
 				return
 			elseif session.passes[skuId] and not session.trials[skuId] then
-				spent[player] = (spent[player] or 0) + (prices[skuId] or product.basePrice)
+				local price = prices[skuId] or product.basePrice
+				spent[player] = (spent[player] or 0) + price
+				AnalyticsService.event(player, "purchase_granted", {
+					sku = skuId,
+					placement = placementOf(player, skuId),
+					value = price,
+				})
 				return
 			end
 			task.wait(2)
@@ -351,7 +374,17 @@ end
 
 -- Runs one purchase to the end. True only when it is saved for good.
 local function settle(player: Player, product: ProductDef, purchaseId: string, robux: number): boolean
-	if not waitForSession(player) or working[purchaseId] then
+	if not waitForSession(player) then
+		return false
+	end
+	if not product.giftOf then
+		if product.gemFree and not PolicyGate.wait(player) then
+			return false -- which version they get depends on it
+		elseif product.grants.perks then
+			checkPasses(player) -- a pass they already have becomes vouchers
+		end
+	end
+	if working[purchaseId] then
 		return false
 	end
 	working[purchaseId] = true
@@ -361,6 +394,7 @@ local function settle(player: Player, product: ProductDef, purchaseId: string, r
 			purchaseId = purchaseId,
 			skuId = product.skuId,
 			robux = robux,
+			placement = placementOf(player, product.skuId),
 		})
 		if not result.ok then
 			warn(`[CommerceService] {action} {product.skuId} refused: {result.err}`)
@@ -522,13 +556,17 @@ function CommerceService.prices(): Result
 	return { ok = true, data = table.clone(prices) }
 end
 
-local function shopContext(session: SessionService.Session): Store.ShopCtx
+local function shopContext(ctx: Types.Ctx): Store.ShopCtx
 	return {
-		now = now(),
-		flags = Flags.resolve(IS_STUDIO, LiveConfig.flags()),
-		passes = session.passes,
-		trials = session.trials,
+		now = ctx.now,
+		flags = ctx.flags,
+		passes = ctx.passes,
+		trials = ctx.trials,
+		restricted = ctx.restricted,
+		policyPending = ctx.policyPending,
 		isStudio = IS_STUDIO,
+		disabled = LiveConfig.disabledProducts(),
+		disabledArt = LiveConfig.disabledArt(),
 		celebration = celebrationNow(),
 	}
 end
@@ -584,13 +622,11 @@ end
 
 -- `placement` is where in the game the button was, for analytics.
 function CommerceService.prompt(player: Player, skuId: string, placement: string): Result
-	local session = SessionService.get(player)
-	if not session then
+	local session, ctx = SessionService.get(player), SessionService.ctx(player)
+	if not session or not ctx then
 		return err("NOT_READY")
-	elseif LiveConfig.isDisabled(skuId) then
-		return err("NOT_AVAILABLE")
 	end
-	local allowed = Store.canBuy(session.profile, shopContext(session), skuId)
+	local allowed = Store.canBuy(session.profile, shopContext(ctx), skuId)
 	if not allowed.ok then
 		return allowed
 	end
@@ -599,7 +635,7 @@ function CommerceService.prompt(player: Player, skuId: string, placement: string
 	if refused then
 		return err(refused)
 	end
-	AnalyticsService.event(player, "shop_prompt", { sku = skuId, placement = placement })
+	remember(player, skuId, if PLACEMENTS[placement] then placement else "other")
 	return openPrompt(player, product)
 end
 
@@ -633,22 +669,24 @@ local function regionsAllow(buyer: Player, friend: Player): string?
 	return if Receipts.priceLevelsAllow(byUser[buyer.UserId], byUser[friend.UserId]) then nil else "GIFT_REGION"
 end
 
--- `skuId` is the gift product, or the skin it gives.
+-- `skuId` is the gift product, or the item it gives.
 function CommerceService.giftPrompt(player: Player, skuId: string, userId: number): Result
 	local giftSku = Products.giftFor[skuId] or skuId
 	local friend = Players:GetPlayerByUserId(userId)
-	local session = SessionService.get(player)
+	local ctx = SessionService.ctx(player)
 	local friendSession = if friend then SessionService.get(friend) else nil
-	if not session then
+	local friendCtx = if friend then SessionService.ctx(friend) else nil
+	if not ctx then
 		return err("NOT_READY")
 	elseif friend == player then
 		return err("BAD_ARGS")
-	elseif not friend or not friendSession then
+	elseif not friend or not friendSession or not friendCtx then
 		return err("FRIEND_NOT_HERE")
-	elseif LiveConfig.isDisabled(giftSku) or not PolicyGate.get(player).ready or not PolicyGate.get(friend).ready then
+	elseif ctx.policyPending or friendCtx.policyPending then
 		return err("NOT_AVAILABLE")
 	end
-	local allowed = Store.canGift(friendSession.profile, shopContext(session), giftSku)
+	-- By the friend's rules: what they own, and what Roblox allows them.
+	local allowed = Store.canGift(friendSession.profile, shopContext(friendCtx), giftSku, ctx.restricted)
 	if not allowed.ok then
 		return allowed
 	end
@@ -673,7 +711,7 @@ function CommerceService.giftPrompt(player: Player, skuId: string, userId: numbe
 	elseif not opened then
 		return err("GIFT_PENDING")
 	end
-	AnalyticsService.event(player, "shop_prompt", { sku = giftSku, placement = "gift" })
+	remember(player, giftSku, "gift")
 	openedNow[key] = if new then true else nil
 	local prompted = openPrompt(player, product)
 	if not prompted.ok and new then
@@ -724,6 +762,9 @@ function CommerceService.start()
 		if result.ok and #result.data.review > 0 then
 			warn(`[CommerceService] refund {message.purchaseId}: {table.concat(result.data.review, "; ")}`)
 		end
+		if result.ok and #result.data.passes > 0 then
+			task.spawn(checkPasses, player) -- takes off their looks, unless Roblox says it is owned too
+		end
 		return result.ok
 	end)
 	SessionService.onReady(onReady)
@@ -734,6 +775,7 @@ function CommerceService.start()
 	Players.PlayerRemoving:Connect(function(player)
 		spent[player] = nil
 		confirming[player] = nil
+		placements[player] = nil
 		testPasses[player] = nil
 	end)
 	game:BindToClose(saveCredits)

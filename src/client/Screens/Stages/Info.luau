@@ -17,9 +17,12 @@ function Info.find(stageId: string): StageDef?
 	return (Stages.find(Store.profile, Store.ctx(), stageId))
 end
 
--- "1-5 Thunder Pass", "Wave 12"
+-- "1-5 The Executioner", "Hard 1-5 The Executioner", "Wave 12"
 function Info.title(stage: StageDef): string
-	return if stage.kind == "STORY" then `{stage.chapter}-{stage.index} {stage.name}` else stage.name
+	if stage.kind ~= "STORY" then
+		return stage.name
+	end
+	return `{if stage.hard then "Hard " else ""}{stage.chapter}-{stage.index} {stage.name}`
 end
 
 -- Won before, so it can be repeated without thinking.
@@ -47,8 +50,12 @@ function Info.after(stage: StageDef): string?
 		local id = `event-{index + 1}`
 		return if Info.find(id) then id else nil
 	elseif stage.kind == "STORY" then
-		local nextId = StageData.chapters[stage.chapter :: number].stages[index + 1]
-		return nextId or (if Stages.wavesOpen(Store.profile) then Info.wave() else nil)
+		local nextId = StageData.chapterOf(stage).stages[index + 1]
+		if nextId or stage.hard then
+			return nextId
+		end
+		local chapter = StageData.chapters[stage.chapter :: number + 1]
+		return if chapter then chapter.stages[1] else Info.wave()
 	end
 	return nil
 end

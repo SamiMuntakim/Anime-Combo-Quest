@@ -48,7 +48,7 @@ function ProfileModule.new(now: number): Profile
 			showcase = "",
 		},
 		story = { stars = {}, chests = {} },
-		waves = { best = 0, checkpoint = 0, run = 0, revives = 0, claimed = {} },
+		waves = { best = 0, checkpoint = 0, run = 0, revives = 0, lost = 0, claimed = {} },
 		pity = {},
 		counters = {
 			life = Counters.bucket("life"),
@@ -72,6 +72,7 @@ function ProfileModule.new(now: number): Profile
 			robuxGems = false,
 			gemDebt = {},
 			vipDay = -1,
+			revives = 0,
 		},
 		pets = Pets.new(),
 		arena = Arena.new(),

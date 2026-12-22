@@ -28,12 +28,13 @@ local ERRORS: { [string]: string } = {
 	NOT_ENOUGH_GEAR_ORE = "You need more Forge Ore.",
 	NOT_ENOUGH_TOKENS = "You need more Event Tokens.",
 	NOT_ENOUGH_STARS = "You need more stars from this chapter.",
+	PAID_SUMMON_RESTRICTED = "Paid summons aren't open for your account. You can still summon with Gems!",
 	-- Rewards and quests
 	ALREADY_CLAIMED = "You already collected that.",
 	ALREADY_DONE = "You already did that.",
 	NOT_FINISHED = "Not finished yet. Keep going!",
 	NOT_REACHED = "You haven't reached that yet. Keep going!",
-	NOT_OFFERED = "Pick one of the units shown.",
+	NOT_OFFERED = "That one isn't here right now. Pick one of those shown.",
 	NOTHING_TO_CLAIM = "Nothing to collect right now.",
 	NOT_FOUND = "That isn't here anymore.",
 	PREMIUM_REQUIRED = "That one comes with the Season Pass.",
@@ -59,6 +60,14 @@ local ERRORS: { [string]: string } = {
 	GEAR_UPGRADED = "You upgraded that gear. Confirm that you want to salvage it.",
 	BAD_STAT = "This gear can't have that stat.",
 	SAME_STAT = "It already has that stat.",
+	-- Pets
+	PET_NOT_FOUND = "You don't have that pet anymore.",
+	PET_HELPING = "This pet is helping your team. Pick another helper first.",
+	PET_FAVORITE = "That's a favorite. Remove the heart first.",
+	PET_GROWN = "This pet has grown. Fuse it instead, so nothing is lost!",
+	PET_ROOM_FULL = "Your pet home is full. Fuse or release some pets first.",
+	ALREADY_HATCHED = "You already hatched this one. New pets come next week!",
+	NOT_ENOUGH_TRACKS = "You need more tracks. Win battles to find them!",
 	-- Looks
 	NOT_OWNED = "You don't have that yet.",
 	NOT_EQUIPPED = "You aren't using that.",
@@ -77,7 +86,45 @@ local ERRORS: { [string]: string } = {
 	MISSING_INPUT = "We couldn't check that battle, so it didn't count. Please try again.",
 	ILLEGAL_INPUT = "We couldn't check that battle, so it didn't count. Please try again.",
 	EXTRA_INPUT = "We couldn't check that battle, so it didn't count. Please try again.",
+	-- Arena
+	ARENA_LOCKED = "Beat Stage 1-10 to enter the Arena.",
+	NO_TICKETS = "No Arena tickets left today. You get 5 new ones tomorrow!",
+	NO_REVENGE = "You already answered that one.",
+	RIVAL_GONE = "That team isn't there anymore. Pick another one.",
+	PLAYER_NOT_HERE = "That player isn't in this server anymore.",
+	NO_RUN_TO_REVIVE = "There is no run to go on with.",
+	REVIVE_NOT_NEEDED = "You can start from that wave for free.",
+	REVIVE_LIMIT = "You already used 3 revives in this run.",
+	NO_REVIVE = "You don't have a revive.",
+	-- Raids
+	RAID_LOCKED = "Beat the last stage of Chapter 2 to join raids.",
+	RAID_FULL = "That party is full. Join another one or start your own!",
+	RAID_GONE = "That raid isn't open anymore. Pick another one!",
+	RAID_OVER = "This raid is over. No new battles can start.",
+	IN_A_RAID = "You're already in a raid. Leave it first.",
+	NOT_HOST = "Only the player who opened this raid can do that.",
+	NOT_ALL_READY = "Wait until everyone is ready.",
+	NO_UNITS_LEFT = "All your units have fought in this raid. Cheer for your friends!",
+	-- Auction house
+	AUCTION_LOCKED = "Beat the last stage of Chapter 2 to open the auction house.",
+	MARKET_CLOSED = "The market is taking a break. You can still collect your Gold and items.",
+	MARKET_BUSY = "The market is very busy. Try again in a minute.",
+	TRADER_TOO_NEW = "Check in on a few more days, then you can trade here.",
+	TRADE_RESTRICTED = "Roblox doesn't let your account trade that one.",
+	ITEM_NOT_FOUND = "You don't have that anymore.",
+	ITEM_BOUND = "That one is yours to keep. Gear from Infinite Waves can be sold.",
+	BAD_PRICE = "Pick a price inside the range.",
+	LISTINGS_FULL = "All your stalls are full. Collect or take something back first.",
+	SELL_LIMIT = "You listed a lot today. You can sell more tomorrow!",
+	BUY_LIMIT = "You bought a lot today. You can buy more tomorrow!",
+	SELLER_LIMIT = "You already bought 2 things from this player today. Try another seller!",
+	OWN_LISTING = "That's your own listing.",
+	ORDER_PENDING = "Your last purchase is still on its way. One moment!",
+	LISTING_GONE = "Someone was faster! That one is gone. You still have your Gold.",
+	JUST_SOLD = "It just sold! Collect your Gold.",
 	-- Shop and gifts
+	PAID_GEMS_RESTRICTED = "Gems from Robux aren't open for your account. You can still earn Gems by playing!",
+	NEEDS_PASS = "You need a pass for that.",
 	ALREADY_OWNED = "You already have that.",
 	PART_OWNED = "You already have part of this, so you can't buy the set.",
 	NOT_AVAILABLE = "That isn't in the shop right now.",
@@ -89,7 +136,7 @@ local ERRORS: { [string]: string } = {
 	SPEND_LIMIT = "That's a lot of shopping for one visit! Take a break and come back later.",
 	FRIEND_NOT_HERE = "Your friend has to be in this server.",
 	FRIEND_NEEDS_UNIT = "Your friend doesn't have that unit yet.",
-	FRIEND_OWNS_IT = "Your friend already has that.",
+	FRIEND_OWNS_IT = "Your friend already has that, or part of it.",
 	GIFTS_REFUSED = "This player isn't taking gifts.",
 	GIFT_NEEDS_FRIEND = "Pick who gets this gift first.",
 	GIFT_PENDING = "Finish your other gift first.",
@@ -182,7 +229,7 @@ function Text.resource(id: string): string
 	return RESOURCES[id] or id
 end
 
--- Where to get more of something. Always by playing.
+-- Where to get more of something: by playing, except for Paid Gems.
 local EARN: { [string]: { string } } = {
 	GOLD = {
 		"Win Story stages. You can replay them any time.",
@@ -190,13 +237,27 @@ local EARN: { [string]: { string } } = {
 		"Finish daily and weekly quests.",
 	},
 	FREE_GEMS = {
-		"Beat Story stages for the first time and collect stars.",
+		"Beat Story bosses for the first time.",
 		"Finish daily and weekly quests.",
 		"Check in on any day you play.",
 		"Reach new best waves in Infinite Waves.",
 	},
 	SUMMON_POINTS = {
 		"Every summon with Gems gives you 1 point.",
+	},
+	PAID_GEMS = {
+		"The shop sells them for Robux.",
+		"They only work for the Paid Summon.",
+	},
+	AWAKEN_MAT = {
+		"Finish weekly quests. The weekly track pays the most.",
+		"Reach new best waves in Infinite Waves.",
+		"Beat chapter bosses and collect stars.",
+	},
+	GEAR_ORE = {
+		"Win Story stages. You can replay them any time.",
+		"Clear Infinite Waves.",
+		"Break gear you don't need in your gear bag.",
 	},
 	EVENT_TOKENS = {
 		"Win event stages. You can replay them any time.",

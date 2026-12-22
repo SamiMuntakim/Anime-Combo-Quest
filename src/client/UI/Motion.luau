@@ -85,12 +85,15 @@ end
 -- (use it for clocks and sprite frames, not for decoration).
 function Motion.loop(owner: Instance, fn: (number) -> (), always: boolean?): () -> ()
 	local start = Motion.clock.real
+	local running = true
 	local function step(clock: Clock.Clock)
-		if always or not Motion.reduced then
+		-- Another loop may have stopped this one in the same frame.
+		if running and (always or not Motion.reduced) then
 			fn(clock.real - start)
 		end
 	end
 	local function stop()
+		running = false
 		local at = table.find(Motion.clock.onStep, step)
 		if at then
 			-- A new list, because the clock may be walking the old one.

@@ -98,10 +98,11 @@ local function weeklyTrack(p: Profile, ctx: Ctx, buckets: Tasks.Buckets): Track
 end
 
 -- Every tier of every achievement that is open to this player.
-local function achievementTiers(p: Profile, life: Types.Bucket): { { TaskView } }
+local function achievementTiers(p: Profile, ctx: Ctx, life: Types.Bucket): { { TaskView } }
 	local out = {}
 	for _, def in Data.achievements do
-		if def.feature and not Ftue.unlocked(p, def.feature) then
+		-- Some features have a switch of the same name.
+		if def.feature and (not Ftue.unlocked(p, def.feature) or ctx.flags[def.feature] == false) then
 			continue
 		end
 		local tiers = {}
@@ -142,7 +143,7 @@ local function claims(p: Profile, ctx: Ctx): { Tasks.Claim }
 	local out = {}
 	addTrack(out, buckets.day, dailyTrack(p, ctx, buckets))
 	addTrack(out, buckets.week, weeklyTrack(p, ctx, buckets))
-	for _, tiers in achievementTiers(p, buckets.life) do
+	for _, tiers in achievementTiers(p, ctx, buckets.life) do
 		addClaims(out, buckets.life, tiers)
 	end
 	return out
@@ -271,7 +272,7 @@ function Quests.view(p: Profile, ctx: Ctx): View
 	local buckets = Tasks.buckets(p, ctx)
 	local daily = dailyTrack(p, ctx, buckets)
 	local rows = {}
-	for _, tiers in achievementTiers(p, buckets.life) do
+	for _, tiers in achievementTiers(p, ctx, buckets.life) do
 		local row = tiers[#tiers]
 		for _, tier in tiers do
 			if not tier.claimed then
@@ -296,7 +297,7 @@ export type NextLook = { cosmeticId: string, task: TaskView }
 function Quests.nextLook(p: Profile, ctx: Ctx): NextLook?
 	local best: NextLook? = nil
 	local bestShare = -1
-	for _, tiers in achievementTiers(p, Tasks.buckets(p, ctx).life) do
+	for _, tiers in achievementTiers(p, ctx, Tasks.buckets(p, ctx).life) do
 		for _, tier in tiers do
 			local cosmetics = tier.reward.cosmetics
 			local share = tier.progress / tier.target

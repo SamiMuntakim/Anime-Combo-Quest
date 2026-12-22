@@ -28,39 +28,44 @@
 
 ## 3. Structured Gaps to Fill
 
-### 3.1 The First 15 Minutes Beat Sheet *(TBD — Critical Retention Lever)*
-*Note: Reconcile `GAME_DESIGN.md` §6.8 (which unlocked chases at Stage 15–20) with Pillar P1 ("Chains are the fantasy")! Showing a juicy pre-built chase chain in Minute 1 hooks players immediately, while teaching manual team-building of chains can still unlock gradually around Stage 5–10.*
+### 3.1 The First 15 Minutes — built
+The steps are in `Meta/Domains/Ftue.luau`. The guide only points: it works out from the save what is done, so leaving, rejoining or playing ahead never breaks it. "Skip guide" hides it and changes nothing else. Times are estimates until we watch real players.
 
-| Time Window | Player Action | What They Learn (No Reading) | Reward / Hook |
+| About when | What the player does | What it shows | What they get |
 |---|---|---|---|
-| **0:00 – 0:15** | Join → Safe presence check → Instant playable prologue fight (pre-built 4-unit chain team!) | Watch a **16-hit chase combo** erupt on screen (`HIGH FLOAT → KNOCKDOWN → KNOCKBACK → LOW FLOAT`) | Pure dopamine; proves core fantasy before 60s bounce window! |
-| **0:15 – 1:30** | Win prologue → Arrive at Social Hub → Tap glowing Summon Altar (free guaranteed 1st multi/starter units) | How summoning & unit cards work | Own first 3–4 units + see other players flexing in Hub |
-| **1:30 – 4:00** | Clear Story Stages 1–3 on Auto → Equip newly pulled unit → Notice chase-link glow on Team screen | Core loop: Fight → Earn → Upgrade → Push | First level-up + first Quest claim + Starter Pack quietly unlocked |
-| **4:00 – 10:00** | Clear Stages 4–6 → Try Manual targeting (Element arrow + `"CHAIN READY!"` badge) → Beat Chapter 1 Mid-Boss | Manual play beats tougher fights; chase links matter | First Gear drop + Epic unit milestone |
-| **10:00 – 15:00+** | Unlock Infinite Waves or Chapter 1 Boss → Complete 3 Daily Quests → Pull again with earned Gems | Unfinished goal to return tomorrow (Chapter 2, Arena, next unit) | Hits Creator Rewards 10-min & Playbook 13-min mark |
+| **0:00** | The first fight starts by itself: the four starters against three harbor recruits | A **9-hit chain**, every time. It can't be lost with normal play and takes about half a minute | |
+| **0:45** | Sent to Summon | Summoning and unit cards | The four starters and 1,000 Gems, enough for ten pulls |
+| **1:30** | Stage 1-1, first level-up, Stage 1-2 | Fight, earn, upgrade | Gold and Training XP |
+| **4:00** | Stage 1-3 (tap an enemy to focus it), 1-4 (Auto off) | Playing by hand | |
+| **6:00** | Team screen, then the first mid-boss, 1-5 | A new order makes a longer chain | 100 Gems, 10 Awakening Shards |
+| **8:00** | 1-6, wear the new gear, 1-7, 1-8 | Gear | First weapon and charm |
+| **12:00** | First awakening, then the captain, 1-10 | Shards from 1-5 and 1-8 pay for exactly one | 500 Gems, a refined weapon |
+| **15:00+** | Quests, then the new world | | Duskveil Village, Hard Mode and Infinite Waves open together |
 
-*(Replace draft beats above with exact scripted steps, camera cues, and fallbacks if player disconnects mid-FTUE!)*
+### 3.2 When Features Open — built
+From `Ftue.unlocked`. A locked feature stays hidden until one stage before it opens. A feature behind a flag also needs that flag.
 
-### 3.2 Gradual Feature Unlock Schedule *(TBD)*
-| Milestone / Stage | Feature Unlocked | Guided Highlight? |
-|---|---|---|
-| Join (0:00) | Prologue Chain Battle + Auto-Battle | Yes (1-tap) |
-| Stage 1–2 | Summon Altar + Team Equip + Unit Leveling | Yes (guided arrow) |
-| Stage `TBD (4–5)` | Manual Targeting + Focus Target + Element Triangle cues | Short visual cue |
-| Stage `TBD (6–8)` | Team Chase-Link Builder highlight (build your own 4-chain) | Short interactive puzzle stage! |
-| Stage `TBD (10)` | Gear Equipping & Upgrading + Infinite Waves | Yes |
-| Mid-Game (`TBD`) | Awakening, Gear Upgrading, Pets (Update 1) | Contextual unlock |
-| Endgame (`TBD`) | Async PvP Arena, Raids (Update 2), Auction House (Update 2+) | Contextual unlock |
+| After | Opens |
+|---|---|
+| Always | Hub |
+| First fight | Story, Summon, Team, Units, Shop, Check-in, Codes, Best players |
+| 1-1 | Leveling, Quests |
+| 1-5 | Events, Season Pass |
+| 1-6 | Gear |
+| 1-8 | Gear upgrades, Awakening |
+| 1-10 | Chapter 2, Hard Mode of chapter 1, Infinite Waves, Arena |
+| 2-5 | Pets |
+| 2-10 | Hard Mode of chapter 2, Raids, Auction House |
 
-### 3.3 Quest Taxonomy & Structures *(TBD)*
-Define the four quest tracks and their exact trigger hooks (for `05-technical-architecture`):
-- [ ] **Main / Story Quest Track (Linear Breadcrumbs):** Always shows 1 active goal banner in Hub/Menu ("Clear Stage 1-4", "Level a unit to Lv. 5", "Trigger a 10+ hit combo") — eliminates "what do I do next?" confusion!
-- [ ] **Daily Quests (5–6 bite-sized tasks, 10–15 min total):** e.g., Win 3 battles, Trigger 3 chase chains, Level a unit once, Clear 5 Infinite Waves, Play 1 Arena match. Milestone chests at 2/4/6 completed (drives 10+ min daily return!).
-- [ ] **Weekly Quests (5 longer tasks):** Drives D7 retention and feeds Season Pass XP (Phase 4).
-- [ ] **Combo Mastery / Milestone Achievements (One-time):** "Land a 15-hit combo", "Land a 20-hit combo", "Collect 10 units", "Beat Ch. 1 without losing a unit" — teaches system depth and gives clear free-gem goals.
+### 3.3 Quests — built
+All in `Data/Quests.luau`. Progress starts counting when the day or week does, whether or not the screen was opened.
+- **Daily:** 5 small quests, the same for everyone, from 5 sets in turn. Any 3 finish the day. Quests about waves are swapped for story quests until waves open.
+- **Weekly:** 5 longer quests from 3 sets. Any 3 finish the week. Most quest Gems are here, so a missed day costs little.
+- **Achievements:** one-time goals in steps (battles, combos, chases, units, levels, stars, gear, awakenings, best wave, days, pets). Star goals go up to 100 of the 120 stars in both chapters and Hard Mode.
+- **Main goal:** the guide (3.1) and the PLAY button, which always leads to the next stage.
 
-### 3.4 Quest Trigger Catalog *(TBD — Contract with Tech)*
-List canonical server-tracked counters (`BATTLES_WON`, `MAX_COMBO_REACHED`, `CHASES_TRIGGERED`, `UNITS_LEVELED`, `SUMMONS_PERFORMED`, `WAVES_CLEARED`, `ARENA_PLAYED`, `GEAR_UPGRADED`) so adding new quests/events is 100% data-driven.
+### 3.4 What Quests Can Count — built
+`Meta/Counters.luau` is the only list. Every counter exists for the day, week, event, season and lifetime, so a new quest is one line of data: `BATTLES_WON`, `CHASES_TRIGGERED`, `MAX_COMBO_REACHED`, `NON_CHAIN_WINS`, `UNITS_LEVELED`, `UNITS_AWAKENED`, `GEAR_UPGRADED`, `UPGRADES_DONE`, `SUMMONS_PERFORMED`, `UNITS_OWNED`, `STORY_CLEARED`, `STARS_EARNED`, `WAVES_CLEARED`, `BEST_WAVE`, `TEAM_TESTED`, `DAYS_PLAYED`, `GOLD_SPENT`, `PETS_FOUND`, `ARENA_WON`.
 
 ---
 
@@ -74,15 +79,15 @@ List canonical server-tracked counters (`BATTLES_WON`, `MAX_COMBO_REACHED`, `CHA
 
 ## 5. Open Questions
 
-- [ ] Can a returning/alt player skip the guided FTUE arrows after Prologue, or keep it so fast (<90 seconds) that nobody needs a skip button?
+- [x] The guide can be skipped any time after the first fight.
 - [ ] Should "Combo Trial" mini-stages (puzzle fights with preset units where you discover a 16-hit chain) be a recurring quest type for each chapter?
-- [ ] How many free summons should a new player earn in their first 15 minutes (e.g., 10 pulls?) so the collection hook lands immediately?
+- [x] A new player has ten pulls after the first fight and six more by the end of chapter 1.
 
 ---
 
 ## 6. Planning Definition of Done
 
-- [ ] Minute-by-minute FTUE beat sheet finalized and disconnect-safe (resumes cleanly on rejoin).
-- [ ] Full unlock schedule reconciled between `PRD.md`, `roster-and-kits.md`, and `menu-architecture-and-flows.md`.
-- [ ] Complete Daily / Weekly / Main / Achievement quest tables written with canonical server trigger IDs.
-- [ ] Zero quests require spending Robux; zero punishing streak resets.
+- [ ] First session watched with real new players. (Rejoining is safe; the times in 3.1 are estimates.)
+- [x] Full unlock schedule reconciled between `PRD.md`, `roster-and-kits.md`, and `menu-architecture-and-flows.md`.
+- [x] Complete Daily / Weekly / Main / Achievement quest tables written with canonical server trigger IDs.
+- [x] Zero quests require spending Robux; zero punishing streak resets.

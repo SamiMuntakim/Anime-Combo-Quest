@@ -33,6 +33,7 @@ export type Reward = {
 	resources: { [string]: number }?, -- ResourceId -> amount
 	gear: { { defId: string, secondary: StatId? } }?,
 	units: { string }?, -- see Ledger.addUnit for what a duplicate does
+	pets: { string }?, -- pet ids, each a new pet at level 1
 	cosmetics: { string }?,
 	eventTokens: number?, -- ignored when no event is running
 	seasonXp: number?, -- ignored when no season is running
@@ -85,8 +86,9 @@ export type InboxItem = {
 	reward: Reward?,
 	fromName: string?,
 	purchaseId: string?,
+	skuId: string?, -- a gift: the product inside, handed over when it is opened
 	-- More of the same goes into this item instead of a new one, and a refund can
-	-- find it: "quests", or "paid:<season id>".
+	-- find it: "quests", "vip", or "paid:<season id>".
 	stack: string?,
 	at: number,
 }
@@ -98,7 +100,10 @@ export type Receipt = {
 	robux: number,
 	grantVersion: number,
 	refunded: boolean,
-	voucher: boolean?, -- a season's premium that gave a voucher instead
+	voucher: boolean?, -- it gave vouchers instead of the item
+	gave: { [string]: number }?, -- the resources it really gave: doubled, or without gems
+	counted: boolean?, -- it is in `commerce.bought`
+	placement: string?, -- where in the game it was bought, for analytics
 }
 
 -- A pass a player owns without having bought it on Roblox: a gift, or part of a
@@ -127,8 +132,16 @@ export type Profile = {
 	equipped: { [string]: string }, -- CosmeticKind -> cosmetic id (skins live on the unit)
 	teams: { active: number, presets: { TeamPreset }, showcase: string },
 	story: { stars: { [string]: number }, chests: { [string]: boolean } },
-	-- `run`: last wave won in the current run, 0 without one. `revives`: used in it
-	waves: { best: number, checkpoint: number, run: number, revives: number, claimed: { [string]: boolean } },
+	-- `run`: last wave won in the current run, 0 without one. `revives`: used in it.
+	-- `lost`: the wave that ended the last run, until a new one starts
+	waves: {
+		best: number,
+		checkpoint: number,
+		run: number,
+		revives: number,
+		lost: number,
+		claimed: { [string]: boolean },
+	},
 	pity: { [string]: { epic: number, legendary: number, mythic: number } }, -- per pity family
 	counters: { life: Bucket, day: Bucket, week: Bucket, event: Bucket, season: Bucket },
 	checkIn: { days: number, lastDay: number, claimed: { [string]: boolean } },
@@ -145,7 +158,8 @@ export type Profile = {
 		bought: { [string]: number }, -- skuId -> times, for one-per-account items and first-time doubles
 		robuxGems: boolean, -- has ever had gems that Robux paid for
 		gemDebt: { [string]: number }, -- gems taken back by a refund after they were spent
-		vipDay: number, -- last UTC day the VIP gems were handed out
+		vipDay: number, -- last UTC day the VIP gems were handed out; -1 never
+		revives: number, -- bought and not used yet
 	},
 	pets: Pets.State,
 	arena: Arena.State,
@@ -166,7 +180,9 @@ export type Ctx = {
 	flags: { [string]: boolean }, -- see Flags
 	passes: { [string]: boolean }, -- skuId -> active right now, gifted ones included
 	trials: { [string]: boolean }, -- the ones active only through a free trial
+	passesPending: boolean?, -- Roblox hasn't said yet, so `passes` may miss some
 	restricted: boolean, -- Roblox bars this player from paid random items
+	policyPending: boolean?, -- Roblox hasn't said yet, so `restricted` is only a safe guess
 	canTrade: boolean, -- Roblox lets this player trade items that Robux paid for
 	previewUnits: boolean, -- Studio only: also use units marked isFixture
 	serverXpMult: number, -- 1, or more during a server celebration
@@ -178,7 +194,18 @@ export type Ok = { ok: true, data: any }
 export type Err = { ok: false, err: string } -- UPPER_SNAKE code; the client owns the wording
 export type Result = Ok | Err
 
-export type ArgType = "string" | "string?" | "number" | "number?" | "boolean" | "boolean?" | "strings" | "strings?"
+-- "data" is any value the server worked out itself, so only for internal actions.
+export type ArgType =
+	"string"
+	| "string?"
+	| "number"
+	| "number?"
+	| "boolean"
+	| "boolean?"
+	| "strings"
+	| "strings?"
+	| "data"
+	| "data?"
 export type Action = {
 	args: { [string]: ArgType },
 	-- Server code only (battle settlement, receipts...). Clients can't call it.

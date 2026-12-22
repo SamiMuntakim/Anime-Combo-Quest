@@ -15,6 +15,8 @@ local Store = {}
 Store.profile = nil :: any -- Types.Profile once `ready`
 Store.session = nil :: any -- Protocol.Session once `ready`
 Store.ready = false
+-- The raids of this server: Protocol.RaidLive. Changes with the "raid" section.
+Store.raid = { lobbies = {} } :: Protocol.RaidLive
 
 local clockOffset = 0 -- server time minus os.clock()
 local changed: { [string]: Signal.Signal } = {}
@@ -49,6 +51,10 @@ function Store.apply(message: Protocol.Sync)
 		Store.session = message.session
 		clockOffset = message.session.serverNow - os.clock()
 		table.insert(touched, "session")
+	end
+	if message.raid then
+		Store.raid = message.raid
+		table.insert(touched, "raid")
 	end
 	local wasReady = Store.ready
 	Store.ready = Store.profile ~= nil and Store.session ~= nil
@@ -126,6 +132,7 @@ function Store.ctx(): Types.Ctx
 		passes = session.passes,
 		trials = session.trials,
 		restricted = session.policy.paidRandomRestricted,
+		policyPending = not session.policy.ready,
 		canTrade = session.policy.paidTrading,
 		previewUnits = session.previewUnits,
 		serverXpMult = session.serverXpMult,

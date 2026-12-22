@@ -12,9 +12,9 @@ local TaskRow = require("../Quests/TaskRow")
 local Text = require("../../App/Text")
 
 local Events = require(ReplicatedStorage.Shared.Meta.Domains.Events)
+local Fighters = require(ReplicatedStorage.Shared.Data.Fighters)
 local Snapshot = require(ReplicatedStorage.Shared.Content.Snapshot)
 local Teams = require(ReplicatedStorage.Shared.Meta.Domains.Teams)
-local Units = require(ReplicatedStorage.Shared.Data.Units)
 
 local Theme = Kit.Theme
 
@@ -131,7 +131,7 @@ local function names(stage: Events.Stage): string
 	for _, enemy in stage.enemies do
 		if not seen[enemy.unitId] then
 			seen[enemy.unitId] = true
-			table.insert(out, Units.byId[enemy.unitId].name)
+			table.insert(out, Fighters.get(enemy.unitId).name)
 		end
 	end
 	return table.concat(out, ", ")

@@ -1,0 +1,72 @@
+{
+  "faction": "Duskveil Squad",
+  "enemies": [
+    {
+      "id": "trainee",
+      "timeline": "trainee/Timeline.json",
+      "moves": {
+        "ATTACK": "attack"
+      }
+    },
+    {
+      "id": "smoke",
+      "timeline": "smoke/Timeline.json",
+      "moves": {
+        "ATTACK": "attack"
+      }
+    },
+    {
+      "id": "twin",
+      "timeline": "twin/Timeline.json",
+      "moves": {
+        "ATTACK": "attack"
+      }
+    },
+    {
+      "id": "sealer",
+      "timeline": "sealer/Timeline.json",
+      "moves": {
+        "ATTACK": "attack"
+      }
+    },
+    {
+      "id": "medic",
+      "timeline": "medic/Timeline.json",
+      "moves": {
+        "ATTACK": "attack"
+      }
+    },
+    {
+      "id": "thorn",
+      "timeline": "thorn/Timeline.json",
+      "moves": {
+        "ATTACK": "attack"
+      }
+    },
+    {
+      "id": "boulder",
+      "timeline": "boulder/Timeline.json",
+      "moves": {
+        "ATTACK": "attack"
+      }
+    },
+    {
+      "id": "cleaver",
+      "timeline": "cleaver/Timeline.json",
+      "moves": {
+        "ATTACK": "attack",
+        "SKILL": "skill",
+        "CHASE": "attack"
+      }
+    },
+    {
+      "id": "umbra",
+      "timeline": "umbra/Timeline.json",
+      "moves": {
+        "ATTACK": "attack",
+        "SKILL": "skill",
+        "CHASE": "chase"
+      }
+    }
+  ]
+}

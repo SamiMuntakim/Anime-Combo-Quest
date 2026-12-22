@@ -1,0 +1,907 @@
+{
+ "cell": 128,
+ "feet": [
+  64,
+  116
+ ],
+ "body": {
+  "idle": {
+   "start": 0,
+   "loop": true,
+   "frames": [
+    {
+     "ms": 210,
+     "desc": "Return to guard",
+     "hand": [
+      49,
+      89
+     ],
+     "offhand": [
+      80,
+      75
+     ],
+     "tip": [
+      28,
+      100
+     ],
+     "blade": [
+      37,
+      95
+     ],
+     "angle": 153
+    },
+    {
+     "ms": 180,
+     "desc": "Inhale",
+     "hand": [
+      49,
+      88
+     ],
+     "offhand": [
+      80,
+      74
+     ],
+     "tip": [
+      28,
+      100
+     ],
+     "blade": [
+      37,
+      95
+     ],
+     "angle": 151
+    },
+    {
+     "ms": 210,
+     "desc": "Settle",
+     "hand": [
+      49,
+      89
+     ],
+     "offhand": [
+      81,
+      75
+     ],
+     "tip": [
+      28,
+      100
+     ],
+     "blade": [
+      37,
+      96
+     ],
+     "angle": 152
+    },
+    {
+     "ms": 180,
+     "desc": "Exhale",
+     "hand": [
+      48,
+      90
+     ],
+     "offhand": [
+      80,
+      76
+     ],
+     "tip": [
+      26,
+      100
+     ],
+     "blade": [
+      35,
+      96
+     ],
+     "angle": 155
+    }
+   ],
+   "clones": []
+  },
+  "dash": {
+   "start": 4,
+   "loop": true,
+   "frames": [
+    {
+     "ms": 90,
+     "desc": "Right stride",
+     "hand": [
+      46,
+      84
+     ],
+     "offhand": [
+      85,
+      91
+     ],
+     "tip": [
+      23,
+      89
+     ],
+     "blade": [
+      32,
+      87
+     ],
+     "angle": 168
+    },
+    {
+     "ms": 90,
+     "desc": "Left stride",
+     "hand": [
+      44,
+      88
+     ],
+     "offhand": [
+      74,
+      96
+     ],
+     "tip": [
+      21,
+      95
+     ],
+     "blade": [
+      31,
+      92
+     ],
+     "angle": 163
+    }
+   ],
+   "clones": []
+  },
+  "hurt": {
+   "start": 6,
+   "loop": false,
+   "frames": [
+    {
+     "ms": 170,
+     "desc": "Flinch",
+     "hand": [
+      52,
+      89
+     ],
+     "offhand": [
+      76,
+      91
+     ],
+     "tip": [
+      32,
+      103
+     ],
+     "blade": [
+      41,
+      97
+     ],
+     "angle": 144
+    }
+   ],
+   "clones": []
+  },
+  "airborne": {
+   "start": 7,
+   "loop": true,
+   "frames": [
+    {
+     "ms": 140,
+     "desc": "Limp tumble, chest up",
+     "hand": [
+      52,
+      97
+     ],
+     "offhand": [
+      65,
+      69
+     ],
+     "tip": [
+      31,
+      109
+     ],
+     "blade": [
+      40,
+      104
+     ],
+     "angle": 151
+    },
+    {
+     "ms": 140,
+     "desc": "Roll back, legs loose",
+     "hand": [
+      57,
+      104
+     ],
+     "offhand": [
+      45,
+      79
+     ],
+     "tip": [
+      33,
+      108
+     ],
+     "blade": [
+      43,
+      106
+     ],
+     "angle": 170
+    }
+   ],
+   "clones": []
+  },
+  "knockback": {
+   "start": 9,
+   "loop": false,
+   "frames": [
+    {
+     "ms": 180,
+     "desc": "Heel skid",
+     "hand": [
+      55,
+      95
+     ],
+     "offhand": [
+      77,
+      83
+     ],
+     "tip": [
+      37,
+      111
+     ],
+     "blade": [
+      45,
+      104
+     ],
+     "angle": 138
+    }
+   ],
+   "clones": []
+  },
+  "knockdown": {
+   "start": 10,
+   "loop": false,
+   "frames": [
+    {
+     "ms": 220,
+     "desc": "Flat on back",
+     "hand": [
+      52,
+      112
+     ],
+     "offhand": [
+      66,
+      98
+     ],
+     "tip": [
+      76,
+      112
+     ],
+     "blade": [
+      66,
+      112
+     ],
+     "angle": 0
+    }
+   ],
+   "clones": []
+  },
+  "ko": {
+   "start": 11,
+   "loop": false,
+   "frames": [
+    {
+     "ms": 300,
+     "desc": "Defeated, folded over one knee",
+     "hand": [
+      72,
+      112
+     ],
+     "offhand": [
+      82,
+      109
+     ],
+     "tip": [
+      96,
+      114
+     ],
+     "blade": [
+      86,
+      113
+     ],
+     "angle": 5
+    }
+   ],
+   "clones": []
+  },
+  "attack": {
+   "start": 12,
+   "loop": false,
+   "frames": [
+    {
+     "ms": 90,
+     "desc": "Wind up above shoulder",
+     "hand": [
+      54,
+      64
+     ],
+     "offhand": [
+      81,
+      75
+     ],
+     "tip": [
+      39,
+      46
+     ],
+     "blade": [
+      45,
+      53
+     ],
+     "angle": 230
+    },
+    {
+     "ms": 70,
+     "desc": "Descending diagonal cut",
+     "hand": [
+      80,
+      79
+     ],
+     "offhand": [
+      65,
+      81
+     ],
+     "tip": [
+      101,
+      91
+     ],
+     "blade": [
+      92,
+      86
+     ],
+     "angle": 30,
+     "hit": true
+    },
+    {
+     "ms": 70,
+     "desc": "Reverse rising cut",
+     "hand": [
+      76,
+      72
+     ],
+     "offhand": [
+      83,
+      83
+     ],
+     "tip": [
+      95,
+      57
+     ],
+     "blade": [
+      87,
+      63
+     ],
+     "angle": -40,
+     "hit": true
+    },
+    {
+     "ms": 70,
+     "desc": "Draw blade across hip",
+     "hand": [
+      57,
+      92
+     ],
+     "offhand": [
+      83,
+      76
+     ],
+     "tip": [
+      80,
+      87
+     ],
+     "blade": [
+      71,
+      89
+     ],
+     "angle": -13
+    },
+    {
+     "ms": 120,
+     "desc": "Straight finishing thrust",
+     "hand": [
+      86,
+      83
+     ],
+     "offhand": [
+      57,
+      90
+     ],
+     "tip": [
+      110,
+      83
+     ],
+     "blade": [
+      100,
+      83
+     ],
+     "angle": 0,
+     "hit": true
+    },
+    {
+     "ms": 80,
+     "desc": "Recover edge",
+     "hand": [
+      50,
+      91
+     ],
+     "offhand": [
+      81,
+      77
+     ],
+     "tip": [
+      31,
+      106
+     ],
+     "blade": [
+      39,
+      100
+     ],
+     "angle": 141
+    }
+   ],
+   "name": "Threefold Edge",
+   "link": "Neutral \u2192 no forced state. Three distinct sword contacts.",
+   "hits": [
+    2,
+    3,
+    5
+   ],
+   "events": [
+    {
+     "effect": "slash",
+     "first": 2,
+     "last": 2,
+     "pin": "blade",
+     "angle": 0
+    },
+    {
+     "effect": "spark",
+     "first": 2,
+     "last": 2,
+     "pin": "tip",
+     "angle": 0
+    },
+    {
+     "effect": "slash",
+     "first": 3,
+     "last": 4,
+     "pin": "blade",
+     "angle": 0
+    },
+    {
+     "effect": "spark",
+     "first": 3,
+     "last": 4,
+     "pin": "tip",
+     "angle": 0
+    },
+    {
+     "effect": "slash",
+     "first": 5,
+     "last": 6,
+     "pin": "blade",
+     "angle": 0
+    },
+    {
+     "effect": "spark",
+     "first": 5,
+     "last": 6,
+     "pin": "tip",
+     "angle": 0
+    }
+   ],
+   "clones": []
+  },
+  "skill": {
+   "start": 18,
+   "loop": false,
+   "frames": [
+    {
+     "ms": 80,
+     "desc": "Lower centre of gravity",
+     "hand": [
+      47,
+      91
+     ],
+     "offhand": [
+      81,
+      79
+     ]
+    },
+    {
+     "ms": 100,
+     "desc": "Brace the wrist",
+     "hand": [
+      62,
+      96
+     ],
+     "offhand": [
+      66,
+      95
+     ]
+    },
+    {
+     "ms": 110,
+     "desc": "Draw charge to hip",
+     "hand": [
+      50,
+      99
+     ],
+     "offhand": [
+      79,
+      82
+     ]
+    },
+    {
+     "ms": 100,
+     "desc": "Hold the charged hand low",
+     "hand": [
+      46,
+      102
+     ],
+     "offhand": [
+      83,
+      86
+     ]
+    },
+    {
+     "ms": 70,
+     "desc": "First sprint stride",
+     "hand": [
+      48,
+      90
+     ],
+     "offhand": [
+      87,
+      92
+     ]
+    },
+    {
+     "ms": 70,
+     "desc": "Drive shoulder forward",
+     "hand": [
+      65,
+      91
+     ],
+     "offhand": [
+      56,
+      85
+     ]
+    },
+    {
+     "ms": 170,
+     "desc": "Thrust through the target",
+     "hand": [
+      90,
+      84
+     ],
+     "offhand": [
+      56,
+      93
+     ],
+     "hit": true
+    },
+    {
+     "ms": 100,
+     "desc": "Extend through contact",
+     "hand": [
+      88,
+      89
+     ],
+     "offhand": [
+      56,
+      92
+     ]
+    },
+    {
+     "ms": 90,
+     "desc": "Pull palm back",
+     "hand": [
+      74,
+      93
+     ],
+     "offhand": [
+      79,
+      79
+     ]
+    },
+    {
+     "ms": 110,
+     "desc": "Relax palm",
+     "hand": [
+      53,
+      89
+     ],
+     "offhand": [
+      79,
+      77
+     ]
+    }
+   ],
+   "name": "Volt Pierce",
+   "link": "Neutral \u2192 no forced state. Stun is a separate battle-log status.",
+   "hits": [
+    7
+   ],
+   "events": [
+    {
+     "effect": "hand_current",
+     "first": 2,
+     "last": 8,
+     "pin": "hand",
+     "angle": 0
+    },
+    {
+     "effect": "discharge",
+     "first": 7,
+     "last": 10,
+     "pin": "hand",
+     "angle": 0
+    }
+   ],
+   "clones": []
+  },
+  "chase": {
+   "start": 28,
+   "loop": false,
+   "frames": [
+    {
+     "ms": 90,
+     "desc": "Lower blade behind hip",
+     "hand": [
+      46,
+      96
+     ],
+     "offhand": [
+      83,
+      86
+     ],
+     "tip": [
+      29,
+      113
+     ],
+     "blade": [
+      36,
+      106
+     ],
+     "angle": 135
+    },
+    {
+     "ms": 90,
+     "desc": "Run down the target, tip on ground",
+     "hand": [
+      46,
+      100
+     ],
+     "offhand": [
+      85,
+      89
+     ],
+     "tip": [
+      27,
+      115
+     ],
+     "blade": [
+      35,
+      109
+     ],
+     "angle": 141
+    },
+    {
+     "ms": 100,
+     "desc": "Plant foot and drag the edge",
+     "hand": [
+      47,
+      103
+     ],
+     "offhand": [
+      83,
+      88
+     ],
+     "tip": [
+      26,
+      115
+     ],
+     "blade": [
+      35,
+      110
+     ],
+     "angle": 150
+    },
+    {
+     "ms": 80,
+     "desc": "Snap a low cut across the shin",
+     "hand": [
+      81,
+      94
+     ],
+     "offhand": [
+      60,
+      87
+     ],
+     "tip": [
+      104,
+      100
+     ],
+     "blade": [
+      95,
+      98
+     ],
+     "angle": 15,
+     "hit": true
+    },
+    {
+     "ms": 90,
+     "desc": "Coil for the backhand",
+     "hand": [
+      53,
+      71
+     ],
+     "offhand": [
+      79,
+      79
+     ],
+     "tip": [
+      35,
+      55
+     ],
+     "blade": [
+      42,
+      62
+     ],
+     "angle": 221
+    },
+    {
+     "ms": 160,
+     "desc": "Drive the blade straight through the guard",
+     "hand": [
+      85,
+      83
+     ],
+     "offhand": [
+      58,
+      89
+     ],
+     "tip": [
+      109,
+      82
+     ],
+     "blade": [
+      99,
+      82
+     ],
+     "angle": -3,
+     "hit": true
+    },
+    {
+     "ms": 90,
+     "desc": "Carry the blade outward",
+     "hand": [
+      76,
+      95
+     ],
+     "offhand": [
+      59,
+      92
+     ],
+     "tip": [
+      96,
+      109
+     ],
+     "blade": [
+      88,
+      103
+     ],
+     "angle": 34
+    },
+    {
+     "ms": 100,
+     "desc": "Reclaim guard",
+     "hand": [
+      49,
+      90
+     ],
+     "offhand": [
+      80,
+      78
+     ],
+     "tip": [
+      29,
+      103
+     ],
+     "blade": [
+      37,
+      98
+     ],
+     "angle": 147
+    }
+   ],
+   "name": "Groundwire Sever",
+   "link": "Knockback \u2192 Knockback. Run down a sliding target and slash it away horizontally.",
+   "hits": [
+    4,
+    6
+   ],
+   "events": [
+    {
+     "effect": "blade_current",
+     "first": 1,
+     "last": 6,
+     "pin": "blade",
+     "angle": 0
+    },
+    {
+     "effect": "blast",
+     "first": 6,
+     "last": 8,
+     "pin": "tip",
+     "angle": 0
+    }
+   ],
+   "clones": []
+  }
+ },
+ "effects": {
+  "blade_current": {
+   "start": 0,
+   "count": 6,
+   "ms": 50,
+   "loop": true,
+   "pivot": [
+    64,
+    64
+   ]
+  },
+  "blast": {
+   "start": 6,
+   "count": 5,
+   "ms": 55,
+   "loop": false,
+   "pivot": [
+    64,
+    64
+   ]
+  },
+  "slash": {
+   "start": 11,
+   "count": 4,
+   "ms": 30,
+   "loop": false,
+   "pivot": [
+    64,
+    64
+   ]
+  },
+  "spark": {
+   "start": 15,
+   "count": 4,
+   "ms": 30,
+   "loop": false,
+   "pivot": [
+    64,
+    64
+   ]
+  },
+  "hand_current": {
+   "start": 19,
+   "count": 6,
+   "ms": 50,
+   "loop": true,
+   "pivot": [
+    64,
+    64
+   ]
+  },
+  "discharge": {
+   "start": 25,
+   "count": 6,
+   "ms": 60,
+   "loop": false,
+   "pivot": [
+    64,
+    64
+   ]
+  }
+ }
+}

@@ -95,7 +95,7 @@ function Icons.setMove(label: ImageLabel, defId: string, slot: string)
 	end
 end
 
-type Portrait = { x: number, y: number, size: number, faceX: number, faceY: number }
+type Portrait = { x: number, y: number, size: number, faceX: number, faceY: number, faceSize: number? }
 
 local function setHead(label: ImageLabel, defId: string, element: string, look: number, close: boolean)
 	local at = (IconData.portraits :: { [string]: Portrait })[Manifests.sheetOf(defId)]
@@ -105,7 +105,7 @@ local function setHead(label: ImageLabel, defId: string, element: string, look: 
 		return
 	end
 	local crop: Crop = if close
-		then { x = at.faceX, y = at.faceY, size = FACE }
+		then { x = at.faceX, y = at.faceY, size = at.faceSize or FACE }
 		else { x = at.x, y = at.y, size = at.size }
 	label.Visible = true
 	setCrop(label, sheet.content, crop)

@@ -11,6 +11,7 @@ local CosmeticFx = require("../UI/CosmeticFx")
 local CosmeticView = require("../UI/CosmeticView")
 local Kit = require("../UI")
 local Lead = require("../App/Lead")
+local Owned = require("@self/Owned")
 local Router = require("../App/Router")
 local Screens = require("../Screens")
 local Stats = require("@self/Stats")
@@ -312,7 +313,8 @@ return {
 				drawLooks()
 			else
 				side:ClearAllChildren()
-				Stats(side)
+				local draw = if tab == "owned" then Owned else Stats
+				draw(side)
 			end
 		end
 
@@ -323,6 +325,7 @@ return {
 			tabs = {
 				{ id = "looks", text = "LOOKS", icon = "CROWN" },
 				{ id = "stats", text = "STATS", icon = "STAR" },
+				{ id = "owned", text = "OWNED", icon = "CHEST" },
 			},
 			onSelect = function(id: string)
 				tab = id
@@ -338,6 +341,11 @@ return {
 				grid.set(shelfOf(kind), true)
 			end
 			drawMe()
+		end))
+		ctx.scope:add(Store.on({ "commerce", "session" }, function()
+			if tab == "owned" then
+				drawSide()
+			end
 		end))
 		drawMe()
 		return {

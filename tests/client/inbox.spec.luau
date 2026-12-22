@@ -29,8 +29,8 @@ local function gift(): any
 		id = "gift",
 		kind = "GIFT",
 		title = "A gift from MoonRunner",
-		body = "Lantern Fox is yours to keep.",
-		reward = { cosmetics = { LANTERN } },
+		body = "Lantern Fox. Open it to get it.",
+		skuId = "SKIN_EDITION_ORANGE_FOX_NINJA_LANTERN",
 		fromName = "MoonRunner",
 	}
 end
@@ -74,8 +74,31 @@ return function(t)
 		t.it("explains the voucher when the gift was already owned", function()
 			local page = inbox("everything", { gift() })
 			page:click("Mail_gift.Claim")
-			t.expect(page:has("You already had this, so you got a voucher for the shop!")).toBe(true)
+			t.expect(page:has("You already had this, so you got 1 voucher for the shop!")).toBe(true)
 			t.expect(page.server.state.profile.commerce.vouchers.EDITION).toBe(1)
+		end)
+
+		t.it("opens a gifted pass, and it works at once", function()
+			local vip = gift()
+			vip.skuId, vip.body, vip.purchaseId = "PASS_VIP", "VIP. Open it to get it.", "g"
+			local page = inbox("rich", { vip })
+			t.expect(page:module("App/Ready").check("Inbox")).toBe(true)
+			page:click("Mail_gift.Claim")
+			t.expect(page:has("A GIFT FROM MOONRUNNER")).toBe(true)
+			t.expect(page:module("App/Store").session.passes.PASS_VIP).toBe(true)
+			t.expect(table.concat(page:problems(), "\n")).toBe("")
+			page:click("PutOn")
+			t.expect(page.server.state.profile.equipped.FRAME).toBe("frame_vip")
+		end)
+
+		t.it("names passes among other things when everything is collected", function()
+			local vip = gift()
+			vip.id, vip.skuId, vip.purchaseId = "vip", "PASS_SPEED_3X", "g"
+			local page = inbox("rich", { gift(), vip })
+			page:click("ClaimAll")
+			page:step(0.5)
+			t.expect(page:has("Also yours: 3x Speed.")).toBe(true)
+			t.expect(table.concat(page:problems(), "\n")).toBe("")
 		end)
 
 		t.it("collects everything at once and leaves the notices", function()

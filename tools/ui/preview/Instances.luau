@@ -13,6 +13,7 @@ export type Host = {
 	layout: () -> (), -- fills `box` of every GuiObject
 	spawn: (fn: (...any) -> ...any, ...any) -> (),
 	invoke: (name: string, args: any) -> any, -- a RemoteFunction call
+	heard: (remote: string, ...any) -> (), -- FireServer on a RemoteEvent
 }
 
 -- What Layout.luau works out for one object, in screen pixels.
@@ -537,6 +538,9 @@ function methods.IsFocused(): boolean
 end
 function methods.InvokeServer(node: any, name: string, args: any): any
 	return hostOf(node).invoke(name, args)
+end
+function methods.FireServer(node: any, ...: any)
+	hostOf(node).heard(nameOf(node), ...)
 end
 function methods.WritePixelsBuffer(node: any, at: any, size: any, data: buffer)
 	assert(at.X == 0 and at.Y == 0, "the preview only supports writing a whole image")

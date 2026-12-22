@@ -7,6 +7,7 @@ local Counters = require("../Counters")
 local Economy = require("../../Data/Economy")
 local Ledger = require("../Ledger")
 local ProfileModule = require("../Profile")
+local StageData = require("../../Data/Stages")
 local Types = require("../Types")
 
 type Profile = Types.Profile
@@ -23,23 +24,25 @@ type Step = {
 	id: string,
 	text: string,
 	target: string,
-	stage: number?, -- done once this Chapter 1 stage is cleared
+	stage: string?, -- done once this story stage is won
 	done: ((p: Profile) -> boolean)?,
 }
 
-local PROLOGUE_GEMS = 300
-
 local Ftue = {}
 
--- Chapter 1 stage n.
-local function cleared(p: Profile, n: number): boolean
-	return (p.story.stars[string.format("s1-%02d", n)] or 0) > 0
+local function won(p: Profile, stageId: string): boolean
+	return (p.story.stars[stageId] or 0) > 0
 end
 
 local function counted(id: Counters.CounterId): (p: Profile) -> boolean
 	return function(p)
 		return Counters.get(p, "life", id) > 0
 	end
+end
+
+-- As many pulls as the prologue's gems pay for.
+local function usedGems(p: Profile): boolean
+	return Counters.get(p, "life", "SUMMONS_PERFORMED") >= Economy.PROLOGUE_GEMS // Economy.PULL_COST
 end
 
 local function wearsGear(p: Profile): boolean
@@ -61,42 +64,47 @@ local STEPS: { Step } = {
 	{ id = "PROLOGUE", text = "Win your first battle!", target = "" },
 	{
 		id = "SUMMON",
-		text = "You have 300 gems. Summon a new teammate!",
+		text = "Use your gems to summon new teammates!",
 		target = "Home.Summon",
-		done = counted("SUMMONS_PERFORMED"),
+		done = usedGems,
 	},
-	{ id = "STAGE_1", text = "Try your team in Stage 1-1.", target = "Home.Stages", stage = 1 },
+	{ id = "STAGE_1", text = "Try your team in Stage 1-1.", target = "Home.Stages", stage = "s1-01" },
 	{
 		id = "LEVEL_UP",
 		text = "Use your Training XP to level up a unit.",
 		target = "Home.Units",
 		done = counted("UNITS_LEVELED"),
 	},
-	{ id = "STAGE_2", text = "Now clear Stage 1-2.", target = "Home.Stages", stage = 2 },
+	{ id = "STAGE_2", text = "Now clear Stage 1-2.", target = "Home.Stages", stage = "s1-02" },
 	{
 		id = "STAGE_3",
 		text = "Stage 1-3: tap an enemy to make your team focus it.",
 		target = "Home.Stages",
-		stage = 3,
+		stage = "s1-03",
 	},
 	{
 		id = "STAGE_4",
 		text = "Stage 1-4: turn Auto off if you want to pick every move.",
 		target = "Home.Stages",
-		stage = 4,
+		stage = "s1-04",
 	},
 	{
 		id = "TEAM_ORDER",
-		text = "Open your team. A new order can make a longer chain!",
+		text = "Try a new teammate in your team, or a new order for a longer chain!",
 		target = "Home.Team",
 	},
-	{ id = "STAGE_5", text = "Stage 1-5: a mid-boss is waiting.", target = "Home.Stages", stage = 5 },
-	{ id = "STAGE_6", text = "Clear Stage 1-6 to get your first gear.", target = "Home.Stages", stage = 6 },
+	{ id = "STAGE_5", text = "Stage 1-5: a mid-boss is waiting.", target = "Home.Stages", stage = "s1-05" },
+	{ id = "STAGE_6", text = "Clear Stage 1-6 to get your first gear.", target = "Home.Stages", stage = "s1-06" },
 	{ id = "GEAR", text = "Put your new gear on a unit.", target = "Home.Units", done = wearsGear },
-	{ id = "STAGE_8", text = "Keep going to Stage 1-8.", target = "Home.Stages", stage = 8 },
+	{ id = "STAGE_8", text = "Keep going to Stage 1-8.", target = "Home.Stages", stage = "s1-08" },
 	{ id = "AWAKEN", text = "You have enough shards to awaken a unit.", target = "Home.Units", done = cantAwakenYet },
-	{ id = "STAGE_10", text = "Beat the Chapter 1 boss in Stage 1-10.", target = "Home.Stages", stage = 10 },
+	{ id = "STAGE_10", text = "Beat the Chapter 1 boss in Stage 1-10.", target = "Home.Stages", stage = "s1-10" },
 	{ id = "QUESTS", text = "Open your quests and collect your rewards.", target = "Home.Quests" },
+	{
+		id = "WORLDS",
+		text = "A new world is open, and so are the Infinite Waves!",
+		target = "Home.Stages",
+	},
 	{ id = "DONE", text = "", target = "" },
 }
 
@@ -118,7 +126,7 @@ local function currentIndex(p: Profile): number
 	-- Never point back at something from before a stage the player has beaten.
 	for i = #STEPS, at, -1 do
 		local stage = STEPS[i].stage
-		if stage and cleared(p, stage) then
+		if stage and won(p, stage) then
 			at = i + 1
 			break
 		end
@@ -134,40 +142,58 @@ function Ftue.view(p: Profile, _ctx: Ctx): StepView
 	return { step = step.id, text = step.text, target = step.target, look = isLook(step) }
 end
 
--- Where each feature opens: after a Chapter 1 stage, or after a wave.
--- `stage = 0` is right after the prologue.
-local UNLOCKS: { [string]: { stage: number, wave: number? } } = {
-	STAGES = { stage = 0 },
-	SUMMON = { stage = 0 },
-	TEAM = { stage = 0 },
-	UNITS = { stage = 0 },
-	SHOP = { stage = 0 },
-	CHECK_IN = { stage = 0 },
-	CODES = { stage = 0 },
-	LEVELING = { stage = 1 },
-	QUESTS = { stage = 1 },
-	EVENTS = { stage = 5 },
-	SEASON = { stage = 5 },
-	GEAR = { stage = 6 },
-	GEAR_UPGRADE = { stage = 8 },
-	AWAKEN = { stage = 8 },
-	WAVES = { stage = 10 },
+-- The battle that opens each feature.
+local UNLOCKS: { [string]: string } = {
+	HUB = "", -- always open
+	STAGES = "prologue",
+	SUMMON = "prologue",
+	TEAM = "prologue",
+	UNITS = "prologue",
+	SHOP = "prologue",
+	CHECK_IN = "prologue",
+	CODES = "prologue",
+	LEADERS = "prologue",
+	LEVELING = "s1-01",
+	QUESTS = "s1-01",
+	EVENTS = "s1-05",
+	SEASON = "s1-05",
+	GEAR = "s1-06",
+	GEAR_UPGRADE = "s1-08",
+	AWAKEN = "s1-08",
+	WAVES = StageData.WAVES_AFTER,
+	HARD_MODE = "s1-10",
+	ARENA = "s1-10",
+	PETS = "s2-05",
+	RAIDS = "s2-10",
+	AUCTION = "s2-10",
 }
 
-local function reached(p: Profile, stage: number): boolean
-	return p.ftue.step ~= "PROLOGUE" and (stage <= 0 or cleared(p, stage))
+-- The battle before each story stage.
+local before: { [string]: string } = {}
+do
+	local last = "prologue"
+	for _, chapter in StageData.chapters do
+		for _, stageId in chapter.stages do
+			before[stageId] = last
+			last = stageId
+		end
+	end
+end
+
+local function reached(p: Profile, at: string): boolean
+	return at == "" or p.ftue.step ~= "PROLOGUE" and (at == "prologue" or won(p, at))
 end
 
 -- False for a feature that doesn't exist. Flags are checked separately.
 function Ftue.unlocked(p: Profile, featureId: string): boolean
 	local at = UNLOCKS[featureId]
-	return at ~= nil and reached(p, at.stage) and p.waves.best >= (at.wave or 0)
+	return at ~= nil and reached(p, at)
 end
 
 -- Locked features stay hidden until one stage before they open.
 function Ftue.teased(p: Profile, featureId: string): boolean
 	local at = UNLOCKS[featureId]
-	return at ~= nil and not Ftue.unlocked(p, featureId) and reached(p, at.stage - 1)
+	return at ~= nil and not reached(p, at) and before[at] ~= nil and reached(p, before[at])
 end
 
 Ftue.actions = {
@@ -181,7 +207,7 @@ Ftue.actions = {
 			end
 			local granted = Ledger.grant(p, ctx, {
 				units = table.clone(ProfileModule.STARTERS),
-				resources = { FREE_GEMS = PROLOGUE_GEMS },
+				resources = { FREE_GEMS = Economy.PROLOGUE_GEMS },
 			}, "prologue")
 			p.teams.presets[1].slots = table.clone(ProfileModule.STARTERS)
 			p.teams.active = 1

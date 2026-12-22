@@ -16,15 +16,17 @@ export type Outcome = {
 	alliesLost: number,
 	rounds: number,
 	turns: number,
+	damage: number, -- HP the enemy team is down by at the end, healing counted
 	minSeconds: number, -- a real client can't play it back faster than this
 }
+export type Input = { slot: string, targetId: string? }
 export type Failure = { ok: false, err: string }
 
 local Replay = {}
 
--- In skip mode at 2x speed the client waits about 0.11 s a turn (Player.luau);
+-- In skip mode at 3x speed the client waits about 0.07 s a turn (Player.luau);
 -- this leaves room for clocks that disagree a little.
-Replay.MIN_SECONDS_PER_TURN = 0.08
+Replay.MIN_SECONDS_PER_TURN = 0.05
 
 local TEAM = 4
 local SLOTS = { ATTACK = true, SKILL = true, ULT = true }
@@ -50,11 +52,20 @@ local function isPlayer(unitId: string): boolean
 	return string.sub(unitId, 1, 1) == "A"
 end
 
+local function enemyHp(state: BattleSim.BattleState): number
+	local total = 0
+	for _, id in state.sides.B do
+		total += state.units[id].hp
+	end
+	return total
+end
+
 local function play(ticket: Protocol.BattleTicket, inputs: { any }): Outcome | Failure
 	local options = table.clone(ticket.options)
 	options.manual = { A = true }
 	local state = BattleSim.new(ticket.teamA, ticket.teamB, ticket.seed, options)
 	local maxCombo, chases, used = 0, 0, 0
+	local before = enemyHp(state)
 	local awaiting: BattleSim.Awaiting? = nil
 	-- Always ends: the sim stops at its round limit, and a waiting turn either
 	-- gets a legal input or returns.
@@ -96,8 +107,34 @@ local function play(ticket: Protocol.BattleTicket, inputs: { any }): Outcome | F
 		alliesLost = alliesLost,
 		rounds = state.round,
 		turns = state.turnCount,
+		damage = before - enemyHp(state),
 		minSeconds = state.turnCount * Replay.MIN_SECONDS_PER_TURN,
 	}
+end
+
+local LETTER = { ATTACK = "A", SKILL = "S", ULT = "U" }
+local SLOT: { [string]: string } = { A = "ATTACK", S = "SKILL", U = "ULT" }
+
+-- Inputs as text to save, three letters each: "SB2" is the Skill on B2, "U--"
+-- an Ult that picks its own target. Only for inputs that `run` accepted.
+function Replay.pack(inputs: { any }): string
+	local out: { string } = {}
+	for i, input in inputs do
+		out[i] = LETTER[input.slot] .. (input.targetId or "--")
+	end
+	return table.concat(out)
+end
+
+function Replay.unpack(text: string): { Input }
+	local out: { Input } = {}
+	for i = 1, #text, 3 do
+		local target = string.sub(text, i + 1, i + 2)
+		table.insert(out, {
+			slot = SLOT[string.sub(text, i, i)],
+			targetId = if target == "--" then nil else target,
+		})
+	end
+	return out
 end
 
 function Replay.run(ticket: Protocol.BattleTicket, inputs: any): Outcome | Failure

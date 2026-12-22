@@ -2,8 +2,8 @@
 -- Quest content: daily and weekly sets, and achievements. Progress comes from
 -- Meta/Counters. Season XP is ignored while no season runs.
 --
--- Gems come from one place here: the weekly track. Daily quests and
--- achievements pay everything else.
+-- Gems come from the two tracks: a few every day, most of them every week.
+-- Awakening Shards come from the weekly quests and some achievements.
 
 local Counters = require("../Meta/Counters")
 local Economy = require("./Economy")
@@ -52,7 +52,8 @@ local function daily(id: string, text: string, counter: Counters.CounterId, targ
 end
 
 local function weekly(id: string, text: string, counter: Counters.CounterId, target: number, extra: any?)
-	local reward: Types.Reward = { resources = { GOLD = 400, UNIT_XP = 200, GEAR_ORE = 10 }, seasonXp = WEEKLY_XP }
+	local reward: Types.Reward =
+		{ resources = { GOLD = 400, UNIT_XP = 200, GEAR_ORE = 40, AWAKEN_MAT = 10 }, seasonXp = WEEKLY_XP }
 	task({
 		id = id,
 		text = text,
@@ -140,6 +141,8 @@ local achievements: { AchievementDef } = {
 		tiers = {
 			{ target = 5, reward = { resources = { GOLD = 100, UNIT_XP = 50 } } },
 			{ target = 6, reward = { resources = { GOLD = 300, UNIT_XP = 150 } } },
+			{ target = 9, reward = { resources = { GOLD = 1000, AWAKEN_MAT = 20 } } },
+			{ target = 12, reward = { resources = { GOLD = 2000, AWAKEN_MAT = 40 } } },
 		},
 	},
 	{
@@ -161,6 +164,8 @@ local achievements: { AchievementDef } = {
 			{ target = 10, reward = { resources = { GOLD = 100, GEAR_ORE = 20 } } },
 			{ target = 20, reward = { resources = { GOLD = 200, GEAR_ORE = 40 } } },
 			{ target = 30, reward = { resources = { GOLD = 1500 }, cosmetics = { "frame_starlight" } } },
+			{ target = 60, reward = { resources = { GOLD = 2000, AWAKEN_MAT = 30 } } },
+			{ target = 100, reward = { resources = { GOLD = 3000, AWAKEN_MAT = 50 } } },
 		},
 	},
 	{
@@ -206,6 +211,39 @@ local achievements: { AchievementDef } = {
 			{ target = 100, reward = { resources = { AWAKEN_MAT = 50 }, cosmetics = { "title_old_friend" } } },
 		},
 	},
+	{
+		id = "pets",
+		text = "Find %d different pets",
+		counter = "PETS_FOUND",
+		feature = "PETS",
+		tiers = {
+			{ target = 3, reward = { resources = { GOLD = 500 } } },
+			{ target = 6, reward = { resources = { GOLD = 1000 }, pets = { "lantern_moth" } } },
+			{ target = 9, reward = { resources = { GOLD = 3000 }, pets = { "star_whale" } } },
+		},
+	},
+	{
+		id = "raids",
+		text = "Beat %d raid bosses",
+		counter = "RAIDS_WON",
+		feature = "RAIDS",
+		tiers = {
+			{ target = 3, reward = { resources = { GOLD = 500 } } },
+			{ target = 10, reward = { resources = { GOLD = 1000, GEAR_ORE = 60 } } },
+			{ target = 30, reward = { resources = { GOLD = 3000, AWAKEN_MAT = 40 } } },
+		},
+	},
+	{
+		id = "raids_together",
+		text = "Beat %d raid bosses with other players",
+		counter = "RAIDS_TOGETHER",
+		feature = "RAIDS",
+		tiers = {
+			{ target = 2, reward = { resources = { GOLD = 500 } } },
+			{ target = 5, reward = { resources = { GOLD = 1000, AWAKEN_MAT = 10 } } },
+			{ target = 20, reward = { resources = { GOLD = 2000 }, cosmetics = { "title_raid_captain" } } },
+		},
+	},
 }
 
 return table.freeze({
@@ -231,13 +269,16 @@ return table.freeze({
 	DAILY_TRACK = {
 		id = "daily_track",
 		text = "Finish any 3 daily quests",
-		reward = { resources = { GOLD = 600, UNIT_XP = 350 }, seasonXp = DAILY_TRACK_XP } :: Types.Reward,
+		reward = {
+			resources = { FREE_GEMS = Economy.DAILY_TRACK_GEMS, GOLD = 600, UNIT_XP = 350 },
+			seasonXp = DAILY_TRACK_XP,
+		} :: Types.Reward,
 	},
 	WEEKLY_TRACK = {
 		id = "weekly_track",
 		text = "Finish any 3 weekly quests",
 		reward = {
-			resources = { FREE_GEMS = Economy.WEEKLY_TRACK_GEMS },
+			resources = { FREE_GEMS = Economy.WEEKLY_TRACK_GEMS, AWAKEN_MAT = 40 },
 			seasonXp = WEEKLY_TRACK_XP,
 		} :: Types.Reward,
 	},

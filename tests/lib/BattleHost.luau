@@ -56,8 +56,21 @@ function BattleHost.install(server: any): Host
 			outcome[key] = replay[key]
 		end
 		local settle = table.clone(outcome)
-		settle.stageId = live.ticket.stageId
-		local result: any = server:run(world, "Stages.settle", settle, false)
+		local mode = live.ticket.mode
+		local result: any
+		if not mode then
+			settle.stageId = live.ticket.stageId
+			result = server:run(world, "Stages.settle", settle, false)
+		elseif mode.kind == "SPAR" then
+			result = { ok = true, data = { stageId = live.ticket.stageId } }
+		elseif mode.kind == "RAID" then
+			settle.damage = replay.damage
+			result = server.party:settle(world, live.ticket, settle)
+		else
+			settle.alliesLost = nil
+			settle.battleId, settle.inputs = live.ticket.battleId, args.inputs
+			result = server:run(world, "Arena.settle", settle, false)
+		end
 		if not result.ok then
 			return result
 		end
@@ -78,11 +91,20 @@ function BattleHost.install(server: any): Host
 	server.handle = function(self: any, world: any, name: string, args: any): any
 		local result: any
 		if name == "Battle.begin" then
-			result = self:run(world, "Stages.begin", { stageId = args.stageId, seed = host.seed }, false)
+			local battleId = `battle{#host.tickets + 1}`
+			result = if string.find(args.stageId, "^arena%-")
+				then self:arenaBattle(world, args.stageId, battleId, host.seed)
+				elseif string.find(args.stageId, "^raid%-") then self.party:begin(
+					world,
+					args.stageId,
+					battleId,
+					host.seed
+				)
+				else self:run(world, "Stages.begin", { stageId = args.stageId, seed = host.seed }, false)
 			host.seed += 1
 			if result.ok then
 				local ticket = Table.clone(result.data)
-				ticket.battleId = `battle{#host.tickets + 1}`
+				ticket.battleId = ticket.battleId or battleId
 				table.insert(host.tickets, ticket)
 				BattleTickets.start(tickets, PLAYER, ticket.battleId, ticket, world.clock)
 				result = { ok = true, data = ticket }
@@ -95,7 +117,15 @@ function BattleHost.install(server: any): Host
 				error("the answer got lost")
 			end
 		elseif name == "Battle.abandon" then
+			local left = BattleTickets.find(tickets, PLAYER, args.battleId, world.clock)
 			BattleTickets.abandon(tickets, PLAYER, args.battleId)
+			if left and left.ticket.mode and left.ticket.mode.kind == "RAID" then
+				self.party:abandon(world, args.battleId)
+			elseif left and left.ticket.mode then
+				self:run(world, "Arena.giveUp", { battleId = args.battleId }, false)
+			elseif left and not left.settled then
+				self:run(world, "Stages.leave", { stageId = left.ticket.stageId }, false)
+			end
 			result = { ok = true, data = {} }
 		else
 			return plain(self, world, name, args)

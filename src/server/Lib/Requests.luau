@@ -15,10 +15,23 @@ local LIMITS: { [string]: RateLimiter.Rule } = {
 	["Session.hello"] = { rate = 0.2, burst = 3 }, -- sends the whole profile
 	["Battle.begin"] = { rate = 1, burst = 3 },
 	["Battle.finish"] = { rate = 1, burst = 3 }, -- replays a whole battle
+	["Arena.find"] = { rate = 0.5, burst = 4 }, -- may read several DataStore keys
 	["Shop.prompt"] = { rate = 1, burst = 3 },
 	["Shop.prices"] = { rate = 1, burst = 3 },
 	["Gift.recipients"] = { rate = 1, burst = 3 },
 	["Gift.prompt"] = { rate = 1, burst = 3 },
+	["Leaders.top"] = { rate = 1, burst = 4 },
+	["Auction.browse"] = { rate = 2, burst = 8 }, -- may read several MemoryStore maps
+	["Auction.price"] = { rate = 1, burst = 6 },
+	["Auction.sync"] = { rate = 0.2, burst = 3 },
+	["Auction.sell"] = { rate = 0.5, burst = 3 },
+	["Auction.takeBack"] = { rate = 1, burst = 5 },
+	["Auction.collect"] = { rate = 1, burst = 5 },
+	["Auction.buy"] = { rate = 0.5, burst = 3 },
+	["Raid.create"] = { rate = 0.5, burst = 3 },
+	["Raid.join"] = { rate = 1, burst = 4 },
+	["Raid.ready"] = { rate = 2, burst = 6 },
+	["Raid.cheer"] = { rate = 0.5, burst = 3 }, -- everyone in the raid sees it
 }
 
 -- Two requests with the same lock never run at once for one player. Anything
@@ -27,8 +40,18 @@ local LOCKS: { [string]: string } = {
 	["Session.hello"] = "", -- waits for the save to load, so it must not block others
 	["Shop.prices"] = "",
 	["Gift.recipients"] = "",
+	["Leaders.top"] = "",
+	["Raid.cheer"] = "",
 	["Shop.prompt"] = "prompt",
 	["Gift.prompt"] = "prompt",
+	-- These wait for saves, so they must not hold up the rest of the game.
+	["Auction.browse"] = "",
+	["Auction.price"] = "",
+	["Auction.sync"] = "auction",
+	["Auction.sell"] = "auction",
+	["Auction.takeBack"] = "auction",
+	["Auction.collect"] = "auction",
+	["Auction.buy"] = "auction",
 }
 
 local MAX_STRING = 64

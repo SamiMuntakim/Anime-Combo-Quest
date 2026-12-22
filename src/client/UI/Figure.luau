@@ -28,6 +28,7 @@ export type Figure = typeof(setmetatable(
 		sheet: BattleSprites.Sheet?,
 		unitId: string,
 		look: number,
+		stance: string, -- the pose it holds between moves: "IDLE" or "DASH"
 		clip: MoveClip.Clip?,
 		clipAt: number,
 		time: number,
@@ -66,8 +67,9 @@ end
 -- Options: unitId, skin (cosmetic id), scale (1 = as big as in battle, about
 -- 118 px tall; use halves so pixels stay even), look (1 right, -1 left), aura
 -- (a cosmetic id, or a Color3 for a plain glow), trail (cosmetic id), still
--- (one frame only), shadow (default true). An edition or showpiece skin brings
--- its own glow, unless an aura is on.
+-- (one frame, until you call `draw`), shadow (default true), glow (default true:
+-- false leaves a skin's own light out).
+-- An edition or showpiece skin brings its own light, unless an aura is on.
 function Figure.new(parent: Instance, props: Props.Props): Figure
 	local def = Units.byId[props.unitId]
 	local scale = props.scale or 1
@@ -76,7 +78,7 @@ function Figure.new(parent: Instance, props: Props.Props): Figure
 	root.BackgroundTransparency = 1
 	root.AnchorPoint = Vector2.new(0.5, 0.5)
 	root.Size = UDim2.fromOffset(2, 2)
-	Props.apply(root, props, { "unitId", "skin", "scale", "look", "aura", "trail", "still", "shadow" })
+	Props.apply(root, props, { "unitId", "skin", "scale", "look", "aura", "trail", "still", "shadow", "glow" })
 	if props.shadow ~= false then
 		shadow(root, 84 * scale)
 	end
@@ -88,7 +90,7 @@ function Figure.new(parent: Instance, props: Props.Props): Figure
 		CosmeticFx.aura(root, props.aura, scale)
 	elseif props.aura then
 		glow(root, 220 * scale, props.aura, props.aura)
-	elseif skinGlow and skinEdge then
+	elseif skinGlow and skinEdge and props.glow ~= false then
 		glow(root, 200 * scale, skinGlow, skinEdge)
 	end
 	local sheet = BattleSprites.get(props.unitId, Tiles.skin(props.skin))
@@ -98,6 +100,7 @@ function Figure.new(parent: Instance, props: Props.Props): Figure
 		sheet = sheet or BattleSprites.get(Icon.SILHOUETTE),
 		unitId = props.unitId,
 		look = props.look or 1,
+		stance = "IDLE",
 		clip = nil :: MoveClip.Clip?,
 		clipAt = 0,
 		time = 0,
@@ -156,12 +159,20 @@ function Figure.draw(self: Figure, time: number)
 			task.spawn(done)
 		end
 	end
-	local shown = clip or sheet.poses.IDLE
+	local shown = clip or sheet.poses[self.stance] or sheet.poses.IDLE
 	local cell = shown.start + MoveClip.frameAt(shown, if clip then t else time) - 1
 	if cell ~= self.cell then
 		self.cell = cell
 		BattleSprites.show(image, cell, sheet.cell, sheet.columns, self.look)
 	end
+end
+
+-- How it stands from now on, and which way it looks.
+function Figure.setStance(self: Figure, stance: string, look: number)
+	if self.look ~= look then
+		self.look, self.cell = look, -1
+	end
+	self.stance = stance
 end
 
 -- Plays one of the unit's moves ("ATTACK", "SKILL", "ULT", "CHASE") once.

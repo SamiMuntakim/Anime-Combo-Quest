@@ -2,6 +2,7 @@
 -- First session: starter grants, guided steps, skipping, feature unlocks.
 
 local Counters = require("../../src/shared/Meta/Counters")
+local Economy = require("../../src/shared/Data/Economy")
 local Fixtures = require("../lib/MetaFixtures")
 local Ftue = require("../../src/shared/Meta/Domains/Ftue")
 local Meta = require("../../src/shared/Meta")
@@ -21,11 +22,11 @@ end
 
 return function(t)
 	t.describe("Ftue", function()
-		t.it("hands over the starters and 300 gems exactly once", function()
+		t.it("hands over the starters and the first gems exactly once", function()
 			local p, ctx = fresh()
 			t.expect(Meta.run(p, ctx, "Ftue.finishPrologue", {}, true).err).toBe("UNKNOWN_ACTION") -- not for clients
 			t.expect(Meta.run(p, ctx, "Ftue.finishPrologue", {}).ok).toBe(true)
-			t.expect(p.wallet.FREE_GEMS).toBe(300)
+			t.expect(p.wallet.FREE_GEMS).toBe(Economy.PROLOGUE_GEMS)
 			t.expect(p.teams.presets[1].slots).toEqual(Table.clone(Profile.STARTERS))
 			t.expect(p.teams.showcase).toBe(Profile.STARTERS[1])
 			for _, id in Profile.STARTERS do
@@ -51,6 +52,8 @@ return function(t)
 			t.expect(advance("SUMMON").err).toBe("NOT_FINISHED")
 			t.expect(advance("QUESTS").err).toBe("WRONG_STEP")
 			Counters.add(p, "SUMMONS_PERFORMED")
+			t.expect(step()).toBe("SUMMON") -- there are gems left
+			Counters.add(p, "SUMMONS_PERFORMED", Economy.PROLOGUE_GEMS // Economy.PULL_COST - 1)
 			t.expect(step()).toBe("STAGE_1")
 			clear(p, 1)
 			t.expect(step()).toBe("LEVEL_UP")
@@ -70,7 +73,8 @@ return function(t)
 			t.expect(step()).toBe("AWAKEN")
 			clear(p, 10)
 			t.expect(step()).toBe("QUESTS")
-			t.expect(advance("QUESTS").data.step).toBe("DONE")
+			t.expect(advance("QUESTS").data.step).toBe("WORLDS")
+			t.expect(advance("WORLDS").data.step).toBe("DONE")
 			t.expect(advance("DONE").err).toBe("NOT_FINISHED")
 		end)
 
@@ -87,7 +91,7 @@ return function(t)
 			Meta.run(p, ctx, "Ftue.finishPrologue", {})
 			t.expect(Meta.run(p, ctx, "Ftue.skip", {}, true).data.step).toBe("DONE")
 			t.expect(p.ftue.skipped).toBe(true)
-			t.expect(p.wallet.FREE_GEMS).toBe(300)
+			t.expect(p.wallet.FREE_GEMS).toBe(Economy.PROLOGUE_GEMS)
 			t.expect(Ftue.unlocked(p, "SUMMON")).toBe(true)
 			t.expect(Ftue.unlocked(p, "WAVES")).toBe(false)
 		end)
@@ -95,6 +99,7 @@ return function(t)
 		t.it("opens features by progress and teases one stage ahead", function()
 			local p, ctx = fresh()
 			t.expect(Ftue.unlocked(p, "SUMMON")).toBe(false)
+			t.expect(Ftue.unlocked(p, "HUB")).toBe(true)
 			Meta.run(p, ctx, "Ftue.finishPrologue", {})
 			t.expect(Ftue.unlocked(p, "SHOP")).toBe(true)
 			t.expect(Ftue.unlocked(p, "QUESTS")).toBe(false)
@@ -106,7 +111,21 @@ return function(t)
 			clear(p, 10)
 			t.expect(Ftue.unlocked(p, "WAVES")).toBe(true)
 			t.expect(Ftue.teased(p, "WAVES")).toBe(false)
+			t.expect(Ftue.unlocked(p, "HARD_MODE") and Ftue.unlocked(p, "ARENA")).toBe(true)
+			t.expect(Ftue.teased(p, "PETS")).toBe(false)
+			for n = 1, 4 do
+				p.story.stars[`s2-0{n}`] = 1
+			end
 			t.expect(Ftue.unlocked(p, "PETS")).toBe(false)
+			t.expect(Ftue.teased(p, "PETS")).toBe(true)
+			p.story.stars["s2-05"] = 1
+			t.expect(Ftue.unlocked(p, "PETS")).toBe(true)
+			for _, id in { "RAIDS", "AUCTION" } do
+				t.expect(Ftue.unlocked(p, id)).toBe(false)
+			end
+			p.story.stars["s2-10"] = 1
+			t.expect(Ftue.unlocked(p, "RAIDS") and Ftue.unlocked(p, "AUCTION")).toBe(true)
+			t.expect(Ftue.unlocked(p, "NO_SUCH_THING")).toBe(false)
 		end)
 	end)
 end

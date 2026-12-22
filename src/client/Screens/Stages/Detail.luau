@@ -176,8 +176,8 @@ local function pay(parent: Frame, title: string, reward: any, y: number, taken: 
 		end
 		shown[icon] += entry.amount
 	end
-	local tight = #order > 4
-	local pitch, size = if tight then 48 else 58, if tight then 20 else 24
+	local tight = #order > 3
+	local pitch, size = if tight then 240 // #order else 72, if tight then 20 else 24
 	for i, icon in order do
 		local x = (if tight then 98 else 108) + (i - 1) * pitch
 		Kit.icon(row, icon, { Position = UDim2.fromOffset(x, 15 - size / 2), Size = UDim2.fromOffset(size, size) })
@@ -303,7 +303,7 @@ end
 function Detail.locked(stage: Info.StageDef): string?
 	local p = Store.profile
 	if stage.kind == "STORY" and not Stages.unlocked(p, stage) then
-		local before = StageData.chapters[stage.chapter :: number].stages[stage.index :: number - 1]
+		local before = Stages.opensAfter(stage) :: string
 		return `Clear {Info.title(StageData.get(before) :: any)} first.`
 	elseif stage.kind == "WAVE" and not Stages.unlocked(p, stage) then
 		return "Win the waves before it first."
@@ -324,9 +324,11 @@ function Detail.draw(parent: Frame, stage: Info.StageDef)
 		tone = if stage.boss then "red" else "blue",
 		text = string.upper(Info.title(stage)),
 	})
-	-- A wave's text only repeats its modifier, which has a box of its own.
-	local about = if stage.modifier
+	-- A wave's modifier has a box of its own; in Hard Mode it matters more than the
+	-- story, which the player knows by now.
+	local about = if stage.kind == "WAVE"
 		then "Win to go one wave deeper. You can stop any time."
+		elseif stage.modifier then `{stage.modifier.name}! {stage.modifier.text}`
 		elseif stage.text ~= "" then stage.text
 		else "A special fight for this event."
 	Kit.body(card, about, {
@@ -334,7 +336,7 @@ function Detail.draw(parent: Frame, stage: Info.StageDef)
 		Position = UDim2.fromOffset(14, 44),
 		Size = UDim2.fromOffset(WIDE - 28, 40),
 		TextSize = Theme.NOTE,
-		TextColor3 = Theme.MUTED,
+		TextColor3 = if stage.hard then Theme.GOLD else Theme.MUTED,
 		TextYAlignment = Enum.TextYAlignment.Center,
 		fit = true,
 	})

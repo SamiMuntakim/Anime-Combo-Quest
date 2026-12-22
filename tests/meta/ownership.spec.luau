@@ -14,7 +14,7 @@ return function(t)
 			t.expect(Ownership.has(p, {}, "aura_vip")).toBe(false)
 			t.expect(Ownership.has(p, { PASS_VIP = true }, "aura_vip")).toBe(true)
 			t.expect(Ownership.has(p, { PASS_VIP = false }, "aura_vip")).toBe(false)
-			t.expect(Ownership.has(p, { PASS_STARTER_STYLE = true }, "skin_yellow_flash_midnight")).toBe(true)
+
 			t.expect(Ownership.has(p, { PASS_COMBO_SOUND = true }, "sound_fanfare")).toBe(true)
 			t.expect(Ownership.has(p, { PASS_COMBO_SOUND = true }, "aura_vip")).toBe(false)
 			t.expect(Ownership.has(p, {}, "no_such_thing")).toBe(false)

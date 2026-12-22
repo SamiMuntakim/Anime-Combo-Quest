@@ -40,9 +40,9 @@ local function ask(
 	action: string,
 	args: { [string]: any },
 	skuId: string,
-	friend: string?
+	wait: Bought.Wait?
 ): boolean
-	Bought.expect(skuId, friend)
+	Bought.expect(skuId, wait)
 	local result = Act.run(button, action, args, { quiet = true })
 	if not result.ok and result.err == "CONFIRM_SPEND" then
 		local asked = os.clock()
@@ -72,12 +72,13 @@ local function ask(
 	return false
 end
 
-function Buy.start(button: Kit.Button?, skuId: string, placement: string): boolean
-	return ask(button, "Shop.prompt", { skuId = skuId, placement = placement }, skuId)
+-- `arrived` runs once it is there, instead of the "IT'S YOURS!" card.
+function Buy.start(button: Kit.Button?, skuId: string, placement: string, arrived: (() -> ())?): boolean
+	return ask(button, "Shop.prompt", { skuId = skuId, placement = placement }, skuId, { arrived = arrived })
 end
 
 function Buy.gift(button: Kit.Button?, giftSkuId: string, userId: number, friend: string): boolean
-	return ask(button, "Gift.prompt", { skuId = giftSkuId, userId = userId }, giftSkuId, friend)
+	return ask(button, "Gift.prompt", { skuId = giftSkuId, userId = userId }, giftSkuId, { friend = friend })
 end
 
 return Buy

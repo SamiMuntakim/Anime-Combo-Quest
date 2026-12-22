@@ -42,6 +42,12 @@ local LIST: { [string]: Flag } = {
 		milestone = "M6",
 		note = "Built last on purpose: only after months of clean saves",
 	},
+	AUCTION_OPEN = {
+		live = true,
+		studio = true,
+		milestone = "M6",
+		note = "Off: no new listings or purchases, but items and Gold can still be collected",
+	},
 	SEASON_PASS = { live = false, studio = true, milestone = "M5", note = "Needs D7 >= 3%" },
 }
 

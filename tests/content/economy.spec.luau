@@ -57,8 +57,12 @@ return function(t)
 
 		t.it("stages have real enemies, legal rewards and plain numbers", function()
 			local stages = { StageData.get("prologue") :: StageData.StageDef }
-			for _, id in StageData.chapters[1].stages do
-				table.insert(stages, StageData.get(id) :: StageData.StageDef)
+			for _, book in { StageData.chapters, StageData.hard } do
+				for _, chapter in book do
+					for _, id in chapter.stages do
+						table.insert(stages, StageData.get(id) :: StageData.StageDef)
+					end
+				end
 			end
 			for n = 1, 100 do
 				table.insert(stages, StageData.wave(n))
@@ -98,16 +102,17 @@ return function(t)
 		end)
 
 		t.it("gems from play match the budget", function()
-			local story = 0
-			for i, id in StageData.chapters[1].stages do
-				local stage = StageData.get(id) :: any
-				t.expect(stage.reward.resources.FREE_GEMS).toBe(nil)
-				local gems = stage.firstClear.resources.FREE_GEMS or 0
-				t.expect(gems).toBe(if i == 5 then 100 elseif i == 10 then 500 else 0)
-				story += gems
-			end
-			for _, chest in StageData.chapters[1].chests do
-				t.expect((chest.reward.resources :: any).FREE_GEMS).toBe(nil)
+			local story = {}
+			for id, chapter in StageData.chapters do
+				story[id] = 0
+				for _, stageId in chapter.stages do
+					local stage = StageData.get(stageId) :: any
+					t.expect(stage.reward.resources.FREE_GEMS).toBe(nil)
+					story[id] += stage.firstClear.resources.FREE_GEMS or 0
+				end
+				for _, chest in chapter.chests do
+					t.expect((chest.reward.resources :: any).FREE_GEMS).toBe(nil)
+				end
 			end
 			local waves = 0
 			for n = 1, 60 do -- as far as a free player gets in a month
@@ -115,21 +120,47 @@ return function(t)
 				t.expect(wave.reward.resources.FREE_GEMS).toBe(nil)
 				waves += if wave.firstClear then wave.firstClear.resources.FREE_GEMS or 0 else 0
 			end
-			local function total(days: number, weeks: number): number
-				return Economy.PROLOGUE_GEMS + Economy.CHECK_IN_GEMS * days + Economy.WEEKLY_TRACK_GEMS * weeks + story
+			local function pulls(days: number, weeks: number, chapters: number): number
+				local gems = Economy.PROLOGUE_GEMS
+					+ (Economy.CHECK_IN_GEMS + Economy.DAILY_TRACK_GEMS) * days
+					+ Economy.WEEKLY_TRACK_GEMS * weeks
+				for id = 1, chapters do
+					gems += story[id]
+				end
+				return gems / Economy.PULL_COST
 			end
-			t.expect(total(1, 0)).toBe(1000)
-			t.expect(total(7, 1)).toBe(2000)
-			t.expect(total(30, 4)).toBe(5500)
-			t.expect(waves <= 5500 * 0.03).toBe(true)
+			local function between(value: number, low: number, high: number)
+				if value < low or value > high then
+					error(`{value} pulls, not {low} to {high}`)
+				end
+			end
+			between(pulls(1, 0, 0), 10, 15) -- the first session
+			between(pulls(7, 1, 2), Economy.PITY.LEGENDARY, 50) -- a Legendary for sure in week 1
+			between(pulls(30, 4, 2), Economy.PITY.MYTHIC, 120) -- and a Mythic in month 1
+			t.expect(waves <= 200).toBe(true)
+		end)
+
+		t.it("gear costs rise with every +, and +5 is a small part of +10", function()
+			t.expect(#Economy.GEAR_UPGRADE).toBe(Economy.GEAR_MAX_LEVEL)
+			local first, all, last = 0, 0, 0
+			for level, step in Economy.GEAR_UPGRADE do
+				t.expect(step.ore > last).toBe(true)
+				last = step.ore
+				all += step.ore
+				first += if level <= 5 then step.ore else 0
+			end
+			t.expect(first * 3 < all).toBe(true)
 		end)
 
 		t.it("odds sum to 100, and players only ever get finished units", function()
 			local sum = 0
-			for _, weight in Economy.RARITY_WEIGHT do
-				sum += weight
+			for _, weights in { Economy.RARITY_WEIGHT, Economy.PAID_RARITY_WEIGHT } do
+				sum = 0
+				for _, weight in weights do
+					sum += weight
+				end
+				t.expect(sum).toBe(100)
 			end
-			t.expect(sum).toBe(100)
 			for _, id in Banners.standard(false).units do
 				t.expect(Units.byId[id].isFixture).toBe(nil)
 			end

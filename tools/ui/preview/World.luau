@@ -19,6 +19,8 @@ export type Options = {
 	-- Answers a RemoteFunction call. May fire Sync through `world.sync`.
 	server: (world: any, name: string, args: any) -> any,
 	studio: boolean?,
+	-- Hears a RemoteEvent the client fires. May answer through `world:plaza`.
+	heard: ((world: any, remote: string, ...any) -> ())?,
 }
 
 local World = {}
@@ -49,6 +51,7 @@ export type World = typeof(setmetatable(
 		layout: () -> (),
 		spawn: (fn: any, ...any) -> (),
 		invoke: (name: string, args: any) -> any,
+		heard: (remote: string, ...any) -> (),
 	},
 	World
 ))
@@ -232,6 +235,8 @@ local function buildServices(self: World)
 	net.Name = "Net"
 	Instances.new(host, "RemoteFunction", net).Name = "Request"
 	Instances.new(host, "RemoteEvent", net).Name = "Sync"
+	Instances.new(host, "RemoteEvent", net).Name = "Plaza"
+	Instances.new(host, "UnreliableRemoteEvent", net).Name = "PlazaMoves"
 
 	service("RunService", {
 		IsStudio = function()
@@ -341,6 +346,11 @@ function World.new(options: Options): World
 		invoke = function(name: string, args: any): any
 			return options.server(self, name, args)
 		end,
+		heard = function(remote: string, ...: any)
+			if options.heard then
+				options.heard(self, remote, ...)
+			end
+		end,
 	}, World) :: any
 
 	local game = buildServices(self)
@@ -356,7 +366,7 @@ function World.new(options: Options): World
 		},
 		Content = {
 			fromObject = function(object: any): any
-				return { object = object }
+				return { object = object, Object = object }
 			end,
 			fromUri = function(uri: string): any
 				return { uri = uri }
@@ -446,6 +456,11 @@ end
 
 function World.sync(self: World, message: any)
 	Instances.fire(self.services.ReplicatedStorage.Net.Sync, "OnClientEvent", message)
+end
+
+-- A message on one of the two plaza events.
+function World.plaza(self: World, remote: string, message: any)
+	Instances.fire(self.services.ReplicatedStorage.Net[remote], "OnClientEvent", message)
 end
 
 function World.relayout(self: World)

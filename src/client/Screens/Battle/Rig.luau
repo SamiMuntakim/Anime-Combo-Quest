@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Actor = require("../../Battle/Actor")
+local Arenas = require("../../Battle/Arenas")
 local Clock = require("../../Battle/Clock")
 local Controls = require("../../Battle/Controls")
 local CosmeticArt = require("../../UI/CosmeticArt")
@@ -41,6 +42,11 @@ local IMPACTS = { "hit", "heavy", "crit", "launch", "slam", "blast", "ko" }
 Rig.speed = 1
 Rig.skip = false
 
+-- 1x and 2x are free; 3x comes with its pass.
+function Rig.topSpeed(): number
+	return if Store.session.passes.PASS_SPEED_3X then 3 else 2
+end
+
 local made: Rig? = nil
 
 local function build(): Rig
@@ -66,6 +72,7 @@ local function build(): Rig
 	local sfx = Kit.Sound.sfx()
 	local player = Player.new(clock, stage, hud, fx, sfx)
 	local controls = Controls.new(clock, stage, sfx)
+	player.onEnd = Kit.Music.sting
 	player.onPassive = function(unitId)
 		controls:pulsePassive(unitId)
 	end
@@ -80,22 +87,17 @@ local function build(): Rig
 	}
 end
 
--- Skins, their glow and finishing colour, and the finisher sound. Returns what
--- is left to do once the units are there.
-local function dress(rig: Rig): () -> ()
+-- Skins (battle unit id -> cosmetic id), their glow and finishing colour, and
+-- the finisher sound. Returns what is left to do once the units are there.
+function Rig.wear(rig: Rig, skins: { [string]: string }): () -> ()
 	local profile = Store.profile
 	local worn: { [string]: string } = {}
 	table.clear(rig.player.skins)
-	local slot = 0
-	for _, unitId in Teams.active(profile).slots do
-		local unit = profile.roster[unitId]
-		if unit then
-			slot += 1 -- empty slots close up, as in Snapshot.teamFromProfile
-			local skin = Kit.skin(unit.skin)
-			if skin then
-				rig.player.skins["A" .. slot] = skin
-				worn["A" .. slot] = unit.skin
-			end
+	for id, cosmeticId in skins do
+		local skin = Kit.skin(cosmeticId)
+		if skin then
+			rig.player.skins[id] = skin
+			worn[id] = cosmeticId
 		end
 	end
 	local played = false
@@ -135,6 +137,20 @@ local function dress(rig: Rig): () -> ()
 	end
 end
 
+-- The skins of the player's own team.
+local function ownSkins(): { [string]: string }
+	local out = {}
+	local slot = 0
+	for _, unitId in Teams.active(Store.profile).slots do
+		local unit = Store.profile.roster[unitId]
+		if unit then
+			slot += 1 -- empty slots close up, as in Snapshot.teamFromProfile
+			out["A" .. slot] = unit.skin
+		end
+	end
+	return out
+end
+
 -- Puts the stage on screen.
 function Rig.mount(parent: Frame): Rig
 	local rig = made or build()
@@ -146,16 +162,24 @@ end
 
 -- Clears the last battle and gets ready for one with the player's own team, or
 -- a fixed one. Call the result once the units stand on the stage.
-function Rig.reset(rig: Rig, tint: { number }?, ownTeam: boolean): () -> ()
+function Rig.reset(rig: Rig, stageId: string?, tint: { number }?, ownTeam: boolean): () -> ()
 	local settings = Store.profile.settings
 	rig.clock:reset() -- abandons any battle still playing
 	rig.controls:cancel()
 	rig.hud:reset()
 	rig.stage:clearWorld()
 	table.clear(rig.player.actors)
+	rig.controls:setActors({}) -- or the next reset looks for units that are gone
+	rig.player:clearPets()
+	Rig.speed = math.min(Rig.speed, Rig.topSpeed()) -- a trial may have ended
 	rig.clock.timeScale = Rig.speed
 	rig.player.skip = Rig.skip
 	rig.stage.calm = settings.reducedMotion
+	if stageId then
+		rig.stage:setArena(Arenas.pick(stageId))
+	else
+		rig.stage:clearArena()
+	end
 	-- Half way to white: the tint sets a mood, it doesn't repaint the place.
 	rig.stage:setTint(if tint then Kit.Theme.toColor(tint):Lerp(Color3.new(1, 1, 1), 0.25) else Color3.new(1, 1, 1))
 	for _, cue in IMPACTS do
@@ -164,7 +188,7 @@ function Rig.reset(rig: Rig, tint: { number }?, ownTeam: boolean): () -> ()
 		end
 	end
 	if ownTeam then
-		return dress(rig)
+		return Rig.wear(rig, ownSkins())
 	end
 	table.clear(rig.player.skins)
 	rig.player.onHit = nil
@@ -173,7 +197,7 @@ end
 
 -- Takes the stage off screen again.
 function Rig.release(rig: Rig)
-	Rig.reset(rig, nil, false)
+	Rig.reset(rig, nil, nil, false)
 	rig.hud.onResult = nil
 	rig.controls.auto = false
 	rig.holder.Parent = nil

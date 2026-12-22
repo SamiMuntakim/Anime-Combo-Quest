@@ -4,11 +4,12 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Economy = require(ReplicatedStorage.Shared.Data.Economy)
 local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
 local GearData = require(ReplicatedStorage.Shared.Data.Gear)
 local GearDomain = require(ReplicatedStorage.Shared.Meta.Domains.Gear)
 local Snapshot = require(ReplicatedStorage.Shared.Content.Snapshot)
+local StageData = require(ReplicatedStorage.Shared.Data.Stages)
+local Stages = require(ReplicatedStorage.Shared.Meta.Domains.Stages)
 local TeamChain = require(ReplicatedStorage.Shared.Meta.TeamChain)
 local Types = require(ReplicatedStorage.Shared.Meta.Types)
 local Units = require(ReplicatedStorage.Shared.Data.Units)
@@ -20,6 +21,17 @@ local Tips = {}
 
 local function name(unitId: string): string
 	return Units.byId[unitId].name
+end
+
+-- The last story stage they won: it pays best. The first one if they won none.
+local function furthest(p: Types.Profile): string
+	local best = StageData.chapters[1].stages[1]
+	for _, chapter in StageData.chapters do
+		for _, stageId in chapter.stages do
+			best = if Stages.stars(p, stageId) > 0 then stageId else best
+		end
+	end
+	return best
 end
 
 -- `slots` is the team that lost.
@@ -93,10 +105,14 @@ function Tips.afterDefeat(p: Types.Profile, slots: { string }): Tip
 			screen = "Team",
 		}
 	end
+	local again = furthest(p)
+	local stage = StageData.get(again) :: StageData.StageDef
+	local xp = (stage.reward.resources :: { [string]: number }).UNIT_XP
 	return {
-		text = `Replay a stage you beat. Every win gives {Economy.STORY_REPEAT.UNIT_XP} Training XP for level ups.`,
+		text = `Replay {stage.chapter}-{stage.index} {stage.name}. Every win gives {xp} Training XP for level ups.`,
 		button = "STAGES",
 		screen = "Stages",
+		params = { stageId = again },
 	}
 end
 

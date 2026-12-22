@@ -11,6 +11,7 @@ local Store = require("../App/Store")
 local Text = require("../App/Text")
 
 local Products = require(ReplicatedStorage.Shared.Data.Products)
+local Purchases = require(ReplicatedStorage.Shared.Meta.Purchases)
 local Types = require(ReplicatedStorage.Shared.Meta.Types)
 
 local Theme = Kit.Theme
@@ -29,24 +30,34 @@ local function when(at: number): string
 	return if days <= 0 then "today" elseif days == 1 then "yesterday" else `{Text.number(days)} days ago`
 end
 
--- A gift of something the player got meanwhile turns into a voucher.
-local function voucherNote(vouchers: { string })
+local function hasSomething(item: Types.InboxItem): boolean
+	return item.reward ~= nil or item.skuId ~= nil
+end
+
+-- What the player had already turns into vouchers.
+local function voucherNote(vouchers: { string }, all: boolean)
 	if #vouchers > 0 then
-		Kit.toast("You already had this, so you got a voucher for the shop!", "good")
+		local what = if all then "this" else "some of this"
+		Kit.toast(`You already had {what}, so you got {Text.plural(#vouchers, "voucher")} for the shop!`, "good")
 	end
 end
 
+local function isEmpty(got: Purchases.Delivery): boolean
+	local granted = got.granted
+	return not (got.helperWins or got.revives or got.season)
+		and #got.perks == 0
+		and (granted == nil or (#granted.cosmetics == 0 and #granted.units == 0 and next(granted.resources) == nil))
+end
+
 local function claim(button: Kit.Button, item: Types.InboxItem)
-	if item.kind == "GIFT" then
+	if item.skuId then
 		local result = Act.run(button, "Store.claimInbox", { id = item.id })
-		if not result.ok then
-			return
-		end
-		local reward = item.reward
-		if #result.data.vouchers > 0 then
-			voucherNote(result.data.vouchers)
-		elseif reward and reward.cosmetics then
-			Bought.show(Products.byCosmetic[reward.cosmetics[1]].skuId, { title = string.upper(item.title) })
+		if result.ok then
+			local empty = isEmpty(result.data)
+			if not empty then
+				Bought.show(item.skuId, { title = string.upper(item.title) })
+			end
+			voucherNote(result.data.vouchers, empty)
 		end
 	elseif item.reward then
 		Act.claim(button, "Store.claimInbox", { id = item.id }, "FROM YOUR INBOX")
@@ -58,10 +69,10 @@ end
 -- Opens everything that has something in it and shows it all at once. Stops at
 -- the first thing that doesn't fit; that one stays for later.
 local function claimAll(button: Kit.Button)
-	local entries, vouchers = {}, {}
+	local entries, vouchers, also = {}, {}, {}
 	local problem: string? = nil
 	for _, item in table.clone(Store.profile.commerce.inbox) :: { Types.InboxItem } do
-		if not item.reward then
+		if not hasSomething(item) then
 			continue
 		end
 		local result = Act.run(button, "Store.claimInbox", { id = item.id }, { quiet = true })
@@ -69,24 +80,33 @@ local function claimAll(button: Kit.Button)
 			if result.data.granted then
 				local granted = Kit.grantedEntries(result.data.granted, Store.profile.gear)
 				table.move(granted, 1, #granted, #entries + 1, entries)
+				if #granted == 0 and item.skuId and not isEmpty(result.data) then
+					table.insert(also, Products.byId[item.skuId].name) -- a pass or a helper has no tile
+				end
 			end
 			table.move(result.data.vouchers, 1, #result.data.vouchers, #vouchers + 1, vouchers)
 		else
 			problem = result.err
-			if result.err ~= "GEAR_BAG_FULL" then
+			if result.err ~= "GEAR_BAG_FULL" and result.err ~= "PET_ROOM_FULL" then
 				break
 			end
 		end
 	end
-	if #entries > 0 then
+	if #entries == 0 and #also > 0 then
+		Kit.toast(`Yours now: {table.concat(also, ", ")}!`, "good")
+	elseif #entries > 0 then
 		Kit.rewards(entries, {
 			title = "FROM YOUR INBOX",
-			note = if problem == "GEAR_BAG_FULL" then "Your gear bag is full, so some gear is still waiting." else nil,
+			note = if problem == "GEAR_BAG_FULL"
+				then "Your gear bag is full, so some gear is still waiting."
+				elseif problem == "PET_ROOM_FULL" then "Your pet home is full, so a pet is still waiting."
+				elseif #also > 0 then `Also yours: {table.concat(also, ", ")}.`
+				else nil,
 		})
 	elseif problem then
 		Kit.toast(Text.error(problem), "bad")
 	end
-	voucherNote(vouchers)
+	voucherNote(vouchers, #entries == 0 and #also == 0)
 end
 
 local function row(parent: Instance, item: Types.InboxItem): GuiObject
@@ -102,12 +122,14 @@ local function row(parent: Instance, item: Types.InboxItem): GuiObject
 		Position = UDim2.fromOffset(14, 14),
 		Size = UDim2.fromOffset(88, 88),
 	})
-	Kit.icon(badge, style.icon, {
+	local product = if item.skuId then Products.byId[item.skuId] else nil
+	Kit.icon(badge, if product then product.icon else style.icon, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(64, 64),
 	})
-	local reward = if item.reward then Kit.rewardEntries(item.reward) else {}
+	local inside = if product then Products.version(product, Store.ctx().restricted).grants else item.reward
+	local reward = if inside then Kit.rewardEntries(inside) else {}
 	local shown = math.min(#reward, 3)
 	local room = ROW.X - 118 - shown * 100 - 186
 	Kit.heading(root, string.upper(item.title), {
@@ -142,8 +164,8 @@ local function row(parent: Instance, item: Types.InboxItem): GuiObject
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -14, 0.5, 0),
 		Size = UDim2.fromOffset(150, 56),
-		text = if item.kind == "GIFT" then "OPEN" elseif item.reward then "CLAIM" else "GOT IT",
-		kind = if item.reward then "primary" else "quiet",
+		text = if item.skuId then "OPEN" elseif item.reward then "CLAIM" else "GOT IT",
+		kind = if hasSomething(item) then "primary" else "quiet",
 		onPress = function(button)
 			claim(button, item)
 		end,
@@ -171,7 +193,7 @@ return {
 			end)
 			local ready = 0
 			for _, item in mail do
-				ready += if item.reward then 1 else 0
+				ready += if hasSomething(item) then 1 else 0
 			end
 			if grid and #mail > 0 then
 				grid.set(mail, true)

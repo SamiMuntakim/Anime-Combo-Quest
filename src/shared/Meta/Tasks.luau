@@ -56,12 +56,12 @@ function Tasks.view(
 end
 
 function Tasks.merge(rewards: { Reward }): Reward
-	local out = { resources = {}, gear = {}, units = {}, cosmetics = {}, eventTokens = 0, seasonXp = 0 }
+	local out = { resources = {}, gear = {}, units = {}, pets = {}, cosmetics = {}, eventTokens = 0, seasonXp = 0 }
 	for _, reward in rewards do
 		for resource, amount in reward.resources or {} do
 			out.resources[resource] = (out.resources[resource] or 0) + amount
 		end
-		for _, key in { "gear", "units", "cosmetics" } do
+		for _, key in { "gear", "units", "pets", "cosmetics" } do
 			for _, item in (reward :: any)[key] or {} do
 				table.insert((out :: any)[key], item)
 			end

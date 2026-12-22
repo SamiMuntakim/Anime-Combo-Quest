@@ -2,6 +2,7 @@
 -- Cumulative daily check-in. Missed days never reset anything: `days` only
 -- counts the days a player came.
 
+local Banners = require("../../Data/Banners")
 local Calendar = require("../Calendar")
 local Counters = require("../Counters")
 local Data = require("../../Data/CheckIn")
@@ -18,7 +19,7 @@ type Reward = Types.Reward
 local NEWCOMER_DAYS = #Data.NEWCOMER
 
 -- A unit choice that was reached and not made yet.
-export type Pending = { milestone: string, rarity: Types.Rarity, options: { string }, shards: number }
+export type Pending = { milestone: string, rarity: Types.Rarity, options: { string } }
 
 export type DayView = {
 	day: number, -- counted from the player's first check-in
@@ -73,16 +74,15 @@ local function dayReward(p: Profile, day: number): (Reward, Data.Choice?)
 	return Tasks.merge({ { resources = { FREE_GEMS = Economy.CHECK_IN_GEMS } }, extra or {} }), choice
 end
 
--- Units the player may pick: that rarity, not owned yet, in roster order.
+-- Units the player may pick: all of that rarity, the ones they don't have first.
 function CheckIn.options(p: Profile, ctx: Ctx, rarity: string): { string }
-	local out = {}
-	for _, id in Units.order do
-		local def = Units.byId[id]
-		if def.rarity == rarity and not p.roster[id] and (ctx.previewUnits or not def.isFixture) then
-			table.insert(out, id)
+	local missing, owned = {}, {}
+	for _, id in Banners.pool(ctx.previewUnits) do
+		if Units.byId[id].rarity == rarity then
+			table.insert(if p.roster[id] then owned else missing, id)
 		end
 	end
-	return out
+	return table.move(owned, 1, #owned, #missing + 1, missing)
 end
 
 local function choiceDay(milestoneId: string): (Data.Choice?, number)
@@ -124,7 +124,6 @@ function CheckIn.view(p: Profile, ctx: Ctx): View
 				milestone = choice.id,
 				rarity = choice.rarity,
 				options = CheckIn.options(p, ctx, choice.rarity),
-				shards = choice.shards,
 			})
 		end
 	end
@@ -150,12 +149,6 @@ CheckIn.actions = {
 			p.checkIn.days = day
 			p.checkIn.lastDay = Calendar.day(ctx.now)
 			Counters.add(p, "DAYS_PLAYED")
-			if choice and #CheckIn.options(p, ctx, choice.rarity) == 0 then
-				-- Nothing left to choose: the shards come right away.
-				reward = Tasks.merge({ reward, { resources = { AWAKEN_MAT = choice.shards } } })
-				p.checkIn.claimed[choice.id] = true
-				choice = nil
-			end
 			table.insert(ctx.log, { name = "check_in", fields = { day = day } })
 			return {
 				ok = true,
@@ -167,9 +160,8 @@ CheckIn.actions = {
 			}
 		end,
 	},
-	-- `unitId` may be left out only when there is nothing left to choose.
 	choose = {
-		args = { milestone = "string", unitId = "string?" },
+		args = { milestone = "string", unitId = "string" },
 		run = function(p: Profile, ctx: Ctx, args: any): Types.Result
 			local choice, day = choiceDay(args.milestone)
 			if not choice then
@@ -178,18 +170,14 @@ CheckIn.actions = {
 				return { ok = false, err = "NOT_REACHED" }
 			elseif p.checkIn.claimed[choice.id] then
 				return { ok = false, err = "ALREADY_CLAIMED" }
-			end
-			local offered = CheckIn.options(p, ctx, choice.rarity)
-			local reward: Reward = { resources = { AWAKEN_MAT = choice.shards } }
-			if #offered > 0 then
-				if not table.find(offered, args.unitId) then
-					return { ok = false, err = "NOT_OFFERED" }
-				end
-				local unit: Reward = { units = { args.unitId } }
-				reward = unit
+			elseif not table.find(CheckIn.options(p, ctx, choice.rarity), args.unitId) then
+				return { ok = false, err = "NOT_OFFERED" }
 			end
 			p.checkIn.claimed[choice.id] = true
-			return { ok = true, data = { granted = Ledger.grant(p, ctx, reward, "check_in") } }
+			return {
+				ok = true,
+				data = { granted = Ledger.grant(p, ctx, { units = { args.unitId } }, "check_in") },
+			}
 		end,
 	},
 } :: { [string]: Types.Action }

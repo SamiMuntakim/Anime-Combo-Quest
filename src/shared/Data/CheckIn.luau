@@ -4,8 +4,8 @@
 
 local Types = require("../Meta/Types")
 
--- The player picks one unit they don't own. `shards` instead, if they own all.
-export type Choice = { id: string, rarity: Types.Rarity, shards: number }
+-- The player picks any unit of this rarity. One they own counts as a duplicate.
+export type Choice = { id: string, rarity: Types.Rarity }
 export type Milestone = { day: number, reward: Types.Reward?, choice: Choice? }
 export type CycleMilestone = {
 	day: number, -- within the cycle
@@ -15,7 +15,7 @@ export type CycleMilestone = {
 
 local NEWCOMER: { Milestone } = {
 	{ day = 1, reward = { cosmetics = { "frame_first_step" } } },
-	{ day = 2, choice = { id = "day2", rarity = "EPIC", shards = 20 } },
+	{ day = 2, choice = { id = "day2", rarity = "EPIC" } },
 	{ day = 3, reward = { resources = { UNIT_XP = 250 } } },
 	{
 		day = 4,
@@ -28,7 +28,7 @@ local NEWCOMER: { Milestone } = {
 	},
 	{ day = 5, reward = { resources = { AWAKEN_MAT = 25 } } },
 	{ day = 6, reward = { resources = { GEAR_ORE = 50 } } },
-	{ day = 7, choice = { id = "day7", rarity = "LEGENDARY", shards = 50 } },
+	{ day = 7, choice = { id = "day7", rarity = "LEGENDARY" } },
 }
 
 local VETERAN: { CycleMilestone } = {

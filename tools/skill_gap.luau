@@ -1,19 +1,79 @@
 --!strict
--- Does manual play matter? Side A tries every legal action, rolls each forward a
--- few rounds with the normal AI, and keeps the best. Side B is plain Auto.
--- Compared with Auto vs Auto on the same seeds.
---   lune run tools/skill_gap [battles=60]
+-- What skill is worth.
+--   lune run tools/skill_gap [battles=60]   thinking for yourself, against Auto
+--   lune run tools/skill_gap order          the order of a team, against the story
+-- Thinking: side A tries every legal action, rolls each forward a few rounds with
+-- the normal AI, and keeps the best. Side B is plain Auto. Compared with Auto vs
+-- Auto on the same seeds.
 
 local process = require("@lune/process")
 
 local BattleSim = require("../src/shared/BattleSim")
+local Ladder = require("../tests/lib/Ladder")
+local Profile = require("../src/shared/Meta/Profile")
 local Snapshot = require("../src/shared/Content/Snapshot")
+local Stages = require("../src/shared/Data/Stages")
 local Units = require("../src/shared/Data/Units")
 
 local BATTLES = tonumber(process.args[1]) or 60
 local LOOKAHEAD_TURNS = 16
 local ROLLOUTS = 3
 local SHIELD = BattleSim.Config.SECOND_SIDE_SHIELD
+
+---------------------------------------------------------------------------
+-- Order
+---------------------------------------------------------------------------
+
+local ORDER_TEAMS = {
+	{ name = "Starters", units = Profile.STARTERS },
+	{ name = "With summons", units = { "gale_ronin", "crimson_crow", "shrine_tyrant", "jade_empress" } },
+}
+local ORDER_STAGES = { "s1-06", "s1-08", "s1-10", "s2-04", "s2-09", "s2-10" }
+
+local function orders(units: { string }): { { string } }
+	if #units <= 1 then
+		return { table.clone(units) }
+	end
+	local out = {}
+	for i, first in units do
+		local rest = table.clone(units)
+		table.remove(rest, i)
+		for _, order in orders(rest) do
+			table.insert(order, 1, first)
+			table.insert(out, order)
+		end
+	end
+	return out
+end
+
+if process.args[1] == "order" then
+	for _, team in ORDER_TEAMS do
+		local rows = {}
+		for _, order in orders(team.units) do
+			local needs = 0
+			for _, stageId in ORDER_STAGES do
+				local stage = Stages.get(stageId) :: any
+				local step = Ladder.stepFor(order, stage.power)
+				needs += Ladder.needs(Ladder.team(order, step), stage, 20) / #ORDER_STAGES
+			end
+			table.insert(rows, { order = table.concat(order, " > "), needs = needs })
+		end
+		table.sort(rows, function(a, b)
+			return a.needs < b.needs
+		end)
+		local best, worst = rows[1], rows[#rows]
+		print(
+			string.format("%s: the best order beats %.0f%% more stats", team.name, (worst.needs / best.needs - 1) * 100)
+		)
+		print(`  best   {best.order}`)
+		print(`  worst  {worst.order}`)
+	end
+	process.exit(0)
+end
+
+---------------------------------------------------------------------------
+-- Thinking
+---------------------------------------------------------------------------
 
 -- A random formation of the playable roster for each battle.
 local function formation(rng: any): { string }

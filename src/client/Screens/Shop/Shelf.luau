@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AppStore = require("../../App/Store")
 local Prices = require("../../App/Prices")
+local ShopLink = require("../../App/ShopLink")
 
 local Products = require(ReplicatedStorage.Shared.Data.Products)
 local Store = require(ReplicatedStorage.Shared.Meta.Domains.Store)
@@ -16,15 +17,15 @@ export type Section = Store.Section
 
 -- Could this be on the shelf at all? Then its price gets asked for.
 function Shelf.priced(skuId: string): boolean
-	local product, session = Products.byId[skuId], AppStore.session
-	return product ~= nil and session.flags[product.flag] == true and (product.robloxId ~= 0 or session.isStudio)
+	return Store.sells(ShopLink.ctx(), skuId)
 end
 
--- Asks for every price the shop may need. Safe to call often.
+-- Asks for every price on the shelf. Safe to call often. Gift versions cost the
+-- same, so Gift asks for one when somebody wants it.
 function Shelf.load()
 	local wanted = {}
 	for _, skuId in Products.order do
-		if Shelf.priced(skuId) then
+		if not Products.byId[skuId].giftOf and Shelf.priced(skuId) then
 			table.insert(wanted, skuId)
 		end
 	end
@@ -32,15 +33,7 @@ function Shelf.load()
 end
 
 function Shelf.sections(): { Section }
-	local session = AppStore.session
-	return Store.shelf(AppStore.profile, {
-		now = math.floor(AppStore.now()),
-		flags = session.flags,
-		passes = session.passes,
-		trials = session.trials,
-		isStudio = session.isStudio,
-		celebration = session.celebration,
-	}, Prices.all())
+	return Store.shelf(AppStore.profile, ShopLink.ctx(), Prices.all())
 end
 
 -- Every card once, in shop order.

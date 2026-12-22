@@ -1,6 +1,6 @@
 --!strict
--- Story, Infinite Waves and event stages: starting and settling battles, star
--- chests.
+-- Story, Hard Mode, Infinite Waves and event stages: what is open, starting and
+-- settling battles, star chests.
 -- `begin` and `settle` are for the server only. What it settles comes from its
 -- own replay of the battle (Meta/Replay), never from the client.
 
@@ -9,6 +9,7 @@ local Counters = require("../Counters")
 local Economy = require("../../Data/Economy")
 local Events = require("./Events")
 local Ledger = require("../Ledger")
+local Pets = require("./Pets")
 local Snapshot = require("../../Content/Snapshot")
 local StageData = require("../../Data/Stages")
 local Tasks = require("../Tasks")
@@ -26,8 +27,8 @@ local Stages = {}
 -- What is open
 ---------------------------------------------------------------------------
 
--- The last wave won in the current run; 0 when there is no run. A loss ends it.
--- Leaving a battle doesn't: a crash or a lost connection looks the same.
+-- The last wave won in the current run; 0 when there is no run. A loss ends it,
+-- and so does walking out (`leave`). A crash or a lost connection doesn't.
 local function runWave(p: Profile): number
 	return p.waves.run
 end
@@ -36,18 +37,37 @@ function Stages.stars(p: Profile, stageId: string): number
 	return p.story.stars[stageId] or 0
 end
 
-function Stages.chapterStars(p: Profile, chapter: number): number
+-- Chapters are named by number; `hard` means the same one in Hard Mode.
+local function chapterAt(id: number, hard: boolean?): StageData.Chapter?
+	return (if hard then StageData.hard else StageData.chapters)[id]
+end
+
+function Stages.chapterStars(p: Profile, id: number, hard: boolean?): number
 	local total = 0
-	for _, stageId in StageData.chapters[chapter].stages do
+	for _, stageId in (chapterAt(id, hard) :: StageData.Chapter).stages do
 		total += Stages.stars(p, stageId)
 	end
 	return total
 end
 
--- Infinite Waves open once chapter 1 is beaten.
+-- The stage to win first; nil if there is none. A chapter opens after the boss of
+-- the one before it, its Hard Mode after its own. The HARD_MODE flag is checked
+-- separately.
+function Stages.opensAfter(stage: StageDef): string?
+	local index, id = stage.index or 0, stage.chapter or 0
+	if stage.kind == "WAVE" then
+		return StageData.WAVES_AFTER
+	elseif stage.kind ~= "STORY" then
+		return nil
+	elseif index > 1 then
+		return StageData.chapterOf(stage).stages[index - 1]
+	end
+	local before = StageData.chapters[if stage.hard then id else id - 1]
+	return if before then before.stages[#before.stages] else nil
+end
+
 function Stages.wavesOpen(p: Profile): boolean
-	local stages = StageData.chapters[1].stages
-	return Stages.stars(p, stages[#stages]) > 0
+	return Stages.stars(p, StageData.WAVES_AFTER) > 0
 end
 
 -- Waves the player may start from: 1, each checkpoint + 1, and the next wave of
@@ -66,23 +86,29 @@ function Stages.waveStarts(p: Profile): { number }
 end
 
 function Stages.unlocked(p: Profile, stage: StageDef): boolean
-	if stage.kind == "STORY" then
-		local stages = StageData.chapters[stage.chapter :: number].stages
-		local index = stage.index :: number
-		return index == 1 or Stages.stars(p, stages[index - 1]) > 0
-	elseif stage.kind == "WAVE" then
-		return Stages.wavesOpen(p) and table.find(Stages.waveStarts(p), stage.index :: number) ~= nil
+	local first = Stages.opensAfter(stage)
+	if first and Stages.stars(p, first) == 0 then
+		return false
 	end
-	return true
+	return stage.kind ~= "WAVE" or table.find(Stages.waveStarts(p), stage.index :: number) ~= nil
 end
 
--- The first story stage still to beat; nil when all are done.
+-- The first stage of a chapter still to beat; nil when all are done.
+function Stages.nextIn(p: Profile, chapter: StageData.Chapter): string?
+	for _, stageId in chapter.stages do
+		if Stages.stars(p, stageId) == 0 then
+			return stageId
+		end
+	end
+	return nil
+end
+
+-- The first story stage still to beat, without Hard Mode.
 function Stages.nextStory(p: Profile): string?
 	for _, chapter in StageData.chapters do
-		for _, stageId in chapter.stages do
-			if Stages.stars(p, stageId) == 0 then
-				return stageId
-			end
+		local stageId = Stages.nextIn(p, chapter)
+		if stageId then
+			return stageId
 		end
 	end
 	return nil
@@ -117,6 +143,8 @@ local function find(p: Profile, ctx: Ctx, stageId: string, settling: boolean?): 
 	local stage = StageData.get(stageId)
 	if not stage then
 		return nil, "UNKNOWN_STAGE"
+	elseif stage.hard and not (settling or ctx.flags.HARD_MODE) then
+		return nil, "FEATURE_OFF"
 	end
 	return stage, ""
 end
@@ -145,6 +173,7 @@ local function begin(p: Profile, ctx: Ctx, args: any): Result
 				manual = { A = true },
 				maxRounds = stage.maxRounds,
 				secondSideShield = if stage.modifier then stage.modifier.shield else nil,
+				pets = if stage.team then nil else { A = Pets.forBattle(p, ctx) },
 			},
 		},
 	}
@@ -235,7 +264,11 @@ local function settle(p: Profile, ctx: Ctx, args: any): Result
 			Counters.add(p, "WAVES_CLEARED")
 			Counters.add(p, "BEST_WAVE", n)
 		end
+		if p.waves.lost > 0 or n ~= p.waves.run + 1 then
+			p.waves.revives = 0 -- this wave began a new run
+		end
 		p.waves.run = if args.won then n else 0
+		p.waves.lost = if args.won then 0 else n
 		data.wave = n
 		data.bestWave = p.waves.best
 		data.checkpoint = p.waves.checkpoint
@@ -262,22 +295,47 @@ local function settle(p: Profile, ctx: Ctx, args: any): Result
 	return { ok = true, data = data }
 end
 
+-- The player walked out of a battle on purpose.
+local function leave(p: Profile, ctx: Ctx, args: any): Result
+	local stage = find(p, ctx, args.stageId, true)
+	if stage and stage.kind == "WAVE" then
+		p.waves.run, p.waves.lost, p.waves.revives = 0, 0, 0
+	end
+	return { ok = true, data = {} }
+end
+
 ---------------------------------------------------------------------------
 -- Star chests
 ---------------------------------------------------------------------------
 
-function Stages.chestKey(chapter: number, stars: number): string
-	return `{chapter}-{stars}`
+-- "1-10", or "h1-10" for Hard Mode.
+function Stages.chestKey(chapter: number, stars: number, hard: boolean?): string
+	return `{if hard then "h" else ""}{chapter}-{stars}`
+end
+
+-- True if a chest of this chapter can be opened now.
+function Stages.chestReady(p: Profile, id: number, hard: boolean?): boolean
+	local stars = Stages.chapterStars(p, id, hard)
+	for _, chest in (chapterAt(id, hard) :: StageData.Chapter).chests do
+		if stars >= chest.stars and not p.story.chests[Stages.chestKey(id, chest.stars, hard)] then
+			return true
+		end
+	end
+	return false
 end
 
 local function claimChest(p: Profile, ctx: Ctx, args: any): Result
-	local chapter = StageData.chapters[args.chapter]
+	local hard = args.hard == true
+	if hard and not ctx.flags.HARD_MODE then
+		return { ok = false, err = "FEATURE_OFF" }
+	end
+	local chapter = chapterAt(args.chapter, hard)
 	for _, chest in if chapter then chapter.chests else {} do
 		if chest.stars == args.stars then
-			local key = Stages.chestKey(chapter.id, chest.stars)
+			local key = Stages.chestKey(args.chapter, chest.stars, hard)
 			if p.story.chests[key] then
 				return { ok = false, err = "ALREADY_CLAIMED" }
-			elseif Stages.chapterStars(p, chapter.id) < chest.stars then
+			elseif Stages.chapterStars(p, args.chapter, hard) < chest.stars then
 				return { ok = false, err = "NOT_ENOUGH_STARS" }
 			end
 			p.story.chests[key] = true
@@ -301,7 +359,8 @@ local actions: { [string]: Types.Action } = {
 		internal = true,
 		run = settle,
 	},
-	claimChest = { args = { chapter = "number", stars = "number" }, run = claimChest },
+	leave = { args = { stageId = "string" }, internal = true, run = leave },
+	claimChest = { args = { chapter = "number", stars = "number", hard = "boolean?" }, run = claimChest },
 }
 
 Stages.actions = actions

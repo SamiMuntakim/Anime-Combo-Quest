@@ -5,11 +5,13 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Screens = require("../../Screens")
+local ShopLink = require("../../App/ShopLink")
 local Store = require("../../App/Store")
 
 local Cosmetics = require(ReplicatedStorage.Shared.Data.Cosmetics)
 local LiveOps = require(ReplicatedStorage.Shared.Meta.LiveOps)
 local Products = require(ReplicatedStorage.Shared.Data.Products)
+local Shop = require(ReplicatedStorage.Shared.Meta.Domains.Store)
 
 export type Way = { screen: string, params: { [string]: any }? }
 
@@ -17,8 +19,11 @@ export type Way = { screen: string, params: { [string]: any }? }
 local PLACES: { [string]: Way } = {
 	Achievements = { screen = "Quests", params = { tab = "achievements" } },
 	["Check-in"] = { screen = "CheckIn" },
-	["Chapter 1 star chest"] = { screen = "Stages" },
+	["Chapter 1 star chest"] = { screen = "Stages", params = { stageId = "s1-10" } },
+	["Chapter 2 star chest"] = { screen = "Stages", params = { stageId = "s2-10" } },
 	Code = { screen = "Codes" },
+	["Hard raids"] = { screen = "Raid" },
+	["Extreme raids"] = { screen = "Raid" },
 }
 
 local function find(cosmeticId: string): Way?
@@ -32,13 +37,14 @@ local function find(cosmeticId: string): Way?
 	elseif season and string.find(source, season.name, 1, true) then
 		return { screen = "Season" }
 	end
-	for _, product in Products.byId do
+	for _, skuId in Products.order do
+		local product = Products.byId[skuId]
 		if
 			not product.giftOf
-			and ctx.flags[product.flag]
 			and table.find(product.grants.cosmetics or {}, cosmeticId)
+			and Shop.sells(ShopLink.ctx(), skuId)
 		then
-			return { screen = "Shop", params = { skuId = product.skuId, placement = "profile" } }
+			return { screen = "Shop", params = { skuId = skuId, placement = "profile" } }
 		end
 	end
 	return nil

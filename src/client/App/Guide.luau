@@ -39,8 +39,8 @@ end
 local TIP = Vector2.new(164, 44)
 local SKIP = Vector2.new(104, 40)
 
--- The hub's objective line already says why; this only says where. It sits to
--- the left of a button with open plaza beside it, else above.
+-- The hub's objective line already says why; this only says where. It sits
+-- above a button in the bottom row, else beside it, towards the middle.
 local function point(target: GuiObject)
 	local parent = layer :: Frame
 	local scale = parent.AbsoluteSize.X / Kit.Theme.CANVAS.X
@@ -57,13 +57,15 @@ local function point(target: GuiObject)
 		Position = UDim2.fromScale(0.5, 0.5),
 	})
 
-	local beside = at.X > 320 and at.X < 640
+	local beside = at.Y < 400
+	local left = at.X > 320 -- the tip is on the left of the button
+	local onLeft = beside and not left -- its arrow is on the left
 	local tipAt = if beside
-		then Vector2.new(at.X - TIP.X - 20, at.Y + size.Y / 2 - TIP.Y / 2)
+		then Vector2.new(if left then at.X - TIP.X - 20 else at.X + size.X + 20, at.Y + size.Y / 2 - TIP.Y / 2)
 		else Vector2.new(at.X, at.Y - TIP.Y - 20)
 	local skipAt = if beside
 		then tipAt + Vector2.new((TIP.X - SKIP.X) / 2, TIP.Y + 6)
-		else tipAt + Vector2.new(if at.X > 320 then -SKIP.X - 10 else TIP.X + 10, 2)
+		else tipAt + Vector2.new(if left then -SKIP.X - 10 else TIP.X + 10, 2)
 	local tip = Kit.panel(root, {
 		Name = "Tip",
 		tone = "gold",
@@ -71,13 +73,13 @@ local function point(target: GuiObject)
 		Size = UDim2.fromOffset(TIP.X, TIP.Y),
 	})
 	Kit.heading(tip, "TAP HERE", {
-		Position = UDim2.fromOffset(8, 0),
+		Position = UDim2.fromOffset(if onLeft then 36 else 8, 0),
 		Size = UDim2.new(1, -44, 1, 0),
 		TextSize = Kit.Theme.SMALL,
 	})
-	Kit.icon(tip, if beside then "ARROW_RIGHT" else "ARROW_DOWN", {
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -6, 0.5, 0),
+	Kit.icon(tip, if not beside then "ARROW_DOWN" elseif left then "ARROW_RIGHT" else "ARROW_LEFT", {
+		AnchorPoint = Vector2.new(if onLeft then 0 else 1, 0.5),
+		Position = UDim2.new(if onLeft then 0 else 1, if onLeft then 6 else -6, 0.5, 0),
 	})
 	Kit.button(root, {
 		Name = "SkipGuide",
@@ -93,8 +95,8 @@ local function point(target: GuiObject)
 	Kit.Motion.loop(root, function(t)
 		local beat = math.abs(math.sin(t * 3))
 		brackets.Size = UDim2.new(1, beat * 8, 1, beat * 8)
-		tip.Position =
-			UDim2.fromOffset(tipAt.X - (if beside then beat * 6 else 0), tipAt.Y - (if beside then 0 else beat * 6))
+		local away = if not beside then Vector2.new(0, -6) elseif left then Vector2.new(-6, 0) else Vector2.new(6, 0)
+		tip.Position = UDim2.fromOffset(tipAt.X + away.X * beat, tipAt.Y + away.Y * beat)
 	end)
 	shown = root
 end

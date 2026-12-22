@@ -12,7 +12,7 @@ Look at the pieces before you start: `lune run tools/ui/preview/render Gallery r
 ## A screen
 
 Put `src/client/Screens/Codes.luau` in the folder and it exists: `Router.open("Codes")` works,
-the smoke test opens it, and if the hub has a button for it (see `MAIN` and `SMALL` in `Screens/Home.luau`) that shows up.
+the smoke test opens it, and if the hub has a button for it (see `MAIN`, `LEFT` and `RIGHT` in `Screens/Home/Hud.luau`) that shows up.
 
 ```lua
 --!strict
@@ -70,7 +70,7 @@ return {
 | `scope` | `ctx.scope:add(x)`: a function, connection, instance or thread to undo when the screen closes. |
 | `size` | Room for `root`: 960×476 under the header, 960×540 with `header = false`. |
 
-Screen fields: `title`, `tone`, `backdrop` (`PLAZA DOJO ALTAR MARKET STUDY ROAD FESTIVAL
+Screen fields: `title`, `tone`, `backdrop` (`PLAZA DUSK DOJO ALTAR MARKET STUDY ROAD FESTIVAL
 CROWN QUIET`), `header`, `wallet` (currencies in the header; `{}` for none), `build`. `Built` may
 also have `onOpen` and `onClose`. Flags and unlocks per screen are in `GATES` in `Screens/init.luau`.
 
@@ -106,6 +106,8 @@ one is an error. Windows, toasts, tips and rewards take no parent.
 | `icon(parent, name, props)`, `setIcon` | 16×16 art: use 32 or 48. Names are in `tools/ui/draw_menu_icons.py`; resource, element and combo state ids work too |
 | `portrait(parent, unitId, props, Kit.skin(id))` | A unit's head |
 | `figure` | `unitId skin scale look aura trail still shadow` (`aura` and `trail` are cosmetic ids); `:play("ATTACK", done)`. Position is its feet |
+| `pet` | `petId scale look still shadow locked`; `:hop()`; `:draw(seconds, walking, look)` makes it follow a walking player. Position is its feet; scale 1 is 64 px, so use halves |
+| `petFace(parent, petId, props)` | A pet's face as an icon: 32 or 48 |
 
 **Layout:** `group`, `stack` (`gap across alignX alignY wrap`), `panel` (`tone edge title`), `plate`
 (`text tone width height textSize halftone icon`), `grid`.
@@ -135,6 +137,7 @@ one is an error. Windows, toasts, tips and rewards take no parent.
 |---|---|
 | `unitTile` | 112×156. `unitId level awakening skin locked slot selected ready onPress` |
 | `gearTile` | 92×92, like the rest. `defId level equippedBy favorite dim selected ready onPress` |
+| `petTile` | `petId level helping favorite hearts locked dim done selected ready onPress` |
 | `itemTile` | `resource amount have done dim selected ready onPress` |
 | `cosmeticTile` | `cosmeticId done dim selected ready onPress` |
 | `rewardTile` | `entry done dim ready onPress` |
@@ -173,7 +176,7 @@ lune run tests/run client/
 ```
 
 States: `new`, `midgame`, `buyer` (launch features, all three launch products bought), `rich` (lots of everything, all features on), `everything` (also every cosmetic, and an
-event and a season running). The preview runs the real client code against the real `Meta` rules, and prints text that
+event and a season running). `people=8` sets how many others walk on the hub (default 11). The preview runs the real client code against the real `Meta` rules, and prints text that
 spills, buttons off the canvas, and errors. It needs Roblox Studio (for its fonts) and Chrome installed; tests need neither.
 It is a close copy, not Roblox: check a finished screen in Studio too.
 

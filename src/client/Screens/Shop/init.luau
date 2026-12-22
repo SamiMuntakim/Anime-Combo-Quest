@@ -2,6 +2,8 @@
 -- The shop. Everything on it comes from Store.shelf. A handful of products get a
 -- showroom of big cards; more than that get sections down the side.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local Kit = require("../UI")
 local Prices = require("../App/Prices")
 local Screens = require("../Screens")
@@ -10,7 +12,10 @@ local Text = require("../App/Text")
 
 local Card = require("@self/Card")
 local Detail = require("@self/Detail")
+local Gift = require("@self/Gift")
 local Shelf = require("@self/Shelf")
+
+local Economy = require(ReplicatedStorage.Shared.Data.Economy)
 
 local Theme = Kit.Theme
 
@@ -21,22 +26,23 @@ local RAIL = 190
 
 local ICONS: { [string]: string } = {
 	FEATURED = "STAR",
-	PICKS = "CROWN",
-	HELPERS = "XP",
-	SEASON = "SEASON",
-	BUNDLES = "SHOP",
+	GEMS = "PAID_GEMS",
+	BUNDLES = "CHEST",
+	PASSES = "CROWN",
 	SKINS = "BOLT",
 	UNITS = "TEAM",
-	EXTRAS = "WEAPON",
-	PARTY = "EVENT",
+	STYLE = "SOUND",
+	HELPERS = "XP",
+	SEASON = "SEASON",
 	WISHLIST = "HEART",
 	VOUCHERS = "GIFT",
 }
 -- Short enough for the rail; the full title is above the cards.
 local SHORT: { [string]: string } = {
 	FEATURED = "FEATURED",
+	GEMS = "GEMS",
+	STYLE = "STYLE",
 	SEASON = "SEASON",
-	PARTY = "PARTY",
 	VOUCHERS = "VOUCHERS",
 	WISHLIST = "WISHLIST",
 }
@@ -140,10 +146,21 @@ local function shelf(root: Frame, section: Section, open: (string) -> ())
 			prefix = "Every skin stays in SKINS. New picks in ",
 			doneText = "New picks are here!",
 		})
+	elseif section.id == "GEMS" then
+		Kit.body(root, `Only for the paid summon: {Economy.PAID_PULL_COST * 10} for 10 units.`, {
+			Name = "What",
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromOffset(960 - GAP, TOP + 8),
+			Size = UDim2.fromOffset(330, 24),
+			TextXAlignment = Enum.TextXAlignment.Right,
+			TextSize = Theme.NOTE,
+			fit = true,
+		})
 	end
-	-- One or two products get room to show off.
-	local columns = math.min(#section.cards, 3)
-	local cell = Vector2.new((width - 14 - GAP * (columns - 1)) / columns // 2 * 2, ({ 280, 398, 202 })[columns])
+	-- One or two products get room to show off, and four make a neat square.
+	local columns = if #section.cards == 4 then 2 else math.min(#section.cards, 3)
+	local height = if #section.cards == 4 then 200 else ({ 280, 398, 202 })[columns]
+	local cell = Vector2.new((width - 14 - GAP * (columns - 1)) / columns // 2 * 2, height)
 	return Kit.grid(root, {
 		Name = "Cards",
 		Position = UDim2.fromOffset(x, TOP + 50),
@@ -171,6 +188,7 @@ return {
 		local content = Kit.group(root, { Name = "Content", Size = UDim2.fromScale(1, 1) })
 		local grid: Kit.Grid? = nil
 		local shown = "" -- the section `grid` shows
+		Gift.friend = params.friend
 
 		local function open(skuId: string)
 			Detail.open(skuId, params.placement or "shop")
@@ -192,7 +210,7 @@ return {
 					{
 						icon = "SHOP",
 						title = "NOTHING ON THE SHELF",
-						text = "The shop is empty right now. Everything you need to win is in the game already!",
+						text = "The shop is empty right now. You can play the whole game without it!",
 					}
 				)
 				return
@@ -211,7 +229,7 @@ return {
 			for _, section in all do
 				table.insert(names, section.id)
 			end
-			local key = `{table.concat(names, " ")}:{current.id}:{math.min(#current.cards, 3)}`
+			local key = `{table.concat(names, " ")}:{current.id}:{math.min(#current.cards, 5)}`
 			if rich and old and shown == key then
 				old.set(current.cards, true)
 				return
@@ -232,7 +250,7 @@ return {
 				content,
 				if held > 0
 					then `Your {Text.plural(held, "voucher")} will be waiting when there is something to pick.`
-					else "Gems and gear are never sold. You get them by playing.",
+					else "You can play the whole game without buying anything.",
 				{
 					Name = "Promise",
 					AnchorPoint = Vector2.new(0.5, 1),
@@ -270,6 +288,9 @@ return {
 			onOpen = function()
 				Shelf.load()
 				follow()
+				if Gift.friend then
+					Kit.toast(`Pick something for {Gift.friend.name}, then tap its gift button.`, "info")
+				end
 			end,
 			destroy = function()
 				root:Destroy()

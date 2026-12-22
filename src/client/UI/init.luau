@@ -11,7 +11,10 @@ local Icon = require("@self/Icon")
 local Inputs = require("@self/Inputs")
 local Label = require("@self/Label")
 local Motion = require("@self/Motion")
+local Music = require("@self/Music")
 local Overlay = require("@self/Overlay")
+local PetFigure = require("@self/PetFigure")
+local Pips = require("@self/Pips")
 local Press = require("@self/Press")
 local Rewards = require("@self/Rewards")
 local Scope = require("@self/Scope")
@@ -24,6 +27,7 @@ local Widgets = require("@self/Widgets")
 export type Button = Button.Button
 export type Figure = Figure.Figure
 export type Grid = Grid.Grid
+export type PetFigure = PetFigure.PetFigure
 export type Scope = Scope.Scope
 export type Tile = Tiles.Tile
 export type RewardEntry = Tiles.RewardEntry
@@ -35,6 +39,7 @@ export type Strip = Widgets.Strip
 return table.freeze({
 	Theme = Theme,
 	Motion = Motion,
+	Music = Music,
 	Sound = Sound,
 	Scope = Scope,
 
@@ -45,6 +50,8 @@ return table.freeze({
 	setIcon = Icon.set,
 	portrait = Icon.portrait,
 	figure = Figure.new,
+	pet = PetFigure.new,
+	petFace = PetFigure.face,
 
 	-- Layout
 	group = Widgets.group,
@@ -79,7 +86,9 @@ return table.freeze({
 	grade = Tiles.grade,
 	grades = Tiles.grades,
 	chase = Tiles.chase,
+	pips = Pips.new,
 	gearTile = Tiles.gear,
+	petTile = Tiles.pet,
 	itemTile = Tiles.item,
 	cosmeticTile = Tiles.cosmetic,
 	rewardTile = Tiles.reward,

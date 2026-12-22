@@ -93,6 +93,7 @@ local MOTES: { [string]: Mote } = {
 type AuraLook = { mote: string, bolts: boolean?, flicker: boolean?, tall: boolean?, extra: Color3? }
 local AURAS: { [string]: AuraLook } = {
 	aura_vip = { mote = "rise" },
+	aura_legend = { mote = "orbit", bolts = true },
 	aura_firefly = { mote = "firefly" },
 	aura_storm = { mote = "orbit", bolts = true },
 	aura_emerald_tempest = { mote = "rise", bolts = true },
@@ -181,8 +182,8 @@ end
 local RIBBON = 13
 
 -- A streak that flows behind a unit standing on `parent`, away from where it
--- looks.
-function CosmeticFx.trail(parent: Instance, cosmeticId: string, scale: number, look: number)
+-- looks: 1 or -1, or a function for a unit that turns around.
+function CosmeticFx.trail(parent: Instance, cosmeticId: string, scale: number, look: number | () -> number)
 	local main, second = CosmeticArt.colors(cosmeticId)
 	if not main or not second then
 		return
@@ -202,11 +203,12 @@ function CosmeticFx.trail(parent: Instance, cosmeticId: string, scale: number, l
 		end
 	end
 	Motion.loop(parent, function(t)
+		local side = if type(look) == "function" then look() else look
 		for _, part in parts do
 			local far = part.i / RIBBON
 			local base = if part.row == 1 then 66 else 34
 			local wave = math.sin(t * 5 - part.i * 0.55 + part.row * 1.7) * (2 + far * 12)
-			local x = -look * (8 + part.i * 7 * (if part.row == 1 then 1 else 0.8))
+			local x = -side * (8 + part.i * 7 * (if part.row == 1 then 1 else 0.8))
 			local thick = (if part.row == 1 then 16 else 10) * (1 - far * 0.8)
 			local frame = part.frame
 			frame.Position = UDim2.new(0.5, snap(x * scale), 0.5, snap((-base + wave) * scale))

@@ -40,6 +40,16 @@ function Act.run(button: Kit.Button?, name: string, args: { [string]: any }?, op
 	return result
 end
 
+-- A line for the reward popup when something had to go to the inbox instead.
+function Act.waiting(granted: any): string?
+	if (granted.toInbox or 0) > 0 then
+		return "Your bag is full, so some gear is waiting in your inbox."
+	elseif (granted.petsToInbox or 0) > 0 then
+		return "Your pet home is full, so a pet is waiting in your inbox."
+	end
+	return nil
+end
+
 -- The same for anything that hands out rewards: shows them in a popup. Works
 -- with every action whose data has `granted` (a Ledger.Granted).
 function Act.claim(button: Kit.Button?, name: string, args: { [string]: any }?, title: string?): Types.Result
@@ -48,9 +58,7 @@ function Act.claim(button: Kit.Button?, name: string, args: { [string]: any }?, 
 		local granted = result.data.granted
 		Kit.rewards(Kit.grantedEntries(granted, Store.profile.gear), {
 			title = title,
-			note = if (granted.toInbox or 0) > 0
-				then "Your bag is full, so some gear is waiting in your inbox."
-				else nil,
+			note = Act.waiting(granted),
 		})
 	end
 	return result

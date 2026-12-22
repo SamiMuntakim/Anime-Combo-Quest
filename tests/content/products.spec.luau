@@ -1,31 +1,37 @@
 --!strict
 -- Compliance audit: follows everything Robux can buy to the end and fails on
--- anything that isn't a fixed cosmetic, unit, helper or slot.
+-- anything that isn't fixed and listed, or that could bring gems to a player
+-- Roblox bars from paid random items.
 
 local Cosmetics = require("../../src/shared/Data/Cosmetics")
+local Economy = require("../../src/shared/Data/Economy")
 local Flags = require("../../src/shared/Meta/Flags")
 local MenuIconData = require("../../src/client/UI/MenuIconData")
 local Products = require("../../src/shared/Data/Products")
+local Profile = require("../../src/shared/Meta/Profile")
+local Purchases = require("../../src/shared/Meta/Purchases")
 local Seasons = require("../../src/shared/Data/Seasons")
 local ShopCosmetics = require("../../src/shared/Data/Cosmetics/Shop")
 local SoundIds = require("../../src/client/Battle/SoundIds")
+local StandInArt = require("../../src/shared/Data/StandInArt")
 local Units = require("../../src/shared/Data/Units")
 
-local CEILING = 1299
--- The only things a product may hold. No resources, gear, tokens or dice.
+local CEILING = 1999
+-- The only things a product may hold. No gear, tokens, points or dice.
 local ALLOWED = {
+	resources = true,
 	cosmetics = true,
 	units = true,
+	perks = true,
 	helperWins = true,
+	revives = true,
 	season = true,
 	celebration = true,
-	gearSlots = true,
 }
--- Safe to sell where we can't check anything first.
-local LISTABLE = { XP_HELPER = true }
--- Drawn with stand-in art for now.
-local NO_ART =
-	{ iron_monk = true, gale_ronin = true, venom_shade = true, lotus_sage = true, cherry_blossom_medic = true }
+local RESOURCES = { PAID_GEMS = true, FREE_GEMS = true, GOLD = true, UNIT_XP = true, GEAR_ORE = true }
+-- How a text writes the resources it lists.
+local WORDS =
+	{ PAID_GEMS = "Paid Gems", FREE_GEMS = "Gems", GOLD = "Gold", UNIT_XP = "Training XP", GEAR_ORE = "Forge Ore" }
 local PRESSURE = { "hurry", "last chance", "limited", "only today", "don't miss", "best value", "lucky", "chance" }
 
 return function(t)
@@ -54,6 +60,16 @@ return function(t)
 						return `unknown cosmetic {id}`
 					end
 				end
+				for id in def.grants.resources or {} do
+					if not RESOURCES[id] then
+						return `may not give {id}`
+					end
+				end
+				for _, id in def.grants.perks or {} do
+					if Products.byId[id].kind ~= "PASS" then
+						return `{id} is not a pass`
+					end
+				end
 				for _, id in def.grants.units or {} do
 					local unit = Units.byId[id]
 					if not unit or unit.isFixture then
@@ -62,6 +78,72 @@ return function(t)
 				end
 				return nil
 			end)
+		end)
+
+		t.it("everything with gems has a gem-free version of its own", function()
+			each(function(def)
+				local free = def.gemFree
+				if not Products.hasGems(def.grants) then
+					return if free
+							and def.skuId ~= "PASS_VIP"
+							and def.giftOf ~= "PASS_VIP"
+						then "has two versions but no gems"
+						else nil
+				elseif not free or Products.hasGems(free.grants) then
+					return "needs a version without gems"
+				elseif free.text == def.text and not def.giftOf then
+					return "the gem-free version needs its own text"
+				elseif def.isPaidRandomItem ~= (Products.byId[def.giftOf or def.skuId].category == "CURRENCY") then
+					return "only packs of nothing but gems are closed to restricted players"
+				end
+				for key, value in def.grants :: any do
+					if key ~= "resources" then
+						t.expect((free.grants :: any)[key]).toEqual(value)
+					end
+				end
+				return nil
+			end)
+		end)
+
+		t.it("lists the exact amounts in the text, in both versions", function()
+			local function written(amount: number): string
+				return if amount >= 1000 then string.format("%d,%03d", amount // 1000, amount % 1000) else `{amount}`
+			end
+			each(function(def)
+				if def.category ~= "STARTER" and def.category ~= "BUNDLE" then
+					return nil
+				end
+				for _, version in { { text = def.text, grants = def.grants }, def.gemFree or def } :: { any } do
+					for id, amount in version.grants.resources or {} do
+						local words = `{written(amount)} {(WORDS :: any)[id]}`
+						if not string.find(version.text, words, 1, true) then
+							return `the text doesn't say "{words}"`
+						end
+					end
+					for _, id in version.grants.cosmetics or {} do
+						local name = Cosmetics.byId[id].name
+						local last = string.match(name, "%a+$") :: string
+						if not string.find(version.text, last, 1, true) and Cosmetics.byId[id].kind ~= "TITLE" then
+							return `the text doesn't name {name}`
+						end
+					end
+				end
+				return nil
+			end)
+		end)
+
+		t.it("Paid Gem packs come out clean against the paid 10x summon", function()
+			local ten = Economy.PAID_PULL_COST * 10
+			local best = 0
+			for _, skuId in { "PRODUCT_GEMS_79", "PRODUCT_GEMS_199", "PRODUCT_GEMS_399", "PRODUCT_GEMS_999" } do
+				local def = Products.byId[skuId]
+				local gems = (def.grants.resources :: any).PAID_GEMS
+				t.expect(gems / def.basePrice > best).toBe(true) -- a bigger pack is never worse
+				best = gems / def.basePrice
+				t.expect(def.flag).toBe("PAID_SUMMON")
+			end
+			t.expect((Products.byId.PRODUCT_GEMS_999.grants.resources :: any).PAID_GEMS % ten).toBe(0)
+			t.expect((Products.byId.PRODUCT_GEMS_199.grants.resources :: any).PAID_GEMS * 2).toBe(ten)
 		end)
 
 		t.it("season premium tracks hold cosmetics and nothing else", function()
@@ -118,7 +200,7 @@ return function(t)
 					table.insert(live, `{skuId} {Products.byId[skuId].basePrice}`)
 				end
 			end
-			t.expect(live).toEqual({ "PASS_STARTER_STYLE 49", "PASS_COMBO_SOUND 35", "PRODUCT_XP_5 29" })
+			t.expect(live).toEqual({ "PASS_COMBO_SOUND 35", "BUNDLE_STARTER 99", "PRODUCT_XP_5 29" })
 		end)
 
 		t.it("lists on Roblox's own shop only what is safe without our checks", function()
@@ -126,48 +208,91 @@ return function(t)
 				if def.kind == "PASS" then
 					return if def.listed then nil else "Roblox always lists passes"
 				end
-				return if def.listed and not LISTABLE[def.refund] then "must be unlisted" else nil
+				return if def.listed and def.category ~= "HELPER" then "must be unlisted" else nil
 			end)
 		end)
 
-		t.it("bundles are really cheaper than their parts", function()
-			local bundles = 0
+		t.it("sets are really cheaper than their parts", function()
+			local sets = 0
 			each(function(def)
-				if not def.contains then
-					return if def.category == "BUNDLE" then "bundle without parts" else nil
+				if not def.contains or def.giftOf then
+					return nil
 				end
-				bundles += 1
-				local total, contents = 0, {}
+				sets += 1
+				local total, looks, perks = 0, {}, {}
 				for _, partId in def.contains do
 					local part = Products.byId[partId]
-					if not part or part.kind == "PASS" or part.contains or part.flag ~= def.flag then
+					if not part or part.contains or part.flag ~= def.flag then
 						return `{partId} can't be bought on its own`
 					end
 					total += part.basePrice
-					for _, id in part.grants.cosmetics or {} do
-						table.insert(contents, id)
+					if part.kind == "PASS" then
+						table.insert(perks, partId)
+					else
+						table.move(part.grants.cosmetics or {}, 1, 9, #looks + 1, looks)
 					end
 				end
-				t.expect(def.grants).toEqual({ cosmetics = contents })
+				t.expect(def.grants).toEqual(if #perks > 0 then { perks = perks } else { cosmetics = looks } :: any)
 				return if def.basePrice < total then nil else `costs {def.basePrice}, the parts {total}`
 			end)
-			t.expect(bundles).toBe(2)
+			t.expect(sets).toBe(2)
 		end)
 
-		t.it("gifts match what they give and are cosmetic", function()
+		t.it("bundles are one for each account", function()
+			each(function(def)
+				local bundle = (def.category == "STARTER" or def.category == "BUNDLE") and not def.contains
+				return if def.once ~= bundle then "only bundles, and every bundle" else nil
+			end)
+		end)
+
+		t.it("everything but the server celebration has a gift version at the same price", function()
 			each(function(def)
 				if (def.giftOf ~= nil) ~= (def.category == "GIFT") then
 					return "gift without an item, or an item marked as a gift"
-				end
-				if def.giftOf then
+				elseif def.giftOf then
 					local item = Products.byId[def.giftOf]
-					if item.category ~= "SKIN" or item.basePrice ~= def.basePrice or def.refund ~= "GIFT" then
-						return "must cost the same as a skin and refund as a gift"
-					end
+					t.expect(def.basePrice).toBe(item.basePrice)
 					t.expect(def.grants).toEqual(item.grants)
+					t.expect(def.gemFree).toEqual(item.gemFree)
+					t.expect(def.kind).toBe("DEV_PRODUCT")
+				elseif (Products.giftFor[def.skuId] ~= nil) ~= (def.category ~= "SERVER_TREAT") then
+					return "needs a gift version"
 				end
 				return nil
 			end)
+		end)
+
+		t.it("sells every unit with its own art at its rarity's price, except the starters", function()
+			local price: { [string]: number } = { EPIC = 149, LEGENDARY = 399, MYTHIC = 799 }
+			for _, unitId in Units.roster do
+				local def = Products.byId[`UNLOCK_{string.upper(unitId)}`]
+				local sold = price[Units.byId[unitId].rarity]
+					and not table.find(Profile.STARTERS, unitId)
+					and not table.find(StandInArt, unitId)
+				t.expect(def ~= nil).toBe(sold ~= nil and sold ~= false)
+				if def then
+					t.expect(def.basePrice).toBe(price[Units.byId[unitId].rarity])
+				end
+			end
+		end)
+
+		t.it("sells nothing for units on stand-in art", function()
+			each(function(def)
+				for _, id in def.grants.cosmetics or {} do
+					local unitId = Cosmetics.byId[id].unitId
+					if unitId and table.find(StandInArt, unitId) then
+						return `{id} is a palette of art that will be replaced`
+					end
+				end
+				return nil
+			end)
+		end)
+
+		t.it("every price has a voucher for skins", function()
+			for tier, price in Products.SKIN_PRICE :: any do
+				t.expect(Purchases.tierFor(price)).toBe(tier)
+				t.expect(Purchases.vouchersFor(price)).toEqual({ tier })
+			end
 		end)
 
 		t.it("every cosmetic is sold by one product, never by a pass and a product", function()
@@ -207,7 +332,7 @@ return function(t)
 						tiers[def.tier] = true
 					end
 				end
-				if not NO_ART[unitId] and not (tiers.RECOLOR and tiers.EDITION) then
+				if not table.find(StandInArt, unitId) and not (tiers.RECOLOR and tiers.EDITION) then
 					error(`{unitId}: needs a recolor and an edition`, 0)
 				end
 			end

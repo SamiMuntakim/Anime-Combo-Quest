@@ -8,9 +8,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Protocol = require(ReplicatedStorage.Shared.Net.Protocol)
 local Types = require(ReplicatedStorage.Shared.Meta.Types)
 
+local ArenaService = require("./ArenaService")
+local AuctionService = require("./AuctionService")
 local BattleService = require("./BattleService")
 local CommerceService = require("./CommerceService")
+local LeaderboardService = require("./LeaderboardService")
 local PullNotices = require("./PullNotices")
+local RaidService = require("./RaidService")
 local RateLimiter = require("../Lib/RateLimiter")
 local Remotes = require("../Lib/Remotes")
 local Requests = require("../Lib/Requests")
@@ -41,6 +45,12 @@ local HANDLERS: { [string]: (player: Player, args: any) -> Result } = {
 	["Battle.abandon"] = function(player, args)
 		return BattleService.abandon(player, args.battleId)
 	end,
+	["Arena.find"] = function(player)
+		return ArenaService.find(player)
+	end,
+	["Arena.spar"] = function(player, args)
+		return ArenaService.spar(player, args.userId)
+	end,
 	["Shop.prompt"] = function(player, args)
 		return CommerceService.prompt(player, args.skuId, args.placement)
 	end,
@@ -52,6 +62,54 @@ local HANDLERS: { [string]: (player: Player, args: any) -> Result } = {
 	end,
 	["Gift.prompt"] = function(player, args)
 		return CommerceService.giftPrompt(player, args.skuId, args.userId)
+	end,
+	["Auction.browse"] = function(player, args)
+		return AuctionService.browse(player, args, args.sort == "DEAR", args.page)
+	end,
+	["Auction.price"] = function(player, args)
+		return AuctionService.price(player, args.kind, args.id)
+	end,
+	["Auction.sync"] = function(player)
+		return AuctionService.sync(player)
+	end,
+	["Auction.sell"] = function(player, args)
+		return AuctionService.sell(player, args.uid, args.price)
+	end,
+	["Auction.takeBack"] = function(player, args)
+		return AuctionService.takeBack(player, args.listingId)
+	end,
+	["Auction.collect"] = function(player, args)
+		return AuctionService.collect(player, args.listingId)
+	end,
+	["Auction.buy"] = function(player, args)
+		return AuctionService.buy(player, args.listingId)
+	end,
+	["Raid.create"] = function(player, args)
+		return RaidService.create(player, args.difficulty)
+	end,
+	["Raid.join"] = function(player, args)
+		return RaidService.join(player, args.raidId)
+	end,
+	["Raid.leave"] = function(player)
+		return RaidService.leave(player)
+	end,
+	["Raid.ready"] = function(player)
+		return RaidService.ready(player)
+	end,
+	["Raid.kick"] = function(player, args)
+		return RaidService.kick(player, args.userId)
+	end,
+	["Raid.start"] = function(player)
+		return RaidService.startRaid(player)
+	end,
+	["Raid.done"] = function(player)
+		return RaidService.done(player)
+	end,
+	["Raid.cheer"] = function(player, args)
+		return RaidService.cheer(player, args.emote)
+	end,
+	["Leaders.top"] = function(_, args)
+		return LeaderboardService.request(args.board)
 	end,
 }
 

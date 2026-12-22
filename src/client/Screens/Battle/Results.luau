@@ -17,11 +17,14 @@ local Units = require(ReplicatedStorage.Shared.Data.Units)
 local Theme = Kit.Theme
 
 export type View = {
-	stage: StageData.StageDef,
+	stage: StageData.StageDef?, -- nil in a mode's battle (Battle/Modes)
 	title: string, -- the stage's
 	won: boolean,
+	headline: string?, -- a mode's own word for how it went, always in gold
 	stats: BattleStats.BattleStats,
 	team: { { id: string, unitId: string, skin: string? } }, -- id: "A1"
+	-- A mode's own part of the result, see Modes.Mode.result.
+	extra: ((parent: Frame, data: any, x: number, y: number, width: number) -> number)?,
 }
 
 -- One way on. `main` is the big gold one.
@@ -32,7 +35,7 @@ export type Choice = {
 	icon: string?,
 	width: number?,
 	main: boolean?,
-	onPress: () -> (),
+	onPress: (button: Kit.Button) -> (),
 }
 
 export type RepeatRun = { wins: number, resources: { [string]: number } }
@@ -279,8 +282,9 @@ function Results.open(parent: Frame, view: View): Results
 		shade.BackgroundTransparency = 1 - a * 0.8
 	end)
 
-	local dummy, prologue = view.stage.kind == "DUMMY", view.stage.kind == "PROLOGUE"
-	local good = view.won or dummy
+	local kind = if view.stage then view.stage.kind else nil
+	local dummy, prologue = kind == "DUMMY", kind == "PROLOGUE"
+	local good = view.won or dummy or view.headline ~= nil
 	-- A leaning wall of colour behind the team.
 	local wall = Kit.slant(root, {
 		tone = if dummy then "teal" elseif view.won then "gold" else "violet",
@@ -292,8 +296,9 @@ function Results.open(parent: Frame, view: View): Results
 	Kit.Motion.slide(wall, -500, 0, 0.3)
 	local title = Kit.heading(
 		root,
-		if dummy
-			then "NICE TEST!"
+		if view.headline
+			then view.headline
+			elseif dummy then "NICE TEST!"
 			elseif view.won and prologue then "YOUR TEAM!"
 			elseif view.won then "VICTORY!"
 			else "DEFEAT",
@@ -445,8 +450,11 @@ function Results.open(parent: Frame, view: View): Results
 				return
 			end
 			if data.starsMet then
-				goals(column, view.stage, data)
+				goals(column, view.stage :: StageData.StageDef, data)
 				y = 176
+			end
+			if view.extra then
+				y += view.extra(column, data, RIGHT, y, WIDE) + 10
 			end
 			if data.granted then
 				rewards(column, data, y)

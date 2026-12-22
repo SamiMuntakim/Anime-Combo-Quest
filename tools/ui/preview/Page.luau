@@ -5,6 +5,7 @@
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 
+local Crowd = require("./Crowd")
 local Html = require("./Html")
 local Instances = require("./Instances")
 local Layout = require("./Layout")
@@ -41,12 +42,17 @@ Page.DEVICES = {
 -- Screens planned but not written yet, so the hub can be judged with every
 -- button on it. Only mounted when asked for.
 local STUBS = {
+	"Arena",
+	"Auction",
 	"Battle",
 	"CheckIn",
 	"Codes",
 	"Event",
 	"Inbox",
+	"Leaders",
+	"Pets",
 	"Quests",
+	"Raid",
 	"Season",
 	"Settings",
 	"Shop",
@@ -61,13 +67,16 @@ export type Options = {
 	device: string?, -- default desktop
 	now: number?, -- UTC seconds; default is the state's own date
 	stubs: boolean?, -- pretend that every planned screen exists
+	people: number?, -- others on the plaza; default none
 	gallery: boolean?, -- add the kit gallery as a screen
 	edit: ((state: States.State) -> ())?, -- change the player before the client starts
 	serve: ((server: Server.Server) -> ())?, -- change the server before the client starts
 }
 
-export type Page =
-	typeof(setmetatable({} :: { world: World.World, server: Server.Server, device: Layout.Device }, Page))
+export type Page = typeof(setmetatable(
+	{} :: { world: World.World, server: Server.Server, device: Layout.Device, crowd: Crowd.Crowd },
+	Page
+))
 
 local function addScreen(world: World.World, name: string, path: string)
 	local folder = world:client():FindFirstChild("Screens")
@@ -89,11 +98,15 @@ function Page.new(options: Options?): Page
 		opts.serve(server)
 	end
 	local device = assert(Page.DEVICES[opts.device or "desktop"], `no device "{opts.device}"`)
+	local crowd = Crowd.new(state, opts.people or 0)
 	local world = World.new({
 		device = device,
 		now = state.now,
 		server = function(from, name, args)
 			return server:handle(from, name, args)
+		end,
+		heard = function(from, remote, ...)
+			crowd:heard(from, remote, ...)
 		end,
 	})
 	if opts.stubs then
@@ -111,7 +124,7 @@ function Page.new(options: Options?): Page
 	if #world.errors > 0 then
 		error(`the client failed to start: {world.errors[1]}`, 0)
 	end
-	return setmetatable({ world = world, server = server, device = device }, Page)
+	return setmetatable({ world = world, server = server, device = device, crowd = crowd }, Page)
 end
 
 -- A module of the client, as the running client sees it: page:module("App/Router").

@@ -6,6 +6,7 @@ local Kit = require("../../UI")
 local Preview = require("./Preview")
 local Prices = require("../../App/Prices")
 local Shelf = require("./Shelf")
+local Text = require("../../App/Text")
 
 local Theme = Kit.Theme
 
@@ -17,7 +18,7 @@ local function tag(parent: Instance, card: Shelf.Card, big: boolean, props: { [s
 	if card.owned then
 		text, icon, tone = "OWNED", "CHECK", if big then "raised" else "green"
 	elseif card.price then
-		text, icon, tone = `{card.price} ROBUX`, "PRICE", if big then "green" else "raised"
+		text, icon, tone = `{Text.number(card.price)} ROBUX`, "PRICE", if big then "green" else "raised"
 	elseif Prices.state(card.skuId) == "LOADING" then
 		text = "..."
 	end
@@ -36,12 +37,15 @@ local function tag(parent: Instance, card: Shelf.Card, big: boolean, props: { [s
 		alignY = "Center",
 		gap = 8,
 	})
+	local narrow = props.Size.X.Offset < 180
 	if icon then
-		Kit.icon(row, icon, { LayoutOrder = 1 })
+		local side = if narrow then 24 else 32
+		Kit.icon(row, icon, { LayoutOrder = 1, Size = UDim2.fromOffset(side, side) })
 	end
 	Kit.heading(row, text, {
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromOffset(0, 26),
+		TextSize = if narrow then Theme.SMALL else Theme.LABEL,
 		LayoutOrder = 2,
 	})
 end
@@ -53,6 +57,8 @@ local function extras(parent: Instance, card: Shelf.Card, y: number)
 	local word, tone = nil :: string?, "raised"
 	if card.voucher then
 		word, tone = "VOUCHER", "violet"
+	elseif card.doubled then
+		word, tone = "FIRST TIME: 2X", "green"
 	elseif (card.saving or 0) > 0 then
 		word, tone = `SAVE {card.saving}`, "green"
 	elseif #card.needsUnits > 0 then
@@ -96,7 +102,7 @@ function Card.new(
 	local tall = not wide and size.Y >= 300
 	local inner = size.X - 16
 	local view = if wide
-		then Vector2.new(size.X * 0.46 // 2 * 2, size.Y - 22)
+		then Vector2.new(size.X * (if size.X < 400 then 0.38 else 0.46) // 2 * 2, size.Y - 22)
 		elseif tall then Vector2.new(inner, size.Y - 186)
 		else Vector2.new(inner, size.Y - 72)
 	Preview.new(face, card.skuId, view, false, { Position = UDim2.fromOffset(8, 6) })

@@ -56,8 +56,8 @@ return function(t)
 			t.expect(run(p, ctx, "Gear.equipBest", { unitId = "yellow_flash" }).data.changed).toBe(false)
 		end)
 
-		t.it("upgrades to +10 for exactly 550 ore and 2,750 gold", function()
-			local p, ctx, uids = setup({ "weapon_common" }, { GEAR_ORE = 550, GOLD = 2750 })
+		t.it("upgrades to +10 for exactly 400 ore and 3,500 gold", function()
+			local p, ctx, uids = setup({ "weapon_common" }, { GEAR_ORE = 400, GOLD = 3500 })
 			for level = 1, 10 do
 				t.expect(run(p, ctx, "Gear.upgrade", { uid = uids[1] }).data.level).toBe(level)
 			end

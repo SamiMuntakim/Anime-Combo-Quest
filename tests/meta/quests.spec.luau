@@ -4,10 +4,12 @@
 local Calendar = require("../../src/shared/Meta/Calendar")
 local Counters = require("../../src/shared/Meta/Counters")
 local Data = require("../../src/shared/Data/Quests")
+local Economy = require("../../src/shared/Data/Economy")
 local Fixtures = require("../lib/MetaFixtures")
 local Meta = require("../../src/shared/Meta")
 local Profile = require("../../src/shared/Meta/Profile")
 local Quests = require("../../src/shared/Meta/Domains/Quests")
+local StageData = require("../../src/shared/Data/Stages")
 local Table = require("../../src/shared/Meta/Table")
 
 local function clearChapter(p: any, last: number)
@@ -131,10 +133,11 @@ return function(t)
 				end
 			end
 			t.expect(#mail).toBe(1)
-			t.expect(mail[1].reward.resources.FREE_GEMS).toBe(400)
+			local gems = 2 * Economy.DAILY_TRACK_GEMS + Economy.WEEKLY_TRACK_GEMS
+			t.expect(mail[1].reward.resources.FREE_GEMS).toBe(gems)
 			t.expect(mail[1].reward.resources.GOLD > 900).toBe(true)
 			t.expect(Meta.run(p, ctx, "Store.claimInbox", { id = mail[1].id }, true).ok).toBe(true)
-			t.expect(p.wallet.FREE_GEMS >= 400).toBe(true)
+			t.expect(p.wallet.FREE_GEMS >= gems).toBe(true)
 		end)
 
 		t.it("swaps wave quests for story ones until waves open", function()
@@ -151,7 +154,7 @@ return function(t)
 			t.expect(table.find(ids(Quests.view(fresh, freshCtx).daily.tasks), "d_waves_3")).toBeTruthy()
 		end)
 
-		t.it("pays the weekly track 400 gems", function()
+		t.it("pays gems for the two tracks and nothing else", function()
 			local p, ctx = start()
 			for _, id in { "BATTLES_WON", "CHASES_TRIGGERED", "UPGRADES_DONE", "SUMMONS_PERFORMED", "GOLD_SPENT" } do
 				Counters.add(p, id :: any, 5000)
@@ -159,9 +162,9 @@ return function(t)
 			Counters.add(p, "MAX_COMBO_REACHED", 16)
 			Counters.add(p, "UNITS_LEVELED", 200)
 			t.expect(Meta.run(p, ctx, "Quests.claim", { questId = "weekly_track" }, true).ok).toBe(true)
-			t.expect(p.wallet.FREE_GEMS).toBe(400)
+			t.expect(p.wallet.FREE_GEMS).toBe(Economy.WEEKLY_TRACK_GEMS)
 			Meta.run(p, ctx, "Quests.claimAll", {}, true)
-			t.expect(p.wallet.FREE_GEMS).toBe(400)
+			t.expect(p.wallet.FREE_GEMS).toBe(Economy.WEEKLY_TRACK_GEMS + Economy.DAILY_TRACK_GEMS)
 		end)
 
 		t.it("shows one row per achievement and moves up a tier after a claim", function()
@@ -211,6 +214,12 @@ return function(t)
 			Counters.add(p, "UNITS_LEVELED")
 			t.expect(main(p, ctx).id).toBe("s1-02")
 			clearChapter(p, 10)
+			t.expect(main(p, ctx).id).toBe("s2-01")
+			for _, chapter in StageData.chapters do
+				for _, stageId in chapter.stages do
+					p.story.stars[stageId] = 1
+				end
+			end
 			t.expect(main(p, ctx).id).toBe("wave_10")
 			p.waves.best = 10
 			t.expect(main(p, ctx).target).toBe(20)

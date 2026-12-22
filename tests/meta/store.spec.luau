@@ -29,7 +29,13 @@ return function(t)
 	end
 
 	local function shop(overrides: { [string]: any }?): any
-		local ctx: any = { now = Fixtures.NOW, flags = Fixtures.ctx().flags, passes = {}, isStudio = true }
+		local ctx: any = {
+			now = Fixtures.NOW,
+			flags = Fixtures.ctx().flags,
+			passes = {},
+			restricted = false,
+			isStudio = true,
+		}
 		for key, value in overrides or {} do
 			ctx[key] = value
 		end
@@ -69,12 +75,16 @@ return function(t)
 			})
 		end)
 
-		t.it("never touches currencies or gear, whatever is bought", function()
+		t.it("never gives more than the product lists", function()
 			for _, skuId in Products.order do
-				if Products.byId[skuId].kind == "DEV_PRODUCT" then
+				local def = Products.byId[skuId]
+				if def.kind == "DEV_PRODUCT" and def.category ~= "CURRENCY" then
 					local p, _, buy = setup()
 					local wallet = Table.clone(p.wallet)
 					t.expect(buy("a", skuId).ok).toBe(true)
+					for resource, amount in if def.giftOf then {} else def.grants.resources or {} do
+						wallet[resource] += amount
+					end
 					t.expect(p.wallet).toEqual(wallet)
 					t.expect(p.gear).toEqual({})
 					t.expect(p.event.tokens).toBe(0)
@@ -92,14 +102,11 @@ return function(t)
 			local p, _, buy = setup()
 			buy("a", RECOLOR)
 			t.expect(buy("b", RECOLOR).data.vouchers).toEqual({ "RECOLOR" })
-			buy("c", "UNLOCK_LIMITLESS_FROST")
-			t.expect(buy("d", "UNLOCK_LIMITLESS_FROST").data.vouchers).toEqual({ "SHOWPIECE" })
-			t.expect(p.wallet.AWAKEN_MAT).toBe(0)
 			buy("e", "SKIN_EDITION_YELLOW_FLASH_LANTERN")
 			t.expect(buy("f", "BUNDLE_FESTIVAL_LANTERN").data.vouchers).toEqual({ "EDITION" })
 			t.expect(p.cosmetics.skin_limitless_frost_lantern.purchaseId).toBe("f")
 			t.expect(p.cosmetics.skin_yellow_flash_lantern.purchaseId).toBe("e")
-			t.expect(p.commerce.vouchers).toEqual({ RECOLOR = 1, SHOWPIECE = 1, EDITION = 1 })
+			t.expect(p.commerce.vouchers).toEqual({ RECOLOR = 1, EDITION = 1 })
 		end)
 
 		t.it("refuses passes, unknown SKUs and clients", function()
@@ -138,7 +145,7 @@ return function(t)
 			t.expect(p.cosmetics[EDITION_ID]).toBe(nil)
 			t.expect(p.roster.crimson_crow.skin).toBe(nil)
 			t.expect(p.commerce.inbox[1].kind).toBe("REFUND_NOTICE")
-			t.expect(run("refundPurchase", { purchaseId = "a" }).data.duplicate).toBe(true)
+			t.expect(run("refundPurchase", { purchaseId = "a" }).data.lost).toEqual({})
 			t.expect(#p.commerce.inbox).toBe(1)
 			t.expect(buy("a", EDITION).data.refunded).toBe(true)
 			t.expect(p.cosmetics[EDITION_ID]).toBe(nil)
@@ -148,7 +155,8 @@ return function(t)
 
 		t.it("a refund that arrives before the purchase cancels it", function()
 			local p, run, buy = setup()
-			t.expect(run("refundPurchase", { purchaseId = "a" }).data.beforeGrant).toBe(true)
+			t.expect(run("refundPurchase", { purchaseId = "a" }).ok).toBe(true)
+			t.expect(p.commerce.inbox).toEqual({}) -- nothing was taken, so nothing to tell
 			t.expect(buy("a", EDITION).data.refunded).toBe(true)
 			t.expect(p.cosmetics).toEqual({})
 			t.expect(p.commerce.vouchers).toEqual({})
@@ -160,7 +168,8 @@ return function(t)
 			p.commerce.receipts = {}
 			run("refundPurchase", { purchaseId = "a", skuId = EDITION, at = tostring(Fixtures.NOW) })
 			t.expect(p.cosmetics[EDITION_ID]).toBe(nil)
-			t.expect(run("refundPurchase", { purchaseId = "a" }).data.duplicate).toBe(true)
+			run("refundPurchase", { purchaseId = "a", skuId = EDITION, at = tostring(Fixtures.NOW) })
+			t.expect(#p.commerce.inbox).toBe(1)
 		end)
 
 		t.it("a second copy takes back its voucher, not the first copy", function()
@@ -236,9 +245,9 @@ return function(t)
 			local p, _, buy, ctx = setup({ now = season.startsAt + 5 })
 			buy("a", sku)
 			t.expect(p.season.premium).toBe(true)
-			t.expect(buy("b", sku).data.vouchers).toEqual({ "SHOWPIECE" })
+			t.expect(buy("b", sku).data.vouchers).toEqual({ "RECOLOR", "RECOLOR", "RECOLOR" })
 			ctx.now = season.endsAt + Calendar.DAY
-			t.expect(buy("c", sku).data.vouchers).toEqual({ "SHOWPIECE" })
+			t.expect(#buy("c", sku).data.vouchers).toBe(3)
 		end)
 
 		t.it("a refund closes premium and takes back its cosmetics only", function()
@@ -363,18 +372,45 @@ return function(t)
 
 		t.it("checks the friend before the prompt", function()
 			local p, run, buy = setup()
-			t.expect(Store.canGift(p, shop(), GIFT).ok).toBe(true)
-			t.expect((Store.canGift(p, shop(), EDITION) :: any).err).toBe("UNKNOWN_SKU")
-			t.expect((Store.canGift(p, shop({ flags = {} }), GIFT) :: any).err).toBe("NOT_AVAILABLE")
-			t.expect((Store.canGift(p, shop(), "GIFT_SKIN_SHOWPIECE_LIMITLESS_FROST_COSMIC") :: any).err)
-				.toBe("FRIEND_NEEDS_UNIT")
+			local function why(ctx: any, sku: string, fromRestricted: boolean?): string?
+				local result = Store.canGift(p, ctx, sku, fromRestricted == true)
+				return if result.ok then nil else result.err
+			end
+			t.expect(why(shop(), GIFT)).toBe(nil)
+			t.expect(why(shop(), EDITION)).toBe("UNKNOWN_SKU")
+			t.expect(why(shop({ flags = {} }), GIFT)).toBe("NOT_AVAILABLE")
+			t.expect(why(shop({ flags = { GIFTS = true } }), GIFT)).toBe("NOT_AVAILABLE")
+			t.expect(why(shop({ disabled = { [EDITION] = true } }), GIFT)).toBe("NOT_AVAILABLE")
+			t.expect(why(shop(), "GIFT_SKIN_SHOWPIECE_LIMITLESS_FROST_COSMIC")).toBe("FRIEND_NEEDS_UNIT")
 			receive(run, "a")
-			t.expect((Store.canGift(p, shop(), GIFT) :: any).err).toBe("FRIEND_OWNS_IT")
+			t.expect(why(shop(), GIFT)).toBe("FRIEND_OWNS_IT")
 			buy("b", "SKIN_EDITION_YELLOW_FLASH_JADE")
-			t.expect((Store.canGift(p, shop(), "GIFT_SKIN_EDITION_YELLOW_FLASH_JADE") :: any).err)
-				.toBe("FRIEND_OWNS_IT")
+			t.expect(why(shop(), "GIFT_SKIN_EDITION_YELLOW_FLASH_JADE")).toBe("FRIEND_OWNS_IT")
+			t.expect(why(shop(), "GIFT_PASS_VIP")).toBe(nil)
+			t.expect(why(shop({ passes = { PASS_VIP = true } }), "GIFT_PASS_VIP")).toBe("FRIEND_OWNS_IT")
+			t.expect(why(shop({ passes = { PASS_VIP = true } }), "GIFT_BUNDLE_PASSES")).toBe("FRIEND_OWNS_IT")
+			t.expect(why(shop(), "GIFT_PRODUCT_XP_5")).toBe(nil)
+			t.expect(why(shop(), "GIFT_UNLOCK_YELLOW_FLASH")).toBe("FRIEND_OWNS_IT")
 			p.settings.refuseGifts = true
-			t.expect((Store.canGift(p, shop(), GIFT) :: any).err).toBe("GIFTS_REFUSED")
+			t.expect(why(shop(), GIFT)).toBe("GIFTS_REFUSED")
+		end)
+
+		t.it("keeps gems away from everyone who may not have them", function()
+			local p = setup()
+			local function why(ctx: any, sku: string, fromRestricted: boolean): string?
+				local result = Store.canGift(p, ctx, sku, fromRestricted)
+				return if result.ok then nil else result.err
+			end
+			local barred = shop({ restricted = true })
+			t.expect(why(shop(), "GIFT_PRODUCT_GEMS_199", false)).toBe(nil)
+			t.expect(why(barred, "GIFT_PRODUCT_GEMS_199", false)).toBe("GIFT_REGION")
+			t.expect(why(shop(), "GIFT_PRODUCT_GEMS_199", true)).toBe("PAID_GEMS_RESTRICTED")
+			t.expect(why(shop(), "GIFT_BUNDLE_HERO", true)).toBe("PAID_GEMS_RESTRICTED")
+			t.expect(why(shop(), "GIFT_BUNDLE_PASSES", true)).toBe("PAID_GEMS_RESTRICTED")
+			t.expect(why(barred, "GIFT_BUNDLE_HERO", true)).toBe(nil) -- that friend gets no gems
+			t.expect(why(shop(), "GIFT_PASS_SPEED_3X", true)).toBe(nil)
+			t.expect(why(shop({ restricted = true, policyPending = true }), "GIFT_BUNDLE_HERO", false))
+				.toBe("NOT_READY")
 		end)
 	end)
 
@@ -445,15 +481,55 @@ return function(t)
 			t.expect(err(p, shop({ passes = { PASS_VIP = true } }), "PASS_VIP")).toBe("ALREADY_OWNED")
 			t.expect(err(p, shop(), `GIFT_{EDITION}`)).toBe("GIFT_NEEDS_FRIEND")
 			t.expect(err(p, shop(), "SKIN_RECOLOR_LIMITLESS_FROST_DEEP_SEA")).toBe("UNIT_NOT_OWNED")
-			t.expect(err(p, shop(), "BUNDLE_COSMETIC_STARTER")).toBe(nil)
+			t.expect(err(p, shop(), "BUNDLE_PASSES")).toBe(nil)
+			t.expect(err(p, shop({ passes = { PASS_VIP = true } }), "BUNDLE_PASSES")).toBe("PART_OWNED")
 			buy("a", "AURA_FIREFLY")
-			t.expect(err(p, shop(), "BUNDLE_COSMETIC_STARTER")).toBe("PART_OWNED")
 			t.expect(err(p, shop(), "AURA_FIREFLY")).toBe("ALREADY_OWNED")
+			t.expect(err(p, shop({ disabled = { AURA_STORM = true } }), "AURA_STORM")).toBe("NOT_AVAILABLE")
+			t.expect(err(p, shop({ disabledArt = { crimson_crow = true } }), RECOLOR)).toBe("NOT_AVAILABLE")
+			t.expect(err(p, shop({ disabledArt = { crimson_crow = true } }), "UNLOCK_CRIMSON_CROW"))
+				.toBe("NOT_AVAILABLE")
+			t.expect(err(p, shop(), "BUNDLE_STARTER")).toBe(nil)
+			buy("d", "BUNDLE_STARTER")
+			t.expect(err(p, shop(), "BUNDLE_STARTER")).toBe("ALREADY_OWNED") -- one for each account
 			t.expect(err(p, shop(), "UNLOCK_LIMITLESS_FROST")).toBe(nil)
 			buy("b", "UNLOCK_LIMITLESS_FROST")
 			t.expect(err(p, shop(), "UNLOCK_LIMITLESS_FROST")).toBe("ALREADY_OWNED")
 			buy("c", "PRODUCT_XP_5")
 			t.expect(err(p, shop(), "PRODUCT_XP_5")).toBe(nil)
+		end)
+
+		t.it("never sells Paid Gems to players Roblox bars from them", function()
+			local p = setup()
+			local barred = shop({ restricted = true })
+			for _, sku in { "PRODUCT_GEMS_79", "PRODUCT_GEMS_199", "PRODUCT_GEMS_399", "PRODUCT_GEMS_999" } do
+				t.expect(err(p, shop(), sku)).toBe(nil)
+				t.expect(err(p, barred, sku)).toBe("PAID_GEMS_RESTRICTED")
+				t.expect(findCard(Store.shelf(p, barred, listPrices()), sku)).toBe(nil)
+			end
+			-- Until Roblox has answered, nothing that depends on it is sold.
+			local pending = shop({ restricted = true, policyPending = true })
+			for _, sku in { "PRODUCT_GEMS_79", "BUNDLE_STARTER", "BUNDLE_HERO", "PASS_VIP" } do
+				t.expect(err(p, pending, sku)).toBe("NOT_READY")
+			end
+			t.expect(err(p, pending, RECOLOR)).toBe(nil)
+		end)
+
+		t.it("always sells units at a fixed price to those players", function()
+			local p = setup()
+			local flags = table.clone(Fixtures.ctx().flags)
+			flags.DIRECT_UNLOCK = false
+			t.expect(err(p, shop({ flags = flags }), "UNLOCK_LIMITLESS_FROST")).toBe("NOT_AVAILABLE")
+			t.expect(err(p, shop({ flags = flags, restricted = true }), "UNLOCK_LIMITLESS_FROST")).toBe(nil)
+		end)
+
+		t.it("sells no Paid Gems while there is nothing to use them on", function()
+			local p = setup()
+			local flags = table.clone(Fixtures.ctx().flags)
+			flags.PAID_SUMMON = false
+			t.expect(err(p, shop({ flags = flags }), "BUNDLE_HERO")).toBe("NOT_AVAILABLE")
+			t.expect(err(p, shop({ flags = flags, restricted = true }), "BUNDLE_HERO")).toBe(nil)
+			t.expect(err(p, shop({ flags = flags }), "BUNDLE_STARTER")).toBe(nil)
 		end)
 
 		t.it("sells a season's premium only while it runs", function()
@@ -478,13 +554,13 @@ return function(t)
 		end)
 
 		t.it("guards spending in one session", function()
-			t.expect(Store.spendCheck(0, 799, false)).toBe(nil) -- the first is never held up
-			t.expect(Store.spendCheck(100, 198, false)).toBe(nil)
-			t.expect(Store.spendCheck(100, 199, false)).toBe("CONFIRM_SPEND")
-			t.expect(Store.spendCheck(100, 199, true)).toBe(nil)
-			t.expect(Store.spendCheck(800, 199, true)).toBe(nil)
-			t.expect(Store.spendCheck(800, 200, true)).toBe("SPEND_LIMIT")
-			t.expect(Store.spendCheck(999, 29, true)).toBe("SPEND_LIMIT")
+			t.expect(Store.spendCheck(0, 1999, false)).toBe(nil) -- the first is never held up
+			t.expect(Store.spendCheck(300, 498, false)).toBe(nil)
+			t.expect(Store.spendCheck(300, 499, false)).toBe("CONFIRM_SPEND")
+			t.expect(Store.spendCheck(300, 499, true)).toBe(nil)
+			t.expect(Store.spendCheck(1000, 1999, true)).toBe(nil)
+			t.expect(Store.spendCheck(1001, 1999, true)).toBe("SPEND_LIMIT")
+			t.expect(Store.spendCheck(2999, 29, true)).toBe("SPEND_LIMIT")
 		end)
 	end)
 
@@ -498,7 +574,7 @@ return function(t)
 				end
 			end
 			table.sort(seen)
-			t.expect(seen).toEqual({ "PASS_COMBO_SOUND", "PASS_STARTER_STYLE", "PRODUCT_XP_5" })
+			t.expect(seen).toEqual({ "BUNDLE_STARTER", "PASS_COMBO_SOUND", "PRODUCT_XP_5" })
 		end)
 
 		t.it("hides products that don't exist on Roblox outside Studio", function()
@@ -511,18 +587,38 @@ return function(t)
 		end)
 
 		t.it("works out bundle savings from live prices", function()
-			local p, _, buy = setup()
+			local p = setup()
 			local prices = listPrices()
-			local id = "BUNDLE_COSMETIC_STARTER"
-			t.expect(findCard(Store.shelf(p, shop(), prices), id).saving).toBe(34)
-			prices.AURA_FIREFLY = 20
-			t.expect(findCard(Store.shelf(p, shop(), prices), id).saving).toBe(5)
-			prices.AURA_FIREFLY = 15 -- no cheaper than buying the parts
+			local id = "BUNDLE_PASSES"
+			t.expect(findCard(Store.shelf(p, shop(), prices), id).saving).toBe(196)
+			prices.PASS_VIP = 4
+			t.expect(findCard(Store.shelf(p, shop(), prices), id).saving).toBe(1)
+			prices.PASS_VIP = 3 -- no cheaper than buying the parts
 			t.expect(findCard(Store.shelf(p, shop(), prices), id)).toBe(nil)
-			prices.AURA_FIREFLY = nil :: any -- unknown, so we can't promise a saving
+			prices.PASS_VIP = nil :: any -- unknown, so we can't promise a saving
 			t.expect(findCard(Store.shelf(p, shop(), prices), id)).toBe(nil)
-			buy("a", "SOUND_DEEP_BOOM")
-			t.expect(findCard(Store.shelf(p, shop(), listPrices()), id)).toBe(nil)
+			t.expect(findCard(Store.shelf(p, shop({ passes = { PASS_VIP = true } }), listPrices()), id)).toBe(nil)
+		end)
+
+		t.it("shows what this buyer really gets", function()
+			local p, _, buy = setup()
+			local first = findCard(Store.shelf(p, shop(), listPrices()), "PRODUCT_GEMS_399")
+			t.expect(first.grants.resources).toEqual({ PAID_GEMS = 1100 })
+			t.expect(first.doubled).toBe(true)
+			buy("a", "PRODUCT_GEMS_399")
+			t.expect(p.wallet.PAID_GEMS).toBe(1100)
+			local second = findCard(Store.shelf(p, shop(), listPrices()), "PRODUCT_GEMS_399")
+			t.expect(second.grants.resources).toEqual({ PAID_GEMS = 550 })
+			t.expect(second.doubled).toBe(false)
+
+			local hero = findCard(Store.shelf(p, shop({ restricted = true }), listPrices()), "BUNDLE_HERO")
+			t.expect(hero.grants.resources).toEqual({ GOLD = 25000, UNIT_XP = 6500, GEAR_ORE = 450 })
+			t.expect(hero.text).toBe((Products.byId.BUNDLE_HERO.gemFree :: any).text)
+			t.expect(findCard(Store.shelf(p, shop(), listPrices()), "BUNDLE_STARTER").waits).toEqual({})
+			p.roster.yellow_flash = nil
+			local starter = findCard(Store.shelf(p, shop(), listPrices()), "BUNDLE_STARTER")
+			t.expect(starter.waits).toEqual({ "yellow_flash" })
+			t.expect(starter.err).toBe(nil)
 		end)
 
 		t.it("marks what is owned, needed, free elsewhere and giftable", function()
@@ -539,7 +635,7 @@ return function(t)
 			t.expect(edition.wished).toBe(true)
 			t.expect(edition.voucher).toBe("EDITION")
 			t.expect(edition.giftSkuId).toBe(`GIFT_{EDITION}`)
-			t.expect(findCard(shelf, "UNLOCK_LIMITLESS_FROST").freeRoute).toBe("or 200 Awakening Shards")
+			t.expect(findCard(shelf, "UNLOCK_LIMITLESS_FROST").freeRoute).toBe("or 300 Summon Points")
 			t.expect(findCard(shelf, "UNLOCK_CHERRY_BLOSSOM_MEDIC")).toBe(nil) -- no art yet
 			t.expect(findCard(shelf, SHOWPIECE).voucher).toBe(nil)
 			t.expect(findCard(shelf, "SKIN_RECOLOR_LIMITLESS_FROST_DEEP_SEA").needsUnits).toEqual({ "limitless_frost" })

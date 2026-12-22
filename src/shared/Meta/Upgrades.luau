@@ -58,12 +58,23 @@ function Upgrades.exchangeCost(unitId: string): Costs
 	return { SUMMON_POINTS = (Economy.EXCHANGE_POINTS :: any)[Units.byId[unitId].rarity] }
 end
 
+-- What one more of a unit the player has turns into (PRD D-05): a higher grade,
+-- then Gold for a Rare or Epic and a spare copy for the rest.
+export type Duplicate = { grade: number?, gold: number?, copy: boolean? }
+
+function Upgrades.duplicate(p: Profile, unitId: string): Duplicate
+	local grade = p.roster[unitId].grade
+	if grade < Economy.GRADE_MAX then
+		return { grade = grade + 1 }
+	end
+	local gold = (Economy.DUPLICATE_GOLD :: any)[Units.byId[unitId].rarity]
+	return if gold then { gold = gold } else { copy = true }
+end
+
 -- For the next +; nil at the cap.
 function Upgrades.gearCost(level: number): Costs?
-	if level >= Economy.GEAR_MAX_LEVEL then
-		return nil
-	end
-	return { GEAR_ORE = Economy.GEAR_UPGRADE_ORE * (level + 1), GOLD = Economy.GEAR_UPGRADE_GOLD * (level + 1) }
+	local step = Economy.GEAR_UPGRADE[level + 1]
+	return if step then { GEAR_ORE = step.ore, GOLD = step.gold } else nil
 end
 
 function Upgrades.salvageOre(defId: string): number

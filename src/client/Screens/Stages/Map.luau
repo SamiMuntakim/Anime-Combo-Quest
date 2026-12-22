@@ -1,5 +1,6 @@
 --!strict
--- A chapter as a road up the mountain: ten stages, and the star chests below.
+-- A chapter as a road through its world: ten stages, the way to the other
+-- chapters and to Hard Mode, and the star chests below.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -12,6 +13,7 @@ local Shapes = require("../../UI/Shapes")
 local Store = require("../../App/Store")
 local Text = require("../../App/Text")
 
+local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
 local StageData = require(ReplicatedStorage.Shared.Data.Stages)
 local Stages = require(ReplicatedStorage.Shared.Meta.Domains.Stages)
 
@@ -143,14 +145,14 @@ local function drawStage(parent: Frame, stage: StageData.StageDef, chosen: boole
 		local arrow = Kit.icon(button, "ARROW_DOWN", {
 			Name = "Next",
 			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.fromOffset(size / 2, -10),
 			ZIndex = 5,
 			ImageColor3 = Theme.GOLD,
 		})
-		local rest = if stage.boss then -24 else -8
+		-- Low enough to stay off the name of the stage above.
+		local rest = if stage.boss then -20 else 4
 		arrow.Position = UDim2.new(0.5, 0, 0, rest)
 		Kit.Motion.loop(arrow, function(t)
-			arrow.Position = UDim2.new(0.5, 0, 0, rest - math.abs(math.sin(t * 4)) * 8)
+			arrow.Position = UDim2.new(0.5, 0, 0, rest - math.abs(math.sin(t * 4)) * 5)
 		end)
 	end
 	Press.bind(button, {
@@ -164,7 +166,7 @@ end
 local function chests(parent: Frame, chapter: StageData.Chapter)
 	local p = Store.profile
 	local most = #chapter.stages * 3
-	local stars = Stages.chapterStars(p, chapter.id)
+	local stars = Stages.chapterStars(p, chapter.id, chapter.hard)
 	local card = Kit.panel(parent, {
 		Name = "Chests",
 		Position = UDim2.fromOffset(0, Map.SIZE.Y - 74),
@@ -187,7 +189,7 @@ local function chests(parent: Frame, chapter: StageData.Chapter)
 		text = "",
 	})
 	for _, chest in chapter.chests do
-		local taken = p.story.chests[Stages.chestKey(chapter.id, chest.stars)] == true
+		local taken = p.story.chests[Stages.chestKey(chapter.id, chest.stars, chapter.hard)] == true
 		local ready = not taken and stars >= chest.stars
 		local button: Kit.Button
 		button = Kit.button(card, {
@@ -200,7 +202,8 @@ local function chests(parent: Frame, chapter: StageData.Chapter)
 			ZIndex = 3,
 			onPress = function()
 				if ready then
-					Act.claim(button, "Stages.claimChest", { chapter = chapter.id, stars = chest.stars }, "STAR CHEST")
+					local args = { chapter = chapter.id, stars = chest.stars, hard = chapter.hard }
+					Act.claim(button, "Stages.claimChest", args, "STAR CHEST")
 					return
 				end
 				local parts = {}
@@ -237,29 +240,82 @@ local function chests(parent: Frame, chapter: StageData.Chapter)
 	end
 end
 
+-- Where to stand in a chapter: its first stage still to beat, or its boss.
+function Map.enter(chapter: StageData.Chapter): string
+	return Stages.nextIn(Store.profile, chapter) or chapter.stages[#chapter.stages]
+end
+
+-- The chapter's name between two arrows, and NORMAL / HARD once that exists.
+local function header(parent: Frame, chapter: StageData.Chapter, onChoose: (stageId: string) -> ())
+	local p = Store.profile
+	local list = if chapter.hard then StageData.hard else StageData.chapters
+	Kit.plate(parent, {
+		Name = "Chapter",
+		Position = UDim2.fromOffset(298, 56),
+		width = 252,
+		height = 40,
+		tone = if chapter.hard then "red" else "violet",
+		text = string.upper(`{chapter.id}. {chapter.name}`),
+		textSize = Theme.SMALL,
+	})
+	for _, step in { -1, 1 } do
+		local other = list[chapter.id + step]
+		Kit.button(parent, {
+			Name = if step < 0 then "LastWorld" else "NextWorld",
+			Position = UDim2.fromOffset(if step < 0 then 262 else 540, 53),
+			Size = UDim2.fromOffset(44, 44),
+			icon = if step < 0 then "ARROW_LEFT" else "ARROW_RIGHT",
+			iconSize = 24,
+			kind = "secondary",
+			enabled = other ~= nil,
+			ready = other ~= nil and Stages.chestReady(p, other.id, other.hard),
+			ZIndex = 3,
+			onPress = function()
+				onChoose(Map.enter(other))
+			end,
+		})
+	end
+	if not Store.flag("HARD_MODE") or not (Ftue.unlocked(p, "HARD_MODE") or Ftue.teased(p, "HARD_MODE")) then
+		return
+	end
+	for i, mode in { StageData.chapters, StageData.hard } do
+		local there = mode[chapter.id]
+		local on = there.hard == chapter.hard
+		Kit.button(parent, {
+			Name = if there.hard then "Hard" else "Normal",
+			Position = UDim2.fromOffset(262 + (i - 1) * 94, 102),
+			Size = UDim2.fromOffset(90, 44),
+			text = if there.hard then "HARD" else "NORMAL",
+			textSize = Theme.SMALL,
+			tone = if not on then "quiet" elseif there.hard then "red" else "violet",
+			ready = not on and Stages.chestReady(p, there.id, there.hard),
+			ZIndex = 3,
+			onPress = function()
+				if not on then
+					onChoose(Map.enter(there))
+				end
+			end,
+		})
+	end
+end
+
 -- Draws a chapter into `parent`, Map.SIZE big.
-function Map.draw(parent: Frame, chapterId: number, chosen: string, onChoose: (stageId: string) -> ())
+function Map.draw(parent: Frame, chapter: StageData.Chapter, chosen: string, onChoose: (stageId: string) -> ())
 	parent:ClearAllChildren()
-	local chapter = StageData.chapters[chapterId]
-	local nextId = Stages.nextStory(Store.profile)
+	local nextId = Stages.nextIn(Store.profile, chapter)
+	if nextId and not Stages.unlocked(Store.profile, StageData.get(nextId) :: any) then
+		nextId = nil
+	end
 	local at = 0
 	for i, stageId in chapter.stages do
 		if stageId == nextId then
 			at = i
 		end
 	end
-	Landscape.draw(parent, UDim2.fromOffset(0, 48))
-	road(parent, if at > 0 then at else #chapter.stages)
-	Kit.plate(parent, {
-		Name = "Chapter",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromOffset(Map.SIZE.X + 4, 40),
-		width = 268,
-		height = 38,
-		tone = "violet",
-		text = string.upper(chapter.name),
-		textSize = Theme.SMALL,
-	})
+	Landscape.draw(parent, UDim2.fromOffset(0, 48), chapter.id, chapter.hard)
+	local walked = if Stages.nextIn(Store.profile, chapter) then at else #chapter.stages
+	road(parent, walked)
+	header(parent, chapter, onChoose)
 	for i, stageId in chapter.stages do
 		drawStage(parent, StageData.get(stageId) :: any, stageId == chosen, i == at, function()
 			onChoose(stageId)

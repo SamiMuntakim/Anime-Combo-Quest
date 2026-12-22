@@ -39,6 +39,7 @@ type Record = {
 	session: Session,
 	saved: ProfileStore.Profile<any>,
 	policy: Policy,
+	passesKnown: boolean, -- Roblox answered for every pass
 	greeted: boolean, -- the client said hello and got its full profile
 }
 
@@ -103,7 +104,9 @@ local function context(record: Record): Types.Ctx
 		flags = flags(),
 		passes = passesOf(record),
 		trials = trialsOf(record),
+		passesPending = not record.passesKnown,
 		restricted = record.policy.paidRandomRestricted,
+		policyPending = not record.policy.ready,
 		canTrade = record.policy.paidTrading,
 		previewUnits = IS_STUDIO,
 		serverXpMult = serverXpMult,
@@ -122,6 +125,7 @@ local function sessionInfo(record: Record): Protocol.Session
 		isStudio = IS_STUDIO,
 		serverXpMult = serverXpMult,
 		disabledArt = LiveConfig.disabledArt(),
+		disabledProducts = LiveConfig.disabledProducts(),
 		celebration = celebration,
 		policy = record.policy,
 	}
@@ -232,6 +236,7 @@ local function load(player: Player)
 		session = { player = player, profile = profile, passes = {}, trials = {} },
 		saved = saved,
 		policy = { ready = false, paidRandomRestricted = true, paidTrading = false, ads = false }, -- denied until known
+		passesKnown = false,
 		greeted = false,
 	}
 	records[player] = record
@@ -278,6 +283,13 @@ end
 function SessionService.get(player: Player): Session?
 	local record = records[player]
 	return if record then record.session else nil
+end
+
+-- This player's side of every rule, as Meta.run sees it: with gifted passes and
+-- what Roblox allows them.
+function SessionService.ctx(player: Player): Types.Ctx?
+	local record = records[player]
+	return if record then context(record) else nil
 end
 
 -- For server code: may call internal actions.
@@ -363,11 +375,20 @@ function SessionService.setPasses(player: Player, passes: { [string]: boolean },
 	end
 end
 
+-- Roblox has answered for every pass at least once.
+function SessionService.setPassesKnown(player: Player)
+	local record = records[player]
+	if record then
+		record.passesKnown = true
+	end
+end
+
 function SessionService.setPolicy(player: Player, policy: Policy)
 	local record = records[player]
 	if record then
 		record.policy = policy
 		send(record, { session = sessionInfo(record) })
+		refresh(record) -- some mail waits for this
 	end
 end
 
@@ -386,6 +407,17 @@ function SessionService.notify(player: Player?, notice: Notice)
 			send(record, { notice = notice })
 		end
 	end
+end
+
+-- Raids live on this server and not in a save, so their news comes from
+-- RaidService. False while the client isn't ready for it yet.
+function SessionService.sendRaid(player: Player, raid: Protocol.RaidLive): boolean
+	local record = records[player]
+	if not record or not record.greeted then
+		return false
+	end
+	send(record, { raid = raid })
+	return true
 end
 
 -- The client is ready. Waits for the save, then sends everything.
@@ -432,9 +464,12 @@ end
 function SessionService.start()
 	store = openStore()
 
-	local last = { flags(), LiveConfig.disabledArt() }
+	local function live(): { any }
+		return { flags(), LiveConfig.disabledArt(), LiveConfig.disabledProducts() }
+	end
+	local last = live()
 	LiveConfig.onRefresh(function()
-		local new = { flags(), LiveConfig.disabledArt() }
+		local new = live()
 		if Table.equal(new, last) then
 			return
 		end

@@ -104,26 +104,15 @@ local function choiceCard(parent: Frame, view: CheckIn.View, day: CheckIn.DayVie
 			ZIndex = if n == 1 then 3 else 2,
 		})
 	end
-	if shown == 0 then
-		Kit.icon(inside, "AWAKEN_MAT", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(64, 64),
-		})
-	end
-	Kit.heading(
-		card,
-		if shown == 0 then `{choice.shards} SHARDS` elseif tall then "PICK A" else `PICK AN {choice.rarity}`,
-		{
-			Name = "Pick",
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 6, 1, if tall then -62 else -38),
-			Size = UDim2.new(1, -12, 0, 20),
-			TextSize = Theme.SMALL,
-			fit = true,
-		}
-	)
-	if tall and shown > 0 then
+	Kit.heading(card, if tall then "PICK A" else `PICK AN {choice.rarity}`, {
+		Name = "Pick",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 6, 1, if tall then -62 else -38),
+		Size = UDim2.new(1, -12, 0, 20),
+		TextSize = Theme.SMALL,
+		fit = true,
+	})
+	if tall then
 		Kit.heading(card, choice.rarity, {
 			Name = "Rarity",
 			AnchorPoint = Vector2.new(0, 1),

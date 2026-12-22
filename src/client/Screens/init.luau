@@ -50,6 +50,36 @@ local GATES: { [string]: Gate } = {
 	Quests = { feature = "QUESTS" },
 	CheckIn = { feature = "CHECK_IN" },
 	Codes = { feature = "CODES" },
+	Pets = {
+		feature = "PETS",
+		open = function()
+			return Store.flag("PETS")
+		end,
+	},
+	Arena = {
+		feature = "ARENA",
+		open = function()
+			return Store.flag("ARENA")
+		end,
+	},
+	Raid = {
+		feature = "RAIDS",
+		open = function()
+			return Store.flag("RAIDS")
+		end,
+	},
+	Auction = {
+		feature = "AUCTION",
+		open = function()
+			return Store.flag("AUCTION")
+		end,
+	},
+	Leaders = {
+		feature = "LEADERS",
+		open = function()
+			return Store.flag("HUB")
+		end,
+	},
 	Event = {
 		feature = "EVENTS",
 		open = function()

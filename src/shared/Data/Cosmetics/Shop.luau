@@ -4,7 +4,8 @@
 -- the unit, and `color2`, the color of its finishing hits; a plain recolor has
 -- neither. `text` may only promise what the client really draws.
 
-local STARTER_PASS, VIP_PASS = "Starter Style pass", "VIP Style pass"
+local STARTER, VIP = "Starter Bundle", "VIP pass"
+local HERO, LEGEND = "Hero Bundle", "Legend Bundle"
 
 type Rgb = { number }
 
@@ -49,7 +50,7 @@ skin(
 	{ -150, 0.8, 0.95 },
 	nil,
 	nil,
-	STARTER_PASS
+	STARTER
 )
 skin(
 	"yellow_flash",
@@ -199,6 +200,52 @@ skin(
 	{ 255, 210, 95 }
 )
 
+-- Shrine Tyrant
+skin("shrine_tyrant", "lagoon", "Lagoon Tyrant", "A sea-green sash and olive trousers.", "RECOLOR", { 180, 1, 1.1 })
+skin(
+	"shrine_tyrant",
+	"midnight_rite",
+	"Midnight Rite",
+	"A bright violet sash and slate-blue trousers, with a purple glow and violet finishing hits.",
+	"EDITION",
+	{ -60, 1.15, 1.2 },
+	{ 165, 80, 255 },
+	{ 225, 170, 255 }
+)
+
+-- Tidebreaker
+skin(
+	"tidebreaker",
+	"lagoon",
+	"Lagoon Breaker",
+	"A teal vest, sandy shorts and a blue ribbon on the hat.",
+	"RECOLOR",
+	{ 180, 0.95, 1.05 }
+)
+skin(
+	"tidebreaker",
+	"sunset",
+	"Sunset Breaker",
+	"A purple vest, sea-green shorts and a pink ribbon on the hat, with a pink glow and coral finishing hits.",
+	"EDITION",
+	{ -60, 1, 1.15 },
+	{ 255, 85, 130 },
+	{ 255, 175, 140 }
+)
+
+-- Jade Empress
+skin("jade_empress", "evergreen", "Evergreen Empress", "A deep green dress.", "RECOLOR", { 150, 0.9, 1.05 })
+skin(
+	"jade_empress",
+	"starlit",
+	"Starlit Empress",
+	"A royal blue dress with bronze embroidery, a cool blue glow and icy finishing hits.",
+	"EDITION",
+	{ -120, 1, 1.2 },
+	{ 80, 130, 255 },
+	{ 190, 220, 255 }
+)
+
 -- Come with a showpiece skin.
 add({
 	id = "aura_emerald_tempest",
@@ -237,7 +284,7 @@ add({
 	source = "Comes with Cosmic Frost",
 })
 
--- Come with a pass.
+-- Come with a pass or a bundle.
 add({
 	id = "frame_midnight",
 	kind = "FRAME",
@@ -245,7 +292,7 @@ add({
 	text = "A deep blue frame for your portrait, with a moon on top.",
 	color = { 50, 70, 200 },
 	color2 = { 150, 190, 255 },
-	source = STARTER_PASS,
+	source = STARTER,
 })
 add({
 	id = "trail_midnight",
@@ -254,7 +301,51 @@ add({
 	text = "A blue streak flows behind your unit.",
 	color = { 80, 110, 255 },
 	color2 = { 190, 215, 255 },
-	source = STARTER_PASS,
+	source = STARTER,
+})
+add({
+	id = "frame_hero",
+	kind = "FRAME",
+	name = "Hero Frame",
+	text = "A bright red frame for your portrait, with a golden bolt on top.",
+	color = { 215, 50, 50 },
+	color2 = { 255, 215, 90 },
+	source = HERO,
+})
+add({
+	id = "trail_hero",
+	kind = "TRAIL",
+	name = "Hero Trail",
+	text = "A red and gold streak flows behind your unit.",
+	color = { 235, 60, 50 },
+	color2 = { 255, 220, 100 },
+	source = HERO,
+})
+add({
+	id = "title_legend",
+	kind = "TITLE",
+	name = "Living Legend",
+	text = "A royal purple nameplate under your name.",
+	color = { 190, 110, 255 },
+	source = LEGEND,
+})
+add({
+	id = "frame_legend",
+	kind = "FRAME",
+	name = "Legend Frame",
+	text = "A royal purple and gold frame for your portrait, with a crown on top.",
+	color = { 125, 55, 205 },
+	color2 = { 255, 220, 120 },
+	source = LEGEND,
+})
+add({
+	id = "aura_legend",
+	kind = "AURA",
+	name = "Legend Aura",
+	text = "A purple and gold glow with lightning around your unit.",
+	color = { 150, 70, 240 },
+	color2 = { 255, 215, 110 },
+	source = LEGEND,
 })
 add({
 	id = "sound_fanfare",
@@ -270,7 +361,7 @@ add({
 	name = "VIP",
 	text = "A shiny gold VIP nameplate under your name.",
 	color = { 255, 205, 70 },
-	source = VIP_PASS,
+	source = VIP,
 })
 add({
 	id = "frame_vip",
@@ -279,7 +370,7 @@ add({
 	text = "A shiny gold frame for your portrait, with a crown on top.",
 	color = { 230, 170, 40 },
 	color2 = { 255, 235, 150 },
-	source = VIP_PASS,
+	source = VIP,
 })
 add({
 	id = "aura_vip",
@@ -288,7 +379,7 @@ add({
 	text = "A soft gold glow with rising sparks around your unit.",
 	color = { 255, 205, 70 },
 	color2 = { 255, 245, 190 },
-	source = VIP_PASS,
+	source = VIP,
 })
 add({
 	id = "pose_vip",
@@ -296,7 +387,7 @@ add({
 	name = "Golden Victory",
 	text = "Your team stands in beams of gold light when you win.",
 	color = { 255, 205, 70 },
-	source = VIP_PASS,
+	source = VIP,
 })
 
 -- Sold on their own.

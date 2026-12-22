@@ -27,16 +27,25 @@ function Sound.confirm()
 end
 
 function Sound.back()
-	Sound.play("tap", 0.75)
+	Sound.play("back")
+end
+
+function Sound.tab()
+	Sound.play("tab")
 end
 
 -- Something can't be done.
 function Sound.deny()
-	Sound.play("dodge", 0.7)
+	Sound.play("error")
 end
 
 function Sound.reward()
-	Sound.play("victory", 1.1)
+	Sound.play("claim")
+end
+
+-- Somebody joined: rarer sounds bigger.
+function Sound.reveal(rarity: string)
+	Sound.play("reveal_" .. string.lower(rarity))
 end
 
 function Sound.setVolume(volume: number)

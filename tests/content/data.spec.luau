@@ -141,7 +141,7 @@ return function(t)
 			end
 		end)
 
-		t.it("mobs have an Attack, elites also a Skill, and they build", function()
+		t.it("mobs have an Attack, elites also a Skill and maybe a Chase, and they build", function()
 			for _, id in Mobs.order do
 				local mob = Mobs.byId[id]
 				if Units.byId[id] then
@@ -149,6 +149,8 @@ return function(t)
 				end
 				if (mob.kit.SKILL ~= nil) ~= (mob.tier == "ELITE") then
 					error(`{id}: only elites have a Skill`)
+				elseif mob.kit.CHASE and mob.tier ~= "ELITE" then
+					error(`{id}: only elites chase`)
 				end
 				local built = Snapshot.unit(id, { level = 3 })
 				for slot, move in built.kit do
@@ -160,7 +162,11 @@ return function(t)
 		end)
 
 		t.it("every chapter has ten stages of 1 to 4 known mobs, with bosses at 5 and 10", function()
-			for _, chapter in Stages.chapters do
+			local all = table.clone(Stages.chapters)
+			for _, chapter in Stages.hard do
+				table.insert(all, chapter)
+			end
+			for _, chapter in all do
 				t.expect(#chapter.stages).toBe(10)
 				for i, stageId in chapter.stages do
 					local stage = Stages.get(stageId) :: Stages.StageDef

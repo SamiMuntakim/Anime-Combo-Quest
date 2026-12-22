@@ -109,9 +109,17 @@ add(
 	"TITLE",
 	"title_road_master",
 	"Road Master",
-	"An amber nameplate for walking the whole Mountain Road.",
+	"An amber nameplate for finding your way through all of Redwake Harbor.",
 	"Chapter 1 star chest",
 	{ 240, 180, 90 }
+)
+add(
+	"TITLE",
+	"title_veil_lifter",
+	"Veil Lifter",
+	"A deep violet nameplate. No mask in the village fooled you.",
+	"Chapter 2 star chest",
+	{ 170, 130, 245 }
 )
 add(
 	"TITLE",
@@ -174,6 +182,91 @@ add("TITLE", "title_old_friend", "Old Friend", "A warm rose nameplate. We saved 
 	140,
 	160,
 })
+
+---------------------------------------------------------------------------
+-- Arena, at the end of a season (Data/Arena)
+---------------------------------------------------------------------------
+
+local ARENA = "Arena season rewards"
+
+add("TITLE", "title_arena_brawler", "Arena Brawler", "A steel-blue nameplate. You can take a punch.", ARENA, {
+	110,
+	165,
+	235,
+})
+add(
+	"FRAME",
+	"frame_arena_rival",
+	"Crossed Blades",
+	"A teal frame with a bolt at the top, for a real rival.",
+	ARENA,
+	{ 30, 140, 150 },
+	{ 170, 250, 230 }
+)
+add("TITLE", "title_arena_ace", "Arena Ace", "A bright violet nameplate. People know your team.", ARENA, {
+	190,
+	130,
+	255,
+})
+add(
+	"FRAME",
+	"frame_arena_master",
+	"Master's Ring",
+	"A deep red frame with a gold line and a crown.",
+	ARENA,
+	{ 170, 35, 55 },
+	{ 255, 210, 110 }
+)
+add("TITLE", "title_arena_champion", "Arena Champion", "A golden nameplate that took a whole season to win.", ARENA, {
+	255,
+	205,
+	70,
+})
+add("TITLE", "title_skybreaker", "Skybreaker", "A blazing pink nameplate for the very top of the Arena.", ARENA, {
+	255,
+	100,
+	140,
+})
+add(
+	"FRAME",
+	"frame_skybreaker",
+	"Broken Sky",
+	"A sunset-pink frame with a star on top and one in every corner.",
+	ARENA,
+	{ 220, 50, 100 },
+	{ 255, 235, 170 }
+)
+
+---------------------------------------------------------------------------
+-- Raids (Data/Raids)
+---------------------------------------------------------------------------
+
+add("TITLE", "title_giant_toppler", "Giant Toppler", "A magma-orange nameplate. They fell, you stood.", "Hard raids", {
+	245,
+	130,
+	60,
+})
+add(
+	"FRAME",
+	"frame_molten_crown",
+	"Molten Crown",
+	"A black stone frame with a glowing crack and a crown.",
+	"Extreme raids",
+	{ 62, 50, 66 },
+	{ 255, 140, 50 }
+)
+add(
+	"TITLE",
+	"title_raid_captain",
+	"Raid Captain",
+	"A sky-blue nameplate for the one who brings friends.",
+	ACHIEVEMENT,
+	{
+		95,
+		190,
+		250,
+	}
+)
 
 ---------------------------------------------------------------------------
 -- Codes

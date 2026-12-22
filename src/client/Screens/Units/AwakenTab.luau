@@ -26,17 +26,14 @@ local AwakenTab = {}
 local function tiers(unitId: string): { { title: string, text: string } }
 	local def = Units.byId[unitId]
 	local passive = Passives[def.passive]
-	-- The awakened text is the normal one plus "Awakened: what is new".
-	local new =
-		string.gsub(string.sub(Awakening.passive(passive).text or "", #(passive.text or "") + 2), "^Awakened: ", "")
 	return {
 		{
 			title = `BETTER {string.upper(passive.name)}`,
-			text = string.upper(string.sub(new, 1, 1)) .. string.sub(new, 2),
+			text = Awakening.gain(passive),
 		},
 		{
 			title = "BIGGER ULT",
-			text = `{Moves[def.kit.ULT].name} is {Text.percent(Economy.AWAKEN_POTENCY)} stronger.`,
+			text = `{Moves[def.kit.ULT].name} is {Text.percent(Economy.AWAKEN_ULT)} stronger.`,
 		},
 		{ title = "MORE POWER", text = `+{Text.percent(Economy.AWAKEN_STATS)} HP, ATK and DEF.` },
 	}

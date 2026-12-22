@@ -33,7 +33,7 @@ local list: { PassiveDef } = {
 	{
 		id = "cherry_blossom_medic_passive",
 		name = "Overflowing Bloom",
-		text = "Half of the healing past full HP becomes a Shield.",
+		text = "50% of the healing past full HP becomes a Shield.",
 		overhealShield = 0.5,
 	},
 	-- He can teleport to anyone he has marked (Defense Down), as often as he likes, so he

@@ -53,7 +53,6 @@ function Waves.draw(parent: Frame, chosen: string, onChoose: (stageId: string) -
 	parent:ClearAllChildren()
 	local p = Store.profile
 	if not Stages.wavesOpen(p) then
-		local story = StageData.chapters[1].stages
 		local card = Kit.panel(parent, {
 			Name = "Closed",
 			Position = UDim2.fromOffset(20, 90),
@@ -62,7 +61,7 @@ function Waves.draw(parent: Frame, chosen: string, onChoose: (stageId: string) -
 		Kit.empty(card, {
 			icon = "LOCK",
 			title = "INFINITE WAVES",
-			text = `Beat {Info.title(StageData.get(story[#story]) :: any)} to open them.`,
+			text = `Beat {Info.title(StageData.get(StageData.WAVES_AFTER) :: any)} to open them.`,
 		})
 		return
 	end

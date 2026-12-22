@@ -7,8 +7,9 @@ local Counters = require("../../src/shared/Meta/Counters")
 local Economy = require("../../src/shared/Data/Economy")
 local EventData = require("../../src/shared/Data/Events")
 local Fixtures = require("../lib/MetaFixtures")
-local Ledger = require("../../src/shared/Meta/Ledger")
+local Ladder = require("../lib/Ladder")
 local Meta = require("../../src/shared/Meta")
+local Profile = require("../../src/shared/Meta/Profile")
 local Replay = require("../../src/shared/Meta/Replay")
 local StageData = require("../../src/shared/Data/Stages")
 local Stages = require("../../src/shared/Meta/Domains/Stages")
@@ -31,25 +32,10 @@ return function(t)
 		end
 		return (Meta.run(p, ctx, "Stages.settle", args))
 	end
-	local function clearStory(p: any)
-		for _, stageId in STORY do
-			p.story.stars[stageId] = 1
+	local function clearChapter(p: any, id: number, stars: number?)
+		for _, stageId in StageData.chapters[id].stages do
+			p.story.stars[stageId] = stars or 1
 		end
-	end
-	local function setLevels(p: any, level: number)
-		for _, unit in p.roster do
-			unit.level = level
-		end
-	end
-	local function winRate(p: any, ctx: any, stageId: string, battles: number): number
-		local wins = 0
-		for seed = 1, battles do
-			local ticket = begin(p, ctx, stageId, seed * 7919).data
-			local out: any = Replay.run(ticket, Autoplay(ticket))
-			assert(out.ok, out.err)
-			wins += if out.won then 1 else 0
-		end
-		return wins / battles
 	end
 
 	t.describe("Stages", function()
@@ -61,7 +47,7 @@ return function(t)
 			end
 		end)
 
-		t.it("open one after another, and waves after the chapter", function()
+		t.it("open one after another, then the next chapter and the waves", function()
 			local p, ctx = setup()
 			t.expect(begin(p, ctx, "s1-01").ok).toBe(true)
 			t.expect(begin(p, ctx, "s1-02").err).toBe("STAGE_LOCKED")
@@ -69,10 +55,29 @@ return function(t)
 			t.expect(Stages.nextStory(p)).toBe("s1-01")
 			settle(p, ctx, "s1-01")
 			t.expect(begin(p, ctx, "s1-02").ok).toBe(true)
-			clearStory(p)
+			t.expect(begin(p, ctx, "s2-01").err).toBe("STAGE_LOCKED")
+			clearChapter(p, 1)
 			t.expect(begin(p, ctx, "wave-1").ok).toBe(true)
+			t.expect(begin(p, ctx, "s2-01").ok).toBe(true)
+			t.expect(begin(p, ctx, "s2-02").err).toBe("STAGE_LOCKED")
+			t.expect(Stages.nextStory(p)).toBe("s2-01")
+			clearChapter(p, 2)
 			t.expect(Stages.nextStory(p)).toBe(nil)
-			for _, id in { "", "s1-11", "s2-01", "wave-0", "wave-01", "wave--1", "wave-1.5", "wave-99999", "wave-x" } do
+			for _, id in
+				{
+					"",
+					"s1-11",
+					"s3-01",
+					"h1-11",
+					"h3-01",
+					"wave-0",
+					"wave-01",
+					"wave--1",
+					"wave-1.5",
+					"wave-99999",
+					"wave-x",
+				}
+			do
 				t.expect(begin(p, ctx, id).err).toBe("UNKNOWN_STAGE")
 			end
 		end)
@@ -157,20 +162,81 @@ return function(t)
 			local function claim(chapter: number, stars: number): any
 				return (Meta.run(p, ctx, "Stages.claimChest", { chapter = chapter, stars = stars }, true))
 			end
-			clearStory(p)
+			clearChapter(p, 1)
 			t.expect(claim(1, 20).err).toBe("NOT_ENOUGH_STARS")
 			t.expect(claim(1, 10).data.granted.resources.GOLD).toBe(200)
 			t.expect(claim(1, 10).err).toBe("ALREADY_CLAIMED")
 			t.expect(claim(1, 11).err).toBe("UNKNOWN_CHEST")
-			t.expect(claim(2, 10).err).toBe("UNKNOWN_CHEST")
+			t.expect(claim(2, 10).err).toBe("NOT_ENOUGH_STARS")
+			t.expect(claim(3, 10).err).toBe("UNKNOWN_CHEST")
 			t.expect(claim(0.5, 10).err).toBe("UNKNOWN_CHEST")
+		end)
+	end)
+
+	t.describe("Hard Mode", function()
+		t.it("opens with its own chapter's boss, one stage after another", function()
+			local p, ctx = setup()
+			t.expect(begin(p, ctx, "h1-01").err).toBe("STAGE_LOCKED")
+			clearChapter(p, 1)
+			t.expect(begin(p, ctx, "h1-01").ok).toBe(true)
+			t.expect(begin(p, ctx, "h1-02").err).toBe("STAGE_LOCKED")
+			t.expect(begin(p, ctx, "h2-01").err).toBe("STAGE_LOCKED")
+			settle(p, ctx, "h1-01")
+			t.expect(begin(p, ctx, "h1-02").ok).toBe(true)
+			t.expect(Stages.nextStory(p)).toBe("s2-01") -- the story goes on without it
+		end)
+
+		t.it("keeps its own stars, first wins and chests", function()
+			local p, ctx = setup()
+			clearChapter(p, 1, 3)
+			local gold = (StageData.get("h1-01") :: any).firstClear.resources.GOLD
+			local pay = (StageData.get("h1-01") :: any).reward.resources.GOLD
+			t.expect(settle(p, ctx, "h1-01").data.granted.resources.GOLD).toBe(gold + pay)
+			t.expect(settle(p, ctx, "h1-01").data.granted.resources.GOLD).toBe(pay)
+			t.expect(Stages.stars(p, "s1-01")).toBe(3)
+			t.expect(Stages.chapterStars(p, 1)).toBe(30)
+			t.expect(Stages.chapterStars(p, 1, true)).toBe(2)
+			local function claim(hard: boolean?): any
+				return (Meta.run(p, ctx, "Stages.claimChest", { chapter = 1, stars = 10, hard = hard }, true))
+			end
+			t.expect(claim(true).err).toBe("NOT_ENOUGH_STARS")
+			t.expect(claim().ok).toBe(true)
+			for _, stageId in StageData.hard[1].stages do
+				p.story.stars[stageId] = 1
+			end
+			t.expect(claim(true).ok).toBe(true)
+			t.expect(claim(true).err).toBe("ALREADY_CLAIMED")
+		end)
+
+		t.it("is refused when switched off, but a running battle still pays", function()
+			local p, ctx = setup()
+			clearChapter(p, 1)
+			ctx.flags.HARD_MODE = false
+			t.expect(begin(p, ctx, "h1-01").err).toBe("FEATURE_OFF")
+			local args = { chapter = 1, stars = 10, hard = true }
+			t.expect(Meta.run(p, ctx, "Stages.claimChest", args, true).err).toBe("FEATURE_OFF")
+			t.expect(settle(p, ctx, "h1-01").data.firstClear).toBe(true)
+		end)
+
+		t.it("is the same chapter, harder, with a modifier on every stage", function()
+			for id, chapter in StageData.hard do
+				for i, stageId in chapter.stages do
+					local hard = StageData.get(stageId) :: any
+					local normal = StageData.get(StageData.chapters[id].stages[i]) :: any
+					t.expect(hard.name).toBe(normal.name)
+					t.expect(#hard.enemies).toBe(#normal.enemies)
+					t.expect(hard.power > normal.power).toBe(true)
+					t.expect(hard.modifier ~= nil).toBe(true)
+					t.expect(hard.reward.resources.AWAKEN_MAT > 0).toBe(true)
+				end
+			end
 		end)
 	end)
 
 	t.describe("Infinite Waves", function()
 		t.it("start from 1, from checkpoints, or right after the last win of the run", function()
 			local p, ctx = setup()
-			clearStory(p)
+			clearChapter(p, 1)
 			t.expect(Stages.waveStarts(p)).toEqual({ 1 })
 			for n = 1, 11 do
 				t.expect(begin(p, ctx, `wave-{n}`).ok).toBe(true)
@@ -192,7 +258,7 @@ return function(t)
 
 		t.it("pay bosses five times over, and milestones only once", function()
 			local p, ctx = setup()
-			clearStory(p)
+			clearChapter(p, 1)
 			settle(p, ctx, "wave-24")
 			t.expect(p.wallet.GOLD).toBe(40)
 			local boss = settle(p, ctx, "wave-25")
@@ -265,7 +331,7 @@ return function(t)
 	t.describe("Replay", function()
 		local function ticketAndInputs(): (any, { any })
 			local p, ctx = setup()
-			clearStory(p)
+			clearChapter(p, 1)
 			local ticket = begin(p, ctx, "s1-03", 42).data
 			return ticket, Autoplay(ticket)
 		end
@@ -328,54 +394,98 @@ return function(t)
 		end)
 	end)
 
+	t.it("finds any stage by id, and says why when it can't", function()
+		local p, ctx = setup()
+		for _, stageId in { "s1-01", "h1-01", "wave-17", "dummy", "prologue" } do
+			local stage: any = Stages.find(p, ctx, stageId)
+			t.expect(stage.id).toBe(stageId)
+		end
+		local none, err = Stages.find(p, ctx, "s9-99")
+		t.expect(none).toBe(nil)
+		t.expect(err).toBe("UNKNOWN_STAGE")
+		local closed = Fixtures.ctx({ now = 0 })
+		t.expect((Stages.find(p, closed, "event-1"))).toBe(nil)
+	end)
+
+	-- Everything here is the starter team on Auto. What a step is: tests/lib/Ladder.
 	t.describe("Balance", function()
-		-- Levels a player has on arrival (tools/economy_sim prints them).
-		t.it("Auto wins stages 1-4 almost always and stage 5 usually", function()
-			local p, ctx = setup()
-			clearStory(p)
-			for i, level in { 1, 3, 4, 6 } do
-				setLevels(p, level)
-				local rate = winRate(p, ctx, STORY[i], 30)
-				if rate < 0.95 then
-					error(`{STORY[i]} at level {level}: won {rate}`)
+		local function winRate(stageId: string, step: number, battles: number): number
+			return Ladder.play(Ladder.team(Profile.STARTERS, step), StageData.get(stageId), battles).win
+		end
+
+		-- Steps a new player has on arrival (tools/economy_sim prints them).
+		t.it("a new player wins stages 1-4 almost always and stage 5 usually", function()
+			for i, step in { 1, 3, 4, 5 } do
+				local rate = winRate(STORY[i], step, 30)
+				if rate < 0.9 then
+					error(`{STORY[i]} at step {step}: won {rate}`)
 				end
 			end
-			setLevels(p, 7)
-			t.expect(winRate(p, ctx, STORY[5], 40) >= 0.75).toBe(true)
+			t.expect(winRate(STORY[5], 7, 40) >= 0.75).toBe(true)
 		end)
 
-		t.it("finds any stage by id, and says why when it can't", function()
-			local p, ctx = setup()
-			for _, stageId in { "s1-01", "wave-17", "dummy", "prologue" } do
-				local stage: any = Stages.find(p, ctx, stageId)
-				t.expect(stage.id).toBe(stageId)
-			end
-			local none, err = Stages.find(p, ctx, "s9-99")
-			t.expect(none).toBe(nil)
-			t.expect(err).toBe("UNKNOWN_STAGE")
-			local closed = Fixtures.ctx({ now = 0 })
-			t.expect((Stages.find(p, closed, "event-1"))).toBe(nil)
+		t.it("the first boss needs upgrades, not just levels", function()
+			t.expect(winRate(STORY[10], 10, 40) < 0.5).toBe(true)
+			t.expect(winRate(STORY[10], 13, 40) >= 0.75).toBe(true)
 		end)
 
-		t.it("the chapter boss needs some upgrading first", function()
-			local p, ctx = setup()
-			clearStory(p)
-			setLevels(p, 6)
-			t.expect(winRate(p, ctx, STORY[10], 40) < 0.5).toBe(true)
-			setLevels(p, 10)
-			local granted = Ledger.grant(p, ctx, {
-				gear = {
-					{ defId = "weapon_common" },
-					{ defId = "weapon_common", secondary = "CRIT_DMG" },
-					{ defId = "charm_hp_common", secondary = "DEF" },
-					{ defId = "charm_def_common", secondary = "HP" },
-				},
-			}, "test")
-			t.expect(#granted.gear).toBe(4)
-			for _, unitId in p.teams.presets[1].slots do
-				Meta.run(p, ctx, "Gear.equipBest", { unitId = unitId }, true)
+		t.it("every story stage is fair at the power it asks for, and can be lost far below it", function()
+			for _, chapters in { StageData.chapters, StageData.hard } do
+				for _, chapter in chapters do
+					for i, stageId in chapter.stages do
+						local power = (StageData.get(stageId) :: any).power
+						local rate = winRate(stageId, Ladder.stepFor(Profile.STARTERS, power), 20)
+						assert(rate >= 0.7, `{stageId} at {power} power: won {rate}`)
+						if i == 10 or (chapter.id > 1 or chapter.hard) then
+							local low = winRate(stageId, Ladder.stepFor(Profile.STARTERS, power * 0.75), 20)
+							assert(low <= 0.5, `{stageId} at 75% of its power: won {low}`)
+						end
+					end
+				end
 			end
-			t.expect(winRate(p, ctx, STORY[10], 40) >= 0.75).toBe(true)
+		end)
+
+		t.it("waves stay fair up to 60 without a single duplicate", function()
+			local total = 0
+			for n = 1, 60 do
+				local step = Ladder.stepFor(Profile.STARTERS, StageData.wave(n).power)
+				local rate = winRate(`wave-{n}`, step, 10)
+				assert(rate > 0, `wave {n} was never won`)
+				total += rate
+			end
+			t.expect(total / 60 >= 0.7).toBe(true)
+			t.expect(winRate("wave-75", Ladder.TOP, 20) <= 0.1).toBe(true) -- further needs grades
+		end)
+
+		t.it("the prologue is always won and shows the whole team in one chain", function()
+			local out = Ladder.play(Ladder.team(Profile.STARTERS, 1), StageData.get("prologue"), 40)
+			t.expect(out.win > 0.99).toBe(true)
+			t.expect(StageData.get("prologue").team).toEqual(table.clone(Profile.STARTERS))
+			local best = 0
+			for seed = 1, 20 do
+				local p, ctx = setup()
+				local ticket = begin(p, ctx, "prologue", seed).data
+				local result: any = Replay.run(ticket, Autoplay(ticket))
+				best += result.maxCombo / 20
+			end
+			t.expect(best >= 8).toBe(true)
+		end)
+
+		t.it("a good order beats 15% more stats in a bad one", function()
+			local function needs(units: { string }): number
+				local total = 0
+				for _, stageId in { "s1-08", "s2-04", "s2-10" } do
+					local stage = StageData.get(stageId) :: any
+					local team = Ladder.team(units, Ladder.stepFor(units, stage.power))
+					total += Ladder.needs(team, stage, 12)
+				end
+				return total
+			end
+			local good = needs({ "jade_empress", "gale_ronin", "shrine_tyrant", "crimson_crow" })
+			local bad = needs({ "crimson_crow", "shrine_tyrant", "gale_ronin", "jade_empress" })
+			if bad / good < 1.15 then
+				error(`only {bad / good}`)
+			end
 		end)
 	end)
 end

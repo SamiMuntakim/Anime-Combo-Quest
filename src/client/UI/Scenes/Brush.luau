@@ -100,7 +100,10 @@ function Brush.tower(
 		w -= 12
 	end
 	rect(x - 1, y - 14, 2, 14, color)
-	rect(x - 3, y - 9, 6, 2, color)
+	-- Rings on the tip, smaller towards the top.
+	for i = 0, 2 do
+		rect(x - 4 + i, y - 4 - i * 3, 8 - i * 2, 2, color)
+	end
 end
 
 -- A cord that sags between two points. Calls `each` along it, `count` times.

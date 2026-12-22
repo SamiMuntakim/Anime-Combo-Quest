@@ -12,6 +12,8 @@
 -- wait    seconds to let pass before the picture
 -- size    2 doubles the pixels (default 1)
 -- out     folder for the PNGs (default /tmp/acq-ui)
+-- people  how many others are on the plaza (default 11)
+-- barred  1 is a player Roblox bars from paid random items
 -- stubs   1 pretends every planned screen exists, so all hub buttons show
 --
 -- "Gallery" shows every piece of the kit; "list" names the screens.
@@ -75,6 +77,12 @@ for _, device in devices do
 		now = now,
 		stubs = options.stubs == "1",
 		gallery = gallery,
+		people = tonumber(options.people) or 11,
+		edit = if options.barred == "1"
+			then function(state)
+				state.restricted = true
+			end
+			else nil,
 	})
 	local id: string? = nil
 	for _, name in page:module("Screens").list() do

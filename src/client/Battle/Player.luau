@@ -17,6 +17,7 @@ local Fx = require("./Fx")
 local Hud = require("./Hud")
 local MoveClip = require("./MoveClip")
 local MoveStaging = require("./MoveStaging")
+local Pet = require("./Pet")
 local Sfx = require("./Sfx")
 local Sprites = require("./Sprites")
 local Stage = require("./Stage")
@@ -57,6 +58,7 @@ export type Player = typeof(setmetatable(
 		shot: Shot?, -- what the camera follows
 		finalHit: Event?, -- the hit that ends the battle
 		actors: { [string]: Actor.Actor },
+		pets: { [string]: Pet.Pet }, -- by side
 		skip: boolean,
 		combo: number,
 		lastCaster: Actor.Actor?,
@@ -64,6 +66,8 @@ export type Player = typeof(setmetatable(
 		clones: { Actor.Actor },
 		tallies: { [Actor.Actor]: Fx.Tally }, -- damage totals for the move playing now
 		callouts: Callouts.Callouts,
+		links: number, -- chases in this chain so far
+		onEnd: ((won: boolean) -> boolean)?, -- true if it plays the closing music
 		onPassive: ((unitId: string) -> ())?,
 		onHit: ((by: Actor.Actor, target: Actor.Actor, hit: Event, combo: number) -> ())?,
 		skins: { [string]: Sprites.Skin }, -- by unit id, "A1"
@@ -85,6 +89,7 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 		shot = nil :: Shot?,
 		finalHit = nil :: Event?,
 		actors = {},
+		pets = {},
 		skip = false,
 		combo = 0,
 		lastCaster = nil :: Actor.Actor?,
@@ -92,6 +97,8 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 		clones = {},
 		tallies = {},
 		callouts = Callouts.new(clock, stage),
+		links = 0,
+		onEnd = nil :: ((boolean) -> boolean)?,
 		onPassive = nil :: ((unitId: string) -> ())?,
 		onHit = nil :: ((Actor.Actor, Actor.Actor, Event, number) -> ())?,
 		skins = {},
@@ -103,6 +110,9 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 		for _, clone in self.clones do
 			clone:updateFrame()
 		end
+		for _, pet in self.pets do
+			pet:update()
+		end
 		self:aimCamera()
 		self.callouts:update()
 	end)
@@ -110,10 +120,13 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 	stage:whenFit(function()
 		for _, actor in self.actors do
 			local waiting = (actor.pos - actor.home).Magnitude < 1
-			actor.home = stage:home(actor.info.side, actor.info.slot)
+			actor.home = stage:home(actor.info.side, actor.info.slot, actor:height())
 			if waiting then
 				actor:teleport(actor.home)
 			end
+		end
+		for side, pet in self.pets do
+			pet:place(stage, side)
 		end
 	end)
 	return self
@@ -295,7 +308,8 @@ function Player.closeTallies(self: Player)
 	table.clear(self.tallies)
 end
 
-function Player.applyHit(self: Player, beat: Beat, e: Event)
+-- `beat` is nil for hits that aren't part of a move: a pet's.
+function Player.applyHit(self: Player, beat: Beat?, e: Event)
 	if e.type == "GUARD_REDIRECT" then
 		local guardian = self.actors[e.guardian]
 		guardian:setHp(e.hp)
@@ -312,7 +326,7 @@ function Player.applyHit(self: Player, beat: Beat, e: Event)
 	local lying = target.pose == "KNOCKDOWN" or target.pose == "KO"
 	local impact = target.pos - Vector2.new(0, if lying then 20 else 55)
 	-- Moves with their own art bring their own impact effects.
-	if not beat.clip then
+	if not beat or not beat.clip then
 		self.fx:spark(impact, if e.isCrit then Theme.CRIT else Color3.new(1, 1, 1), if e.isCrit then 34 else 24)
 	end
 	self:tally(target)
@@ -328,6 +342,9 @@ function Player.applyHit(self: Player, beat: Beat, e: Event)
 				target:setPose("IDLE")
 			end
 		end)
+	end
+	if not beat then
+		return
 	end
 	if target == beat.primary then
 		self.combo += 1
@@ -436,7 +453,15 @@ end
 -- Event handling
 ---------------------------------------------------------------------------
 
-function Player.setupUnits(self: Player, units: { Event })
+function Player.clearPets(self: Player)
+	for _, pet in self.pets do
+		pet:destroy()
+	end
+	table.clear(self.pets)
+end
+
+function Player.setupUnits(self: Player, units: { Event }, pets: { [string]: Pet.Info })
+	self:clearPets()
 	self.stage:clearWorld()
 	self.shot, self.finalHit = nil, nil
 	table.clear(self.actors)
@@ -454,10 +479,40 @@ function Player.setupUnits(self: Player, units: { Event })
 			maxHp = u.maxHp,
 			skin = self.skins[u.id],
 		}
-		self.actors[u.id] =
-			Actor.new(self.clock, self.stage.world, self.stage.overlays, info, self.stage:home(u.side, u.slot))
+		local sheet = Sprites.get(u.defId)
+		local home = self.stage:home(u.side, u.slot, if sheet then sheet.bodyHeight else nil)
+		self.actors[u.id] = Actor.new(self.clock, self.stage.world, self.stage.overlays, info, home)
+	end
+	for side, info in pets do
+		self.pets[side] = Pet.new(self.clock, self.stage, self.hud.root, side, info)
 	end
 	self.hud:setUnits(units :: any)
+end
+
+-- A pet does its thing as the battle starts. `rest` is everything it caused.
+function Player.playPet(self: Player, e: Event, rest: { Event })
+	local pet = self.pets[e.side]
+	pet:hop()
+	self.sfx:play("dash")
+	-- A pet has a place for words over it, just like a unit.
+	self:callout(pet :: any, string.upper(e.name) .. "!", Theme.GOLD)
+	self:pause(0.4)
+	local struck = false
+	for _, result in rest do
+		if result.type == "HIT_LANDED" or result.type == "GUARD_REDIRECT" then
+			self:applyHit(nil, result)
+			struck = true
+		elseif result.type == "MOVE_DODGED" then
+			self:showDodges({ dodges = { result } } :: any)
+		else
+			self:handle(result)
+		end
+	end
+	if struck then
+		self.sfx:play("hit")
+		self:closeTallies()
+	end
+	self:pause(0.6)
 end
 
 -- Safety net: anyone still out of position when a turn ends goes back to
@@ -480,7 +535,7 @@ local STATUS_LOST = { STATUS_CLEANSED = "CLEANSED", STATUS_DISPELLED = "STRIPPED
 function Player.handle(self: Player, e: Event)
 	local t = e.type
 	if t == "BATTLE_START" then
-		self:setupUnits(e.units)
+		self:setupUnits(e.units, e.pets or {})
 	elseif t == "ROUND_START" then
 		self.hud:setRound(e.round, e.order)
 		self:pause(0.2)
@@ -491,7 +546,7 @@ function Player.handle(self: Player, e: Event)
 		end
 		self.hud:setActive(e.unit)
 		self.actors[e.unit]:countDownStatuses()
-		self.combo = 0
+		self.combo, self.links = 0, 0
 		self:pause(0.15)
 	elseif t == "COMBO_STATE_CLEARED" then
 		local actor = self.actors[e.target]
@@ -541,7 +596,11 @@ function Player.handle(self: Player, e: Event)
 		end
 	elseif STATUS_ON[t] then
 		local actor = self.actors[e.target]
-		local source, ally = self.actors[e.source or ""], self.actors[e.ally or ""]
+		local source: any = self.actors[e.source or ""]
+		local ally = self.actors[e.ally or ""]
+		if e.source == "petA" or e.source == "petB" then
+			source = self.pets[string.sub(e.source, -1)]
+		end
 		actor:setStatus(e.status, true, {
 			turns = e.duration,
 			stacks = e.stacks,
@@ -551,6 +610,7 @@ function Player.handle(self: Player, e: Event)
 		})
 		if e.status == "SHIELD" then
 			actor:setShield(e.value)
+			self.sfx:play("shield")
 		end
 		local info = Theme.STATUS[e.status]
 		if info and t == "STATUS_APPLIED" then
@@ -607,7 +667,10 @@ function Player.handle(self: Player, e: Event)
 	elseif t == "BATTLE_END" then
 		self:pause(0.4)
 		self.shot = nil
-		self.sfx:play(if e.winner == "A" then "victory" else "defeat")
+		local won = e.winner == "A"
+		if not (self.onEnd and self.onEnd(won)) then
+			self.sfx:play(if won then "victory" else "defeat")
+		end
 		self.hud:showResult(
 			if e.winner == "A" then "VICTORY" elseif e.winner == "B" then "DEFEAT" else "DRAW",
 			self.stats
@@ -713,6 +776,8 @@ function Player.playBeat(self: Player, beat: Beat)
 			self:callout(beat.caster, beat.moveName)
 		end
 	elseif beat.kind == "CHASE_TRIGGERED" then
+		self.links += 1
+		self.sfx:play("chase", Sfx.link(self.links))
 		self.hud:setBanner(`{string.upper(beat.caster.info.name)}  >>  {string.upper(beat.moveName)}!`)
 	elseif beat.kind == "COUNTERATTACK_TRIGGERED" then
 		self:callout(beat.caster, "COUNTER!", Theme.STATUS.COUNTERATTACK.color, "COUNTERATTACK")
@@ -773,6 +838,13 @@ function Player.play(self: Player, events: { Event })
 				j += 1
 			end
 			self:playBeat(self:buildBeat(e, table.move(events, i + 1, j - 1, 1, {})))
+			i = j
+		elseif e.type == "PET_TRIGGERED" then
+			local j = i + 1
+			while j <= #events and events[j].type ~= "PET_TRIGGERED" and not BEAT_END[events[j].type] do
+				j += 1
+			end
+			self:playPet(e, table.move(events, i + 1, j - 1, 1, {}))
 			i = j
 		else
 			self:handle(e)

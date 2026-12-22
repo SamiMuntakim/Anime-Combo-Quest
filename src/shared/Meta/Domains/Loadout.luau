@@ -160,7 +160,7 @@ local SETTINGS: { [string]: "level" | "on" | "choice" } = {
 }
 
 -- Send the one value that fits the setting: `level` 0..1, `on` or `choice`.
-local function setSetting(p: Profile, _: Ctx, args: any): Result
+local function setSetting(p: Profile, ctx: Ctx, args: any): Result
 	local kind = SETTINGS[args.key]
 	if not kind then
 		return fail("UNKNOWN_SETTING")
@@ -168,6 +168,8 @@ local function setSetting(p: Profile, _: Ctx, args: any): Result
 	local value = args[kind]
 	if value == nil or (kind == "level" and (value < 0 or value > 1)) or (kind == "choice" and not QUALITY[value]) then
 		return fail("BAD_VALUE")
+	elseif args.key == "skipSummonReveal" and value and not ctx.passes.PASS_SKIP_SUMMON then
+		return fail("NEEDS_PASS")
 	end
 	(p.settings :: any)[args.key] = value
 	return { ok = true, data = { key = args.key, value = value } }

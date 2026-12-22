@@ -27,7 +27,7 @@ Run `rojo serve`, connect, press Play. Studio has every feature switched on, kee
 
 | What | How |
 |---|---|
-| **Create the three products** | `PASS_STARTER_STYLE` (pass, 49), `PASS_COMBO_SOUND` (pass, 35), `PRODUCT_XP_5` (developer product, 29). Paste the ids into `ROBLOX_IDS` in `src/shared/Data/Products.luau`. |
+| **Create the three products** | `BUNDLE_STARTER` (developer product, 99, **not** listed on Roblox's shop page), `PASS_COMBO_SOUND` (pass, 35), `PRODUCT_XP_5` (developer product, 29). Paste the ids into `ROBLOX_IDS` in `src/shared/Data/Products.luau`. |
 | **Upload the finisher sounds** | `assets/sounds/finisher_*.wav`; ids go in `src/client/Battle/SoundIds.luau`. A test refuses to sell a sound that isn't uploaded. Listen to them first: nobody has. |
 | **Refund webhook** | Host a small endpoint for Roblox's refund notice. It adds `[purchaseId] = true` to the DataStore `Refunds` under the player's user id. The game takes the item back on the next join. |
 | **More units** | Four are playable and none is Rare, so 90% of summons give Cherry Blossom Medic and a free player owns everybody in about a week. Summons need Rares and more Epics first. |
@@ -43,3 +43,21 @@ Save a value under the key `config` in the DataStore `LiveConfig` (Studio: `Stud
 ```
 
 The flags and their milestones are in `src/shared/Meta/Flags.luau`. Events and seasons also have dates: see the [LiveOps calendar](../04-economy-and-liveops/liveops-calendar.md).
+
+## Upload the sounds and music
+
+Everything is made by script and **nobody has listened to it yet**. Do that first, on a phone speaker and on headphones. What sounds wrong is changed in `tools/sound/make_sounds.py` or `tools/sound/songs.py` and made again.
+
+1. Listen to all 36 files in `assets/sounds/*.wav` and the 7 in `assets/sounds/music/*.ogg`. Let each loop run round twice: the seam should be inaudible.
+2. Upload them on the [Creator Dashboard](https://create.roblox.com/dashboard/creations) (*Development Items → Audio*) as the account or group that owns the game. Uploads are moderated, and there is a monthly limit; do the music and the four finishers first.
+3. Give the experience permission to use each one (*Permissions* on the asset), or it stays silent in the live game.
+4. Paste the ids. The key is the file name without its ending:
+
+| Files | Ids go in |
+|---|---|
+| `assets/sounds/*.wav` | `id` in `src/client/Battle/SoundIds.luau` |
+| `assets/sounds/music/*.ogg` | `id` in `src/client/UI/SongIds.luau` |
+
+5. Play and check: town, summon (song goes quiet in the Mythic cutscene), a normal fight, a boss, the Arena, a win and a loss. The Music slider is now in Settings.
+
+An id of 0 is safe to ship: a sound uses its Roblox stand-in and a song is silent. The exception is a finisher on sale, which a test refuses.

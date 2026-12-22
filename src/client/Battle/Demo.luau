@@ -5,6 +5,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Arenas = require("./Arenas")
 local Clock = require("./Clock")
 local Controls = require("./Controls")
 local Fx = require("./Fx")
@@ -25,16 +26,22 @@ local Demo = {}
 local TEAM = { "tidebreaker", "orange_fox_ninja", "yellow_flash", "jade_empress" }
 
 -- Every story stage, then an even fight against the other four finished units.
-type Fight = { id: string, name: string, enemies: any, even: boolean? }
+type Fight = { id: string, stageId: string, name: string, enemies: any, even: boolean? }
 local FIGHTS: { Fight } = {}
 for _, chapter in Stages.chapters do
 	for i, stageId in chapter.stages do
 		local stage = Stages.get(stageId) :: any
-		table.insert(FIGHTS, { id = `{chapter.id}-{i}`, name = stage.name, enemies = Snapshot.enemies(stage) })
+		table.insert(FIGHTS, {
+			id = `{chapter.id}-{i}`,
+			stageId = stageId,
+			name = stage.name,
+			enemies = Snapshot.enemies(stage),
+		})
 	end
 end
 table.insert(FIGHTS, {
 	id = "VS",
+	stageId = "arena-vs",
 	name = "Rival Team",
 	enemies = Snapshot.team({ "lightning_avenger", "crimson_crow", "shrine_tyrant", "limitless_frost" }),
 	even = true,
@@ -69,6 +76,7 @@ function Demo.start()
 
 		won = false
 		local fight = FIGHTS[current]
+		stage:setArena(Arenas.pick(fight.stageId))
 		hud.stageLabel.Text = fight.id
 		hud:setBanner(`{fight.id}  {string.upper(fight.name)}`)
 

@@ -40,6 +40,7 @@ local DOMAINS: { [string]: Types.Domain } = {
 	Events = require("@self/Domains/Events"),
 	Season = SeasonDomain,
 	Store = StoreDomain,
+	Revive = require("@self/Domains/Revive"),
 	Loadout = require("@self/Domains/Loadout"),
 	Ftue = require("@self/Domains/Ftue"),
 }
@@ -83,6 +84,8 @@ local function validArg(value: any, kind: string): boolean
 		return type(value) == "number" and value == value and math.abs(value) < 1e9
 	elseif kind == "boolean" then
 		return type(value) == "boolean"
+	elseif kind == "data" then
+		return value ~= nil
 	end
 	-- "strings": a gap-free list
 	if type(value) ~= "table" or #value > MAX_LIST then

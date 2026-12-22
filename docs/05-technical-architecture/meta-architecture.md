@@ -19,7 +19,7 @@ Screens ── App/Net.request(name,args) ─► Router: rate limit ─► Meta.
 3. **Only `Ledger` adds or removes things a player owns.** Every change names a source and is logged.
 4. **Only `Counters` counts activity.** Quests, achievements, events and seasons read its buckets and store nothing but claims.
 5. **The client decides nothing.** It sends an action name with arguments and draws the profile it gets back. It may run pure functions to show previews and costs.
-6. **No Robux path to anything random.** `FREE_GEMS`, gear and tokens are never in a product, directly or through a season, bundle or gift. `tests/content` enforces this.
+6. **The only random thing Robux can lead to is a summon,** through the gems in a product. Everything with gems has a gem-free version for players Roblox bars from that, and the server picks it (PRD D-02). `tests/content` enforces this.
 7. **Prices are never written in the UI.** They come live from Roblox.
 8. **Switched-off features are invisible** and the server refuses them (`Meta/Flags.luau`).
 
@@ -29,7 +29,7 @@ The server does not trust a battle result. `Stages.begin` creates a battle ticke
 
 ## Purchases
 
-`ProcessReceipt` → find the product → skip if this purchase was already granted (profile, then archive) → run `Store.grantPurchase` → wait until the save holds the purchase → `PurchaseGranted`. Passes are asked for live and never saved as owned.
+`ProcessReceipt` → find the product → skip if this purchase was already granted (profile, then archive) → run `Store.grantPurchase` → wait until the save holds the purchase → `PurchaseGranted`. Passes are asked for live; only gifted and bundled ones are saved. Details: [persistence-and-commerce-infra.md](./persistence-and-commerce-infra.md) §3.2.
 
 ## When a day, week or season ends
 

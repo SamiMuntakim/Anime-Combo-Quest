@@ -25,7 +25,7 @@ return function(t)
 	t.describe("Kit", function()
 		t.it("shows every piece without a problem", function()
 			local page = Page.new({ state = "everything", gallery = true })
-			for _, name in { "buttons", "cards", "displays", "overlay" } do
+			for _, name in { "buttons", "cards", "roster", "displays", "overlay" } do
 				page:open("Gallery", { page = name })
 				t.expect(table.concat(page:problems(), "\n")).toBe("")
 			end

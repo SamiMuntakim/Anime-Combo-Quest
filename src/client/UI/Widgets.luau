@@ -9,6 +9,7 @@ local Motion = require("./Motion")
 local Press = require("./Press")
 local Props = require("./Props")
 local Shapes = require("./Shapes")
+local Sound = require("./Sound")
 local Text = require("../App/Text")
 local Theme = require("./Theme")
 
@@ -237,8 +238,10 @@ function Widgets.tabs(parent: Instance, props: Props.Props): Tabs
 		})
 		buttons[tab.id] = { button = button, plate = plate, label = label }
 		Press.bind(button, {
+			quiet = true,
 			press = function()
 				if selected ~= tab.id then
+					Sound.tab()
 					selected = tab.id
 					redraw()
 					Props.call(props.onSelect, tab.id)

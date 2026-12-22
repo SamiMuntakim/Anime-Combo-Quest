@@ -31,7 +31,7 @@ return function(t)
 
 	local function newCloud(players: number): any
 		local cloud = FakeServer.cloud()
-		local features = { SHOP_EXPANDED = true, GIFTS = true }
+		local features = { SHOP_EXPANDED = true, GIFTS = true, PAID_SUMMON = true }
 		cloud.stores.LiveConfig = { config = { flags = features } }
 		cloud.stores.Profiles = {}
 		cloud.stores.Refunds = {}
@@ -160,6 +160,153 @@ return function(t)
 		end)
 	end)
 
+	t.describe("Gems and who may have them", function()
+		local GEMS = "PRODUCT_GEMS_199"
+		local BARRED = { ArePaidRandomItemsRestricted = true }
+
+		local function placements(server: any, name: string): { string }
+			local out = {}
+			for _, call in server.analytics do
+				if call.kind == "custom" and call[1] == name then
+					local fields = {}
+					for _, text in call[3] do
+						table.insert(fields, text)
+					end
+					table.sort(fields)
+					table.insert(out, table.concat(fields, ", "))
+				end
+			end
+			return out
+		end
+
+		test("a payment waits until Roblox has said who may have gems", function()
+			local cloud = newCloud(1)
+			local server = start(cloud)
+			server.policies[1] = "FAIL"
+			local player = enter(server, 1)
+			local accepted: boolean? = nil
+			task.spawn(function()
+				accepted = pay(server, 1, GEMS, "a")
+			end)
+			task.wait(0.1)
+			t.expect(accepted).toBe(nil)
+			t.expect(profile(server, player).commerce.receipts).toEqual({})
+			local asked = server.request(player, "Shop.prompt", { skuId = GEMS, placement = "shop" })
+			t.expect(asked.err).toBe("NOT_READY")
+			t.expect(pay(server, 1, HELPER, "b")).toBe(true) -- everything else goes on
+			server.policies[1] = BARRED
+			server.waitFor("the answer", function()
+				return accepted ~= nil
+			end)
+			t.expect(accepted).toBe(true)
+			t.expect(profile(server, player).wallet.PAID_GEMS).toBe(0)
+			t.expect(profile(server, player).wallet.GOLD).toBe(15000)
+			server.close()
+		end)
+
+		test("leaving while it waits leaves the payment for next time", function()
+			local cloud = newCloud(1)
+			local server = start(cloud)
+			server.policies[1] = "FAIL"
+			local player = enter(server, 1)
+			local accepted: boolean? = nil
+			task.spawn(function()
+				accepted = pay(server, 1, GEMS, "a")
+			end)
+			task.wait(0.05)
+			server.leave(player)
+			server.waitFor("an answer", function()
+				return accepted ~= nil
+			end)
+			t.expect(accepted).toBe(false)
+			server.policies[1] = nil
+			player = enter(server, 1)
+			t.expect(pay(server, 1, GEMS, "a")).toBe(true)
+			t.expect(profile(server, player).wallet.PAID_GEMS).toBe(500)
+			server.close()
+		end)
+
+		test("a crash in the middle never doubles the first-pack bonus", function()
+			for _, delay in { 0, 0.002, 0.004, 0.008 } do
+				local cloud = newCloud(1)
+				local first = start(cloud)
+				local player = enter(first, 1)
+				local answered = false
+				task.spawn(function()
+					pay(first, 1, GEMS, "a")
+					answered = true
+				end)
+				task.wait(delay)
+				first.leave(player)
+				first.waitFor("an answer", function()
+					return answered
+				end)
+				local second = start(cloud)
+				local again = enter(second, 1)
+				t.expect(pay(second, 1, GEMS, "a")).toBe(true)
+				t.expect(profile(second, again).wallet.PAID_GEMS).toBe(500)
+				t.expect(pay(second, 1, GEMS, "b")).toBe(true)
+				t.expect(profile(second, again).wallet.PAID_GEMS).toBe(750)
+				second.close()
+				first.close()
+			end
+		end)
+
+		test("the gift prompt asks what Roblox allows the friend", function()
+			local server = start(newCloud(2))
+			server.policies[2] = BARRED
+			local buyer, friend = enter(server, 1), enter(server, 2)
+			server.waitFor("the policies", function()
+				local gate = server.require("Services/PolicyGate")
+				return gate.get(buyer).ready and gate.get(friend).ready
+			end)
+			local function ask(from: any, to: number, skuId: string): string?
+				local result
+				server.waitFor("the prompt", function()
+					result = server.request(from, "Gift.prompt", { skuId = skuId, userId = to })
+					return result.err ~= "RATE_LIMITED"
+				end)
+				return result.err
+			end
+			t.expect(ask(buyer, 2, GEMS)).toBe("GIFT_REGION")
+			t.expect(ask(friend, 1, GEMS)).toBe("PAID_GEMS_RESTRICTED")
+			t.expect(ask(buyer, 2, "BUNDLE_HERO")).toBe(nil)
+			t.expect(pay(server, 1, "GIFT_BUNDLE_HERO", "g")).toBe(true)
+			server.waitFor("the gift", function()
+				return #profile(server, friend).commerce.inbox == 1
+			end)
+			local item = profile(server, friend).commerce.inbox[1]
+			t.expect(server.request(friend, "Store.claimInbox", { id = item.id }).ok).toBe(true)
+			t.expect(profile(server, friend).wallet.PAID_GEMS).toBe(0)
+			t.expect(profile(server, friend).wallet.GOLD).toBe(25000)
+			server.close()
+		end)
+
+		test("notes where every purchase came from", function()
+			local server = start(newCloud(1))
+			local player = enter(server, 1)
+			server.waitFor("the policy", function()
+				return server.require("Services/PolicyGate").get(player).ready
+			end)
+			server.request(player, "Shop.prompt", { skuId = GEMS, placement = "summon" })
+			pay(server, 1, GEMS, "a")
+			server.request(player, "Shop.prompt", { skuId = HELPER, placement = "<made up by a client>" })
+			pay(server, 1, HELPER, "b")
+			pay(server, 1, "PRODUCT_XP_15", "c") -- from Roblox's own page
+			t.expect(profile(server, player).commerce.receipts[1].placement).toBe("summon")
+			server.waitFor("the calls", function()
+				return #placements(server, "purchase_granted") == 3
+			end)
+			t.expect(placements(server, "purchase_granted")).toEqual({
+				`placement: summon, sku: {GEMS}`,
+				`placement: other, sku: {HELPER}`,
+				"placement: unknown, sku: PRODUCT_XP_15",
+			})
+			t.expect(#placements(server, "shop_prompt")).toBe(2)
+			server.close()
+		end)
+	end)
+
 	t.describe("Gifts", function()
 		local function two(): (any, any, any)
 			local server = start(newCloud(2))
@@ -226,6 +373,43 @@ return function(t)
 	end)
 
 	t.describe("Passes", function()
+		test("a gifted pass works at once and ends with its refund", function()
+			local cloud = newCloud(2)
+			local server = start(cloud)
+			local buyer, friend = enter(server, 1), enter(server, 2)
+			server.request(friend, "Session.hello")
+			cloud.stores.GiftIntents = { ["1:GIFT_PASS_VIP"] = { friendId = 2, fromName = "Mika", at = os.time() } }
+			t.expect(pay(server, 1, "GIFT_PASS_VIP", "g")).toBe(true)
+			server.waitFor("the gift", function()
+				return #profile(server, friend).commerce.inbox == 1
+			end)
+			local item = profile(server, friend).commerce.inbox[1]
+			t.expect(server.request(friend, "Store.claimInbox", { id = item.id }).ok).toBe(true)
+			local last = friend.messages[#friend.messages]
+			t.expect(last.session.passes.PASS_VIP).toBe(true)
+			t.expect(server.request(friend, "Loadout.equip", { cosmeticId = "aura_vip" }).ok).toBe(true)
+
+			cloud.stores.Refunds["1"] = { g = true }
+			server.leave(buyer)
+			enter(server, 1)
+			server.waitFor("the refund", function()
+				return profile(server, friend).equipped.AURA == nil
+			end)
+			t.expect(profile(server, friend).commerce.perks).toEqual({})
+			server.close()
+		end)
+
+		test("a pass bought on Roblox counts as owned when the bundle's receipt comes", function()
+			local server = start(newCloud(1))
+			local player = enter(server, 1)
+			task.wait(0.05)
+			server.passes[Products.byId.PASS_VIP.robloxId] = { Active = true, Owned = true }
+			t.expect(pay(server, 1, "BUNDLE_PASSES", "a")).toBe(true)
+			t.expect(profile(server, player).commerce.perks.PASS_VIP).toBe(nil)
+			t.expect(profile(server, player).commerce.perks.PASS_SPEED_3X ~= nil).toBe(true)
+			t.expect(profile(server, player).commerce.vouchers).toEqual({ RECOLOR = 2 })
+			server.close()
+		end)
 		test("a pass on trial works and can still be bought", function()
 			local server = start(newCloud(1))
 			local vip = Products.byId.PASS_VIP.robloxId

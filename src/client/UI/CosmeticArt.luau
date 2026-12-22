@@ -114,6 +114,8 @@ type FrameLook = { top: string?, corner: string?, line: ("solid" | "check" | "da
 local FRAMES: { [string]: FrameLook } = {
 	frame_midnight = { top = "moon", corner = "star" },
 	frame_vip = { top = "crown", corner = "stud" },
+	frame_hero = { top = "bolt", corner = "stud" },
+	frame_legend = { top = "crown", corner = "star" },
 	frame_emerald_tempest = { top = "bolt", corner = "bolt" },
 	frame_cosmic_frost = { top = "star", corner = "star" },
 	frame_first_step = { corner = "wood", line = "dash" },
@@ -127,6 +129,10 @@ local FRAMES: { [string]: FrameLook } = {
 	frame_neon_sign = { corner = "stud", line = "tube" },
 	frame_full_moon = { top = "moon", corner = "stud" },
 	frame_ships_wheel = { top = "knob", corner = "knob" },
+	frame_arena_rival = { top = "bolt", corner = "stud" },
+	frame_arena_master = { top = "crown", corner = "stud" },
+	frame_skybreaker = { top = "star", corner = "star", line = "dash" },
+	frame_molten_crown = { top = "crown", corner = "bolt", line = "dash" },
 }
 
 local MARGIN = 5 -- art pixels a frame may stick out over the portrait's box

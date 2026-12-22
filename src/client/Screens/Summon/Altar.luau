@@ -24,9 +24,31 @@ local TURN = 6 -- seconds in the middle
 local rgb = Color3.fromRGB
 local pack = Paint.pack
 
-local function crystal(canvas: Paint.Canvas, x: number, y: number, tall: number)
-	local ink, dark = pack(Theme.INK), pack(rgb(150, 44, 170))
-	local mid, bright = pack(rgb(232, 96, 210)), pack(rgb(255, 214, 250))
+-- The gate's colours: pink for summons with Gems, gold for the paid one.
+type Look = {
+	rim: { Color3 }, -- middle, light, dark
+	light: { Color3 }, -- the swirl, from deep to its core
+	crystal: { Color3 }, -- dark, middle, bright
+	sparks: { Color3 },
+}
+local LOOKS: { [string]: Look } = {
+	FREE_GEMS = {
+		rim = { rgb(214, 74, 190), rgb(255, 176, 240), rgb(110, 26, 128) },
+		light = { rgb(34, 10, 66), rgb(92, 26, 142), rgb(196, 72, 214), rgb(255, 190, 246) },
+		crystal = { rgb(150, 44, 170), rgb(232, 96, 210), rgb(255, 214, 250) },
+		sparks = { rgb(255, 214, 110), rgb(255, 226, 250) },
+	},
+	PAID_GEMS = {
+		rim = { rgb(255, 176, 44), rgb(255, 240, 160), rgb(160, 74, 18) },
+		light = { rgb(48, 12, 40), rgb(136, 40, 48), rgb(240, 132, 40), rgb(255, 244, 180) },
+		crystal = { rgb(190, 92, 20), rgb(255, 190, 60), rgb(255, 250, 206) },
+		sparks = { rgb(255, 250, 206), rgb(255, 196, 70) },
+	},
+}
+
+local function crystal(canvas: Paint.Canvas, x: number, y: number, tall: number, look: Look)
+	local ink, dark = pack(Theme.INK), pack(look.crystal[1])
+	local mid, bright = pack(look.crystal[2]), pack(look.crystal[3])
 	for row = -tall, tall do
 		local half = math.floor((1 - math.abs(row) / (tall + 1)) * tall * 0.55 + 0.5)
 		for dx = -half - 1, half + 1 do
@@ -40,12 +62,11 @@ local function crystal(canvas: Paint.Canvas, x: number, y: number, tall: number)
 	end
 end
 
-local function paint(canvas: Paint.Canvas)
+local function paint(canvas: Paint.Canvas, look: Look)
 	local cx, cy, radius = W // 2, 76, 72
 	local ink = pack(Theme.INK)
-	local rim, rimLight, rimDark = pack(rgb(214, 74, 190)), pack(rgb(255, 176, 240)), pack(rgb(110, 26, 128))
-	local deep, mid, hot = pack(rgb(34, 10, 66)), pack(rgb(92, 26, 142)), pack(rgb(196, 72, 214))
-	local core = pack(rgb(255, 190, 246))
+	local rim, rimLight, rimDark = pack(look.rim[1]), pack(look.rim[2]), pack(look.rim[3])
+	local deep, mid, hot, core = pack(look.light[1]), pack(look.light[2]), pack(look.light[3]), pack(look.light[4])
 	for y = 0, cy + radius do
 		for x = cx - radius - 12, cx + radius + 12 do
 			local dx, dy = x - cx + 0.5, y - cy + 0.5
@@ -90,7 +111,7 @@ local function paint(canvas: Paint.Canvas)
 		local half, tall = step[1], step[2]
 		local top, face = rgb(124, 74, 158), rgb(74, 40, 108)
 		Paint.rect(canvas, cx - half, y, half * 2, tall, pack(face))
-		Paint.rect(canvas, cx - half, y, half * 2, 2, pack(rgb(255, 170, 226)))
+		Paint.rect(canvas, cx - half, y, half * 2, 2, rimLight)
 		Paint.rect(canvas, cx - half, y + 2, half * 2, if i == 1 then 5 else 3, pack(top))
 		for block = -6, 6 do
 			local x = cx + math.floor((block + (i % 2) * 0.5) * 30)
@@ -113,8 +134,8 @@ local function paint(canvas: Paint.Canvas)
 		Paint.rect(canvas, x - 9, 97, 5, 58, pack(rgb(140, 88, 176)))
 		Paint.rect(canvas, x - 13, 90, 26, 7, ink)
 		Paint.rect(canvas, x - 12, 91, 24, 5, pack(rgb(160, 104, 196)))
-		crystal(canvas, x, 70, 16)
-		crystal(canvas, x - side * 8, 82, 7)
+		crystal(canvas, x, 70, 16, look)
+		crystal(canvas, x - side * 8, 82, 7, look)
 	end
 end
 
@@ -155,7 +176,10 @@ function Altar.new(parent: Instance, banner: Banners.Banner, position: UDim2): F
 		Size = UDim2.fromOffset(Altar.SIZE.X, Altar.SIZE.Y),
 	})
 	local scene = Icons.image(root, { Name = "Scene", Size = UDim2.fromScale(1, 1), ZIndex = 1 })
-	local picture = Paint.picture("altar", W, H, paint)
+	local look = LOOKS[banner.currency]
+	local picture = Paint.picture("altar:" .. banner.currency, W, H, function(canvas)
+		paint(canvas, look)
+	end)
 	if picture.content then
 		scene.ImageContent = picture.content
 	end
@@ -165,7 +189,7 @@ function Altar.new(parent: Instance, banner: Banners.Banner, position: UDim2): F
 		local spark = Instance.new("Frame")
 		spark.Name = "Light" .. i
 		spark.AnchorPoint = Vector2.new(0.5, 0.5)
-		spark.BackgroundColor3 = if i % 2 == 0 then rgb(255, 226, 250) else rgb(255, 214, 110)
+		spark.BackgroundColor3 = look.sparks[i % 2 + 1]
 		spark.BorderSizePixel = 0
 		spark.Size = UDim2.fromOffset(if i % 3 == 0 then 8 else 6, if i % 3 == 0 then 8 else 6)
 		spark.ZIndex = 2

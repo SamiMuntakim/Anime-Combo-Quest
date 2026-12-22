@@ -107,7 +107,7 @@ function Rewards.show(entries: { Tiles.RewardEntry }, options: Options?)
 				if not window.closed then
 					spot.Visible = true
 					Motion.pop(spot, 0.4)
-					Sound.play("tap", 1 + i * 0.08)
+					Sound.play(if entry.kind == "resource" then "coins" else "tap", 1 + i * 0.05)
 				end
 			end)
 		end

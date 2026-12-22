@@ -27,11 +27,15 @@ export type CounterId =
 	| "NON_CHAIN_WINS"
 	| "DAYS_PLAYED"
 	| "GOLD_SPENT"
+	| "PETS_FOUND" -- different kinds
+	| "ARENA_WON"
+	| "RAIDS_WON"
+	| "RAIDS_TOGETHER" -- won with at least one other player
 
 export type Scope = "life" | "day" | "week" | "event" | "season"
 
 -- Counters that keep the best value instead of adding up.
-local MAX: { [string]: boolean } = { MAX_COMBO_REACHED = true, BEST_WAVE = true, UNITS_OWNED = true }
+local MAX: { [string]: boolean } = { MAX_COMBO_REACHED = true, BEST_WAVE = true, UNITS_OWNED = true, PETS_FOUND = true }
 
 local Counters = {}
 

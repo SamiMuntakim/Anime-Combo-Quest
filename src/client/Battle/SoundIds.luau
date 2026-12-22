@@ -1,5 +1,5 @@
 --!strict
--- Which audio each battle sound plays. `id` is the uploaded asset id of the file
+-- Which audio each sound plays, in battles and menus. `id` is the uploaded asset id of the file
 -- with the same name in assets/sounds (made by tools/sound/make_sounds.py).
 -- While it is 0, a sound that ships with Roblox stands in, at `standInSpeed`.
 
@@ -31,6 +31,22 @@ local SoundIds: { [string]: Entry } = {
 	confirm = { id = 0, volume = 0.35, standIn = TICK, standInSpeed = 1.5 },
 	victory = { id = 0, volume = 0.55, standIn = RISE, standInSpeed = 1.2 },
 	defeat = { id = 0, volume = 0.5, standIn = RISE, standInSpeed = 0.5 },
+	chase = { id = 0, volume = 0.35, standIn = JUMP, standInSpeed = 1.3 },
+	shield = { id = 0, volume = 0.45, standIn = RISE, standInSpeed = 1.9 },
+	-- Menus
+	back = { id = 0, volume = 0.3, standIn = TICK, standInSpeed = 0.75 },
+	tab = { id = 0, volume = 0.35, standIn = TICK, standInSpeed = 1.2 },
+	error = { id = 0, volume = 0.3, standIn = JUMP, standInSpeed = 0.6 },
+	claim = { id = 0, volume = 0.45, standIn = RISE, standInSpeed = 1.3 },
+	coins = { id = 0, volume = 0.3, standIn = TICK, standInSpeed = 2 },
+	purchase = { id = 0, volume = 0.45, standIn = RISE, standInSpeed = 1.1 },
+	levelup = { id = 0, volume = 0.45, standIn = RISE, standInSpeed = 1.5 },
+	upgrade = { id = 0, volume = 0.5, standIn = BOOM, standInSpeed = 2 },
+	charge = { id = 0, volume = 0.5, standIn = RISE, standInSpeed = 0.7 },
+	reveal_rare = { id = 0, volume = 0.4, standIn = TICK, standInSpeed = 1.4 },
+	reveal_epic = { id = 0, volume = 0.45, standIn = RISE, standInSpeed = 1.7 },
+	reveal_legendary = { id = 0, volume = 0.55, standIn = RISE, standInSpeed = 1.2 },
+	reveal_mythic = { id = 0, volume = 0.65, standIn = RISE, standInSpeed = 0.9 },
 	-- Cosmetics for the 16-hit combo. The stand-ins only need to be told apart;
 	-- upload the real ones before their products get Roblox ids.
 	finisher_fanfare = { id = 0, volume = 0.55, standIn = RISE, standInSpeed = 2.4 },

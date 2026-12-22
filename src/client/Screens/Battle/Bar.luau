@@ -62,7 +62,7 @@ function Bar.new(rig: Rig.Rig, scope: Kit.Scope, onPause: () -> (), onStop: () -
 		drawSkip()
 	end)
 	press(speed, function()
-		Rig.speed = if Rig.speed == 1 then 2 else 1
+		Rig.speed = if Rig.speed >= Rig.topSpeed() then 1 else Rig.speed + 1
 		rig.clock.timeScale = Rig.speed
 		drawSpeed()
 	end)

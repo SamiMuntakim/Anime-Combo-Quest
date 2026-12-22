@@ -1,12 +1,15 @@
 --!strict
--- Leveling, awakening, the shard exchange, and what they do to battle stats.
+-- Leveling, awakening, the point exchange, and what they do to battle stats.
 
+local Awakening = require("../../src/shared/Content/Awakening")
 local Counters = require("../../src/shared/Meta/Counters")
 local Economy = require("../../src/shared/Data/Economy")
 local Fixtures = require("../lib/MetaFixtures")
+local Ledger = require("../../src/shared/Meta/Ledger")
 local Meta = require("../../src/shared/Meta")
 local Moves = require("../../src/shared/Data/Moves")
 local Passives = require("../../src/shared/Data/Passives")
+local Profile = require("../../src/shared/Meta/Profile")
 local Snapshot = require("../../src/shared/Content/Snapshot")
 local Table = require("../../src/shared/Meta/Table")
 local Units = require("../../src/shared/Data/Units")
@@ -65,15 +68,34 @@ return function(t)
 			fails(p, ctx, "Roster.awaken", { unitId = "yellow_flash" }, "NOT_ENOUGH_GOLD")
 		end)
 
-		t.it("exchanges shards for a missing unit only", function()
-			local p, ctx = setup({ AWAKEN_MAT = 275 })
+		t.it("exchanges points for a missing unit only", function()
+			local p, ctx = setup({ SUMMON_POINTS = 360 })
 			fails(p, ctx, "Roster.exchange", { unitId = "yellow_flash" }, "ALREADY_OWNED")
 			fails(p, ctx, "Roster.exchange", { unitId = "nobody" }, "UNKNOWN_UNIT")
-			fails(p, ctx, "Roster.exchange", { unitId = "gale_ronin" }, "UNKNOWN_UNIT") -- art not finished
+			fails(p, ctx, "Roster.exchange", { unitId = "flame_fist" }, "UNKNOWN_UNIT") -- an engine-test unit
 			t.expect((Meta.run(p, ctx, "Roster.exchange", { unitId = "limitless_frost" }, true)).ok).toBe(true)
 			t.expect(p.roster.limitless_frost.level).toBe(1)
-			t.expect(p.wallet.AWAKEN_MAT).toBe(75)
+			t.expect(p.wallet.SUMMON_POINTS).toBe(60)
+			fails(p, ctx, "Roster.exchange", { unitId = "jade_empress" }, "NOT_ENOUGH_SUMMON_POINTS")
 			t.expect((Meta.run(p, ctx, "Roster.exchange", { unitId = "cherry_blossom_medic" }, true)).ok).toBe(true)
+			t.expect(p.wallet.SUMMON_POINTS).toBe(0)
+		end)
+
+		t.it("turns duplicates into five grades, then Gold or spare copies", function()
+			local p, ctx = setup()
+			for grade = 1, Economy.GRADE_MAX do
+				for _, id in { "yellow_flash", "crimson_crow" } do
+					t.expect(Upgrades.duplicate(p, id)).toEqual({ grade = grade })
+					Ledger.addUnit(p, ctx, id, "summon")
+					t.expect(p.roster[id].grade).toBe(grade)
+				end
+			end
+			t.expect(Upgrades.duplicate(p, "yellow_flash")).toEqual({ copy = true })
+			t.expect(Upgrades.duplicate(p, "crimson_crow")).toEqual({ gold = Economy.DUPLICATE_GOLD.EPIC })
+			Ledger.addUnit(p, ctx, "yellow_flash", "summon")
+			Ledger.addUnit(p, ctx, "crimson_crow", "summon")
+			t.expect(#Table.sortedKeys(p.copies)).toBe(1)
+			t.expect(p.wallet.GOLD).toBe(Economy.DUPLICATE_GOLD.EPIC)
 			t.expect(p.wallet.AWAKEN_MAT).toBe(0)
 		end)
 	end)
@@ -100,8 +122,8 @@ return function(t)
 			}
 			unit.weapon = "w"
 			local stats = Snapshot.fromProfile(p, "yellow_flash").stats
-			t.expect(stats.atk).toBe(math.floor(140 * 1.2 * 1.5 * 1.05 * 1.24))
-			t.expect(stats.critDmg).toBeCloseTo(1.77)
+			t.expect(stats.atk).toBe(math.floor(140 * 1.2 * 1.5 * 1.05 * 1.18))
+			t.expect(stats.critDmg).toBeCloseTo(1.5 + 0.135 * 1.5)
 		end)
 
 		t.it("awakening changes every unit's passive and Ult, and never the shared data", function()
@@ -124,17 +146,40 @@ return function(t)
 			t.expect(Table.equal(Moves, moves)).toBe(true)
 			t.expect(Table.equal(Passives, passives)).toBe(true)
 			local ult = Snapshot.unit("yellow_flash", { awakening = 2 }).kit.ULT
-			t.expect(ult.effects[1].mult).toBeCloseTo(1.4 * (1 + Economy.AWAKEN_POTENCY))
+			local plain = Units.byId.yellow_flash.kit.ULT
+			t.expect(ult.effects[1].mult).toBeCloseTo((Moves[plain].effects[1] :: any).mult * (1 + Economy.AWAKEN_ULT))
+		end)
+
+		t.it("says what the first awakening does, for every unit", function()
+			for _, id in Units.order do
+				local passive = Passives[Units.byId[id].passive]
+				local gain = Awakening.gain(passive)
+				t.expect(#gain > 10).toBe(true)
+				if gain == passive.text then
+					error(`{id}: the first awakening reads like nothing changes`)
+				end
+			end
+		end)
+
+		t.it("raises HP, ATK and DEF with every grade", function()
+			local p = setup()
+			local base = Snapshot.fromProfile(p, "yellow_flash").stats
+			p.roster.yellow_flash.grade = 5
+			local top = Snapshot.fromProfile(p, "yellow_flash").stats
+			for _, stat in { "hp", "atk", "def" } do
+				local ratio = (top :: any)[stat] / (base :: any)[stat]
+				t.expect(math.abs(ratio - 1.1) < 0.01).toBe(true)
+			end
+			t.expect(top.critRate).toBe(base.critRate)
 		end)
 
 		t.it("puts the level-1 starter team near 1,000 power, whatever the order", function()
-			local p = setup()
-			local power = Snapshot.teamPower(p, p.teams.presets[1].slots)
+			local starters: { string } = Profile.STARTERS
+			local p = Fixtures.profile(Fixtures.ctx(), nil, starters)
+			local power = Snapshot.teamPower(p, starters)
 			t.expect(power).toBeCloseTo(1000, 25)
-			t.expect(Snapshot.teamPower(p, { "orange_fox_ninja", "crimson_crow", "yellow_flash", "lightning_avenger" }))
-				.toBe(power)
-			t.expect(Snapshot.unitPower(p, "yellow_flash", { level = 2 }) > Snapshot.unitPower(p, "yellow_flash"))
-				.toBe(true)
+			t.expect(Snapshot.teamPower(p, { starters[4], starters[2], starters[1], starters[3] })).toBe(power)
+			t.expect(Snapshot.unitPower(p, starters[1], { level = 2 }) > Snapshot.unitPower(p, starters[1])).toBe(true)
 		end)
 	end)
 end

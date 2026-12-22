@@ -39,7 +39,19 @@ local MAX_FIELDS = 3
 local FIELDS: { [string]: { string } } = {
 	summon_pull = { "banner", "rarity", "guaranteed" },
 	action_error = { "action" }, -- the message goes to the server log instead
+	shop_prompt = { "sku", "placement" },
+	purchase_granted = { "sku", "placement" },
+	purchase_refunded = { "sku", "placement" },
+	gift_sent = { "sku", "placement" },
 	battle_settled = { "stage", "won", "rounds" },
+	arena_result = { "tier", "won", "rival" },
+	raid_start = { "boss", "difficulty", "party" },
+	raid_result = { "difficulty", "won", "party" },
+	auction_listed = { "kind", "item", "paid" }, -- value: the price, as in the four below
+	auction_paid = { "kind", "item", "paid" },
+	auction_returned = { "kind", "item", "paid" },
+	auction_bought = { "kind", "item", "paid" },
+	auction_missed = { "kind", "item", "paid" },
 }
 
 -- Different nearly every time, so useless as a breakdown. `value` is sent apart.

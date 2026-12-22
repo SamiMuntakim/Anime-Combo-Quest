@@ -41,6 +41,39 @@ return function(t)
 			t.expect(page:has("aura_vip.Tile")).toBe(false)
 		end)
 
+		t.it("lists what the player owns, and who gave it", function()
+			local page = Page.new({
+				state = "rich",
+				edit = function(state)
+					state.passes = { PASS_VIP = true }
+					local commerce = state.profile.commerce
+					commerce.perks.PASS_SPEED_3X = { purchaseId = "a", at = 0, fromName = "MoonRunner" }
+					commerce.xpHelper = { { purchaseId = "b", winsLeft = 8 } }
+					commerce.revives = 2
+					commerce.vouchers = { EDITION = 1, RECOLOR = 3 }
+					commerce.gemDebt = { PAID_GEMS = 450 }
+				end,
+			})
+			page:open("Profile", { tab = "owned" })
+			for _, words in
+				{
+					"VIP pass",
+					"A gift from MoonRunner",
+					"For your next 8 wins",
+					"2 Wave Revives",
+					"3x Recolor voucher",
+					"The next 450 Paid Gems you get go toward a refund",
+				}
+			do
+				t.expect(page:has(words)).toBe(true)
+			end
+			t.expect(table.concat(page:problems(), "\n")).toBe("")
+			local empty = Page.new({ state = "new" })
+			empty:open("Profile", { tab = "owned" })
+			t.expect(empty:has("NOTHING HERE YET")).toBe(true)
+			t.expect(table.concat(empty:problems(), "\n")).toBe("")
+		end)
+
 		t.it("counts what the player has done", function()
 			local page = Page.new({
 				stubs = true,

@@ -10,6 +10,7 @@ local CosmeticArt = require("./CosmeticArt")
 local Icon = require("./Icon")
 local Label = require("./Label")
 local MoveText = require("../Battle/MoveText")
+local PetFigure = require("./PetFigure")
 local Press = require("./Press")
 local Props = require("./Props")
 local Shapes = require("./Shapes")
@@ -19,6 +20,7 @@ local Theme = require("./Theme")
 local Cosmetics = require(ReplicatedStorage.Shared.Data.Cosmetics)
 local GearData = require(ReplicatedStorage.Shared.Data.Gear)
 local Moves = require(ReplicatedStorage.Shared.Data.Moves)
+local Pets = require(ReplicatedStorage.Shared.Data.Pets)
 local Units = require(ReplicatedStorage.Shared.Data.Units)
 
 local Tiles = {}
@@ -393,6 +395,63 @@ function Tiles.gear(parent: Instance, props: Props.Props): Tile
 	return tile
 end
 
+-- Pets in rewards stay out of sight until they are switched on. App/Shell keeps
+-- this in step with the flag.
+Tiles.petsOn = false
+
+-- One pet. Options: petId, level (nil shows its rarity), helping (it is the one
+-- that helps), favorite, hearts (what it is worth to a pet that grows), locked
+-- (not found yet: only its outline), dim, done, selected, ready, onPress(tile).
+function Tiles.pet(parent: Instance, props: Props.Props): Tile
+	local def = Pets.byId[props.petId]
+	local tile = square("Pet", parent, props, {
+		"petId",
+		"level",
+		"helping",
+		"favorite",
+		"hearts",
+		"locked",
+		"dim",
+		"done",
+		"selected",
+		"ready",
+		"onPress",
+	}, {
+		tone = if props.locked then "quiet" else def.rarity,
+		text = if props.hearts then `+{props.hearts}` elseif props.level then `Lv{props.level}` else def.rarity,
+	})
+	local figure = PetFigure.new(tile.root, {
+		petId = props.petId,
+		still = true,
+		shadow = false,
+		locked = props.locked,
+		Position = UDim2.fromOffset(46, 66),
+	})
+	if props.dim then
+		figure.image.ImageTransparency = 0.55
+	end
+	if props.locked then
+		Label.heading(tile.root, "?", {
+			Name = "Unknown",
+			Position = UDim2.fromOffset(0, 16),
+			Size = UDim2.new(1, 0, 0, 44),
+			TextSize = Theme.HEADING,
+			TextColor3 = Theme.MUTED,
+			ZIndex = 4,
+		})
+	end
+	if props.helping or props.favorite or props.hearts then
+		Icon.new(tile.root, if props.helping then "PETS" else "HEART", {
+			Name = "Mark",
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -4, 0, 4),
+			Size = UDim2.fromOffset(if props.helping then 32 else 24, if props.helping then 32 else 24),
+			ZIndex = 4,
+		})
+	end
+	return tile
+end
+
 local RESOURCE_TONE: { [string]: string } = {
 	GOLD = "gold",
 	FREE_GEMS = "blue",
@@ -501,11 +560,12 @@ end
 
 -- One entry of a reward list, whatever it is.
 export type RewardEntry = {
-	kind: "resource" | "gear" | "unit" | "cosmetic",
+	kind: "resource" | "gear" | "unit" | "pet" | "cosmetic",
 	id: string,
 	amount: number,
-	new: boolean?, -- units: first copy
+	new: boolean?, -- units and pets: the first of its kind
 	extra: string?, -- units: what a duplicate turned into
+	level: number?, -- gear, when it is not new
 	name: string,
 }
 
@@ -518,11 +578,15 @@ function Tiles.rewardEntries(reward: any): { RewardEntry }
 	for _, id in reward.units or {} do
 		add("unit", id, 1, Units.byId[id].name)
 	end
+	for _, id in if Tiles.petsOn then reward.pets or {} else {} do
+		add("pet", id, 1, Pets.byId[id].name)
+	end
 	for _, id in reward.cosmetics or {} do
 		add("cosmetic", id, 1, Cosmetics.byId[id].name)
 	end
 	for _, item in reward.gear or {} do
 		add("gear", item.defId, 1, GearData.byId[item.defId].name)
+		out[#out].level = item.level
 	end
 	for _, id in { "PAID_GEMS", "FREE_GEMS", "GOLD", "SUMMON_POINTS", "UNIT_XP", "AWAKEN_MAT", "GEAR_ORE" } do
 		local amount = reward.resources and reward.resources[id]
@@ -551,7 +615,7 @@ function Tiles.grantedEntries(granted: any, gear: { [string]: any }): { RewardEn
 	}
 	for _, uid in granted.gear or {} do
 		if gear[uid] then
-			table.insert(flat.gear, { defId = gear[uid].defId })
+			table.insert(flat.gear, { defId = gear[uid].defId, level = gear[uid].level })
 		end
 	end
 	local out = Tiles.rewardEntries(flat)
@@ -566,6 +630,11 @@ function Tiles.grantedEntries(granted: any, gear: { [string]: any }): { RewardEn
 		}
 		table.insert(out, i, entry)
 	end
+	for i, pet in granted.pets or {} do
+		local entry: RewardEntry =
+			{ kind = "pet", id = pet.id, amount = 1, new = pet.new, name = Pets.byId[pet.id].name }
+		table.insert(out, i, entry)
+	end
 	return out
 end
 
@@ -578,9 +647,12 @@ function Tiles.reward(parent: Instance, props: Props.Props): Tile
 		rest.resource, rest.amount = entry.id, entry.amount
 		return Tiles.item(parent, rest)
 	elseif entry.kind == "gear" then
-		rest.defId, rest.level = entry.id, 0
+		rest.defId, rest.level = entry.id, entry.level or 0
 		rest.done = nil
 		return Tiles.gear(parent, rest)
+	elseif entry.kind == "pet" then
+		rest.petId = entry.id
+		return Tiles.pet(parent, rest)
 	elseif entry.kind == "cosmetic" then
 		rest.cosmeticId = entry.id
 		return Tiles.cosmetic(parent, rest)

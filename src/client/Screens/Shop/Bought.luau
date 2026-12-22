@@ -7,6 +7,7 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Contents = require("./Contents")
 local CosmeticFx = require("../../UI/CosmeticFx")
 local Equip = require("./Equip")
 local Kit = require("../../UI")
@@ -16,6 +17,7 @@ local Screens = require("../../Screens")
 local Store = require("../../App/Store")
 
 local Products = require(ReplicatedStorage.Shared.Data.Products)
+local Types = require(ReplicatedStorage.Shared.Meta.Types)
 local Units = require(ReplicatedStorage.Shared.Data.Units)
 
 local Theme = Kit.Theme
@@ -28,19 +30,28 @@ export type Options = {
 	title: string?, -- default "IT'S YOURS!"
 	friend: string?, -- a gift for this player: nothing to equip
 }
-type Waiting = { last: string?, friend: string? } -- last: the newest receipt from before
+export type Wait = {
+	friend: string?, -- who a gift is for
+	arrived: (() -> ())?, -- runs instead of the card
+}
+type Waiting = Wait & { last: string? } -- the newest receipt from before
 
 local waiting: { [string]: Waiting } = {}
 local toShow: { () -> () } = {}
 
-local function lastReceipt(skuId: string): string?
-	local receipts = Store.profile.commerce.receipts
+local function newest(skuId: string): Types.Receipt?
+	local receipts: { Types.Receipt } = Store.profile.commerce.receipts
 	for i = #receipts, 1, -1 do
 		if receipts[i].skuId == skuId then
-			return receipts[i].purchaseId
+			return receipts[i]
 		end
 	end
 	return nil
+end
+
+local function lastReceipt(skuId: string): string?
+	local receipt = newest(skuId)
+	return receipt and receipt.purchaseId
 end
 
 local function arrived(skuId: string, wait: Waiting): boolean
@@ -50,10 +61,16 @@ local function arrived(skuId: string, wait: Waiting): boolean
 	return lastReceipt(skuId) ~= wait.last
 end
 
-local function words(product: Products.ProductDef, friend: string?): string
+local function words(product: Products.ProductDef, friend: string?, gave: { [string]: number }?): string
 	local grants = product.grants
 	if friend then
 		return `{friend} will find it in their inbox.`
+	elseif gave and not grants.units then
+		return `You got {Contents.words(gave)}{if product.once then ", and everything else in it" else ""}!`
+	elseif grants.perks then
+		return if #grants.perks > 1 then "All of them work from now on." else "It works from now on."
+	elseif grants.revives then
+		return "It waits for the next wave you lose."
 	elseif grants.helperWins then
 		return `Double base Training XP on your next {grants.helperWins} wins.`
 	elseif grants.units then
@@ -73,6 +90,8 @@ function Bought.show(skuId: string, options: Options?)
 	local opts: Options = options or {}
 	local product = Products.byId[skuId]
 	local shown = Products.byId[product.giftOf or skuId]
+	local receipt = if opts.friend then nil else newest(skuId)
+	local gave = if receipt then receipt.gave else nil
 	local tone = Theme.tone(Preview.tone(shown))
 	local window = Kit.window({ size = Vector2.new(100, 100) });
 	(window.body.Parent :: Frame).Visible = false
@@ -122,7 +141,7 @@ function Bought.show(skuId: string, options: Options?)
 		Size = UDim2.fromOffset(520, 304),
 		ZIndex = 4,
 	})
-	Preview.new(card, shown.skuId, Vector2.new(504, 288), true, { Position = UDim2.fromOffset(8, 8) })
+	Preview.new(card, shown.skuId, Vector2.new(504, 288), true, { Position = UDim2.fromOffset(8, 8) }, gave)
 	Kit.plate(root, {
 		Name = "ItemName",
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -133,7 +152,7 @@ function Bought.show(skuId: string, options: Options?)
 		height = 46,
 		ZIndex = 6,
 	})
-	Kit.body(root, words(product, opts.friend), {
+	Kit.body(root, words(product, opts.friend, gave), {
 		Name = "Words",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromOffset(480, 426),
@@ -205,7 +224,7 @@ function Bought.show(skuId: string, options: Options?)
 		Kit.focus(done.root)
 	end
 	Kit.Motion.pop(card, 0.5, 0.3)
-	Kit.Sound.reward()
+	Kit.Sound.play("purchase")
 end
 
 -- Never over a battle: it waits for the next screen.
@@ -226,17 +245,22 @@ local function check()
 	for skuId, wait in waiting do
 		if arrived(skuId, wait) then
 			waiting[skuId] = nil
-			table.insert(toShow, function()
-				Bought.show(skuId, { friend = wait.friend })
-			end)
+			if wait.arrived then
+				task.spawn(wait.arrived)
+			else
+				table.insert(toShow, function()
+					Bought.show(skuId, { friend = wait.friend })
+				end)
+			end
 		end
 	end
 	flush()
 end
 
--- Call before asking for the prompt. `friend` is who a gift is for.
-function Bought.expect(skuId: string, friend: string?)
-	waiting[skuId] = { last = lastReceipt(skuId), friend = friend }
+-- Call before asking for the prompt.
+function Bought.expect(skuId: string, wait: Wait?)
+	local opts: Wait = wait or {}
+	waiting[skuId] = { last = lastReceipt(skuId), friend = opts.friend, arrived = opts.arrived }
 end
 
 function Bought.forget(skuId: string)

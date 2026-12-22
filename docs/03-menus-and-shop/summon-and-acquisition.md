@@ -1,6 +1,6 @@
 # Sub-Plan: Summon System & Compliant Acquisition
 
-> **Status:** Skeleton v0.1 · **Planning Wave:** Wave 2B  
+> **Status:** Built, not yet run in Studio. `Data/Banners.luau`, `Domains/Summon.luau`, `Data/Economy.luau`, `Screens/Summon`. The code decides where it differs from this page.  
 > **Parent:** [03-menus-and-shop/OVERVIEW.md](./OVERVIEW.md)  
 > **Depends On:** [PRD.md](../PRD.md) (Decision D-02!), [roster-and-kits.md](../01-gameplay/roster-and-kits.md), [currency-and-sinks.md](../04-economy-and-liveops/currency-and-sinks.md)  
 > **Feeds Into:** [shop-catalog-and-pricing.md](./shop-catalog-and-pricing.md), [compliance-and-risk.md](../06-production-and-launch/compliance-and-risk.md), [persistence-and-commerce-infra.md](../05-technical-architecture/persistence-and-commerce-infra.md)
@@ -9,7 +9,7 @@
 
 ## 1. Purpose & Scope
 
-**Owns:** How players acquire units—Standard & Featured Banners, pull costs (1x / 10x), exact rarity odds & pity mechanics, live odds disclosure UI, duplicate conversion, AND the **mandatory Roblox Paid-Random-Item compliance path** (Direct-Purchase / Deterministic Shelf for restricted players in Australia, UK <18, Brazil <18/unverified, Belgium, Netherlands).  
+**Owns:** How players acquire units—Standard & Featured Banners, pull costs (1x / 10x), exact rarity odds & pity mechanics, live odds disclosure UI, duplicate conversion, AND the **mandatory Roblox Paid-Random-Item compliance path** (direct purchase at fixed prices for restricted players in Australia, UK <18, Brazil <18/unverified, Belgium, Netherlands).  
 **Does NOT own:** Non-unit Shop passes/skins ([shop-catalog-and-pricing.md](./shop-catalog-and-pricing.md)) or combat unit kits ([roster-and-kits.md](../01-gameplay/roster-and-kits.md)).
 
 ---
@@ -38,26 +38,52 @@ Copies Anime Pixel Legends:
 - **All banners count as paid random items**, because Gems come in Robux bundles. Every banner shows full odds.
 - **Restricted players** (`ArePaidRandomItemsRestricted == true`) can't buy `PAID_GEMS` or the paid 10x. Their bundles and VIP contain no gems, gifts containing gems are refused, and they can buy units directly at fixed prices (§3.3). They can still summon with earned Gems.
 
-### 3.2 Banner Structure, Odds & Pity Table *(TBD)*
-| Rarity | Base Pull Rate | Pity Guarantee | Duplicate Yield |
-|---|---|---|---|
-| `RARE` | `TBD%` (e.g., 70%) | — | Grade +1, up to +5, then `TBD` Gold |
-| `EPIC` | `TBD%` (e.g., 23%) | Guaranteed ≥1 Epic per 10-pull (`TBD`) | Grade +1, up to +5, then `TBD` Gold |
-| `LEGENDARY` | `TBD%` (e.g., 6%) | Guaranteed at `N` pulls (`TBD`, e.g., 40–50) | Grade +1, up to +5, then a tradable copy |
-| `MYTHIC` | `TBD%` (e.g., 1%) | Hard pity at `N` pulls (`TBD`, e.g., 100–120); carries across featured banners? | Grade +1, up to +5, then a tradable copy |
-| **Total** | **100.00%** | Live counter always visible on banner | Never empty! |
+### 3.2 Banners, Odds & Pity
 
-- [ ] **Standard Banner vs. Featured Rate-Up Banner:** Rotation cadence (e.g., biweekly featured Mythic + 2 Legendaries), 50/50 vs. 100% featured pity rule.
-- [ ] **First-Session Starter Summon:** Guaranteed helpful chain-enabler on first 10-pull so new players immediately feel powerful (clearly labeled as fixed starter gift, not fake random odds!).
+A banner owns its currency, price, odds, pity and allowed counts (`Data/Banners.luau`).
+
+| | Standard | Featured (flag `FEATURED_BANNER`) | Paid 10x (flag `PAID_SUMMON`) |
+|---|---|---|---|
+| Costs | 100 Gems a pull | 100 Gems a pull | 500 Paid Gems for 10 |
+| Pulls at once | 1 or 10 | 1 or 10 | 10 only |
+| `RARE` / `EPIC` / `LEGENDARY` / `MYTHIC` | 60 / 30 / 9 / 1% | the same; one unit takes half of its rarity | 0 / 79 / 20 / 1% |
+| Epic or better within | 10 | 10 | every pull |
+| Legendary or better within | 30 | 30 | 10 |
+| Mythic within | 75 | 75 | 50 |
+| Pity counters | shared with Featured, carry over | shared with Standard | its own |
+| Summon Points | 1 a pull | 1 a pull | none |
+| Restricted players | yes, with earned Gems | yes, with earned Gems | never shown, and refused by the server |
+
+**Pity.** Three counters: pulls since the last Epic+, Legendary+ and Mythic.
+1. When a promise is due, the chance of everything below it moves into that rarity. The Gem banners go to 0/90/9/1, 0/0/99/1 or 0/0/0/100.
+2. If several are due, the highest counts.
+3. A result resets every counter it satisfies.
+4. Ten pulls are ten single pulls in a row.
+
+**Featured** changes every four weeks: Legendary and Mythic units take turns in roster order. Switch it on with 16+ units and 2+ Mythics.
+
+**The first summon** uses the real odds. The four starters are a separate gift, and the prologue pays for ten pulls.
+
+**A unit the player already has** (PRD D-05):
+
+| | First five times | After that |
+|---|---|---|
+| `RARE` | grade +1 (+2% HP, ATK and DEF) | 150 Gold |
+| `EPIC` | grade +1 | 400 Gold |
+| `LEGENDARY`, `MYTHIC` | grade +1 | a spare copy, marked paid if it came from the paid summon |
 
 ### 3.3 Direct-Purchase / Deterministic Shelf Spec *(TBD)*
 *(For restricted players; whether everyone else can use it too is open.)*
 - [ ] Exact pricing table for `RARE`, `EPIC`, `LEGENDARY`, `MYTHIC` units (show both free earnable route AND direct Robux early-unlock option on the same card per `MECHANICS_CATALOG.md` #22!).
 - [ ] Rotating direct featured unit shelf (honest schedule, zero fake scarcity timers).
-- [ ] Universal Pity Exchange Shop (earn 1 Token per free pull → deterministically buy ANY featured unit after `N` pulls, eliminating bad-luck despair!).
+- [x] **Point exchange:** every summon with Gems gives 1 Summon Point. Points buy a unit the player doesn't have: Rare 20, Epic 60, Legendary 150, Mythic 300.
 
 ### 3.4 Summon Presentation & Social Hype *(TBD)*
-- [ ] 1x and 10x reveal flow (snappy <3 seconds; **Skip toggle** on screen for pass owners).
+- [x] A single reveal takes 1.3 seconds, ten take under 3. Tapping hurries one along and SKIP ends it, free for everyone.
+- [x] The setting that always goes straight to the result needs the Quick Summons pass (`PASS_SKIP_SUMMON`).
+- [x] A Mythic always gets its cutscene, about 4 seconds: a close-up, the unit's own Ult, its name. A tap ends it. With less motion it is one still picture.
+- [x] A grade up shows the stats rising and the new gem dropping into place.
+- [x] The odds window lists every unit with its usual chance and the chance of the next pull, pity included.
 - [ ] Server-wide Hub announcement banner + Summon Altar VFX burst when any player pulls a `LEGENDARY` or `MYTHIC` (huge social proof!).
 
 ---
@@ -74,14 +100,14 @@ Copies Anime Pixel Legends:
 ## 5. Open Questions
 
 - [x] **PRD D-02:** the APL model (Option B). See §3.1.
-- [ ] Should Featured Banner pity carry over to the next Featured Banner? *(Strongly recommended: huge player goodwill and zero buyer regret!)*
-- [ ] Should we include a free daily single pull (or ad-free daily login pull) to bring players back to the Summon Altar every day?
+- [x] Featured pity carries over, and is shared with the standard banner.
+- [x] Check-in gives 100 Gems on every day played: one free pull.
 
 ---
 
 ## 6. Planning Definition of Done
 
 - [x] Summon model locked (§3.1).
-- [ ] Exact rarity rates (summing to 100.00%), pity rules, and duplicate conversion tables finalized.
+- [x] Rarity rates (summing to 100%), pity rules and duplicates (§3.2; `tests/meta/summon`).
 - [ ] Direct-Purchase / Exchange Shelf prices & free routes specified for every rarity tier.
 - [ ] Verified in `compliance-and-risk.md` against all 5 restricted markets.

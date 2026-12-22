@@ -48,6 +48,18 @@ return function(t)
 			t.expect(open("everything"):has("refuseGifts")).toBe(true)
 		end)
 
+		t.it("offers quick summons only with the pass", function()
+			for _, owned in { true, false } do
+				local page = Page.new({
+					edit = function(state: any)
+						state.passes.PASS_SKIP_SUMMON = owned
+					end,
+				})
+				page:open("Settings")
+				t.expect(page:has("Quick summons")).toBe(owned)
+			end
+		end)
+
 		t.it("leads to the codes", function()
 			local page = open("midgame")
 			page:click("Settings.Codes")

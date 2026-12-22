@@ -4,7 +4,6 @@
 
 local Banners = require("../../Data/Banners")
 local Counters = require("../Counters")
-local Economy = require("../../Data/Economy")
 local Ledger = require("../Ledger")
 local Types = require("../Types")
 local Units = require("../../Data/Units")
@@ -57,6 +56,11 @@ local function reachable(tiers: { { string } }, tier: number): number
 	error("a banner needs units")
 end
 
+-- How many pulls the banner promises `tier` or better within; nil for no promise.
+local function limit(banner: Banner, tier: number): number?
+	return (banner.pity :: any)[TIERS[tier]]
+end
+
 -- Chances for the next pull. Leave `pity` out for the base odds.
 function Summon.odds(banner: Banner, pity: Pity?): Odds
 	local tiers = byTier(banner)
@@ -65,7 +69,8 @@ function Summon.odds(banner: Banner, pity: Pity?): Odds
 	local floor, guaranteed = 1, false
 	for _, g in GUARANTEES do
 		local misses = if pity then (pity :: any)[g.key] else 0
-		if misses + 1 >= (Economy.PITY :: any)[TIERS[g.tier]] then
+		local within = limit(banner, g.tier)
+		if within and misses + 1 >= within then
 			floor, guaranteed = reachable(tiers, g.tier), true
 			break
 		end
@@ -79,7 +84,7 @@ function Summon.odds(banner: Banner, pity: Pity?): Odds
 		while to > floor and #tiers[to] == 0 do
 			to -= 1
 		end
-		chances[reachable(tiers, to)] += (Economy.RARITY_WEIGHT :: any)[rarity]
+		chances[reachable(tiers, to)] += (banner.weights :: any)[rarity]
 	end
 
 	-- 3. Shared equally within a tier, except that a featured unit takes its half.
@@ -112,12 +117,16 @@ function Summon.guarantees(banner: Banner, pity: Pity): { { rarity: Rarity, with
 	local lowest = reachable(tiers, 1)
 	local out = {}
 	for _, g in GUARANTEES do
-		if #tiers[g.tier] > 0 and g.tier > lowest then
-			local rarity = TIERS[g.tier]
-			table.insert(out, { rarity = rarity, within = (Economy.PITY :: any)[rarity] - (pity :: any)[g.key] })
+		local within = limit(banner, g.tier)
+		if within and #tiers[g.tier] > 0 and g.tier > lowest then
+			table.insert(out, { rarity = TIERS[g.tier], within = within - (pity :: any)[g.key] })
 		end
 	end
 	return out
+end
+
+function Summon.cost(banner: Banner, count: number): { [string]: number }
+	return { [banner.currency] = banner.pullCost * count }
 end
 
 local function pick(odds: Odds, roll: number): UnitOdds
@@ -138,8 +147,12 @@ end
 local function find(ctx: Ctx, bannerId: string): (Banner?, string)
 	if bannerId == "featured" and not ctx.flags.FEATURED_BANNER then
 		return nil, "FEATURE_OFF"
+	elseif bannerId == "paid" and not ctx.flags.PAID_SUMMON then
+		return nil, "FEATURE_OFF"
+	elseif bannerId == "paid" and ctx.restricted then
+		return nil, "PAID_SUMMON_RESTRICTED"
 	end
-	for _, banner in Banners.open(ctx.now, ctx.flags, ctx.previewUnits) do
+	for _, banner in Banners.open(ctx.now, ctx.flags, ctx.previewUnits, ctx.restricted) do
 		if banner.id == bannerId then
 			return banner, ""
 		end
@@ -151,10 +164,10 @@ local function pull(p: Profile, ctx: Ctx, args: any): Result
 	local banner, err = find(ctx, args.bannerId)
 	if not banner then
 		return { ok = false, err = err }
-	elseif args.count ~= 1 and args.count ~= 10 then
+	elseif not table.find(banner.counts, args.count) then
 		return { ok = false, err = "BAD_ARGS" }
-	elseif not Ledger.spend(p, ctx, { FREE_GEMS = Economy.PULL_COST * args.count }, "summon") then
-		return { ok = false, err = "NOT_ENOUGH_FREE_GEMS" }
+	elseif not Ledger.spend(p, ctx, Summon.cost(banner, args.count), banner.source) then
+		return { ok = false, err = `NOT_ENOUGH_{banner.currency}` }
 	end
 
 	local tiers = byTier(banner)
@@ -169,7 +182,7 @@ local function pull(p: Profile, ctx: Ctx, args: any): Result
 			local kept = tier >= reachable(tiers, g.tier);
 			(pity :: any)[g.key] = if kept then 0 else (pity :: any)[g.key] + 1
 		end
-		local added = Ledger.addUnit(p, ctx, got.unitId, "summon")
+		local added = Ledger.addUnit(p, ctx, got.unitId, banner.source)
 		table.insert(pulls, {
 			unitId = got.unitId,
 			rarity = got.rarity,
@@ -190,7 +203,7 @@ local function pull(p: Profile, ctx: Ctx, args: any): Result
 		})
 	end
 	p.pity[banner.family] = pity
-	Ledger.grant(p, ctx, { resources = { SUMMON_POINTS = Economy.POINTS_PER_PULL * args.count } }, "summon")
+	Ledger.grant(p, ctx, { resources = { SUMMON_POINTS = banner.points * args.count } }, banner.source)
 	Counters.add(p, "SUMMONS_PERFORMED", args.count)
 	return { ok = true, data = { pulls = pulls, pity = table.clone(pity) } }
 end

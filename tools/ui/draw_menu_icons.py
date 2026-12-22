@@ -731,6 +731,95 @@ KKwwKKwwKKkk
 KKwwwwwKKKkk
 KKKKKKKKKkkk
 kkkkkkkkkkkk""",
+    # Places on the plaza
+    "ARENA": """
+WW..........WW
+WwW........WwW
+.WwW......WwW.
+..WwW....WwW..
+...WwW..WwW...
+....WwWWwW....
+.....WwwW.....
+.....WwwW.....
+.y..WwWWwW..y.
+.oyWwW..WwWyo.
+..oyW....Wyo..
+..noy....yon..
+.nn.o....o.nn.
+nn..........nn""",
+    "PETS": """
+...oo....oo...
+..oyyo..oyyo..
+..oyyo..oyyo..
+..oyyo..oyyo..
+oo.oo....oo.oo
+oyo........oyo
+oyyo.oooo.oyyo
+.oo.oyyyyo.oo.
+...oyyyyyyo...
+..oyyyyyyyyo..
+..oyyyyyyyyo..
+..oyyyooyyyo..
+...ooo..ooo...""",
+    "RAID": """
+R............R
+rR..........Rr
+rrR.RRRRRR.Rrr
+.rrRrrrrrrRrr.
+..RrrrrrrrrR..
+..rrrrrrrrrr..
+.RrywrrrrwyrR.
+.RryyyrryyyrR.
+.RrryrrrryrrR.
+..RrrrrrrrrR..
+..RrRRRRRRrR..
+...RwRwwRwR...
+...RrRRRRrR...
+....RRRRRR....""",
+    "AUCTION": """
+.....nn.......
+....nssn......
+...nssSSn.....
+..nssSSSnn....
+.yyoSSSnnn....
+..yyoSnnn.....
+...yyonn......
+....yynss.....
+.....y.nss....
+........nss...
+.........nss..
+.kkkkkkk..nss.
+kKKKKKKKk..nn.
+kkkkkkkkk.....""",
+    "TROPHY": """
+..yyyyyyyyyy..
+yyyYYyyyyyoyyy
+y.yYYyyyyyo.yy
+y.yYyyyyyyo..y
+yyyYyyyyyyoyyy
+.yyYyyyyyyoyy.
+...yYyyyyo....
+....yyyyo.....
+.....yyo......
+......yo......
+......yo......
+....yyyyoo....
+...yYyyyyoo...
+...nnnnnnnn...""",
+    "SMILE": """
+....yyyyyy....
+..yyYYYYYyyy..
+.yYYYYYYYYyyy.
+.yYYYYYYYYyyy.
+yYYaYYYYayyyyo
+yYYaYYYYayyyyo
+yYYaYYYYayyyyo
+yYYYYYYYyyyyyo
+yYaYYYYyyyayyo
+.yyaayyyaayyo.
+.yyyaaaaayyyo.
+..yyyyyyyyoo..
+....oooooo....""",
 }
 
 

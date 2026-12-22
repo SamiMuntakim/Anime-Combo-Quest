@@ -1,8 +1,9 @@
 --!strict
 -- Painted scenes behind the menus, 1280×720 canvas pixels, so wide phones and
--- square tablets never see an edge. "PLAZA" is the hub at dusk with a floor to
--- stand on; the others share one bold look (slashed colour, manga dots, speed
--- lines, a skyline) in the colours of their screen, dark enough to read on.
+-- square tablets never see an edge. "PLAZA" is the town at dusk with a floor to
+-- stand on, "DUSK" only its sky (the hub puts its own town in front); the others
+-- share one bold look (slashed colour, manga dots, speed lines, a skyline) in the
+-- colours of their screen, dark enough to read on.
 
 local Motion = require("./Motion")
 local Paint = require("./Paint")
@@ -108,8 +109,10 @@ local function cloud(canvas: Paint.Canvas, x: number, y: number, w: number, colo
 	end
 end
 
-local function plaza(canvas: Paint.Canvas)
-	local floor = rowOf(368)
+local FLOOR = rowOf(368)
+
+local function dusk(canvas: Paint.Canvas)
+	local floor = FLOOR
 	bands(canvas, 0, floor, {
 		rgb(26, 16, 66),
 		rgb(56, 28, 112),
@@ -152,7 +155,11 @@ local function plaza(canvas: Paint.Canvas)
 	cloud(canvas, 60, 110, 110, pink, rose)
 	cloud(canvas, 176, 74, 60, pack(rgb(214, 110, 170)), pack(rgb(168, 72, 158)))
 	cloud(canvas, 372, 60, 74, pack(rgb(190, 90, 170)), pack(rgb(146, 60, 154)))
+end
 
+local function plaza(canvas: Paint.Canvas)
+	dusk(canvas)
+	local floor = FLOOR
 	local far, mid, near = pack(rgb(176, 66, 124)), pack(rgb(98, 40, 112)), pack(rgb(48, 24, 78))
 	ridge(canvas, floor, far, function(x)
 		return 34 + 22 * math.sin(x / 47) + 12 * math.sin(x / 19 + 1) + 16 * math.sin(x / 120 + 2)
@@ -264,7 +271,7 @@ end
 -- Fills `parent` (the canvas, or anything centred on it) with a scene.
 function Backdrop.new(parent: Instance, name: string): Frame
 	local look = LOOKS[name]
-	assert(look or name == "PLAZA", `no backdrop called {name}`)
+	assert(look or name == "PLAZA" or name == "DUSK", `no backdrop called {name}`)
 	local root = Instance.new("Frame")
 	root.Name = "Backdrop"
 	root.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -284,6 +291,8 @@ function Backdrop.new(parent: Instance, name: string): Frame
 	local picture = Paint.picture("backdrop:" .. name, W, H, function(canvas)
 		if look then
 			slashed(canvas, look)
+		elseif name == "DUSK" then
+			dusk(canvas)
 		else
 			plaza(canvas)
 		end

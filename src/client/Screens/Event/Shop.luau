@@ -8,6 +8,7 @@ local Act = require("../../App/Act")
 local CosmeticView = require("../../UI/CosmeticView")
 local Kit = require("../../UI")
 local Lead = require("../../App/Lead")
+local PetText = require("../../Battle/PetText")
 local Text = require("../../App/Text")
 
 local Cosmetics = require(ReplicatedStorage.Shared.Data.Cosmetics)
@@ -84,6 +85,7 @@ local function drawView(parent: Frame, view: Events.View, entry: Events.ShopView
 	local item = entry.item
 	local cosmeticId = (item.reward.cosmetics or {})[1]
 	local def = if cosmeticId then Cosmetics.byId[cosmeticId] else nil
+	local petId = (item.reward.pets or {})[1]
 	-- Something to look at stands right in the festival; the words sit below.
 	if def then
 		local unitId, skin = Lead.get()
@@ -102,6 +104,8 @@ local function drawView(parent: Frame, view: Events.View, entry: Events.ShopView
 			Position = UDim2.fromOffset(24, 0),
 			Size = UDim2.fromOffset(VIEW.X, 232),
 		})
+	elseif petId then
+		Kit.pet(parent, { petId = petId, scale = 2.5, Position = UDim2.fromOffset(24 + VIEW.X / 2, 212) })
 	else
 		local reward = Kit.rewardEntries(item.reward)[1]
 		local pile = Kit.icon(parent, reward.id, {
@@ -134,6 +138,7 @@ local function drawView(parent: Frame, view: Events.View, entry: Events.ShopView
 	})
 	local text = if def
 		then def.text
+		elseif petId then `A pet for your whole team: {table.concat(PetText.team(petId, 1), ", ")}.`
 		else `{Text.number(Kit.rewardEntries(item.reward)[1].amount)} {Kit.rewardEntries(item.reward)[1].name} in each pack.`
 	Kit.body(card, text, {
 		Name = "Text",

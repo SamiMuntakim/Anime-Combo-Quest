@@ -3,7 +3,7 @@
 --
 --   lune run tools/ui/preview/render Gallery rich params=page:cards
 --
--- Pages: buttons, cards, displays, overlay.
+-- Pages: buttons, cards, roster, displays, overlay.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -76,20 +76,51 @@ function PAGES.buttons(root)
 	Kit.textInput(root, { Position = UDim2.fromOffset(420, y + 360), placeholder = "Type a code", upper = true })
 end
 
-function PAGES.cards(root)
+-- The first `count` units of the roster, or all of them.
+local function some(count: number): { string }
+	return table.move(Units.roster, 1, math.min(count, #Units.roster), 1, {})
+end
+
+local function unitTile(root: Instance, unitId: string, props: { [string]: any })
+	local owned = Store.profile.roster[unitId]
+	props.unitId = unitId
+	props.level = owned and owned.level
+	props.awakening = owned and owned.awakening
+	props.skin = owned and owned.skin
+	props.locked = not owned
+	props.onPress = function() end
+	return Kit.unitTile(root, props).root
+end
+
+-- Every unit there is, as a card and as a figure.
+function PAGES.roster(root)
+	Kit.grid(root, {
+		Position = UDim2.fromOffset(12, 0),
+		Size = UDim2.fromOffset(936, 328),
+		cell = Kit.UNIT_SIZE,
+		gap = 4,
+		items = Units.roster,
+		render = function(parent: Instance, unitId: string): GuiObject
+			return unitTile(parent, unitId, {})
+		end,
+	})
+	local pitch = 860 / math.max(1, #Units.roster - 1)
 	for i, unitId in Units.roster do
-		local owned = Store.profile.roster[unitId]
-		Kit.unitTile(root, {
+		Kit.figure(root, {
 			unitId = unitId,
-			level = owned and owned.level,
-			awakening = owned and owned.awakening,
-			skin = owned and owned.skin,
-			locked = not owned,
+			Position = UDim2.fromOffset(math.floor(50 + (i - 1) * pitch), 466),
+			ZIndex = if i % 2 == 0 then 3 else 2,
+		})
+	end
+end
+
+function PAGES.cards(root)
+	for i, unitId in some(7) do
+		unitTile(root, unitId, {
 			slot = if i <= 2 then i else nil,
 			selected = i == 2,
 			ready = i == 3,
 			Position = UDim2.fromOffset(20 + (i - 1) * 122, 6),
-			onPress = function() end,
 		})
 	end
 	-- The same card in the rarities no unit has yet.
@@ -113,6 +144,7 @@ function PAGES.cards(root)
 	end
 	Kit.grades(root, "lightning_avenger", { Position = UDim2.fromOffset(520, 180) })
 	Kit.chase(root, "lightning_avenger", { Position = UDim2.fromOffset(520, 224), size = 32 })
+	Kit.pips(root, { grade = 3, Position = UDim2.fromOffset(700, 228) })
 	for i, defId in { GearData.order[1], GearData.order[2], GearData.order[3], GearData.order[6] } do
 		Kit.gearTile(root, {
 			defId = defId,
@@ -193,7 +225,7 @@ function PAGES.displays(root)
 		Position = UDim2.fromOffset(20, 296),
 		resources = { "GOLD", "UNIT_XP", "AWAKEN_MAT", "GEAR_ORE" },
 	}).set(Store.profile.wallet)
-	for i, unitId in Units.roster do
+	for i, unitId in some(6) do
 		local figure = Kit.figure(root, {
 			unitId = unitId,
 			skin = Store.profile.roster[unitId] and Store.profile.roster[unitId].skin,

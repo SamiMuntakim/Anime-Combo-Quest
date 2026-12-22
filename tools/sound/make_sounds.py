@@ -54,6 +54,17 @@ def mix(*parts):
     return out
 
 
+def bell(freq, sec, over=((1, 0.8), (2.76, 0.3), (5.4, 0.12)), decay=4):
+    """A struck bell: a pure note with a high ring on top."""
+    return mix(*[(0, part * tone(sec, freq * n, freq * n, "sine") * env(sec, 0.003, decay)) for n, part in over])
+
+
+def swell(sec, start, end):
+    """Rises and gets louder, for something about to happen."""
+    x = t(sec) / sec
+    return tone(sec, start, end, "tri", 2) * x**1.5 * np.minimum(1, (1 - x) / 0.03)
+
+
 def notes(freqs, step, sec, shape="square"):
     return mix(*[(i * step, tone(sec, f, f, shape) * env(sec, decay=4)) for i, f in enumerate(freqs)])
 
@@ -127,6 +138,69 @@ SOUNDS = {
             for i, f in enumerate((1047, 1319, 988))
             for over, part in ((1, 0.8), (2.76, 0.3), (5.4, 0.12))
         ]
+    ),
+    # Menus.
+    "back": lambda: mix((0, tone(0.05, 760, 700) * env(0.05, decay=4)), (0.05, tone(0.07, 570, 500) * env(0.07, decay=5))),
+    "tab": lambda: mix((0, tone(0.05, 990, 1180, "tri") * env(0.05, decay=4)), (0, 0.25 * noise(0.015, 9000, 5000) * env(0.015))),
+    "error": lambda: mix(
+        *[(d, tone(0.11, f, f * 0.97) * env(0.11, 0.004, 2.5)) for d in (0, 0.13) for f in (196, 208)],
+    ),
+    "claim": lambda: mix(
+        (0, notes([784, 988, 1175], 0.06, 0.14)), (0.18, 0.9 * bell(1568, 0.55)),
+        *[(0.2 + i * 0.05, 0.16 * bell(f, 0.2)) for i, f in enumerate((3136, 2637, 3520, 3951))],
+    ),
+    "coins": lambda: mix(
+        *[(d, a * bell(f, 0.16, ((1, 0.7), (1.51, 0.5), (3.1, 0.25)))) for d, f, a in (
+            (0, 2093, 0.9), (0.045, 2349, 0.7), (0.1, 1976, 0.8), (0.15, 2489, 0.7), (0.21, 2217, 1.0),
+        )],
+    ),
+    "purchase": lambda: mix(
+        # The drawer slides, then the bell of the till.
+        (0, 0.7 * noise(0.07, 5000, 9000) * env(0.07, 0.01, 3)), (0.06, 0.6 * tone(0.07, 240, 130, "tri") * env(0.07)),
+        (0.1, bell(1319, 0.7)), (0.2, bell(1760, 0.8)),
+    ),
+    "levelup": lambda: mix(
+        (0, notes([523, 659, 784, 1047], 0.07, 0.16)),
+        *[(0.29, 0.5 * tone(0.6, f, f, "tri") * env(0.6, 0.005, 3)) for f in (784, 1047, 1319)],
+        (0.29, 0.3 * tone(0.5, 1319, 1319) * env(0.5, 0.005, 4)),
+    ),
+    "upgrade": lambda: mix(
+        # A hammer on metal, then the glow of the finished piece.
+        (0, 0.8 * noise(0.05, 14000, 5000) * env(0.05)),
+        (0, 0.8 * bell(620, 0.5, ((1, 0.7), (2.32, 0.5), (4.25, 0.35), (6.63, 0.2)), 7)),
+        (0, tone(0.12, 170, 80, "sine") * env(0.12)), (0.16, 0.6 * swell(0.25, 440, 1320)), (0.4, 0.7 * bell(1320, 0.5)),
+    ),
+    # Summoning: the charge lasts until the light breaks (Summon/Reveal BURST); rarer is longer and fuller.
+    "charge": lambda: mix(
+        (0, swell(0.52, 147, 880)), (0, 0.4 * swell(0.52, 220, 1320)),
+        (0, 0.3 * noise(0.52, 900, 12000) * (t(0.52) / 0.52) ** 2 * np.minimum(1, (0.52 - t(0.52)) / 0.03)),
+    ),
+    "reveal_rare": lambda: mix((0, 0.5 * noise(0.1, 9000, 3000) * env(0.1)), (0, notes([659, 988], 0.07, 0.3, "tri"))),
+    "reveal_epic": lambda: mix(
+        (0, 0.6 * noise(0.2, 9000, 2000) * env(0.2)), (0, notes([587, 880, 1175], 0.07, 0.4, "tri")), (0.14, 0.5 * bell(1760, 0.6)),
+    ),
+    "reveal_legendary": lambda: mix(
+        (0, 0.7 * noise(0.4, 9000, 900) * env(0.4)), (0, tone(0.4, 150, 50, "sine", 0.5) * env(0.4, decay=5)),
+        (0.05, notes([523, 659, 784], 0.08, 0.2)),
+        *[(0.29, 0.55 * tone(1.0, f, f) * env(1.0, 0.006, 3)) for f in (784, 1047, 1319)],
+        (0.29, 0.5 * bell(2093, 0.9)),
+    ),
+    "reveal_mythic": lambda: mix(
+        (0, 0.9 * noise(0.7, 8000, 200) * env(0.7, decay=5)), (0, 1.6 * tone(1.0, 130, 30, "sine", 0.4) * env(1.0, decay=4)),
+        (0.22, notes([440, 523, 659, 880], 0.09, 0.22)),
+        *[(0.6, 0.45 * tone(1.7, f, f * 1.002) * env(1.7, 0.01, 3)) for f in (440, 659, 880, 1109)],
+        *[(0.62 + i * 0.09, 0.3 * bell(f, 0.9)) for i, f in enumerate((1760, 2217, 2637, 3520))],
+        (0.6, 0.35 * noise(1.2, 15000, 9000) * env(1.2, decay=5)),
+    ),
+    # Battle.
+    "chase": lambda: mix(
+        # Played higher for every link of a chain, so it has one clear note.
+        (0, 0.45 * noise(0.1, 3000, 12000) * env(0.1, 0.04, 3)), (0.03, 0.8 * tone(0.2, 523, 523) * env(0.2, 0.003, 5)),
+        (0.03, 0.5 * tone(0.22, 1047, 1047, "tri") * env(0.22, 0.003, 5)),
+    ),
+    "shield": lambda: mix(
+        (0, 0.8 * tone(0.14, 260, 150, "tri") * env(0.14)), (0.02, 0.6 * swell(0.12, 500, 1100)),
+        (0.1, 0.7 * bell(1175, 0.5, ((1, 0.7), (1.5, 0.4), (2.76, 0.25)))),
     ),
 }
 

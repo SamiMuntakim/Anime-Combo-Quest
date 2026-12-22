@@ -188,7 +188,7 @@ function Bag.open(options: Options)
 					if short then
 						EarnGuide.open(short)
 					elseif Act.run(button, "Gear.upgrade", { uid = uid }).ok then
-						Kit.Sound.play("heavy")
+						Kit.Sound.play("upgrade")
 					end
 				end,
 			})

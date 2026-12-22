@@ -1,14 +1,18 @@
 --!strict
--- Every battle against the game: story chapters (one world each, a mid-boss at
--- stage 5 and the boss at 10; enemies are the world's mobs, in slot order), Infinite Waves, the training
--- dummy and the prologue. Waves are worked out from their number, so there is no
--- last one. Numbers are checked by tools/economy_sim and tests/meta/stages.
+-- Every battle against the game: story chapters (one world each, in Data/Story;
+-- a mid-boss at stage 5 and the boss at 10; enemies are the world's mobs, in slot
+-- order), the same chapters in Hard Mode, Infinite Waves, the training dummy and
+-- the prologue. Waves are worked out from their number, so there is no last one.
+-- Tune with tools/stage_check; tests/meta/stages holds the numbers in place.
 --
--- Stage ids: "s1-01", "wave-17", "dummy", "prologue". Event stages ("event-1")
--- are in Data/Events and reach battles through Domains/Stages.
+-- Stage ids: "s1-01", "h1-01" (Hard Mode), "wave-17", "dummy", "prologue". Event
+-- stages ("event-1") are in Data/Events and reach battles through Domains/Stages.
 
+local DuskveilVillage = require("./Story/DuskveilVillage")
 local Economy = require("./Economy")
+local RedwakeHarbor = require("./Story/RedwakeHarbor")
 local Types = require("../Meta/Types")
+local Units = require("./Units")
 
 type Reward = Types.Reward
 
@@ -46,6 +50,7 @@ export type StageDef = {
 	boss: boolean,
 	chapter: number?,
 	index: number?, -- stage in the chapter, or wave number
+	hard: boolean?, -- a Hard Mode stage: same chapter and index, its own id and stars
 	star: StarGoal?,
 	modifier: Modifier?,
 	maxRounds: number?,
@@ -53,201 +58,86 @@ export type StageDef = {
 }
 
 export type Chest = { stars: number, reward: Reward }
-export type Chapter = { id: number, name: string, stages: { string }, chests: { Chest } }
+export type Chapter = { id: number, name: string, hard: boolean, stages: { string }, chests: { Chest } }
 
-local function combo(hits: number): StarGoal
-	return { kind = "COMBO", value = hits, text = `Land a {hits}-hit combo` }
-end
-local function chases(count: number): StarGoal
-	return { kind = "CHASES", value = count, text = `Chase {count} times` }
-end
-local function rounds(count: number): StarGoal
-	return { kind = "ROUNDS", value = count, text = `Win within {count} rounds` }
-end
+local GOAL_TEXT = { COMBO = "Land a %d-hit combo", CHASES = "Chase %d times", ROUNDS = "Win within %d rounds" }
 
 local byId: { [string]: StageDef } = {}
 
----------------------------------------------------------------------------
--- Chapter 1
----------------------------------------------------------------------------
-
-local CHAPTER_1: { any } = {
-	{
-		name = "Low Tide",
-		text = "The harbor crew's new recruits. Go easy on them!",
-		tint = { 255, 255, 255 },
-		enemies = { { unitId = "redwake_deckhand", level = 1 }, { unitId = "redwake_deckhand", level = 1 } },
-		power = 900,
-		star = combo(5),
-		firstClear = { resources = { GOLD = 100, UNIT_XP = 50 } },
-	},
-	{
-		name = "Crossed Blades",
-		text = "A duelist has been waiting all night for someone good.",
-		tint = { 255, 255, 255 },
-		enemies = {
-			{ unitId = "redwake_corsair", level = 1 },
-			{ unitId = "redwake_deckhand", level = 1 },
-			{ unitId = "redwake_deckhand", level = 1 },
-		},
-		power = 950,
-		star = rounds(5),
-		firstClear = { resources = { GOLD = 100, UNIT_XP = 50 } },
-	},
-	{
-		name = "Green Water",
-		text = "Something under the pier smells like poison.",
-		tint = { 225, 255, 225 },
-		enemies = {
-			{ unitId = "redwake_deckhand", level = 2 },
-			{ unitId = "redwake_viper", level = 2 },
-			{ unitId = "redwake_corsair", level = 2 },
-		},
-		power = 1050,
-		star = chases(4),
-		firstClear = { resources = { GOLD = 150, UNIT_XP = 75 } },
-	},
-	{
-		name = "Powder Deck",
-		text = "Dredge blocks the way while the gunners reload. Wear the shield down!",
-		tint = { 255, 235, 215 },
-		enemies = {
-			{ unitId = "redwake_guard", level = 3 },
-			{ unitId = "redwake_marksman", level = 3 },
-			{ unitId = "redwake_deckhand", level = 3 },
-			{ unitId = "redwake_marksman", level = 3 },
-		},
-		power = 1150,
-		star = combo(12),
-		firstClear = { resources = { GOLD = 150, UNIT_XP = 75 } },
-	},
-	{
-		name = "The Executioner",
-		text = "Cinder has never needed a second swing.",
-		tint = { 255, 205, 195 },
-		enemies = {
-			{ unitId = "redwake_headsman", level = 4, boss = true },
-			{ unitId = "redwake_deckhand", level = 4 },
-			{ unitId = "redwake_corsair", level = 4 },
-		},
-		power = 1250,
-		boss = true,
-		star = chases(6),
-		firstClear = { resources = { GOLD = 250, UNIT_XP = 125, FREE_GEMS = 100 } },
-	},
-	{
-		name = "Storm Warning",
-		text = "The wind is on their side tonight.",
-		tint = { 205, 215, 255 },
-		enemies = {
-			{ unitId = "redwake_corsair", level = 5 },
-			{ unitId = "redwake_tempest", level = 5 },
-			{ unitId = "redwake_brute", level = 5 },
-			{ unitId = "redwake_viper", level = 5 },
-		},
-		power = 1300,
-		star = combo(15),
-		firstClear = {
-			resources = { GOLD = 200, UNIT_XP = 100, GEAR_ORE = 20 },
-			gear = {
-				{ defId = "weapon_common", secondary = "CRIT_RATE" },
-				{ defId = "charm_hp_common", secondary = "DEF" },
-			},
-		},
-	},
-	{
-		name = "Doctor's Orders",
-		text = "Doc Brine patches them up as fast as you knock them down.",
-		tint = { 255, 255, 255 },
-		enemies = {
-			{ unitId = "redwake_guard", level = 5 },
-			{ unitId = "redwake_surgeon", level = 5 },
-			{ unitId = "redwake_brute", level = 5 },
-			{ unitId = "redwake_marksman", level = 5 },
-		},
-		power = 1400,
-		star = rounds(7),
-		firstClear = {
-			resources = { GOLD = 200, UNIT_XP = 100, GEAR_ORE = 20 },
-			gear = { { defId = "weapon_common", secondary = "CRIT_DMG" } },
-		},
-	},
-	{
-		name = "Broadside",
-		text = "All cannons, all at once.",
-		tint = { 255, 220, 205 },
-		enemies = {
-			{ unitId = "redwake_brute", level = 6 },
-			{ unitId = "redwake_marksman", level = 6 },
-			{ unitId = "redwake_corsair", level = 6 },
-			{ unitId = "redwake_tempest", level = 6 },
-		},
-		power = 1450,
-		star = chases(7),
-		firstClear = { resources = { GOLD = 200, UNIT_XP = 100, AWAKEN_MAT = 25 } },
-	},
-	{
-		name = "Last Watch",
-		text = "Get past Cinder one more time, and the captain is next.",
-		tint = { 215, 205, 245 },
-		enemies = {
-			{ unitId = "redwake_headsman", level = 6 },
-			{ unitId = "redwake_surgeon", level = 6 },
-			{ unitId = "redwake_guard", level = 6 },
-			{ unitId = "redwake_viper", level = 6 },
-		},
-		power = 1500,
-		star = rounds(8),
-		firstClear = {
-			resources = { GOLD = 200, UNIT_XP = 100, GEAR_ORE = 20 },
-			gear = { { defId = "charm_def_common", secondary = "HP" } },
-		},
-	},
-	{
-		name = "Captain Rosa",
-		text = "The whole harbor answers to her. Bring everything you have!",
-		tint = { 255, 200, 215 },
-		enemies = {
-			{ unitId = "redwake_guard", level = 6 },
-			{ unitId = "redwake_captain", level = 6, boss = true },
-			{ unitId = "redwake_headsman", level = 6 },
-			{ unitId = "redwake_surgeon", level = 6 },
-		},
-		power = 1600,
-		boss = true,
-		star = combo(15),
-		firstClear = {
-			resources = { GOLD = 300, UNIT_XP = 150, FREE_GEMS = 500, GEAR_ORE = 40 },
-			gear = { { defId = "weapon_refined", secondary = "CRIT_RATE" } },
-		},
-	},
+-- One at a time, ten waves each, in turn; waves 1-10 have none. Hard Mode stages
+-- take turns through them too.
+local MODIFIERS: { Modifier } = {
+	{ id = "STURDY", name = "Sturdy", text = "Enemies have 15% more HP.", hp = 1.15 },
+	{ id = "FIERCE", name = "Fierce", text = "Enemies have 10% more ATK.", atk = 1.1 },
+	{ id = "SHIELDED", name = "Shielded", text = "Enemies start with a Shield.", shield = 0.15 },
+	{ id = "ARMORED", name = "Armored", text = "Enemies have 25% more DEF.", def = 1.25 },
 }
 
-local chapter1: Chapter = {
-	id = 1,
-	name = "Redwake Harbor",
-	stages = {},
-	chests = {
-		{ stars = 10, reward = { resources = { GOLD = 200, UNIT_XP = 100, GEAR_ORE = 30 } } },
-		{ stars = 20, reward = { resources = { GOLD = 300, UNIT_XP = 150, GEAR_ORE = 60 } } },
-		{
-			stars = 27,
-			reward = {
-				resources = { GOLD = 500, UNIT_XP = 250, GEAR_ORE = 100 },
-				cosmetics = { "title_road_master" },
-			},
-		},
-	},
-}
-for i, stage in CHAPTER_1 do
-	stage.id = string.format("s1-%02d", i)
-	stage.kind = "STORY"
-	stage.chapter = 1
-	stage.index = i
-	stage.boss = stage.boss == true
-	stage.reward = { resources = Economy.STORY_REPEAT }
-	byId[stage.id] = stage
-	table.insert(chapter1.stages, stage.id)
+---------------------------------------------------------------------------
+-- Story: one file per world. A new chapter is a new line here.
+---------------------------------------------------------------------------
+
+local WORLDS: { any } = { RedwakeHarbor, DuskveilVillage }
+
+-- The enemies of a story stage. `row` has their level and the multipliers that
+-- make the stage as hard as it should be; `stage` says who they are.
+local function lineup(stage: any, row: any): { Enemy }
+	local out: { Enemy } = {}
+	for i, entry in stage.enemies do
+		local who: any = if type(entry) == "string" then { id = entry, hp = 1 } else entry
+		out[i] = {
+			unitId = who.id,
+			level = row.level,
+			hp = who.hp * row.hp,
+			atk = row.atk,
+			boss = stage.boss == i,
+		}
+	end
+	return out
+end
+
+local function goal(star: any): StarGoal
+	return { kind = star.kind, value = star.value, text = string.format((GOAL_TEXT :: any)[star.kind], star.value) }
+end
+
+local chapters: { Chapter }, hard: { Chapter } = {}, {}
+for id, world in WORLDS do
+	local normal: Chapter = { id = id, name = world.name, hard = false, stages = {}, chests = world.chests }
+	local tough: Chapter = { id = id, name = world.name, hard = true, stages = {}, chests = world.hard.chests }
+	for i, stage in world.stages do
+		local base: StageDef = {
+			id = string.format("s%d-%02d", id, i),
+			kind = "STORY",
+			name = stage.name,
+			text = stage.text,
+			tint = stage.tint,
+			enemies = lineup(stage, stage),
+			power = stage.power,
+			reward = { resources = world.repeats },
+			firstClear = stage.firstClear,
+			boss = stage.boss ~= nil,
+			chapter = id,
+			index = i,
+			star = goal(stage.star),
+		}
+		byId[base.id] = base
+		table.insert(normal.stages, base.id)
+
+		local row = world.hard.stages[i]
+		local again = table.clone(base)
+		again.id = string.format("h%d-%02d", id, i)
+		again.hard = true
+		again.enemies = lineup(stage, row)
+		again.power = row.power
+		again.reward = { resources = world.hard.repeats }
+		again.firstClear =
+			{ resources = if stage.boss then world.hard.boss else world.hard.first, pets = (row :: any).pets } :: any
+		again.star = goal(row.star)
+		again.modifier = MODIFIERS[(i - 1) % #MODIFIERS + 1]
+		byId[again.id] = again
+		table.insert(tough.stages, again.id)
+	end
+	chapters[id], hard[id] = normal, tough
 end
 
 ---------------------------------------------------------------------------
@@ -260,14 +150,15 @@ byId.prologue = {
 	name = "First Fight",
 	text = "Show them what your team can do!",
 	tint = { 255, 200, 150 },
-	enemies = {
-		{ unitId = "iron_monk", level = 1, atk = 0.5 },
-		{ unitId = "gale_ronin", level = 1, atk = 0.5 },
+	enemies = { -- tough enough to still stand when the whole team has chased them
+		{ unitId = "redwake_deckhand", level = 1, hp = 1.6, atk = 0.4 },
+		{ unitId = "redwake_deckhand", level = 1, hp = 1.6, atk = 0.4 },
+		{ unitId = "redwake_deckhand", level = 1, hp = 1.6, atk = 0.4 },
 	},
 	power = 0,
 	reward = {},
 	boss = false,
-	team = { "yellow_flash", "crimson_crow", "lightning_avenger", "orange_fox_ninja" },
+	team = { "iron_monk", "gale_ronin", "venom_shade", "lotus_sage" }, -- Profile.STARTERS
 }
 
 byId.dummy = {
@@ -289,38 +180,39 @@ byId.dummy = {
 
 local MAX_WAVE = 9999
 
--- `strength` multiplies HP and ATK. It evens the line-ups out, so that a team of
--- the wave's own level wins about half the time whichever one comes up.
+-- Who stands where. Mostly crews; now and then a playable unit joins as a rival.
+-- `strength` multiplies HP and ATK and evens the line-ups out, so a team of the
+-- wave's own power wins about as often whichever one comes up. WAVE_HP and
+-- WAVE_ATK keep the fights short.
 local WAVE_TEAMS = {
-	{ strength = 1.18, units = { "gale_ronin", "flame_fist", "iron_monk", "venom_shade" } },
-	{ strength = 1.08, units = { "venom_shade", "gale_ronin", "lotus_sage", "flame_fist" } },
-	{ strength = 1.27, units = { "iron_monk", "orange_fox_ninja", "gale_ronin", "lotus_sage" } },
-	{ strength = 1.3, units = { "flame_fist", "crimson_crow", "venom_shade", "iron_monk" } },
-	{ strength = 0.97, units = { "gale_ronin", "lightning_avenger", "flame_fist", "venom_shade" } },
-	{ strength = 0.92, units = { "yellow_flash", "iron_monk", "venom_shade", "gale_ronin" } },
-	{ strength = 0.95, units = { "lotus_sage", "flame_fist", "limitless_frost", "gale_ronin" } },
+	{ strength = 1.1, units = { "redwake_corsair", "redwake_viper", "redwake_deckhand", "redwake_marksman" } },
+	{ strength = 1.1, units = { "duskveil_trainee", "duskveil_smoke", "duskveil_trainee", "duskveil_sealer" } },
+	{ strength = 1, units = { "redwake_guard", "redwake_tempest", "redwake_brute", "redwake_surgeon" } },
+	{ strength = 0.85, units = { "redwake_brute", "gale_ronin", "redwake_corsair", "redwake_marksman" } },
+	{ strength = 1, units = { "duskveil_twin", "duskveil_thorn", "duskveil_twin", "duskveil_smoke" } },
+	{ strength = 1, units = { "redwake_guard", "redwake_marksman", "redwake_corsair", "redwake_tempest" } },
+	{ strength = 1, units = { "duskveil_boulder", "duskveil_medic", "duskveil_thorn", "duskveil_sealer" } },
+	{ strength = 0.93, units = { "duskveil_twin", "venom_shade", "duskveil_boulder", "duskveil_medic" } },
+	{ strength = 1, units = { "redwake_brute", "redwake_viper", "redwake_brute", "redwake_surgeon" } },
 }
-local WAVE_BOSSES = { -- the boss stands in the middle, with double HP
-	{ strength = 1.3, units = { "venom_shade", "lightning_avenger", "gale_ronin" } },
-	{ strength = 1.75, units = { "gale_ronin", "crimson_crow", "lotus_sage" } },
-	{ strength = 1.1, units = { "iron_monk", "yellow_flash", "flame_fist" } },
-	{ strength = 1.35, units = { "flame_fist", "orange_fox_ninja", "venom_shade" } },
-	{ strength = 1.23, units = { "lotus_sage", "limitless_frost", "gale_ronin" } },
+local WAVE_BOSSES = { -- the boss stands in the middle, with extra HP
+	{ strength = 1.05, units = { "redwake_deckhand", "redwake_headsman", "redwake_corsair" } },
+	{ strength = 1.05, units = { "redwake_guard", "redwake_captain", "redwake_marksman" } },
+	{ strength = 0.85, units = { "duskveil_twin", "lightning_avenger", "duskveil_thorn" } },
+	{ strength = 0.9, units = { "duskveil_smoke", "duskveil_cleaver", "duskveil_twin" } },
+	{ strength = 0.82, units = { "duskveil_boulder", "duskveil_umbra", "duskveil_twin" } },
+	{ strength = 0.8, units = { "redwake_viper", "shrine_tyrant", "redwake_brute" } },
 }
+-- Units hit many times a turn and mobs once, so a rival needs less ATK and more HP
+-- than the crew around them to be worth the name.
+local RIVAL = { hp = 1.6, atk = 1.5 }
+local WAVE_HP, WAVE_ATK, WAVE_BOSS_HP = 0.75, 1.3, 1.7
 local WAVE_TINTS = {
 	{ 255, 214, 160 },
 	{ 170, 210, 235 },
 	{ 165, 225, 160 },
 	{ 175, 150, 215 },
 	{ 255, 170, 150 },
-}
-
--- One at a time, ten waves each, in turn. Waves 1-10 have none.
-local MODIFIERS: { Modifier } = {
-	{ id = "STURDY", name = "Sturdy", text = "Enemies have 15% more HP.", hp = 1.15 },
-	{ id = "FIERCE", name = "Fierce", text = "Enemies have 10% more ATK.", atk = 1.1 },
-	{ id = "SHIELDED", name = "Shielded", text = "Enemies start with a Shield.", shield = 0.15 },
-	{ id = "ARMORED", name = "Armored", text = "Enemies have 25% more DEF.", def = 1.25 },
 }
 
 -- Boss gear takes turns through these; deeper waves give better quality.
@@ -333,6 +225,9 @@ local WAVE_GEAR = {
 
 local GEM_WAVES = 25 -- a first clear pays gems once every this many waves
 local WAVE_GEMS = 50
+-- First clears that bring a pet (Data/Pets).
+local WAVE_PETS: { [number]: { string } } =
+	{ [20] = { "pebble_turtle" }, [40] = { "spore_cap" }, [70] = { "ink_octopus" } }
 
 local function waveGear(n: number, quality: number): any
 	local pick = WAVE_GEAR[(n // Economy.WAVE_BOSS_EVERY - 1) % #WAVE_GEAR + 1]
@@ -347,7 +242,7 @@ function Stages.wave(n: number): StageDef
 	local checkpoint = n % Economy.WAVE_CHECKPOINT_EVERY == 0
 	local block = (n - 1) // Economy.WAVE_CHECKPOINT_EVERY
 	local modifier = if block > 0 then MODIFIERS[(block - 1) % #MODIFIERS + 1] else nil
-	local level = 8 + n // 2
+	local level = 13 + n * 3 // 4
 
 	local lineup = if boss
 		then WAVE_BOSSES[(n // Economy.WAVE_BOSS_EVERY - 1) % #WAVE_BOSSES + 1]
@@ -355,11 +250,12 @@ function Stages.wave(n: number): StageDef
 	local enemies: { Enemy } = {}
 	for i, unitId in lineup.units do
 		local isBoss = boss and i == 2
+		local rival = Units.byId[unitId] ~= nil
 		table.insert(enemies, {
 			unitId = unitId,
 			level = level,
-			hp = lineup.strength * (if isBoss then 2 else 1),
-			atk = lineup.strength,
+			hp = WAVE_HP * lineup.strength * (if isBoss then WAVE_BOSS_HP else 1) * (if rival then RIVAL.hp else 1),
+			atk = WAVE_ATK * lineup.strength * (if rival then RIVAL.atk else 1),
 			boss = isBoss,
 		})
 	end
@@ -370,6 +266,7 @@ function Stages.wave(n: number): StageDef
 			GOLD = Economy.WAVE_REPEAT.GOLD * mult,
 			UNIT_XP = Economy.WAVE_REPEAT.UNIT_XP * mult,
 			GEAR_ORE = if boss then Economy.WAVE_BOSS_ORE else nil,
+			AWAKEN_MAT = if boss then Economy.WAVE_BOSS_SHARDS else nil,
 		} :: any,
 	}
 	local quality = if n < 25 then 1 elseif n < 50 then 2 else 3
@@ -392,10 +289,14 @@ function Stages.wave(n: number): StageDef
 		text = if modifier then modifier.text else "They keep coming. Keep going!",
 		tint = WAVE_TINTS[block % #WAVE_TINTS + 1],
 		enemies = enemies,
-		power = 1600 + 30 * n,
+		power = 1650 + 40 * n,
 		reward = reward,
 		firstClear = if next(first)
-			then { resources = first, gear = if checkpoint then { waveGear(n, quality + 1) } else nil }
+			then {
+				resources = first,
+				gear = if checkpoint then { waveGear(n, quality + 1) } else nil,
+				pets = WAVE_PETS[n],
+			}
 			else nil,
 		boss = boss,
 		index = n,
@@ -413,7 +314,14 @@ function Stages.get(stageId: string): StageDef?
 	return byId[stageId]
 end
 
-Stages.chapters = table.freeze({ chapter1 }) :: { Chapter }
+-- The chapter a story stage belongs to; Hard Mode stages have their own.
+function Stages.chapterOf(stage: StageDef): Chapter
+	return (if stage.hard then hard else chapters)[stage.chapter :: number]
+end
+
+Stages.WAVES_AFTER = "s1-10" -- Infinite Waves open once this stage is won
+Stages.chapters = table.freeze(chapters) :: { Chapter }
+Stages.hard = table.freeze(hard) :: { Chapter } -- the same chapters in Hard Mode
 Stages.modifiers = table.freeze(MODIFIERS)
 
 return table.freeze(Stages)

@@ -1,6 +1,7 @@
 --!strict
 -- "How do I get more?" Opens from the + beside a currency. It lists ways to
--- earn it by playing and never leads to the shop.
+-- earn it by playing and never leads to the shop. Paid Gems are the one thing
+-- that can't be earned, and it says so.
 
 local Kit = require("../UI")
 local Text = require("./Text")
@@ -30,13 +31,17 @@ function EarnGuide.open(resource: string)
 			fit = true,
 		})
 	end
-	Kit.body(window.body, `You can only get {name} by playing.`, {
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0, 1),
-		Size = UDim2.new(1, 0, 0, 24),
-		TextColor3 = Kit.Theme.MUTED,
-		TextSize = Kit.Theme.NOTE,
-	})
+	Kit.body(
+		window.body,
+		if resource == "PAID_GEMS" then `You can't earn {name} by playing.` else `Everyone can earn {name} by playing.`,
+		{
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromScale(0, 1),
+			Size = UDim2.new(1, 0, 0, 24),
+			TextColor3 = Kit.Theme.MUTED,
+			TextSize = Kit.Theme.NOTE,
+		}
+	)
 end
 
 return EarnGuide

@@ -103,13 +103,21 @@ function Effects.applyTickDamage(state: BattleState, unit: Unit, amount: number,
 	Effects.checkDefeat(state, unit)
 end
 
-function Effects.heal(state: BattleState, unit: Unit, amount: number, source: string?)
+-- Returns how much of the healing went past full HP.
+function Effects.heal(state: BattleState, unit: Unit, amount: number, source: string?): number
 	if not unit.alive then
-		return
+		return 0
 	end
-	local healed = math.min(math.floor(amount), unit.maxHp - unit.hp)
+	for _, status in if unit.passive then unit.passive.noHealingWith or {} else {} do
+		if unit.statuses[status] then
+			return 0
+		end
+	end
+	local total = math.floor(amount * (1 + (unit.healing or 0)))
+	local healed = math.min(total, unit.maxHp - unit.hp)
 	unit.hp += healed
 	Log.emit(state, "HEAL_APPLIED", { target = unit.id, amount = healed, hp = unit.hp, source = source })
+	return total - healed
 end
 
 local function findGuardian(state: BattleState, target: Unit): Unit?
@@ -367,8 +375,7 @@ function Effects.executeMove(
 						if passive and passive.healingPct then
 							amount *= 1 + passive.healingPct
 						end
-						local over = math.floor(amount) - (target.maxHp - target.hp)
-						Effects.heal(state, target, amount, caster.id)
+						local over = Effects.heal(state, target, amount, caster.id)
 						if passive and passive.overhealShield and over > 0 then
 							Statuses.apply(state, target, "SHIELD", {
 								value = math.max(1, math.floor(over * passive.overhealShield)),
@@ -380,6 +387,7 @@ function Effects.executeMove(
 							duration = effect.duration,
 							value = math.floor(amount),
 							sourceId = caster.id,
+							adds = effect.adds,
 						})
 					end
 				end

@@ -11,6 +11,7 @@ local CosmeticFx = require("../UI/CosmeticFx")
 local Filters = require("./Team/Filters")
 local GearTab = require("@self/GearTab")
 local GetTab = require("@self/GetTab")
+local Grade = require("@self/Grade")
 local Guide = require("../App/Guide")
 local Kit = require("../UI")
 local KitTab = require("@self/KitTab")
@@ -128,7 +129,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			skin = skin,
 			scale = 1.5,
 			still = not owned,
-			Position = UDim2.fromOffset(STAND.X / 2, 254),
+			Position = UDim2.fromOffset(STAND.X / 2, 246),
 			ZIndex = 3,
 		})
 		if not owned and new.image then
@@ -138,7 +139,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		local tap = Instance.new("TextButton")
 		tap.Name = "ShowOff"
 		tap.BackgroundTransparency = 1
-		tap.Position = UDim2.fromOffset(30, 80)
+		tap.Position = UDim2.fromOffset(30, 72)
 		tap.Selectable = false
 		tap.Size = UDim2.fromOffset(STAND.X - 60, 176)
 		tap.Text = ""
@@ -164,7 +165,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			width = STAND.X - 12,
 			height = 96,
 			halftone = true,
-		}, { Name = "Floor", Position = UDim2.fromOffset(6, 176), ZIndex = 1 })
+		}, { Name = "Floor", Position = UDim2.fromOffset(6, 168), ZIndex = 1 })
 		Kit.icon(card, def.element, { Position = UDim2.fromOffset(10, 10), ZIndex = 5 })
 		Kit.body(card, def.name, {
 			Name = "UnitName",
@@ -194,6 +195,18 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			TextXAlignment = Enum.TextXAlignment.Right,
 			ZIndex = 5,
 		})
+		local spares = if unit then Grade.spares(chosen) else 0
+		if spares > 0 then
+			Kit.heading(card, `{spares} SPARE`, {
+				Name = "Spares",
+				Position = UDim2.fromOffset(12, 70),
+				Size = UDim2.fromOffset(110, 18),
+				TextSize = Theme.SMALL,
+				TextColor3 = Theme.tone("teal").light,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				ZIndex = 5,
+			})
+		end
 		figureSpot = Kit.group(card, { Name = "Spot", Size = UDim2.fromScale(1, 1), ZIndex = 3 })
 		drawFigure(if unit then unit.skin else nil)
 		if unit then
@@ -201,15 +214,20 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				Kit.icon(card, if i <= unit.awakening then "STAR" else "STAR_EMPTY", {
 					Name = "Star" .. i,
 					AnchorPoint = Vector2.new(0.5, 0.5),
-					Position = UDim2.fromOffset(STAND.X / 2 + (i - 2) * 30, 288),
+					Position = UDim2.fromOffset(STAND.X / 2 + (i - 2) * 30, 276),
 					Size = UDim2.fromOffset(28, 28),
 					ZIndex = 5,
 				})
 			end
+			Grade.row(card, chosen, {
+				Position = UDim2.fromOffset(8, 292),
+				Size = UDim2.fromOffset(STAND.X - 16, 42),
+				ZIndex = 5,
+			})
 		end
 		for i, stat in GRADES do
 			local x = 12 + (i - 1) % 2 * 98
-			local y = 310 + (i - 1) // 2 * 32
+			local y = 332 + (i - 1) // 2 * 27
 			Kit.heading(card, stat[2], {
 				Position = UDim2.fromOffset(x, y),
 				Size = UDim2.fromOffset(50, 28),
@@ -228,7 +246,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			if unit then `POWER {Text.number(Snapshot.unitPower(Store.profile, chosen))}` else "NOT YOURS YET",
 			{
 				Name = "Power",
-				Position = UDim2.fromOffset(8, 380),
+				Position = UDim2.fromOffset(8, 386),
 				Size = UDim2.new(1, -16, 0, 22),
 				TextSize = Theme.SMALL,
 				TextColor3 = if unit then Theme.GOLD else Theme.MUTED,
@@ -239,7 +257,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 
 	-- A flash and a move when something got better.
 	local function cheer()
-		Kit.Sound.confirm()
+		Kit.Sound.play("levelup")
 		local spot = figureSpot
 		if spot then
 			CosmeticFx.fireworks(
@@ -429,7 +447,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		then wanted
 		else first[1] or Lineup.owned({}, "POWER")[1] or missing({})[1]
 	params.unitId = chosen
-	ctx.scope:add(Store.watch({ "roster", "gear", "wallet", "session", "story" }, drawAll))
+	ctx.scope:add(Store.watch({ "roster", "copies", "gear", "wallet", "session", "story" }, drawAll))
 	return {
 		root = root,
 		onOpen = function()

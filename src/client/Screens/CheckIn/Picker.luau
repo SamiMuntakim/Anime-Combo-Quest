@@ -9,14 +9,16 @@ local Kit = require("../../UI")
 local Store = require("../../App/Store")
 
 local CheckIn = require(ReplicatedStorage.Shared.Meta.Domains.CheckIn)
+local Economy = require(ReplicatedStorage.Shared.Data.Economy)
 local Moves = require(ReplicatedStorage.Shared.Data.Moves)
 local Units = require(ReplicatedStorage.Shared.Data.Units)
+local Upgrades = require(ReplicatedStorage.Shared.Meta.Upgrades)
 
 local Theme = Kit.Theme
 
 local Picker = {}
 
-local STAGE = Vector2.new(330, 396)
+local STAGE = Vector2.new(286, 396)
 
 -- The choice of this milestone that is still open, or nil.
 function Picker.pending(milestone: string?): CheckIn.Pending?
@@ -60,6 +62,20 @@ local function drawStage(parent: Frame, unitId: string)
 	})
 end
 
+-- A unit you own turns into something else, the same as in a summon.
+local function whatYouGet(unitId: string): string
+	if not Store.profile.roster[unitId] then
+		return "New for you!"
+	end
+	local more = Upgrades.duplicate(Store.profile, unitId)
+	if more.grade then
+		return `You have this one. It goes up to grade {more.grade}: +{more.grade * Economy.GRADE_STATS * 100}% HP, ATK and DEF.`
+	elseif more.gold then
+		return `You have this one at the top grade. You get {more.gold} Gold.`
+	end
+	return "You have this one at the top grade. You get a spare copy."
+end
+
 local function drawFacts(parent: Frame, unitId: string)
 	parent:ClearAllChildren()
 	local def = Units.byId[unitId]
@@ -78,14 +94,23 @@ local function drawFacts(parent: Frame, unitId: string)
 	Kit.pill(row, { text = def.rarity, tone = def.rarity, LayoutOrder = 1 })
 	Kit.pill(row, { text = def.element, icon = def.element, LayoutOrder = 2 })
 	Kit.pill(row, { text = def.role, LayoutOrder = 3 })
-	Kit.grades(parent, unitId, { Position = UDim2.fromOffset(0, 76) })
-	Kit.chase(parent, unitId, { Position = UDim2.fromOffset(0, 119) })
+	Kit.grades(parent, unitId, { Position = UDim2.fromOffset(0, 71) })
+	Kit.chase(parent, unitId, { Position = UDim2.fromOffset(0, 109) })
 	local chase = Moves[def.kit.CHASE]
 	Kit.body(parent, `Joins a combo with {chase.name}`, {
-		Position = UDim2.fromOffset(84, 117),
+		Position = UDim2.fromOffset(84, 107),
 		Size = UDim2.new(1, -84, 0, 28),
 		TextSize = Theme.NOTE,
 		TextColor3 = Theme.MUTED,
+		TextYAlignment = Enum.TextYAlignment.Center,
+		fit = true,
+	})
+	Kit.body(parent, whatYouGet(unitId), {
+		Name = "Gives",
+		Position = UDim2.fromOffset(0, 136),
+		Size = UDim2.new(1, 0, 0, 24),
+		TextSize = Theme.NOTE,
+		TextColor3 = Theme.GOLD,
 		TextYAlignment = Enum.TextYAlignment.Center,
 		fit = true,
 	})
@@ -100,62 +125,36 @@ function Picker.open(milestone: string?)
 	local pending = found :: CheckIn.Pending
 	local options = pending.options
 	local window = Kit.window({
-		title = if #options > 0 then `PICK YOUR {pending.rarity}` else "A GIFT FOR YOU",
+		title = `PICK YOUR {pending.rarity}`,
 		tone = pending.rarity,
 		size = Vector2.new(860, 484),
 	})
 	local body = window.body
 
-	local function take(button: Kit.Button, unitId: string?)
+	local function take(button: Kit.Button, unitId: string)
+		local new = Store.profile.roster[unitId] == nil
 		local result = Act.run(button, "CheckIn.choose", { milestone = pending.milestone, unitId = unitId })
 		if result.ok then
 			window.close()
 			Kit.rewards(Kit.grantedEntries(result.data.granted, Store.profile.gear), {
-				title = if unitId then "NEW TEAMMATE!" else nil,
-				note = if unitId then `{Units.byId[unitId].name} is ready to join your team.` else nil,
+				title = if new then "NEW TEAMMATE!" else "ONE MORE!",
+				note = if new then `{Units.byId[unitId].name} is ready to join your team.` else nil,
 			})
 		end
-	end
-
-	if #options == 0 then
-		Kit.itemTile(body, {
-			resource = "AWAKEN_MAT",
-			amount = pending.shards,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, 0, 0.5, -70),
-		})
-		Kit.body(body, "You already have every unit from this gift, so these shards are yours instead.", {
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(460, 50),
-			TextXAlignment = Enum.TextXAlignment.Center,
-		})
-		Kit.button(body, {
-			Name = "Take",
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.fromScale(0.5, 1),
-			Size = UDim2.fromOffset(260, 56),
-			text = "TAKE THEM",
-			kind = "primary",
-			onPress = function(button)
-				take(button)
-			end,
-		})
-		return
 	end
 
 	local chosen = options[1]
 	local stage = Kit.group(body, { Name = "Look", Size = UDim2.fromOffset(STAGE.X, STAGE.Y) })
 	local right = Kit.group(body, {
 		Name = "Right",
-		Position = UDim2.fromOffset(STAGE.X + 24, 0),
-		Size = UDim2.new(1, -STAGE.X - 24, 1, 0),
+		Position = UDim2.fromOffset(STAGE.X + 20, 0),
+		Size = UDim2.new(1, -STAGE.X - 20, 1, 0),
 	})
 	local cell = Kit.UNIT_SIZE
 	local facts = Kit.group(right, {
 		Name = "Facts",
-		Position = UDim2.fromOffset(4, cell.Y + 18),
-		Size = UDim2.new(1, -4, 0, 146),
+		Position = UDim2.fromOffset(4, cell.Y + 14),
+		Size = UDim2.new(1, -4, 0, 160),
 	})
 	local button: Kit.Button
 	local cards: Kit.Grid
@@ -171,9 +170,11 @@ function Picker.open(milestone: string?)
 		Position = UDim2.fromOffset(-8, -8),
 		Size = UDim2.new(1, 16, 0, cell.Y + 20),
 		cell = cell,
+		gap = 6,
 		items = options,
 		render = function(parent, unitId)
 			return Kit.unitTile(parent, {
+				Name = "Unit_" .. unitId,
 				unitId = unitId,
 				selected = unitId == chosen,
 				onPress = function()

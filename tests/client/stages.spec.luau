@@ -8,7 +8,11 @@ local StageData = require("../../src/shared/Data/Stages")
 local STORY = StageData.chapters[1].stages
 
 return function(t)
-	-- `cleared` stages of the story done with three stars each.
+	local function title(stageId: string): string
+		local stage = StageData.get(stageId) :: any
+		return `{if stage.hard then "Hard " else ""}{stage.chapter}-{stage.index} {stage.name}`
+	end
+	-- `cleared` stages of chapter 1 done with three stars each.
 	local function player(cleared: number): (any) -> ()
 		return function(state: any)
 			local p = state.profile
@@ -24,7 +28,7 @@ return function(t)
 
 	t.describe("Stages", function()
 		t.it("PLAY then FIGHT starts the next useful stage", function()
-			for _, case in { { 0, "s1-01" }, { 4, "s1-05" }, { 10, "wave-11" } } do
+			for _, case in { { 0, "s1-01" }, { 4, "s1-05" }, { 10, "s2-01" } } do
 				local page, host = BattleHost.page({ state = "midgame", edit = player(case[1] :: number) })
 				page:click("Play")
 				page:step(1)
@@ -41,9 +45,56 @@ return function(t)
 			t.expect(page:has("LOCKED")).toBe(true)
 			page:click("Fight")
 			page:step(0.5)
-			t.expect(page:has("Clear 1-6 Market Roofs first.")).toBe(true)
+			t.expect(page:has(`Clear {title("s1-06")} first.`)).toBe(true)
 			t.expect(#host.tickets).toBe(0)
 			t.expect(page:has("Repeat")).toBe(false)
+		end)
+
+		t.it("goes from one world to the next and back", function()
+			local page = BattleHost.page({ state = "midgame", edit = player(10) })
+			page:open("Stages")
+			t.expect(page:has("2. DUSKVEIL VILLAGE")).toBe(true)
+			page:click("LastWorld")
+			page:step(0.5)
+			t.expect(page:has("1. REDWAKE HARBOR")).toBe(true)
+			t.expect(page:has(string.upper(title("s1-10")))).toBe(true)
+			page:click("NextWorld")
+			page:step(0.5)
+			t.expect(page:has(string.upper(title("s2-01")))).toBe(true)
+			-- A world that isn't open yet can be looked at, but not fought in.
+			local host
+			page, host = BattleHost.page({ state = "midgame", edit = player(4) })
+			page:open("Stages", { stageId = "s2-01" })
+			page:click("Fight")
+			page:step(0.5)
+			t.expect(page:has(`Clear {title("s1-10")} first.`)).toBe(true)
+			t.expect(#host.tickets).toBe(0)
+		end)
+
+		t.it("Hard Mode shows up near the end of a chapter, with stars and chests of its own", function()
+			local page = BattleHost.page({ state = "midgame", edit = player(5) })
+			page:open("Stages")
+			t.expect(page:has("Hard")).toBe(false)
+			local host
+			page, host = BattleHost.page({ state = "midgame", edit = player(10) })
+			page:open("Stages", { stageId = "s1-01" })
+			page:click("Hard")
+			page:step(0.5)
+			t.expect(page:has(string.upper(title("h1-01")))).toBe(true)
+			t.expect(page:has("0/30")).toBe(true)
+			page:click("Fight")
+			page:step(1)
+			t.expect(host.tickets[1].stageId).toBe("h1-01")
+			page = BattleHost.page({
+				state = "midgame",
+				edit = function(state: any)
+					state.flags.HARD_MODE = false
+				end,
+			})
+			page:open("Stages", { stageId = "h1-01" })
+			t.expect(page:has("Hard")).toBe(false)
+			t.expect(page:has("Fight")).toBe(true)
+			t.expect(#page.world.errors).toBe(0)
 		end)
 
 		t.it("star chests pay once", function()
@@ -79,7 +130,7 @@ return function(t)
 			page = BattleHost.page({ state = "midgame", edit = player(9) })
 			page:open("Stages")
 			page:click("waves")
-			t.expect(page:has("Beat 1-10 Frozen Summit to open them.")).toBe(true)
+			t.expect(page:has(`Beat {title("s1-10")} to open them.`)).toBe(true)
 			t.expect(page:has("LOCKED")).toBe(true)
 		end)
 

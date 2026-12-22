@@ -25,40 +25,63 @@ local function title(rarity: string): string
 end
 Details.rarityName = title
 
+-- Chances to the hundredth: rounding more would make them stop adding up.
+function Details.chance(percent: number): string
+	return (string.gsub(string.gsub(string.format("%.2f", percent), "0+$", ""), "%.$", "")) .. "%"
+end
+
 -- "Legendary or better" ("Mythic" has nothing better).
 function Details.promise(rarity: string): string
 	return if rarity == "MYTHIC" then "Mythic" else `{title(rarity)} or better`
 end
 
 local function rules(banner: Banners.Banner): { string }
-	local out = {
-		`One pull costs {Economy.PULL_COST} Gems. Ten pulls cost {Text.number(Economy.PULL_COST * 10)}, with the same odds.`,
-		"Gems can't be bought. You only get them by playing.",
-	}
+	local paid = banner.currency == "PAID_GEMS"
+	local out = if paid
+		then {
+			`{Text.number(banner.pullCost * 10)} Paid Gems give 10 units at once. There are no Rares in here.`,
+			"Paid Gems are sold for Robux. You can't earn them, and they only work here.",
+		}
+		else {
+			`One pull costs {banner.pullCost} Gems. Ten pulls cost {Text.number(banner.pullCost * 10)}, with the same odds.`,
+			"You earn Gems by playing.",
+		}
+	local promises = {}
 	for _, promise in Summon.guarantees(banner, { epic = 0, legendary = 0, mythic = 0 }) do
-		table.insert(out, `You always get {Details.promise(promise.rarity)} within {promise.within} pulls.`)
+		table.insert(promises, `{Details.promise(promise.rarity)} within {promise.within} pulls`)
 	end
-	table.insert(out, "Getting one starts that count again. Ten pulls count one by one.")
+	table.insert(out, `You always get {table.concat(promises, ", ")}.`)
+	table.insert(
+		out,
+		"Getting one starts that count again. Ten pulls count one by one, so the odds can change on the way."
+	)
 	if banner.featured then
 		local unit = Units.byId[banner.featured]
 		table.insert(out, `{unit.name} takes half of the {title(unit.rarity)} chance.`)
 	end
-	if Store.flag("FEATURED_BANNER") then
-		table.insert(out, "All banners share the same counts, and they carry over.")
+	if paid then
+		table.insert(out, "These counts are only for this summon. Other summons don't move them.")
+	elseif Store.flag("FEATURED_BANNER") then
+		table.insert(out, "All summons with Gems share the same counts, and they carry over.")
 	end
 	table.insert(
 		out,
 		`A unit you already have goes up a grade, {Economy.GRADE_MAX} times at most: +{Economy.GRADE_STATS * 100}% HP, ATK and DEF each.`
 	)
 	table.insert(out, "After that, Rare and Epic ones become Gold. You keep Legendary and Mythic ones as spare copies.")
-	table.insert(out, `Every pull gives {Economy.POINTS_PER_PULL} Summon Point. Trade points for the unit you want.`)
+	table.insert(
+		out,
+		if banner.points > 0
+			then `Every pull gives {banner.points} Summon Point. Trade points for the unit you want.`
+			else "This summon gives no Summon Points."
+	)
 	return out
 end
 
 local USUAL, NEXT = 268, 352 -- right edges of the two number columns
 
 local function number(parent: Instance, share: number, right: number, bright: boolean, size: number)
-	Kit.heading(parent, Text.percent(share / 100), {
+	Kit.heading(parent, Details.chance(share), {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromOffset(right, 0),
 		Size = UDim2.new(0, 74, 1, 0),

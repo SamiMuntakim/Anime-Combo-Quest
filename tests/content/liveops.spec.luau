@@ -2,7 +2,7 @@
 -- Live content rules: schedules, budgets, ids that exist, and no gems or paid
 -- power where they don't belong.
 
-local BattleSim = require("../../src/shared/BattleSim")
+local Arena = require("../../src/shared/Data/Arena")
 local Calendar = require("../../src/shared/Meta/Calendar")
 local CheckIn = require("../../src/shared/Data/CheckIn")
 local Codes = require("../../src/server/DataPrivate/Codes")
@@ -11,12 +11,12 @@ local Earned = require("../../src/shared/Data/Cosmetics/Earned")
 local Economy = require("../../src/shared/Data/Economy")
 local Events = require("../../src/shared/Data/Events")
 local Gear = require("../../src/shared/Data/Gear")
+local Ladder = require("../lib/Ladder")
 local Profile = require("../../src/shared/Meta/Profile")
 local Quests = require("../../src/shared/Data/Quests")
+local Raids = require("../../src/shared/Data/Raids")
 local Seasons = require("../../src/shared/Data/Seasons")
-local Snapshot = require("../../src/shared/Content/Snapshot")
 local Stages = require("../../src/shared/Data/Stages")
-local StatGrades = require("../../src/shared/Data/StatGrades")
 local Units = require("../../src/shared/Data/Units")
 
 -- Every reward in the live content, with a name for error messages.
@@ -64,6 +64,18 @@ local function rewards(): { { where: string, reward: any } }
 	for _, code in Codes.list do
 		add(`code {code.id}`, code.reward)
 	end
+	for _, tier in Arena.TIERS do
+		add(`arena {tier.id}`, tier.reward)
+	end
+	add("arena week", Arena.WEEKLY_REWARD)
+	for _, difficulty in Raids.DIFFICULTIES do
+		add(`raid {difficulty.id}`, difficulty.reward)
+		add(`raid {difficulty.id} win`, difficulty.kill)
+		add(`raid {difficulty.id} week`, difficulty.weekly)
+	end
+	for _, boss in Raids.ROTATION do
+		add(`raid {boss.id}`, { gear = { boss.gear } })
+	end
 	return out
 end
 
@@ -90,13 +102,18 @@ return function(t)
 			end
 		end)
 
-		t.it("keeps gems to check-in, the weekly track and codes", function()
+		t.it("keeps gems to check-in, the quest tracks, the Arena, raids and codes", function()
 			for _, entry in rewards() do
-				if gems(entry.reward) > 0 and not string.find(entry.where, "^code ") then
-					t.expect(entry.where).toBe("weekly_track")
+				local where = entry.where
+				local elsewhere = string.find(where, "^code ")
+					or string.find(where, "^arena ")
+					or string.find(where, "^raid %u+ week$")
+				if gems(entry.reward) > 0 and not elsewhere then
+					t.expect(where == "weekly_track" or where == "daily_track").toBe(true)
 				end
 			end
-			t.expect(7 * Economy.CHECK_IN_GEMS + gems(Quests.WEEKLY_TRACK.reward)).toBe(1100)
+			local daily = Economy.CHECK_IN_GEMS + gems(Quests.DAILY_TRACK.reward)
+			t.expect(7 * daily + gems(Quests.WEEKLY_TRACK.reward)).toBe(1650)
 			for _, code in Codes.list do
 				assert(gems(code.reward) <= Economy.CODE_GEMS_PER_28_DAYS, code.id)
 				t.expect(Codes.find(` {string.lower(code.id)} `)).toBe(code)
@@ -222,26 +239,13 @@ return function(t)
 				for i, stage in def.stages do
 					assert(stage.power > last, `{def.id} {i}: power doesn't rise`)
 					last = stage.power
-					-- The starters, leveled until they match the recommendation.
-					local level, power = 0, 0
-					while power < stage.power do
-						level += 1
-						power = 0
-						for _, id in Profile.STARTERS do
-							power += Snapshot.power(Snapshot.stats(id, level))
-						end
-					end
-					assert(level <= Economy.LEVEL_CAP, `{def.id} {i}`)
-					local wins = 0
-					for seed = 1, 20 do
-						local enemies = Snapshot.enemies({ kind = "EVENT", enemies = stage.enemies } :: any)
-						local state = BattleSim.run(Snapshot.team(Profile.STARTERS, { level = level }), enemies, seed)
-						wins += if state.winner == "A" then 1 else 0
-					end
-					assert(wins >= 10, `{def.id} {i}: {wins} of 20 won on Auto at level {level}`)
+					local step = Ladder.stepFor(Profile.STARTERS, stage.power)
+					assert(step <= Economy.LEVEL_CAP, `{def.id} {i}`)
+					local fight = { kind = "EVENT", enemies = stage.enemies }
+					local rate = Ladder.play(Ladder.team(Profile.STARTERS, step), fight, 20).win
+					assert(rate >= 0.7, `{def.id} {i}: won {rate} on Auto at step {step}`)
 				end
 			end
-			t.expect(StatGrades.GROWTH_PER_LEVEL).toBe(0.05) -- the levels above were picked for this
 		end)
 	end)
 

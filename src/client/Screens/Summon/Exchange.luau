@@ -61,7 +61,7 @@ function Exchange.open(onGot: (unitId: string) -> (), onChange: () -> ())
 		})
 		return
 	end
-	Kit.body(body, "Every summon gives a point. Trade them for the unit you want.", {
+	Kit.body(body, "Every summon with Gems gives a point. Trade them for the unit you want.", {
 		Position = UDim2.fromOffset(0, 0),
 		Size = UDim2.fromOffset(420, 24),
 		TextColor3 = Theme.MUTED,

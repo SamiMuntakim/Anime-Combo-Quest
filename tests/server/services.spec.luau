@@ -330,14 +330,14 @@ return function(t)
 			local player = enter(server, 1)
 			server.request(player, "Session.hello")
 			t.expect(player.messages[1].session.flags.GIFTS).toBe(true)
-			t.expect(config.isDisabled("PRODUCT_XP_5")).toBe(true)
+			t.expect(player.messages[1].session.disabledProducts).toEqual({ PRODUCT_XP_5 = true })
 
 			cloud.stores.LiveConfig.config = { flags = { GIFTS = false } }
 			server.waitFor("the new flags", function()
 				local last = player.messages[#player.messages]
 				return last.session and last.session.flags.GIFTS == false
 			end)
-			t.expect(config.isDisabled("PRODUCT_XP_5")).toBe(false)
+			t.expect(player.messages[#player.messages].session.disabledProducts).toEqual({})
 
 			cloud.stores.LiveConfig.config = { flags = "oops" }
 			server.waitFor("the warning", function()
@@ -505,6 +505,26 @@ return function(t)
 			server.request(player, "Battle.abandon", { battleId = ticket.battleId })
 			t.expect(server.request(player, "Battle.finish", { battleId = ticket.battleId, inputs = {} }).err)
 				.toBe("BATTLE_NOT_FOUND")
+			server.close()
+		end)
+
+		t.it("walking out of a wave ends the run, a lost connection doesn't", function()
+			local cloud = FakeServer.cloud()
+			seed(cloud, 1)
+			local server = start(cloud)
+			local player = enter(server, 1)
+			local profile = server.sessions.get(player).profile
+			profile.story.stars["s1-10"] = 3
+			profile.waves.run = 13
+			t.expect(server.request(player, "Battle.begin", { stageId = "wave-14" }).ok).toBe(true)
+			server.leave(player)
+			player = enter(server, 1)
+			profile = server.sessions.get(player).profile
+			t.expect(profile.waves.run).toBe(13)
+			local ticket = server.request(player, "Battle.begin", { stageId = "wave-14" }).data
+			server.skew += 10
+			server.request(player, "Battle.abandon", { battleId = ticket.battleId })
+			t.expect(profile.waves.run).toBe(0)
 			server.close()
 		end)
 	end)

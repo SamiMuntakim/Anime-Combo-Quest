@@ -1,6 +1,8 @@
 --!strict
--- Give a skin to someone in this server: pick who, see exactly who gets what,
--- then Roblox's prompt. The server decides who can be given what.
+-- Give something to someone in this server: pick who, see exactly who gets
+-- what, then Roblox's prompt. The server decides who can be given what.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Act = require("../../App/Act")
 local Buy = require("./Buy")
@@ -9,11 +11,15 @@ local Prices = require("../../App/Prices")
 local Shelf = require("./Shelf")
 local Text = require("../../App/Text")
 
+local Products = require(ReplicatedStorage.Shared.Data.Products)
+
 local Theme = Kit.Theme
 
 local Gift = {}
 
-type Person = { userId: number, name: string }
+export type Person = { userId: number, name: string }
+
+Gift.friend = nil :: Person? -- the shop was opened to find something for them
 
 local function choose(window: any, button: Kit.Button, card: Shelf.Card, person: Person)
 	local giftSkuId = card.giftSkuId :: string
@@ -25,7 +31,7 @@ local function choose(window: any, button: Kit.Button, card: Shelf.Card, person:
 	end
 	local sure = Kit.confirm({
 		title = "GIVE THIS GIFT?",
-		text = `{person.name} gets {card.name} in their inbox. You pay {price} Robux. If they get it another way first, they get a voucher of the same value.`,
+		text = `For {person.name}, for {price} Robux. {Products.byId[giftSkuId].text}`,
 		yes = "GIVE IT",
 		icon = "GIFT",
 	})
@@ -35,6 +41,7 @@ local function choose(window: any, button: Kit.Button, card: Shelf.Card, person:
 end
 
 function Gift.open(card: Shelf.Card)
+	Prices.load({ card.giftSkuId :: string })
 	local window = Kit.window({ title = "WHO IS IT FOR?", tone = "pink", size = Vector2.new(560, 440) })
 	local spot = Kit.group(window.body, { Size = UDim2.fromScale(1, 1) })
 	Kit.loading(spot, { text = "LOOKING AROUND" })
@@ -46,6 +53,15 @@ function Gift.open(card: Shelf.Card)
 		end
 		spot:ClearAllChildren()
 		local people: { Person } = if result.ok then result.data else {}
+		local friend = Gift.friend
+		if friend then
+			for i, person in people do
+				if person.userId == friend.userId then
+					table.insert(people, 1, table.remove(people, i) :: Person)
+					break
+				end
+			end
+		end
 		if #people == 0 then
 			Kit.empty(spot, {
 				icon = "GIFT",
@@ -58,14 +74,24 @@ function Gift.open(card: Shelf.Card)
 			})
 			return
 		end
-		Kit.body(spot, `They get {card.name} to keep.`, {
-			Size = UDim2.new(1, 0, 0, 26),
-			TextColor3 = Theme.MUTED,
-			fit = true,
-		})
+		-- Their version, not the buyer's: Roblox decides who may have gems.
+		local swap = Products.byId[card.skuId].gemFree ~= nil
+		local top = if swap then 54 else 34
+		Kit.body(
+			spot,
+			if swap
+				then `They get {card.name}. Some players can't have Gems from Robux. They get Gold, Training XP and Forge Ore instead.`
+				else `They get {card.name}.`,
+			{
+				Name = "What",
+				Size = UDim2.new(1, 0, 0, top - 8),
+				TextColor3 = Theme.MUTED,
+				fit = true,
+			}
+		)
 		Kit.grid(spot, {
-			Position = UDim2.fromOffset(0, 34),
-			Size = UDim2.fromOffset(window.size.X, window.size.Y - 34),
+			Position = UDim2.fromOffset(0, top),
+			Size = UDim2.fromOffset(window.size.X, window.size.Y - top),
 			cell = Vector2.new(window.size.X - 16, 60),
 			gap = 8,
 			columns = 1,
@@ -73,7 +99,7 @@ function Gift.open(card: Shelf.Card)
 			render = function(parent, person: Person)
 				local row = Kit.panel(parent, {
 					Name = "Person" .. person.userId,
-					tone = "raised",
+					tone = if friend and person.userId == friend.userId then "pink" else "raised",
 					Size = UDim2.fromOffset(window.size.X - 16, 60),
 				})
 				Kit.icon(row, "TEAM", { Position = UDim2.fromOffset(14, 14) })

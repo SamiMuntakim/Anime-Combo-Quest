@@ -51,25 +51,26 @@ return function(t)
 	t.describe("Shop", function()
 		t.it("shows the three launch products with live prices and no tabs", function()
 			local page = shop()
-			for _, skuId in { "PASS_STARTER_STYLE", "PASS_COMBO_SOUND", "PRODUCT_XP_5" } do
+			for _, skuId in { "BUNDLE_STARTER", "PASS_COMBO_SOUND", "PRODUCT_XP_5" } do
 				t.expect(page:has(skuId .. ".Face.Price")).toBe(true)
 			end
-			t.expect(page:has("TabPICKS")).toBe(false)
+			t.expect(page:has("TabBUNDLES")).toBe(false)
 			clean(page)
 		end)
 
-		t.it("buys a pass, shows it, and puts everything on", function()
-			local page = shop({ params = { placement = "home" } })
-			page:click("PASS_STARTER_STYLE.Face.ItemName")
+		t.it("buys the starter bundle, shows it, and puts everything on", function()
+			local page = shop({ params = { placement = "season" } })
+			page:click("BUNDLE_STARTER.Face.ItemName")
 			t.expect(#asked(page, "Shop.prompt")).toBe(0) -- the story first
 			page:click("Buy")
 			local request = asked(page, "Shop.prompt")[1]
-			t.expect(request.args.skuId).toBe("PASS_STARTER_STYLE")
-			t.expect(request.args.placement).toBe("home")
+			t.expect(request.args.skuId).toBe("BUNDLE_STARTER")
+			t.expect(request.args.placement).toBe("season")
 			t.expect(page:has("IT'S YOURS!")).toBe(true)
 			clean(page)
 			page:click("PutOn")
 			local profile = page.server.state.profile
+			t.expect(profile.commerce.receipts[1].gave).toEqual({ FREE_GEMS = 1000 })
 			t.expect(profile.roster.yellow_flash.skin).toBe("skin_yellow_flash_midnight")
 			t.expect(profile.equipped.FRAME).toBe("frame_midnight")
 			t.expect(profile.equipped.TRAIL).toBe("trail_midnight")
@@ -204,7 +205,7 @@ return function(t)
 			page:click("Person2.Give")
 			t.expect(#asked(page, "Gift.prompt")).toBe(0)
 			local words = table.concat(page:texts(), "\n")
-			t.expect(string.find(words, "MoonRunner gets Lantern Flash", 1, true) ~= nil).toBe(true)
+			t.expect(string.find(words, "Your friend gets Lantern Flash in their inbox.", 1, true) ~= nil).toBe(true)
 			clean(page)
 			page:click("Yes")
 			local request = asked(page, "Gift.prompt")[1]
@@ -222,7 +223,7 @@ return function(t)
 			page:click("Gift")
 			page:click("Person2.Give")
 			page:click("Yes")
-			t.expect(page:has("Your friend already has that.")).toBe(true)
+			t.expect(page:has("Your friend already has that, or part of it.")).toBe(true)
 			t.expect(page:has("GIFT SENT!")).toBe(false)
 		end)
 
@@ -260,10 +261,67 @@ return function(t)
 		t.it("opens at an item, or says it isn't sold", function()
 			local page = shop({ state = "rich", params = { skuId = "BUNDLE_FESTIVAL_LANTERN" } })
 			t.expect(page:has("LANTERN FESTIVAL SET")).toBe(true)
-			t.expect(page:has("One by one these cost 995 Robux. The set saves you 196.")).toBe(true)
+			t.expect(page:has("One by one these cost 2,495 Robux. The set saves you 496.")).toBe(true)
 			local closed = shop({ params = { skuId = "PASS_VIP" } })
 			t.expect(closed:has("That isn't in the shop right now.")).toBe(true)
 			t.expect(closed:has("Buy")).toBe(false)
+		end)
+
+		t.it("shows the amount this player really gets, the first time and after", function()
+			local page = shop({ state = "rich", params = { skuId = "PRODUCT_GEMS_399" } })
+			t.expect(page:has("1,100")).toBe(true)
+			t.expect(page:has("Twice as many, only this first time. After that this pack gives 550.")).toBe(true)
+			page:click("Buy")
+			t.expect(page:has("You got 1,100 Paid Gems!")).toBe(true)
+			clean(page)
+			page:click("Done")
+			t.expect(page.server.state.profile.wallet.PAID_GEMS >= 1100).toBe(true)
+			t.expect(page:has("Twice as many, only this first time. After that this pack gives 550.")).toBe(false)
+			t.expect(
+				page:has(
+					"Paid Gems can only be used for the paid summon: 500 for 10 units. Enough for 1 paid summon, with 50 left over."
+				)
+			).toBe(true)
+		end)
+
+		t.it("shows players who may not have gems their own version, and no gems", function()
+			local page = shop({
+				state = "rich",
+				params = { skuId = "BUNDLE_HERO" },
+				edit = function(state)
+					state.restricted = true
+				end,
+			})
+			t.expect(page:has("TabGEMS")).toBe(false)
+			t.expect(page:has("25,000 Gold")).toBe(true)
+			for _, text in page:texts() do
+				t.expect(string.find(text, "Paid Gems", 1, true)).toBe(nil)
+			end
+			page:click("Buy")
+			t.expect(page.server.state.profile.commerce.receipts[1].gave.GOLD).toBe(25000)
+			clean(page)
+		end)
+
+		t.it("says that the starter skin waits for its unit", function()
+			local page = shop({
+				params = { skuId = "BUNDLE_STARTER" },
+				edit = function(state)
+					state.profile.roster.yellow_flash = nil
+				end,
+			})
+			t.expect(page:has("The skin is for Yellow Flash. It waits until that unit joins you.")).toBe(true)
+			page:click("Buy")
+			page:click("PutOn") -- the frame and the trail fit already
+			t.expect(page.server.state.profile.equipped.FRAME).toBe("frame_midnight")
+			clean(page)
+		end)
+
+		t.it("tells a gift giver that some friends get no gems", function()
+			local page = shop({ state = "rich", params = { skuId = "BUNDLE_HERO" } })
+			page:click("Gift")
+			local words = table.concat(page:texts(), "\n")
+			t.expect(string.find(words, "Some players can't have Gems from Robux", 1, true) ~= nil).toBe(true)
+			clean(page)
 		end)
 
 		t.it("sends you to summon for a skin whose unit you don't have", function()

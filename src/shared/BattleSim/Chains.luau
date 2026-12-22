@@ -101,6 +101,10 @@ function Chains.resolve(
 		if passive and passive.onChase and chaser.alive and not isBattleOver() then
 			Effects.runPassive(state, chaser, passive.onChase, chaser)
 		end
+		local long = if target.passive then target.passive.onLongChain else nil
+		if long and chases == long.chases and target.alive then
+			Effects.runPassive(state, target, long.effects, target)
+		end
 	end
 	return chases
 end

@@ -5,6 +5,7 @@
 local Economy = require("../../src/shared/Data/Economy")
 local Page = require("../../tools/ui/preview/Page")
 local Snapshot = require("../../src/shared/Content/Snapshot")
+local Units = require("../../src/shared/Data/Units")
 
 return function(t)
 	local function open(options: any, params: any?): Page.Page
@@ -114,7 +115,7 @@ return function(t)
 			t.expect(profile(page).roster.crimson_crow.weapon).toBe(nil)
 		end)
 
-		t.it("upgrades and changes a stat with the result shown first", function()
+		t.it("upgrades gear in the bag", function()
 			local page = open({
 				state = "midgame",
 				edit = function(state: any)
@@ -134,14 +135,6 @@ return function(t)
 			page:click("Upgrade")
 			page:step(0.5)
 			t.expect(p.gear[uid].level).toBe(level + 1)
-			local old = p.gear[uid].secondary
-			page:click("Detail.Reforge")
-			page:step(0.3)
-			local pick = if old == "CRIT_RATE" then "CRIT_DMG" else "CRIT_RATE"
-			page:click("Stat_" .. pick)
-			page:click("Body.Reforge")
-			page:step(0.6)
-			t.expect(p.gear[uid].secondary).toBe(pick)
 			t.expect(#page.world.errors).toBe(0)
 		end)
 
@@ -218,11 +211,11 @@ return function(t)
 			t.expect(page:has("Source")).toBe(true)
 		end)
 
-		t.it("a missing unit can be traded for with shards, after a question", function()
+		t.it("a missing unit can be traded for with points, after a question", function()
 			local page = open({
 				state = "midgame",
 				edit = function(state: any)
-					state.profile.wallet.AWAKEN_MAT = 250
+					state.profile.wallet.SUMMON_POINTS = 350
 				end,
 			}, { unitId = "limitless_frost" })
 			t.expect(page:has("NOT YOURS YET")).toBe(true)
@@ -233,7 +226,43 @@ return function(t)
 			page:step(1)
 			t.expect(profile(page).roster.limitless_frost ~= nil).toBe(true)
 			t.expect(page:has("NEW TEAMMATE!")).toBe(true)
-			t.expect(profile(page).wallet.AWAKEN_MAT).toBe(50)
+			t.expect(profile(page).wallet.SUMMON_POINTS).toBe(50)
+		end)
+
+		t.it("shows the grade, what the next one gives, and spare copies", function()
+			local page = open({
+				state = "midgame",
+				edit = function(state: any)
+					state.profile.roster.yellow_flash.grade = 2
+				end,
+			}, { unitId = "yellow_flash" })
+			t.expect(page:find("Grade.Face.Bonus").Text).toBe("+4%")
+			page:click("Grade")
+			page:step(0.4)
+			t.expect(page:find("Facts.NOW").Text).toBe("+4% HP, ATK and DEF")
+			t.expect(page:find("Facts.NEXT").Text).toBe("+6% HP, ATK and DEF")
+			clean(page)
+
+			page = open({
+				state = "midgame",
+				edit = function(state: any)
+					state.profile.roster.yellow_flash.grade = 5
+					state.profile.copies.c1 = { unitId = "yellow_flash", paid = false, source = "summon", at = 1 }
+				end,
+			}, { unitId = "yellow_flash" })
+			t.expect(page:has("1 SPARE")).toBe(true)
+			page:click("Grade")
+			page:step(0.4)
+			t.expect(page:find("Facts.SPARES").Text).toBe("1")
+			clean(page)
+		end)
+
+		t.it("lists the whole roster", function()
+			local page = open({ state = "rich" })
+			t.expect(#page:module("Screens/Team/Lineup").owned({}, "POWER")).toBe(#Units.roster)
+			for _, id in Units.roster do
+				t.expect(page.server.state.profile.roster[id] ~= nil).toBe(true)
+			end
 		end)
 
 		t.it("opens where the first-session guide points, with its anchor", function()

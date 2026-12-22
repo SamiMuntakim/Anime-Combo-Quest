@@ -3,16 +3,20 @@
 -- shape before its colours come in. By the time this plays the server has long
 -- saved the result, so skipping or closing never loses anything.
 --
--- The colour of the light is true: it is the best rarity in this summon.
+-- The colour of the light is true: it is the best rarity in this summon. A tap
+-- hurries things along; a Mythic always gets its cutscene.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CosmeticFx = require("../../UI/CosmeticFx")
+local Cutscene = require("./Cutscene")
 local Icons = require("../../Battle/Icons")
 local Kit = require("../../UI")
 local Paint = require("../../UI/Paint")
+local Press = require("../../UI/Press")
 local Text = require("../../App/Text")
 
+local Economy = require(ReplicatedStorage.Shared.Data.Economy)
 local Units = require(ReplicatedStorage.Shared.Data.Units)
 
 local Theme = Kit.Theme
@@ -31,6 +35,7 @@ export type Options = {
 	skip: boolean?, -- straight to the result
 	again: string?, -- words on the second-summon button; nil leaves it out
 	againNote: string?,
+	againIcon: string?, -- what it costs
 	canSee: ((unitId: string) -> boolean)?,
 	onSee: ((unitId: string) -> ())?,
 	onAgain: ((button: Kit.Button) -> ())?, -- the reveal stays until `close`
@@ -208,21 +213,89 @@ local function badge(parent: Instance, pull: Pull, props: { [string]: any })
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		text = Text.duplicate(pull) or "NEW!",
-		tone = if pull.new then "red" else "raised",
+		tone = if pull.new then "red" elseif pull.grade then "teal" elseif pull.copy then "gold" else "raised",
 	})
 	return spot, pill
 end
 
-local function duplicateText(pull: Pull): string
-	if pull.grade then
-		return `Grade up! Now grade {pull.grade}, with a little more HP, ATK and DEF`
-	elseif pull.gold then
-		return `Already at top grade, so you got {pull.gold} Gold`
+-- The stats going up beside the unit, and its new gem dropping into place.
+local function gradeUp(parent: Frame, grade: number): { Instance }
+	local out: { Instance } = {}
+	local more = Text.percent(Economy.GRADE_STATS)
+	for i, stat in { "HP", "ATK", "DEF" } do
+		local spot = Kit.group(parent, {
+			Name = "Up_" .. stat,
+			Position = UDim2.fromOffset(CENTER.X + 120 + i * 18, 178 + i * 40),
+			Size = UDim2.fromOffset(130, 32),
+			ZIndex = 9,
+		})
+		Kit.pill(spot, { text = `{stat} +{more}`, tone = "teal", icon = "ARROW_UP" })
+		Kit.Motion.slide(spot, -20, 60 + i * 30, 0.2 + i * 0.1)
+		table.insert(out, spot)
 	end
-	return "Already at top grade, so you keep a spare copy"
+	local panel = Kit.panel(parent, {
+		Name = "Got",
+		tone = "teal",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromOffset(CENTER.X, 390),
+		Size = UDim2.fromOffset(440, 72),
+		ZIndex = 9,
+	})
+	Kit.heading(panel, "GRADE UP!", {
+		Position = UDim2.fromOffset(18, 8),
+		Size = UDim2.fromOffset(220, 32),
+		TextXAlignment = Enum.TextXAlignment.Left,
+	})
+	Kit.pips(panel, {
+		grade = grade,
+		fresh = true,
+		size = 28,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -18, 0, 10),
+	})
+	Kit.body(panel, `Grade {grade}: +{Text.percent(Economy.GRADE_STATS * grade)} HP, ATK and DEF in all`, {
+		Name = "Total",
+		Position = UDim2.fromOffset(18, 42),
+		Size = UDim2.new(1, -36, 0, 22),
+		TextSize = Theme.NOTE,
+		fit = true,
+	})
+	table.insert(out, panel)
+	return out
 end
 
-local function oneResult(parent: Frame, pull: Pull)
+-- The strip under the unit: new, a grade up, or what it became instead.
+local function gotPanel(parent: Frame, pull: Pull): { Instance }
+	if pull.grade then
+		return gradeUp(parent, pull.grade)
+	end
+	local got = Kit.panel(parent, {
+		Name = "Got",
+		tone = if pull.new then "red" else "raised",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromOffset(CENTER.X, 398),
+		Size = UDim2.fromOffset(if pull.new then 220 else 430, 40),
+		ZIndex = 9,
+	})
+	if pull.new then
+		Kit.heading(got, "NEW UNIT!", { Size = UDim2.fromScale(1, 1) })
+	else
+		local text = if pull.gold
+			then `Already at top grade, so you got {pull.gold} Gold`
+			else "Already at top grade, so you keep a spare copy"
+		Kit.body(got, text, {
+			Position = UDim2.fromOffset(10, 0),
+			Size = UDim2.new(1, -20, 1, 0),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextYAlignment = Enum.TextYAlignment.Center,
+			fit = true,
+		})
+	end
+	Kit.Motion.pop(got, 0.3, 0.3)
+	return { got }
+end
+
+local function oneResult(parent: Frame, pull: Pull): { Instance }
 	local unit = Units.byId[pull.unitId]
 	local name = Kit.heading(parent, string.upper(unit.name), {
 		Name = "UnitName",
@@ -245,25 +318,13 @@ local function oneResult(parent: Frame, pull: Pull)
 		height = 42,
 		ZIndex = 9,
 	})
-	local got = Kit.panel(parent, {
-		Name = "Got",
-		tone = if pull.new then "red" else "raised",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromOffset(CENTER.X, 398),
-		Size = UDim2.fromOffset(if pull.new then 220 else 430, 40),
-		ZIndex = 9,
-	})
-	if pull.new then
-		Kit.heading(got, "NEW UNIT!", { Size = UDim2.fromScale(1, 1) })
-	else
-		Kit.body(got, duplicateText(pull), {
-			Position = UDim2.fromOffset(10, 0),
-			Size = UDim2.new(1, -20, 1, 0),
-			TextYAlignment = Enum.TextYAlignment.Center,
-			fit = true,
-		})
+	Kit.Motion.slide(name, -120, 0, 0.18)
+	Kit.Motion.slide(plate, 120, 0, 0.18)
+	local out: { Instance } = { name, plate }
+	for _, thing in gotPanel(parent, pull) do
+		table.insert(out, thing)
 	end
-	return name, plate, got
+	return out
 end
 
 local GAP, ROW = 14, 184
@@ -334,11 +395,18 @@ function Reveal.play(pulls: { Pull }, options: Options): Handle
 	dark.Position = UDim2.fromScale(0.5, 0.5)
 	dark.Size = UDim2.fromScale(3, 3)
 	dark.Active = true
+	local hurry = Press.button("Hurry")
+	hurry.AnchorPoint = Vector2.new(0.5, 0.5)
+	hurry.Position = dark.Position
+	hurry.Selectable = false
+	hurry.Size = dark.Size
+	hurry.Parent = root
 	local stage = Kit.group(root, { Name = "Reveal", Size = UDim2.fromScale(1, 1), ZIndex = 2 })
 
 	local best, single = bestOf(pulls), #pulls == 1
 	local fx = light(stage, best)
-	local finished = false
+	local finished, scene = false, false
+	local seen: { [string]: boolean } = {} -- Mythics that had their cutscene
 	local skip: Kit.Button? = nil
 	local shown: { Instance } = {}
 	local current = 0
@@ -382,7 +450,7 @@ function Reveal.play(pulls: { Pull }, options: Options): Handle
 				Name = "Again",
 				text = options.again,
 				note = options.againNote,
-				icon = "GEMS",
+				icon = options.againIcon,
 				kind = "primary",
 				Size = UDim2.fromOffset(300, 56),
 				LayoutOrder = 3,
@@ -401,6 +469,7 @@ function Reveal.play(pulls: { Pull }, options: Options): Handle
 		if skip then
 			skip.root:Destroy()
 		end
+		hurry:Destroy()
 		fx.step(10)
 		fx.stop()
 		fx.color(best)
@@ -423,13 +492,41 @@ function Reveal.play(pulls: { Pull }, options: Options): Handle
 			grid(stage, pulls, options)
 		end
 		if quick then
-			Kit.Sound.play(if RANK[best] >= 3 then "victory" else "confirm")
+			Kit.Sound.reveal(best)
 		end
 		buttons()
 	end
 
+	-- A Mythic among the first `count` pulls that hasn't had its cutscene.
+	local function waiting(count: number): string?
+		for i = 1, count do
+			local pull = pulls[i]
+			if pull.rarity == "MYTHIC" and not seen[pull.unitId] then
+				return pull.unitId
+			end
+		end
+		return nil
+	end
+	local function cutscenes(count: number, done: () -> ())
+		local unitId = waiting(count)
+		scene = unitId ~= nil
+		if unitId then
+			seen[unitId] = true
+			Cutscene.play(stage, unitId, function()
+				cutscenes(count, done)
+			end)
+		else
+			done()
+		end
+	end
+	local function toResult()
+		cutscenes(#pulls, function()
+			finish(true)
+		end)
+	end
+
 	if options.skip or Kit.Motion.reduced then
-		finish(true)
+		toResult()
 		return { close = window.close }
 	end
 
@@ -441,12 +538,10 @@ function Reveal.play(pulls: { Pull }, options: Options): Handle
 		text = "SKIP",
 		kind = "quiet",
 		ZIndex = 20,
-		onPress = function()
-			finish(true)
-		end,
+		onPress = toResult,
 	})
 	Kit.focus((skip :: Kit.Button).root)
-	Kit.Sound.play("ult")
+	Kit.Sound.play("charge")
 
 	-- One quick cut of a ten-summon: shape, colours, name, next.
 	local function cut(index: number)
@@ -480,56 +575,80 @@ function Reveal.play(pulls: { Pull }, options: Options): Handle
 		Kit.Sound.play(if RANK[pull.rarity] >= 3 then "crit" else "hit", 0.9 + index * 0.03)
 	end
 
-	local stop: (() -> ())? = nil
-	stop = Kit.Motion.loop(stage, function(t)
-		fx.step(t)
-		if finished then
+	-- Taps move `ahead` forward, and cutscenes hold it back.
+	local now, ahead = 0, 0
+	local function jump(to: number)
+		ahead = to + 0.001 - now
+	end
+	Press.bind(hurry, {
+		quiet = true,
+		press = function()
+			local at = now + ahead
+			if at < BURST then
+				jump(BURST)
+			elseif single then
+				jump(ONE_DONE)
+			else
+				jump(BURST + CUT * ((at - BURST) // CUT + 1))
+			end
+		end,
+	})
+
+	window.scope:add(Kit.Motion.loop(stage, function(t)
+		now = t
+		local at = t + ahead
+		if scene then
 			return
-		elseif single then
-			if t >= BURST and not figure then
+		elseif finished then
+			fx.step(t + 10)
+			return
+		end
+		fx.step(at)
+		if single then
+			if at >= BURST and waiting(1) then
+				cutscenes(1, function()
+					jump(ONE_COLOR)
+				end)
+				return
+			elseif at >= BURST and not figure then
 				figure, colorIn = actor(stage, pulls[1].unitId, best, 2)
 				Kit.Sound.play("slam")
 			end
 			local made = figure
-			if made and t < ONE_COLOR then
+			if made and at < ONE_COLOR then
 				-- Lands from above, too big at first.
-				local land = math.clamp((t - BURST) / 0.14, 0, 1)
+				local land = math.clamp((at - BURST) / 0.14, 0, 1)
 				made.root.Position = UDim2.fromOffset(CENTER.X, CENTER.Y + 124 - math.floor((1 - land) ^ 2 * 45) * 2)
 			end
-			if t >= ONE_COLOR and #shown == 0 then
+			if at >= ONE_COLOR and #shown == 0 then
 				if colorIn then
 					colorIn()
 					colorIn = nil
 				end
-				local name, plate, got = oneResult(stage, pulls[1])
-				shown = { name, plate, got }
-				Kit.Motion.slide(name, -120, 0, 0.18)
-				Kit.Motion.slide(plate, 120, 0, 0.18)
-				Kit.Motion.pop(got, 0.3, 0.3)
-				Kit.Sound.play(if RANK[best] >= 3 then "victory" else "confirm")
+				shown = oneResult(stage, pulls[1])
+				Kit.Sound.reveal(best)
 			end
-			if t >= ONE_DONE then
+			if at >= ONE_DONE then
 				finish(false)
 			end
-		elseif t >= TEN_DONE then
+			return
+		end
+		local index = if at < BURST then 0 else math.min(#pulls, (at - BURST) // CUT + 1)
+		if waiting(index) then
+			cutscenes(index, function()
+				jump(BURST + (index - 1) * CUT)
+			end)
+		elseif at >= TEN_DONE then
 			finish(false)
-			Kit.Sound.play(if RANK[best] >= 3 then "victory" else "confirm")
-		elseif t >= BURST then
-			local index = math.min(#pulls, (t - BURST) // CUT + 1)
-			if index ~= current then
-				current = index
-				cut(index)
-			elseif colorIn and (t - BURST) % CUT > 0.06 then
-				colorIn()
-				colorIn = nil
-			end
+			Kit.Sound.reveal(best)
+		elseif index ~= current then
+			current = index
+			cut(index)
+		elseif colorIn and (at - BURST) % CUT > 0.06 then
+			colorIn()
+			colorIn = nil
 		end
-	end)
-	window.scope:add(function()
-		if stop then
-			stop()
-		end
-	end)
+	end))
 	return { close = window.close }
 end
 

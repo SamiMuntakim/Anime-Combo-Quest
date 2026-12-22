@@ -70,8 +70,9 @@ export type Effect = {
 	scale: ("ATK" | "MAX_HP" | "CASTER_MAX_HP")?,
 	state: ComboState?, -- COMBO
 	status: StatusId?, -- STATUS
-	amount: number?, -- STATUS: strength of an Attack / Defense Up or Down, if not the usual one
+	amount: number?, -- STATUS: strength of an Attack / Defense Up or Down or Regen, if not the usual one
 	duration: number?, -- STATUS / TAUNT / GUARD
+	adds: boolean?, -- SHIELD: goes on top of a shield that is already up
 	chance: number?, -- STATUS: fixed chance written on the skill (default 1)
 	count: number?, -- CLEANSE / DISPEL: debuffs / buffs removed per target; *_CHARGE: turns off that cooldown (default 1)
 	sureVs: StatusId?, -- against a target with this status, DAMAGE always crits and STATUS always lands
@@ -122,6 +123,9 @@ export type PassiveDef = {
 	-- One of its moves landed `status` on an enemy: once per move, or once per round.
 	onInflict: { status: StatusId, effects: { Effect }, oncePerRound: boolean? }?,
 	onComboBlocked: { Effect }?, -- its immunity stopped a combo state
+	-- Raid bosses: enemies landed this many chases on it in one chain (once per chain).
+	onLongChain: { chases: number, effects: { Effect } }?,
+	noHealingWith: { StatusId }?, -- while it has one of these, nothing heals it
 	-- Once per battle: survives a lethal blow at 1 HP, can't drop lower that turn, then runs these.
 	lastStand: { Effect }?,
 	custom: string?,
@@ -147,16 +151,35 @@ export type UnitSnapshot = {
 	stats: Stats,
 	kit: Kit,
 	passive: PassiveDef?,
+	-- Raid bosses, whose HP belongs to several battles at once.
+	startHp: number?, -- HP it has left; default all of it
+	poisonHp: number?, -- Poison takes its share of this instead of max HP
 }
 
 -- Index = formation slot (1..4) = turn order.
 export type TeamSnapshot = { UnitSnapshot }
 
+-- A pet helps one side: a small bonus for the whole team, and one act as the
+-- battle starts. It isn't a unit, so nothing can target or hurt it.
+export type PetSnapshot = {
+	id: string,
+	name: string,
+	level: number,
+	element: Element,
+	-- Shares added to every unit's stat. Crit rate is added as it is; healing makes
+	-- every heal the team gets bigger.
+	team: { hp: number?, atk: number?, def: number?, critRate: number?, healing: number? },
+	-- `on` picks who `effects` land on, one after the other. DAMAGE uses the
+	-- team's average ATK.
+	start: { name: string, on: "ALLIES" | "FRONT_ENEMIES" | "ENEMIES", effects: { Effect } },
+}
+
 export type StatusInstance = {
 	id: StatusId,
 	duration: number,
 	stacks: number,
-	value: number, -- BURN: damage per tick; SHIELD: remaining absorb; Attack / Defense Up or Down: strength, 0 = usual
+	-- BURN: damage per tick; SHIELD: remaining absorb; Attack / Defense Up or Down and Regen: strength, 0 = usual
+	value: number,
 	sourceId: string?,
 	allyId: string?, -- GUARD: the ally being guarded
 }
@@ -176,6 +199,8 @@ export type Unit = {
 	passive: PassiveDef?,
 	cooldowns: { [ActionSlot]: number }, -- ATTACK is always 0
 	statuses: { [StatusId]: StatusInstance },
+	healing: number?, -- share added to every heal it gets, from the team's pet
+	poisonHp: number?, -- see UnitSnapshot
 	comboState: ComboState?,
 	chasedThisRound: boolean,
 	inflictRound: number?, -- round in which a once-per-round `onInflict` last ran
@@ -189,6 +214,7 @@ export type BattleOptions = {
 	focus: { [Side]: string }?, -- auto-mode focus target per side
 	maxRounds: number?,
 	secondSideShield: number?, -- share of max HP the non-opening side starts shielded for
+	pets: { [Side]: PetSnapshot }?,
 }
 
 export type Phase = "TURN_START" | "AWAIT_ACTION" | "ENDED"

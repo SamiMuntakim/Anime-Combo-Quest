@@ -91,6 +91,15 @@ return function(t)
 			t.expect(run("Loadout.setSetting", { key = "gems", level = 1 }).err).toBe("UNKNOWN_SETTING")
 		end)
 
+		t.it("skips summon animations only with the pass", function()
+			local p, run, ctx = setup()
+			t.expect(run("Loadout.setSetting", { key = "skipSummonReveal", on = true }).err).toBe("NEEDS_PASS")
+			t.expect(run("Loadout.setSetting", { key = "skipSummonReveal", on = false }).ok).toBe(true)
+			ctx.passes = { PASS_SKIP_SUMMON = true }
+			t.expect(run("Loadout.setSetting", { key = "skipSummonReveal", on = true }).ok).toBe(true)
+			t.expect(p.settings.skipSummonReveal).toBe(true)
+		end)
+
 		t.it("has a rule for every setting in a profile", function()
 			local p, run = setup()
 			for key, value in p.settings :: any do
@@ -102,20 +111,18 @@ return function(t)
 		end)
 
 		t.it("takes off pass items when the pass or trial ends, and nothing else", function()
-			local p, run, ctx = setup({ PASS_VIP = true, PASS_STARTER_STYLE = true })
+			local p, run, ctx = setup({ PASS_VIP = true, PASS_COMBO_SOUND = true })
 			p.cosmetics.trail_owned = { source = "EARNED", at = 0 }
 			run("Loadout.equip", { cosmeticId = "aura_vip" })
-			run("Loadout.equip", { cosmeticId = "frame_midnight" })
-			run("Loadout.equipSkin", { unitId = "yellow_flash", cosmeticId = "skin_yellow_flash_midnight" })
+			run("Loadout.equip", { cosmeticId = "sound_fanfare" })
 			p.equipped.TRAIL = "trail_owned"
 			t.expect(Loadout.dropUnowned(p, ctx.passes)).toEqual({})
-			ctx.passes = { PASS_STARTER_STYLE = true }
+			ctx.passes = { PASS_COMBO_SOUND = true }
 			t.expect(Meta.run(p, ctx, "Store.syncPasses", {}).data.dropped).toEqual({ "aura_vip" })
-			t.expect(p.equipped).toEqual({ FRAME = "frame_midnight", TRAIL = "trail_owned" })
-			t.expect(p.roster.yellow_flash.skin).toBe("skin_yellow_flash_midnight")
+			t.expect(p.equipped).toEqual({ FINISHER_SOUND = "sound_fanfare", TRAIL = "trail_owned" })
 			ctx.passes = {}
 			Meta.run(p, ctx, "Store.syncPasses", {})
-			t.expect(p.roster.yellow_flash.skin).toBe(nil)
+
 			t.expect(p.equipped).toEqual({ TRAIL = "trail_owned" })
 			t.expect(p.cosmetics.aura_vip).toBe(nil) -- never saved
 		end)

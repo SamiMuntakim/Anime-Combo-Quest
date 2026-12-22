@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Act = require("../../App/Act")
 local Bought = require("./Bought")
 local Buy = require("./Buy")
+local Contents = require("./Contents")
 local Equip = require("./Equip")
 local Gift = require("./Gift")
 local Kit = require("../../UI")
@@ -18,7 +19,7 @@ local Shelf = require("./Shelf")
 local Store = require("../../App/Store")
 local Text = require("../../App/Text")
 
-local Cosmetics = require(ReplicatedStorage.Shared.Data.Cosmetics)
+local Economy = require(ReplicatedStorage.Shared.Data.Economy)
 local Products = require(ReplicatedStorage.Shared.Data.Products)
 local Units = require(ReplicatedStorage.Shared.Data.Units)
 
@@ -42,6 +43,25 @@ end
 
 type Note = { icon: string, text: string }
 
+local function unitNames(unitIds: { string }): string
+	local names = {}
+	for _, unitId in unitIds do
+		table.insert(names, Units.byId[unitId].name)
+	end
+	return table.concat(names, " and ")
+end
+
+-- What Paid Gems are good for, in 10x summons.
+local function paidSummons(amount: number): string
+	local ten = Economy.PAID_PULL_COST * 10
+	local times, left = amount // ten, amount % ten
+	local only = `Paid Gems can only be used for the paid summon: {ten} for 10 units.`
+	if times == 0 then
+		return only
+	end
+	return `{only} Enough for {Text.plural(times, "paid summon")}{if left > 0 then `, with {left} left over` else ""}.`
+end
+
 -- Honest small print, most important first.
 local function notes(card: Shelf.Card): { Note }
 	local out: { Note } = {}
@@ -49,29 +69,53 @@ local function notes(card: Shelf.Card): { Note }
 		table.insert(out, { icon = icon, text = text })
 	end
 	if #card.needsUnits > 0 then
-		local names = {}
-		for _, unitId in card.needsUnits do
-			table.insert(names, Units.byId[unitId].name)
-		end
-		add("LOCK", `You need {table.concat(names, " and ")} first.`)
+		add("LOCK", `You need {unitNames(card.needsUnits)} first.`)
 	elseif card.err and not card.owned then
 		add("INFO", Text.error(card.err))
+	end
+	if #card.waits > 0 then
+		add("TEAM", `The skin is for {unitNames(card.waits)}. It waits until that unit joins you.`)
+	end
+	if card.owned then
+		return out
+	end
+	local resources: { [string]: number } = card.grants.resources or {}
+	if card.doubled then
+		local later = Products.byId[card.skuId].grants.resources :: { [string]: number }
+		add("PLUS", `Twice as many, only this first time. After that this pack gives {Text.number(later.PAID_GEMS)}.`)
+	end
+	if resources.PAID_GEMS then
+		add("SUMMON", paidSummons(resources.PAID_GEMS))
+	end
+	for id, amount in card.owed or {} do
+		add(
+			"INFO",
+			`{Text.number(math.min(amount, resources[id]))} of the {Text.resource(id)} go toward a purchase that was refunded.`
+		)
 	end
 	local freeWay = Shelf.freeWay(card)
 	if freeWay then
 		add("POINTS", `{freeWay} You have {Text.number(Store.profile.wallet.SUMMON_POINTS)}.`)
 	end
 	if card.saving and card.price then
-		add("PRICE", `One by one these cost {card.price + card.saving} Robux. The set saves you {card.saving}.`)
+		add(
+			"PRICE",
+			`One by one these cost {Text.number(card.price + card.saving)} Robux. The set saves you {card.saving}.`
+		)
 	end
-	if card.category == "HELPER" then
+	if card.grants.revives then
+		add(
+			"HEART",
+			`You have {Store.profile.commerce.revives} right now. Starting again from a checkpoint is always free.`
+		)
+	elseif card.grants.helperWins and card.category == "HELPER" then
 		local left = helperWins()
 		add(
 			"XP",
 			if left > 0 then `You have {Text.plural(left, "win")} with double XP left.` else "Losing never uses one up."
 		)
 	end
-	if not card.owned and not card.price then
+	if not card.price then
 		local state = Prices.state(card.skuId)
 		if state == "FAILED" then
 			add("INFO", "We couldn't get the price, so you can't buy this right now.")
@@ -204,36 +248,20 @@ end
 
 local function draw(side: Frame, card: Shelf.Card, placement: string, close: () -> ())
 	local width = side.Size.X.Offset
-	local product = Products.byId[card.skuId]
-	Kit.body(side, card.text, {
+	local lines = Contents.list(card.grants)
+	-- A bundle's text is only its list as a sentence, so the list replaces it.
+	local listed = Products.byId[card.skuId].once
+	local tall = if listed then 28 elseif #lines > 1 then 64 else 92
+	Kit.body(side, if listed then "One for each player. Everything in it is yours to keep:" else card.text, {
 		Name = "Text",
-		Size = UDim2.fromOffset(width, 92),
+		Size = UDim2.fromOffset(width, tall),
 		TextSize = 20,
 		TextYAlignment = Enum.TextYAlignment.Top,
 		fit = true,
 	})
-	local y = 98
-	local cosmetics = product.grants.cosmetics or {}
-	if #cosmetics > 1 then
-		local pitch = math.min(100, (width - 92) / (#cosmetics - 1))
-		for i, id in cosmetics do
-			Kit.cosmeticTile(side, {
-				Name = "Part" .. i,
-				cosmeticId = id,
-				Position = UDim2.fromOffset((i - 1) * pitch // 2 * 2, y),
-				ZIndex = i,
-			})
-			Kit.body(side, Cosmetics.byId[id].name, {
-				Name = "PartName" .. i,
-				Position = UDim2.fromOffset((i - 1) * pitch // 2 * 2, y + 94),
-				Size = UDim2.fromOffset(math.min(92, pitch - 4), 34),
-				TextSize = Theme.NOTE,
-				TextXAlignment = Enum.TextXAlignment.Center,
-				TextYAlignment = Enum.TextYAlignment.Top,
-				fit = true,
-			})
-		end
-		y += 136
+	local y = tall + 6
+	if #lines > 1 then
+		y += Contents.draw(side, lines, y, width) + 6
 	end
 	for i, note in notes(card) do
 		local row = Kit.panel(side, {

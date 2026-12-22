@@ -1,6 +1,6 @@
 # Sub-Plan: Shop Catalog, Pricing Ladder & Placement
 
-> **Status:** Skeleton v0.1 · **Planning Wave:** Wave 2B  
+> **Status:** Built, not yet run in Studio. `Data/Products.luau`, `Domains/Store.luau`, `Meta/Purchases.luau`, `CommerceService`, `Screens/Shop`. The code decides where it differs from this page.  
 > **Parent:** [03-menus-and-shop/OVERVIEW.md](./OVERVIEW.md)  
 > **Depends On:** [progression-gear-pets.md](../01-gameplay/progression-gear-pets.md), [currency-and-sinks.md](../04-economy-and-liveops/currency-and-sinks.md), [character-design-batching.md](../02-visuals-and-audio/character-design-batching.md), [summon-and-acquisition.md](./summon-and-acquisition.md)  
 > **Feeds Into:** [social-commerce-and-live-offers.md](./social-commerce-and-live-offers.md), [menu-architecture-and-flows.md](./menu-architecture-and-flows.md), [persistence-and-commerce-infra.md](../05-technical-architecture/persistence-and-commerce-infra.md)
@@ -37,27 +37,73 @@
 
 ---
 
-## 3. Structured Gaps to Fill
+## 3. The Catalogue
 
-### 3.1 Phase 2 Public Test Lineup (3 SKUs Only — `PLAYBOOK.md` Step 3) *(TBD)*
-| # | SKU Name | Type | Draft Price (R) | Exact Contents | Placement |
-|---|---|---|---|---|---|
-| 1 | **Starter Combo Pack** (1/account) | Dev Product | `49–99 R` | Starter resources + 1 exclusive launch Recolor Skin (NO random items!) | Quiet badge after 1st win + Shop |
-| 2 | **Combo Finisher Sound / Recolor** | Dev Product | `35 R` | 1 clean pocket-money cosmetic (custom finisher SFX or starter unit colorway) | Shop + Unit Inspector / Settings |
-| 3 | **5-Battle 2x Loot Helper** | Dev Product | `29–49 R` | Next 5 PvE battles grant 2x Gold/XP/Gear drops (counts by battle, never ticks in lobby!) | Shop + Stage Prep screen |
+Prices below are what to set on Roblox. Players only ever see the live price.
 
-### 3.2 Full Launch Shop — Permanent Passes (Target 5–6 Passes, 99–799 R) *(TBD)*
-*(Matches APL's shelf, PRD §7.1. Check prices in APL's own shop before setting them.)*
+### 3.1 Public Test: 3 SKUs (flag `SHOP_CORE`, on)
+| SKU ID | Name | Type | Price (R) | Exact contents |
+|---|---|---|---|---|
+| `BUNDLE_STARTER` | **Starter Bundle** (one per account) | Dev Product | `99` | 1,000 Gems, double Training XP on the next 5 wins, Midnight Flash skin, Midnight Frame and Trail |
+| `PASS_COMBO_SOUND` | **Fanfare Finish** | Pass | `35` | A fanfare when your combo reaches 16 hits. Only you hear it |
+| `PRODUCT_XP_5` | **Training Helper x5** | Dev Product | `29` | Double base Training XP on the next 5 wins. Counts wins, never time |
 
-| SKU ID | Pass Name | Draft Price (R) | Permanent Perk | Free Trial Safe? | Gift Product? |
-|---|---|---|---|---|---|
-| `PASS_3X_SPEED` | **3x Battle Speed** *(1x/2x FREE!)* | `149 R` | Unlocks 3x PvE playback speed (normal speed in future real-time PvP) | Yes (live check) | Yes (`149 R`) |
-| `PASS_BIGGER_BAG` | **Expanded Gear Bag** | `149 R` | `+250` gear storage slots | Check carefully! (Don't let trial permanently expand bag!) | Yes (`149 R`) |
-| `PASS_VIP` | **VIP Pass** | `199 R` | Gold VIP Hub/Chat tag, VIP Overlook, `+25%` gems from playing, daily gems (restricted players get a gem-free version) | Careful on daily claim during trial | Yes (`199 R`) |
-| `PASS_2X_DROPS` | **2x PvE Gear & Material Drops** | `399 R` | Double PvE gear/material drop rate (PvE only; no effect on summons) | Yes (live check) | Yes (`399 R`) |
-| `PASS_SKIP_SUMMON` | **Skip Summon Animation** | `99 R` | Skips summon animations; Mythic cutscenes still play | Yes (live check) | Yes (`99 R`) |
-| `PASS_PET_BAG` | **Expanded Pet Storage** *(Update 1)* | `149 R` | `+100` pet slots | Disable free trial if bag size | Yes (`149 R`) |
-| *(Optional)* | **Auto-Repeat Infinite Waves**? | `TBD` | Evaluate fairness vs. making Auto-Repeat free! | — | — |
+With only these three the shop is one page without tabs. The Starter Bundle holds normal Gems, not Paid Gems, because the paid summon is still off then.
+
+### 3.2 Passes (flag `SHOP_EXPANDED`)
+| SKU ID | Name | Price (R) | What it does |
+|---|---|---|---|
+| `PASS_VIP` | **VIP** | `199` | +25% Gems from playing, 50 Gems a day, gold nameplate, frame, aura and victory pose |
+| `PASS_DOUBLE_DROPS` | **2x Drops** | `399` | Double gear and material drops in PvE. Not summons |
+| `PASS_SPEED_3X` | **3x Speed** | `149` | 3x battle speed. 1x and 2x are free |
+| `PASS_GEAR_BAG` | **Bigger Gear Bag** | `149` | +250 gear slots |
+| `PASS_SKIP_SUMMON` | **Quick Summons** | `99` | Skips summon animations. Mythic scenes still play |
+| `PASS_PET_BAG` | **More Pet Room** (flag `PETS`) | `149` | +100 pet slots |
+
+- **Daily VIP Gems** arrive in one inbox letter. Days away add up to a week, so a missed day costs nothing.
+- **Free trials** are safe for every pass: a trial gives the perk but no daily Gems, and it never counts as owned. If a bag shrinks again nothing is deleted; new gear waits in the inbox.
+- **Skipping summons** is refused by the server without the pass.
+
+### 3.3 Developer Products
+**Paid Gem packs** (flag `PAID_SUMMON`, never for restricted players). The first purchase of each size is doubled; the card shows the amount this buyer really gets, and the receipt decides.
+
+| SKU ID | Price (R) | Paid Gems | First time |
+|---|---|---|---|
+| `PRODUCT_GEMS_79` | `79` | 90 | 180 |
+| `PRODUCT_GEMS_199` | `199` | 250 | 500 = one paid 10x |
+| `PRODUCT_GEMS_399` | `399` | 550 | 1,100 = two |
+| `PRODUCT_GEMS_999` | `999` | 1,500 = three | 3,000 = six |
+
+**Bundles** (one per account; contents and gem-free versions in §3.5):
+
+| SKU ID | Price (R) | Contents |
+|---|---|---|
+| `BUNDLE_HERO` | `499` | 500 Paid Gems, 1,000 Gems, 2,000 Training XP, double XP for 15 wins, Hero Frame and Trail |
+| `BUNDLE_LEGEND` | `1,499` | 2,000 Paid Gems, 3,000 Gems, 6,000 Training XP, 600 Forge Ore, Legend Nameplate, Frame and Aura |
+
+Sets of things also sold one by one are in [social-commerce-and-live-offers.md](./social-commerce-and-live-offers.md) §3.2.
+
+**Skins and looks:**
+
+| Kind | Price (R) | What it is |
+|---|---|---|
+| `SKIN_RECOLOR_*` | `99` | New colours |
+| `SKIN_EDITION_*` | `499` | New colours, a glow and coloured finishing hits |
+| `SKIN_SHOWPIECE_*` | `599` | An edition with a matching aura and frame |
+| `SOUND_DEEP_BOOM` | `35` | A finisher sound |
+| `AURA_FIREFLY`, `AURA_STORM` | `49` | An aura |
+
+Every unit with its own art has at least a recolor and an edition. Units on borrowed art (`Data/StandInArt.luau`) get neither skins nor a direct unlock. A skin needs its unit first; the card says so and leads to the summon screen. The exception is the Starter Bundle, whose skin waits for its unit.
+
+**Units at a fixed price** (`UNLOCK_*`): Epic `149`, Legendary `399`, Mythic `799`. Restricted players always have this shelf; everyone else gets it with flag `DIRECT_UNLOCK`. The card shows the free way too. Not offered again once owned; a duplicate from a gift raises the grade like any other.
+
+**Helpers:** `PRODUCT_XP_5` `29`, `PRODUCT_XP_15` `79`, and the revive:
+- `PRODUCT_REVIVE` `49`: go on in Infinite Waves from the wave you just lost. At most 3 in one run (`Domains/Revive.luau`).
+- It is a quiet button on the result, never a pop-up, and only there if that wave isn't a free start anyway.
+- What is bought is a credit. If the purchase arrives late, it waits for the next lost wave.
+- Leaving a wave on purpose ends the run. A crash or a lost connection doesn't.
+
+**Not built:** paid team-preset or unit slots, offline collectors, 2x-drop helpers. **Not for sale:** see §2.
 
 ### 3.3 Full Launch Shop — Developer Products (Repeatable Revenue Engine) *(TBD)*
 Fill exact SKU tables across each fair category:
@@ -76,9 +122,27 @@ Fill exact SKU tables across each fair category:
 - [ ] **Paid Gem Packs (PRD D-02):** `79 / 199 / 399 / 999 R`, double on first purchase. Not sold to restricted players.
   - Verify bigger packs ALWAYS give *better* value per Robux (never *Blade Ball*'s inverted bulk math!).
 
-### 3.4 Spend Ceiling & Anti-Regret Safeguards *(TBD)*
-- [ ] Define optional per-session repeatable spend ceiling / confirmation prompt (`POLICY_AND_ETHICS.md` line 10).
-- [ ] Confirm refund rollback behavior for every Dev Product (handled by webhook in `persistence-and-commerce-infra.md`).
+### 3.4 Safeguards
+- **Spending guard, per session:** from `799 R` on the server asks once more before each purchase; at `2,999 R` it stops offering. It can't see purchases on Roblox's own pages.
+- **Prices:** none until Roblox answers, and then no buy button either, only "try again".
+- **Listing:** passes and plain helpers are listed on Roblox's own shop page. Everything with a condition (one per account, needs a unit, a gift, contains gems) must be **unlisted** there; `listed` in the catalogue says which.
+- **Taking something off sale:** `disabledProducts` in the live config, without a release.
+- **Refunds:** the full table is in [persistence-and-commerce-infra.md](../05-technical-architecture/persistence-and-commerce-infra.md) §3.2.
+- Every offer says exactly what is inside, and that the game can be played without buying anything.
+- Players see what they have (passes, helpers, revives, vouchers, Gems owed) in **Profile → OWNED**.
+
+### 3.5 Players barred from paid random items
+Gems lead to summons, so Robux may never give these players gems. The server picks the version when it hands the product over, and the card shows that same version.
+
+| Product | Instead of gems |
+|---|---|
+| Gem packs | Not shown and refused. If one is paid for on Roblox's own page: Gold, Training XP and Forge Ore |
+| VIP | +25% **Gold** from playing, and Gold, Training XP and Forge Ore every day |
+| Starter Bundle | 10,000 Gold, 2,000 Training XP, 200 Forge Ore; the rest is the same |
+| Hero Bundle | 25,000 Gold, 6,500 Training XP, 450 Forge Ore; the rest is the same |
+| Legend Bundle | 90,000 Gold, 22,000 Training XP, 2,200 Forge Ore; the rest is the same |
+
+Until Roblox has answered, a player counts as restricted, and a receipt for anything with two versions waits.
 
 ---
 
@@ -93,15 +157,15 @@ Fill exact SKU tables across each fair category:
 
 ## 5. Open Questions
 
-- [x] `PASS_3X_SPEED` unlocks 3x; 1x and 2x are free (PRD D-04).
-- [ ] Which Passes should enable Roblox **Free Trials** (Dec 2026 feature: +4% spend/buyers), and which MUST keep Free Trials OFF (e.g., storage bag expansion where reverting storage is messy)?
-- [ ] Exact price of our Starter Pack (`49 R` per Playbook vs. `99 R` per APL)? *(Recommend `49 R` during Public Test to maximize first-purchase conversion!)*
+- [x] `PASS_SPEED_3X` unlocks 3x; 1x and 2x are free (PRD D-04).
+- [ ] Which passes get a Roblox **Free Trial**? The code is safe with all of them (§3.2), so this is only a business choice.
+- [x] The Starter Bundle costs `99 R`, like APL's.
 
 ---
 
 ## 6. Planning Definition of Done
 
-- [ ] Every Phase 2 (3-SKU) and Phase 3 (Full Shop) item listed with SKU ID, Type, Price Step, Exact Grants, Trial Flag, Gift Flag, and Refund Behavior.
-- [ ] Zero passes exist for items that could reasonably sell more than once.
-- [ ] All prices sit cleanly across all 4 ladder steps (`25–49`, `99–199`, `299–499`, `799–1,999`) with honest bulk scaling.
+- [x] Every Phase 2 (3-SKU) and Phase 3 (Full Shop) item listed with SKU ID, Type, Price Step, Exact Grants, Trial Flag, Gift Flag, and Refund Behavior.
+- [x] Zero passes exist for items that could reasonably sell more than once.
+- [x] All prices sit cleanly across all 4 ladder steps (`25–49`, `99–199`, `299–499`, `799–1,999`) with honest bulk scaling.
 - [ ] Cross-checked against `currency-and-sinks.md` and `compliance-and-risk.md`.

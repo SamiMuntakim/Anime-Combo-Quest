@@ -1,5 +1,6 @@
 --!strict
--- Moves of story enemies (Mobs.luau), from the crews' guides in assets/mobs/.
+-- Moves of story enemies (Mobs.luau). The pirates' come from the crew guide in
+-- assets/mobs/.
 -- Part of the Moves table; look moves up there.
 
 local Types = require("../BattleSim/Types")
@@ -122,6 +123,128 @@ local list: { MoveDef } = {
 			{ op = "STATUS", status = "ATTACK_UP", amount = 0.2 },
 			{ op = "SHIELD", scale = "MAX_HP", mult = 0.12 },
 		},
+	},
+
+	----------------------------------------------------------- Duskveil Squad
+	{
+		id = "duskveil_trainee_attack",
+		name = "Masked Rush",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		aim = "FRONT",
+		hits = 1,
+		effects = { { op = "DAMAGE", mult = 0.7 } },
+	},
+	{
+		id = "duskveil_smoke_attack",
+		name = "Smoke Step",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 1,
+		effects = { { op = "DAMAGE", mult = 0.75 }, { op = "STATUS", status = "DODGE", scope = "SELF" } },
+	},
+	{
+		id = "duskveil_twin_attack",
+		name = "Twin Kick",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 1,
+		effects = { { op = "DAMAGE", mult = 0.8 }, { op = "COMBO", state = "KNOCKBACK" } },
+	},
+	{
+		id = "duskveil_sealer_attack",
+		name = "Quiet Ink",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 1,
+		template = "PROJECTILE_VOLLEY",
+		-- Lasts 2 so that it covers the target's next turn.
+		effects = {
+			{ op = "DAMAGE", mult = 0.8 },
+			{ op = "STATUS", status = "SILENCE", chance = 0.5, duration = 2 },
+		},
+	},
+	{
+		id = "duskveil_medic_attack",
+		name = "Clean Bandage",
+		slot = "ATTACK",
+		target = "LOWEST_HP_ALLY",
+		hits = 0,
+		template = "SUPPORT_AURA_PULSE",
+		effects = { { op = "HEAL", scale = "MAX_HP", mult = 0.15 }, { op = "CLEANSE", count = 1 } },
+	},
+	{
+		id = "duskveil_thorn_attack",
+		name = "Bramble Stance",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 1,
+		effects = { { op = "DAMAGE", mult = 0.8 }, { op = "STATUS", status = "COUNTERATTACK", scope = "SELF" } },
+	},
+	{
+		id = "duskveil_boulder_attack",
+		name = "Gate Slam",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		aim = "FRONT",
+		hits = 1,
+		effects = { { op = "DAMAGE", mult = 0.9 }, { op = "COMBO", state = "KNOCKDOWN" } },
+	},
+	{
+		id = "duskveil_cleaver_attack",
+		name = "Heavy Edge",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 1,
+		effects = { { op = "DAMAGE", mult = 1.05 } },
+	},
+	{
+		id = "duskveil_cleaver_skill",
+		name = "Moat Cutter",
+		slot = "SKILL",
+		target = "SPLASH_ENEMY",
+		aim = "FRONT",
+		hits = 1,
+		cooldown = 3,
+		effects = {
+			{ op = "DAMAGE", mult = 1.3, scope = "PRIMARY" },
+			{ op = "DAMAGE", mult = 0.6, scope = "OTHERS" },
+			{ op = "STATUS", status = "DEFENSE_DOWN", amount = 0.25 },
+		},
+	},
+	{
+		id = "duskveil_cleaver_chase",
+		name = "Second Swing",
+		slot = "CHASE",
+		hits = 1,
+		triggers = { "KNOCKBACK" },
+		effects = { { op = "DAMAGE", mult = 0.6 } },
+	},
+	{
+		id = "duskveil_umbra_attack",
+		name = "Veil Cut",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 1,
+		effects = { { op = "DAMAGE", mult = 1 }, { op = "STATUS", status = "ATTACK_DOWN", amount = 0.15 } },
+	},
+	{
+		id = "duskveil_umbra_skill",
+		name = "Hundred Shadows",
+		slot = "SKILL",
+		target = "AOE_ENEMY",
+		hits = 3,
+		cooldown = 4,
+		effects = { { op = "DAMAGE", mult = 0.75 }, { op = "STATUS", status = "DODGE", scope = "SELF" } },
+	},
+	-- Picks up whatever his squad launches: Echo's kick, then Boulder's slam.
+	{
+		id = "duskveil_umbra_chase",
+		name = "Lights Out",
+		slot = "CHASE",
+		hits = 2,
+		triggers = { "KNOCKBACK", "KNOCKDOWN" },
+		effects = { { op = "DAMAGE", mult = 0.65 } },
 	},
 }
 

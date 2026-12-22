@@ -254,6 +254,133 @@ return function(t)
 			t.expect(host.tickets[2].stageId).toBe("s1-03")
 		end)
 
+		-- A weak team in the middle of a run that is about to end.
+		local function lostWave(more: ((any) -> ())?): (Page.Page, BattleHost.Host)
+			local page, host = start({
+				state = "rich",
+				edit = function(state: any)
+					local p = state.profile
+					p.waves.best, p.waves.checkpoint, p.waves.run = 37, 30, 36
+					p.commerce.revives = 0
+					for _, unit in p.roster do
+						unit.level, unit.awakening, unit.grade, unit.weapon, unit.charm = 1, 0, 0, nil, nil
+					end
+					if more then
+						more(state)
+					end
+				end,
+			}, "wave-37")
+			finish(page)
+			t.expect(host.replays[1].won).toBe(false)
+			return page, host
+		end
+
+		t.it("a lost wave offers a quiet revive, sold and used in one tap", function()
+			local page, host = lostWave()
+			t.expect(page:has("From wave 31")).toBe(true) -- the free way stays the main button
+			t.expect(page:has("49 Robux")).toBe(true)
+			t.expect(table.concat(page:problems(), "\n")).toBe("")
+			page:click("Revive")
+			page:step(1)
+			t.expect(sent(page, "Shop.prompt")[1].args.placement).toBe("waves")
+			t.expect(#sent(page, "Revive.use")).toBe(1)
+			t.expect(host.tickets[2].stageId).toBe("wave-37")
+			t.expect(page:has("IT'S YOURS!")).toBe(false)
+			t.expect(page.server.state.profile.commerce.revives).toBe(0)
+			t.expect(page.server.state.profile.waves.revives).toBe(1)
+			t.expect(#page.world.errors).toBe(0)
+		end)
+
+		t.it("uses a revive the player already has without the shop", function()
+			local page, host = lostWave(function(state)
+				state.profile.commerce.revives = 2
+			end)
+			t.expect(page:has("You have 2")).toBe(true)
+			page:click("Revive")
+			page:step(1)
+			t.expect(#sent(page, "Shop.prompt")).toBe(0)
+			t.expect(host.tickets[2].stageId).toBe("wave-37")
+			t.expect(page.server.state.profile.commerce.revives).toBe(1)
+		end)
+
+		t.it("keeps a revive that arrives after the player moved on", function()
+			local page, host = lostWave()
+			page.server.prompt = function(_, args)
+				return { ok = true, data = { skuId = args.skuId } }
+			end
+			page:click("Revive")
+			page:click("Restart")
+			page:step(1)
+			t.expect(host.tickets[2].stageId).toBe("wave-31")
+			page.server:run(
+				page.world,
+				"Store.grantPurchase",
+				{ purchaseId = "late", skuId = "PRODUCT_REVIVE", robux = 49 },
+				false
+			)
+			page:step(1)
+			t.expect(#sent(page, "Revive.use")).toBe(0)
+			t.expect(page.server.state.profile.commerce.revives).toBe(1)
+			t.expect(page:has("Your Wave Revive is saved for the next wave you lose.")).toBe(true)
+		end)
+
+		t.it("offers no revive once three are used, or where the shop is closed", function()
+			local page = lostWave(function(state)
+				state.profile.waves.revives = 3
+				state.profile.commerce.revives = 1
+			end)
+			t.expect(page:has("Revive")).toBe(false)
+			page = lostWave(function(state)
+				state.flags = table.clone(state.flags)
+				state.flags.SHOP_EXPANDED = false
+			end)
+			t.expect(page:has("Revive")).toBe(false)
+		end)
+
+		t.it("walking out of a wave says that the run ends, and ends it", function()
+			local page = start({
+				state = "rich",
+				edit = function(state: any)
+					local waves = state.profile.waves
+					waves.best, waves.checkpoint, waves.run = 37, 30, 36
+				end,
+			}, "wave-37")
+			page:step(2)
+			page:click("Pause")
+			t.expect(page:has("START OVER")).toBe(false)
+			page:click("Leave")
+			t.expect(page:has("This ends your run. You can start again from your last checkpoint.")).toBe(true)
+			page:click("Yes")
+			page:step(1.5)
+			t.expect(page.server.state.profile.waves.run).toBe(0)
+		end)
+
+		t.it("has 3x speed with the pass only, and the server accepts it", function()
+			for _, owned in { false, true } do
+				local page, host = start({
+					state = "rich",
+					edit = function(state: any)
+						state.passes = { PASS_SPEED_3X = owned }
+					end,
+				}, "s1-01")
+				local Rig = page:module("Screens/Battle/Rig")
+				page:click("Speed")
+				t.expect(Rig.speed).toBe(2)
+				page:click("Speed")
+				t.expect(Rig.speed).toBe(if owned then 3 else 1)
+				page:click("Skip")
+				for _ = 1, 150 do
+					page:step(0.25)
+					if page:has("Results") then
+						break
+					end
+				end
+				page:step(2)
+				t.expect(host.replays[1].won).toBe(true)
+				t.expect(#sent(page, "Battle.finish")).toBe(1) -- never "too fast"
+			end
+		end)
+
 		t.it("shows skins, and the settings the player saved", function()
 			local page = start({
 				state = "everything",
@@ -262,6 +389,7 @@ return function(t)
 					state.profile.settings.autoBattle = true
 				end,
 			}, "s1-01")
+			page:step(1)
 			local Rig = page:module("Screens/Battle/Rig")
 			local rig = Rig.mount(page:find("Battle"))
 			t.expect(rig.stage.calm).toBe(true)

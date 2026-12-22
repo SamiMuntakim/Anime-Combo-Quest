@@ -13,6 +13,10 @@ local function altar(gems: number, edit: ((any) -> ())?): Page.Page
 			end
 		end,
 	})
+	-- Always a Rare, so no Mythic's cutscene gets in between.
+	page.server.ctx.roll = function(): number
+		return 0
+	end
 	page:open("Summon")
 	page:step(0.6)
 	return page
@@ -84,13 +88,108 @@ return function(t)
 			page:step(0.1)
 			t.expect(page:has("Done")).toBe(true)
 
-			local quick = altar(5000, function(state)
-				state.profile.settings.skipSummonReveal = true
+			-- The setting only counts with the pass.
+			for _, owned in { true, false } do
+				local quick = altar(5000, function(state)
+					state.profile.settings.skipSummonReveal = true
+					state.profile.pity.main = { epic = 0, legendary = 0, mythic = 0 }
+					state.passes.PASS_SKIP_SUMMON = owned
+				end)
+				quick:click("Pull1")
+				quick:step(0.1)
+				t.expect(quick:has("Done")).toBe(owned)
+				t.expect(quick:has("SKIP")).toBe(not owned)
+			end
+		end)
+
+		t.it("hurries along with a tap anywhere", function()
+			local page = altar(5000)
+			page:click("Pull1")
+			page:step(0.1)
+			page:click("Hurry") -- to the burst; 0.7 more seconds pass
+			page:step(0.2)
+			t.expect(page:has("Done")).toBe(true)
+		end)
+
+		t.it("plays a Mythic's cutscene even when skipping", function()
+			local page = altar(5000)
+			local done = false
+			page:module("Screens/Summon/Reveal")
+				.play({ { unitId = "limitless_frost", rarity = "MYTHIC", new = true } }, {
+					skip = true,
+					onClose = function()
+						done = true
+					end,
+				})
+			page:step(1)
+			t.expect(page:has("Cutscene")).toBe(true)
+			t.expect(page:has("Done")).toBe(false)
+			page:step(5)
+			t.expect(page:has("Cutscene")).toBe(false)
+			t.expect(page:has("NEW UNIT!")).toBe(true)
+			clean(t, page)
+			page:click("Done")
+			t.expect(done).toBe(true)
+		end)
+
+		t.it("holds a still picture for less motion, and a tap moves on", function()
+			local page = altar(5000)
+			page:module("UI").Motion.reduced = true
+			page:module("Screens/Summon/Reveal")
+				.play({ { unitId = "limitless_frost", rarity = "MYTHIC", new = false, grade = 2 } }, {})
+			page:step(1)
+			t.expect(page:has("LIMITLESS FROST")).toBe(true)
+			page:click("CutsceneTap")
+			page:step(0.3)
+			t.expect(page:has("GRADE UP!")).toBe(true)
+		end)
+
+		t.it("sells the paid summon for Paid Gems only", function()
+			local page = altar(5000, function(state)
+				state.flags.PAID_SUMMON = true
+				state.profile.wallet.PAID_GEMS = 750
 			end)
-			quick:click("Pull1")
-			quick:step(0.1)
-			t.expect(quick:has("Done")).toBe(true)
-			t.expect(quick:has("SKIP")).toBe(false)
+			page:click("PAID 10X")
+			page:step(0.4)
+			t.expect(page:has("Pull1")).toBe(false)
+			t.expect(page:has("Exchange")).toBe(false)
+			clean(t, page)
+			page:click("Pull10")
+			page:step(0.1)
+			t.expect(asked(page, "Summon.pull")[1].result.ok).toBe(true)
+			local p = page.server.state.profile
+			t.expect(p.wallet.PAID_GEMS).toBe(250)
+			t.expect(p.wallet.FREE_GEMS).toBe(5000)
+			t.expect(p.wallet.SUMMON_POINTS).toBe(0)
+		end)
+
+		t.it("leads to Paid Gems only from the paid summon", function()
+			local page = altar(0, function(state)
+				state.flags.PAID_SUMMON = true
+			end)
+			t.expect(page:has("GetPaidGems")).toBe(false)
+			page:click("PAID 10X")
+			page:step(0.4)
+			page:click("Pull10")
+			page:step(0.6)
+			t.expect(#asked(page, "Summon.pull")).toBe(0)
+			local sold = page:module("App/ShopLink").can("PRODUCT_GEMS_79")
+			t.expect((page:module("App/Router").current())).toBe(if sold then "Shop" else "Summon")
+			t.expect(page:has("GET PAID GEMS")).toBe(not sold)
+		end)
+
+		t.it("never shows the paid summon where it isn't allowed", function()
+			for _, why in { "flag", "policy" } do
+				local page = altar(5000, function(state)
+					state.flags.PAID_SUMMON = why == "policy"
+					state.flags.FEATURED_BANNER = true
+					state.restricted = why == "policy"
+				end)
+				t.expect(page:has("PAID 10X")).toBe(false)
+				t.expect(page:has("Pull10")).toBe(true)
+				page:click("Details")
+				t.expect(string.find(table.concat(page:texts(), "\n"), "Paid Gems")).toBe(nil)
+			end
 		end)
 
 		t.it("shows how to earn gems when there aren't enough, never the shop", function()
@@ -120,9 +219,9 @@ return function(t)
 			clean(t, page)
 		end)
 
-		t.it("trades shards for the unit you pick", function()
+		t.it("trades points for the unit you pick", function()
 			local page = altar(0, function(state)
-				state.profile.wallet.AWAKEN_MAT = 1000
+				state.profile.wallet.SUMMON_POINTS = 1000
 			end)
 			page:click("Exchange")
 			page:step(0.4)

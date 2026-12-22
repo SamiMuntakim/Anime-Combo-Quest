@@ -18,6 +18,14 @@ How to run an event, a season, a promo code and an update week. All times are 00
 
 The end date is the first day it is over.
 
+**Who you fight.** Event stages use the story crews, never the player's own units.
+
+| Event | Enemies | Its own idea | Last stage |
+|---|---|---|---|
+| Snow Lantern Festival | Mostly Duskveil Squad | Come back when you like; quests count days | Old Cleaver |
+| The Great Noodle War | Both crews | Train hard and spend: levels, gold and gear | Knuckles, as the boss |
+| Upside-Down Carnival | Both crews, in silly line-ups | Win in odd ways, even without chases | Captain Rosa |
+
 **Public updates**, every second Wednesday: 2027-01-06, 01-20, 02-03, 02-17, 03-03, 03-17, 03-31, 04-14. A new character is planned for every other one (01-20, 02-17, 03-17, 04-14), and only if the art is finished.
 
 **Codes**
@@ -31,7 +39,7 @@ The end date is the first day it is over.
 
 ## Run an event
 
-1. Add one entry at the end of `Data/Events.luau` with a **new id**. Give it a tint, 5 stages, 6–7 quests and a shop. Give it one idea of its own: what it asks players to do should feel different from the last event.
+1. Add one entry at the end of `Data/Events.luau` with a **new id**. Give it a tint, 5 stages, 6–7 quests and a shop. Enemies are mobs from `Data/Mobs.luau`; set each stage with `lune run tools/stage_check events`, from about 1,150 power to 1,950 so a player from chapter 1 can finish. Give it one idea of its own: what it asks players to do should feel different from the last event.
 2. Leave at least 7 days between one event's end and the next start. That is the shop week. An earlier start would wipe unspent tokens.
 3. Add its cosmetics to `Data/Cosmetics/Earned.luau`: one recolor skin (the headliner), a frame, a title, and an aura or trail.
 4. Never put gems in it, never sell tokens, and never turn leftover tokens into gold.

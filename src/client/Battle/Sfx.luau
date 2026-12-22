@@ -1,5 +1,5 @@
 --!strict
--- Battle sound effects. Each sound has a few voices, so quick repeats overlap
+-- Sound effects, for battles and menus. Each sound has a few voices, so quick repeats overlap
 -- instead of cutting each other off.
 
 local SoundService = game:GetService("SoundService")
@@ -63,6 +63,14 @@ end
 -- Pitch for hit number `count` of a combo: climbs one octave over about 20 hits.
 function Sfx.climb(count: number): number
 	return 2 ^ (math.clamp(count - 1, 0, 20) * 0.6 / 12)
+end
+
+-- Pitch for link number `count` of a chain: up a five-note scale, which always
+-- sounds like a tune.
+local SCALE = { 0, 2, 4, 7, 9 }
+function Sfx.link(count: number): number
+	local i = math.clamp(count, 1, 10) - 1
+	return 2 ^ ((SCALE[i % 5 + 1] + i // 5 * 12) / 12)
 end
 
 return Sfx

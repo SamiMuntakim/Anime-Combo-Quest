@@ -12,11 +12,13 @@ local Icons = require("../../Battle/Icons")
 local Kit = require("../../UI")
 local Paint = require("../../UI/Paint")
 local Store = require("../../App/Store")
+local Text = require("../../App/Text")
 
 local Cosmetics = require(ReplicatedStorage.Shared.Data.Cosmetics)
 local Economy = require(ReplicatedStorage.Shared.Data.Economy)
 local Products = require(ReplicatedStorage.Shared.Data.Products)
 local Profile = require(ReplicatedStorage.Shared.Meta.Profile)
+local Purchases = require(ReplicatedStorage.Shared.Meta.Purchases)
 local Units = require(ReplicatedStorage.Shared.Data.Units)
 
 local Theme = Kit.Theme
@@ -25,8 +27,10 @@ local Preview = {}
 
 local TIER_TONE = { RECOLOR = "blue", EDITION = "violet", SHOWPIECE = "pink" }
 local CATEGORY_TONE: { [string]: string } = {
+	CURRENCY = "gold",
 	STARTER = "blue",
 	VIP = "gold",
+	BOOST = "violet",
 	COSMETIC = "teal",
 	BUNDLE = "pink",
 	SLOTS = "quiet",
@@ -253,7 +257,48 @@ local DRAW: { [string]: (box: Box, cosmeticId: string) -> () } = {
 	FINISHER_SOUND = sound,
 }
 
--- The starter and VIP passes: the player's profile as it would look, whole.
+-- Every pass in a set, by its icon.
+local function passes(box: Box, skuIds: { string })
+	local side = if box.big then 80 else 40
+	local pitch = side + (if box.big then 24 else 12)
+	local top = math.ceil(#skuIds / 2) -- the longer row
+	for i, skuId in skuIds do
+		local below = i > top
+		local count = if below then #skuIds - top else top
+		local x = (if below then i - top else i) - (count + 1) / 2
+		local tile = Kit.panel(box.stage, {
+			Name = "Pass" .. i,
+			tone = Preview.tone(Products.byId[skuId]),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			-- A little low: the shelf has a tag in the top corner.
+			Position = UDim2.fromOffset(
+				box.w / 2 + x * pitch,
+				box.h / 2 + 12 + (if below then pitch / 2 else -pitch / 2)
+			),
+			Size = UDim2.fromOffset(side, side),
+			ZIndex = 3,
+		})
+		Kit.icon(tile, Products.byId[skuId].icon, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(if box.big then 64 else 32, if box.big then 64 else 32),
+		})
+	end
+end
+
+-- What a pass without looks does, in one big word.
+local PASS_WORDS: { [string]: { string } } = {
+	PASS_DOUBLE_DROPS = { "2X", "gear and Forge Ore" },
+	PASS_SPEED_3X = { "3X", "battle speed" },
+	PASS_SKIP_SUMMON = { "SKIP", "summon animations" },
+	PASS_GEAR_BAG = {
+		`{Economy.GEAR_SLOTS_FREE} > {Economy.GEAR_SLOTS_FREE + Economy.GEAR_SLOTS_PASS}`,
+		"gear slots",
+	},
+	PASS_PET_BAG = { `{Economy.PET_SLOTS_FREE} > {Economy.PET_SLOTS_FREE + Economy.PET_SLOTS_PASS}`, "pets" },
+}
+
+-- Bundles and VIP: the player's profile as it would look, whole.
 local function outfit(box: Box, cosmeticIds: { string })
 	local by: { [string]: string } = {}
 	for _, id in cosmeticIds do
@@ -290,34 +335,65 @@ local function outfit(box: Box, cosmeticIds: { string })
 	end
 end
 
--- Draws a product into a box of `size`. `big` adds things to try.
-function Preview.new(parent: Instance, skuId: string, size: Vector2, big: boolean, props: { [string]: any }): Frame
+-- Draws a product into a box of `size`. `big` adds things to try. `gave` is what
+-- a finished purchase brought; without it, what the next one would.
+function Preview.new(
+	parent: Instance,
+	skuId: string,
+	size: Vector2,
+	big: boolean,
+	props: { [string]: any },
+	gave: { [string]: number }?
+): Frame
 	local product = Products.byId[skuId]
-	local grants = product.grants
+	local grants = Purchases.contents(Store.profile, product, Store.ctx().restricted)
+	local resources: { [string]: number } = gave or grants.resources or {}
 	local stage = Kit.group(parent, props)
 	stage.Name = "Preview"
 	stage.Size = UDim2.fromOffset(size.X, size.Y)
 	stage.ClipsDescendants = true
 	local box: Box = { stage = stage, w = size.X, h = size.Y, big = big }
-	local flat = product.category == "HELPER" or product.category == "SLOTS" or product.category == "SEASON"
 	local cosmetics = grants.cosmetics
+	local flat = not cosmetics and not grants.units and not grants.celebration
 	local first = if cosmetics then Cosmetics.byId[cosmetics[1]] else nil
 	flat = flat or (first ~= nil and (first.kind == "FINISHER_SOUND" or first.kind == "FRAME"))
 	local floor = if flat then nil else size.Y - (if big then 56 else 24)
 	room(stage, Preview.tone(product), size.X, size.Y, floor)
 
-	if product.contains then
-		parade(box, cosmetics :: { string })
-	elseif product.category == "STARTER" or product.category == "VIP" then
-		outfit(box, cosmetics :: { string })
+	if product.contains and cosmetics then
+		parade(box, cosmetics)
+	elseif product.contains then
+		passes(box, product.contains)
+	elseif cosmetics and (product.once or product.category == "VIP") then
+		outfit(box, cosmetics)
+		-- The first two amounts; the page has the whole list.
+		local shown = 0
+		for _, id in Economy.RESOURCES do
+			local amount = resources[id]
+			if amount and shown < 2 then
+				Kit.pill(stage, {
+					Name = "Amount" .. id,
+					AnchorPoint = Vector2.new(0, 1),
+					Position = UDim2.new(0, 8, 1, -8 - shown * 36),
+					icon = id,
+					text = Text.short(amount),
+					ZIndex = 6,
+				})
+				shown += 1
+			end
+		end
 	elseif first then
 		DRAW[first.kind](box, first.id)
 	elseif grants.units then
 		hero(box, { unitId = grants.units[1] })
 	elseif grants.helperWins then
 		bigIcon(box, "XP", "DOUBLE XP", `for your next {grants.helperWins} wins`)
-	elseif grants.gearSlots then
-		bigIcon(box, "WEAPON", `{Economy.GEAR_SLOTS_FREE} > {Economy.GEAR_SLOTS_FREE + grants.gearSlots}`, "gear slots")
+	elseif grants.revives then
+		bigIcon(box, "HEART", "REVIVE", "for one lost wave")
+	elseif PASS_WORDS[skuId] then
+		bigIcon(box, product.icon, PASS_WORDS[skuId][1], PASS_WORDS[skuId][2])
+	elseif product.category == "CURRENCY" then
+		bigIcon(box, "PAID_GEMS", Text.number(resources.PAID_GEMS or 0), "Paid Gems")
 	elseif grants.celebration then
 		CosmeticFx.fireworks(
 			Kit.group(stage, { Position = UDim2.fromOffset(20, 20), Size = UDim2.new(1, -40, 1, -80), ZIndex = 1 }),

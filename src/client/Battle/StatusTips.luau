@@ -65,8 +65,9 @@ local DESCRIBE: { [string]: (status: StatusChips.Status, actor: Actor.Actor) -> 
 		local damage = math.max(1, math.floor(actor.maxHp * Config.POISON_MAX_HP_PCT * status.stacks))
 		return `Takes {damage} damage at the start of each turn. Stacks make it stronger.`
 	end,
-	REGEN = function(_, actor)
-		return `Heals {math.floor(actor.maxHp * Config.REGEN_MAX_HP_PCT)} HP at the start of each turn.`
+	REGEN = function(status, actor)
+		local share = if status.value > 0 then status.value else Config.REGEN_MAX_HP_PCT
+		return `Heals {math.floor(actor.maxHp * share)} HP at the start of each turn.`
 	end,
 	STUN = function()
 		return "Skips its next turn. Can't chase or counterattack until then."

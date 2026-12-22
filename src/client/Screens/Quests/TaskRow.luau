@@ -56,10 +56,18 @@ function TaskRow.chips(parent: Instance, reward: any, props: { [string]: any }):
 			Position = UDim2.fromOffset((i - 1) * CHIP, 0),
 			Size = UDim2.fromOffset(CHIP, 48),
 		})
-		Kit.icon(chip, if isLook then "GIFT" elseif entry.kind == "resource" then entry.id else "WEAPON", {
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromScale(0.5, 0),
-		})
+		Kit.icon(
+			chip,
+			if isLook
+				then "GIFT"
+				elseif entry.kind == "resource" then entry.id
+				elseif entry.kind == "pet" then "PETS"
+				else "WEAPON",
+			{
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.fromScale(0.5, 0),
+			}
+		)
 		Kit.heading(chip, if isLook then "Look" else Text.short(entry.amount), {
 			Name = "Amount",
 			AnchorPoint = Vector2.new(0.5, 0),

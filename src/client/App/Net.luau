@@ -20,6 +20,9 @@ local TIMEOUT = 12 -- seconds
 local LONG: { [string]: number } = {
 	["Session.hello"] = 60, -- waits for the save to load
 	["Battle.finish"] = 30, -- replays the battle
+	["Auction.sell"] = 45, -- these wait for the save, and longer when Roblox is slow
+	["Auction.buy"] = 45,
+	["Auction.takeBack"] = 20,
 }
 
 local request: RemoteFunction? = nil

@@ -81,10 +81,7 @@ local function drawGift(parent: Frame, view: CheckIn.View, onClaim: (Kit.Button)
 
 	if waiting and not view.canClaim then
 		local rarity = string.lower(waiting.rarity)
-		local text = if #waiting.options > 0
-			then `Pick a new {rarity} unit. It waits here for you, so take your time.`
-			else `You have every {rarity} unit already, so there are shards in here for you.`
-		Kit.body(card, text, {
+		Kit.body(card, `Pick any {rarity} unit. It waits here for you, so take your time.`, {
 			Position = UDim2.fromOffset(20, 214),
 			Size = UDim2.new(1, -40, 0, 70),
 			TextSize = 20,
@@ -95,7 +92,7 @@ local function drawGift(parent: Frame, view: CheckIn.View, onClaim: (Kit.Button)
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, -72),
 			Size = UDim2.fromOffset(284, 72),
-			text = if #waiting.options > 0 then "PICK A UNIT" else "OPEN IT",
+			text = "PICK A UNIT",
 			textSize = Theme.HEADING,
 			kind = "primary",
 			ready = true,
@@ -246,9 +243,7 @@ return {
 			local data = result.data
 			Kit.rewards(Kit.grantedEntries(data.granted, Store.profile.gear), {
 				title = `DAY {data.day}`,
-				note = if (data.granted.toInbox or 0) > 0
-					then "Your bag is full, so some gear is waiting in your inbox."
-					else nil,
+				note = Act.waiting(data.granted),
 				button = if data.choose then "NOW PICK A UNIT" else nil,
 				onClose = function()
 					if data.choose and not ctx.scope.closed then

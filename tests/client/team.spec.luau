@@ -65,7 +65,12 @@ return function(t)
 			local before = table.clone(saved(page))
 			local hits = tonumber(page:find("Hits").Text) :: number
 			page:click("BuildChain")
-			page:step(2)
+			for _ = 1, 20 do -- it thinks for a moment
+				page:step(1)
+				if page:has("Undo") then
+					break
+				end
+			end
 			t.expect(tonumber(page:find("Hits").Text) :: number > hits).toBe(true)
 			t.expect(table.concat(saved(page)) ~= table.concat(before)).toBe(true)
 			page:click("Undo")
@@ -97,46 +102,38 @@ return function(t)
 			t.expect(saved(page)).toEqual({ b, c, d, a })
 		end)
 
-		t.it("presets switch, get names, and locked ones lead to the shop only if it can help", function()
+		t.it("everyone has six teams, each with its own name", function()
 			local page = open({ state = "rich" })
 			page:click("Preset2")
 			page:step(0.5)
 			t.expect(page.server.state.profile.teams.active).toBe(2)
-			page:click("Unit_crimson_crow")
+			page:click("Unit_limitless_frost")
 			page:step(0.3)
-			t.expect(saved(page, 2)[1]).toBe("crimson_crow")
+			t.expect(saved(page, 2)[1]).toBe("limitless_frost")
 			page:click("Rename")
 			page:click("BOSS")
 			page:step(0.5)
 			t.expect(page.server.state.profile.teams.presets[2].name).toBe("Boss")
-			t.expect(page:has("Preset4")).toBe(true)
-			page:click("Preset4")
-			page:step(1)
-			t.expect(page:module("App/Router").current()).toBe("Shop")
-
-			local noShop = open({
-				state = "rich",
-				edit = function(state: any)
-					state.flags.SHOP_CORE = false
-				end,
-			})
-			t.expect(noShop:has("Preset4")).toBe(false)
-			t.expect(noShop:has("Preset3")).toBe(true)
+			page:click("Preset6")
+			page:step(0.5)
+			t.expect(page.server.state.profile.teams.active).toBe(6)
+			t.expect(page:module("App/Router").current()).toBe("Team")
+			t.expect(page:has("Preset7")).toBe(false)
 		end)
 
 		t.it("filters by chase state, and always offers a way back", function()
 			local page = open({ state = "rich" })
 			page:click("Filter")
-			page:click("chases_KNOCKDOWN")
+			page:click("chases_LOW_FLOAT")
 			page:click("Done")
-			t.expect(page:has("Unit_lightning_avenger")).toBe(true)
+			t.expect(page:has("Unit_gale_ronin")).toBe(true)
 			t.expect(page:has("Unit_yellow_flash")).toBe(false)
 			page:click("Filter")
 			page:click("element_FIRE")
 			page:click("Done")
 			t.expect(page:has("NOBODY FITS")).toBe(true)
 			page:click("SHOW ALL")
-			t.expect(page:has("Unit_yellow_flash")).toBe(true)
+			t.expect(page:has("Unit_limitless_frost")).toBe(true)
 		end)
 
 		t.it("TEST TEAM fights the training dummy with what is on screen", function()

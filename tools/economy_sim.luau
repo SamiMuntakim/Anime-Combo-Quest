@@ -1,158 +1,245 @@
 --!strict
--- Plays the first 30 days of a free player through the real Meta actions, with
--- every battle simulated and settled, and prints the totals next to the budget
--- in docs/04-economy-and-liveops/currency-and-sinks.md.
---   lune run tools/economy_sim [players=5] [battlesPerDay=12]
+-- Plays the first 30 days of different players through the real Meta actions,
+-- every battle simulated and settled, and prints what they have at the end of
+-- session 1 and of days 1, 7 and 30, next to the targets in
+-- docs/04-economy-and-liveops/currency-and-sinks.md.
+--   lune run tools/economy_sim [players=3] [battlesPerDay=12]
 --
--- Also prints how often Auto wins each story stage with the team the player has
--- on arrival. Check-in, quests and the prologue are paid straight from their data tables:
--- the player is assumed to finish 3 daily quests a day, 3 weekly quests a week.
+-- They check in every day, claim what is ready, push the story, collect stars
+-- for chests and then climb Infinite Waves. No events, seasons, arena or codes.
 
 local process = require("@lune/process")
 
 local Autoplay = require("../tests/lib/Autoplay")
-local Banners = require("../src/shared/Data/Banners")
 local Calendar = require("../src/shared/Meta/Calendar")
-local CheckIn = require("../src/shared/Data/CheckIn")
-local Counters = require("../src/shared/Meta/Counters")
 local Economy = require("../src/shared/Data/Economy")
 local Fixtures = require("../tests/lib/MetaFixtures")
-local Ledger = require("../src/shared/Meta/Ledger")
+local Flags = require("../src/shared/Meta/Flags")
 local Meta = require("../src/shared/Meta")
-local Quests = require("../src/shared/Data/Quests")
+local Profile = require("../src/shared/Meta/Profile")
 local Replay = require("../src/shared/Meta/Replay")
 local Snapshot = require("../src/shared/Content/Snapshot")
 local StageData = require("../src/shared/Data/Stages")
 local Stages = require("../src/shared/Meta/Domains/Stages")
 local Table = require("../src/shared/Meta/Table")
-local Types = require("../src/shared/Meta/Types")
 local Units = require("../src/shared/Data/Units")
-local Upgrades = require("../src/shared/Meta/Upgrades")
 
-local PLAYERS = tonumber(process.args[1]) or 5
+local PLAYERS = tonumber(process.args[1]) or 3
 local BATTLES_PER_DAY = tonumber(process.args[2]) or 12
-local SECONDS_PER_TURN = 1.2 -- watching at 2x speed
-local ARRIVAL_TRIES = 40 -- battles per player to measure a stage
+local SESSION_BATTLES = 6 -- about 15 minutes
+local DAY_1_BATTLES = 20
 
-local TARGETS = {
-	{ name = "First session", gems = 500, gold = 2400, xp = 1200 },
-	{ name = "Day 1", gems = 1000, gold = 5000, xp = 2500 },
-	{ name = "Day 7", gems = 2000, gold = 18000, xp = 9000 },
-	{ name = "Day 30", gems = 5500, gold = 65000, xp = 32500 },
+type Cohort = { name: string, passes: { [string]: boolean }, restricted: boolean?, noGrades: boolean? }
+local COHORTS: { Cohort } = {
+	{ name = "FREE", passes = {} },
+	{ name = "VIP", passes = { PASS_VIP = true } },
+	{ name = "VIP + 2X DROPS", passes = { PASS_VIP = true, PASS_DOUBLE_DROPS = true, PASS_GEAR_BAG = true } },
+	{ name = "VIP, RESTRICTED", passes = { PASS_VIP = true }, restricted = true },
+	{ name = "FREE, GRADES NEVER COUNT", passes = {}, noGrades = true },
 }
+
+-- Cumulative, for a free player.
+local TARGETS = {
+	{ name = "Session 1", gems = 1250, gold = 4000, xp = 2200 },
+	{ name = "Day 1", gems = 2000, gold = 15000, xp = 7000 },
+	{ name = "Day 7", gems = 3700, gold = 50000, xp = 23000 },
+	{ name = "Day 30", gems = 9500, gold = 130000, xp = 53000 },
+}
+
+local RANK: { [string]: number } = { RARE = 1, EPIC = 2, LEGENDARY = 3, MYTHIC = 4 }
 
 type Row = { [string]: number }
 
-local function newPlayer(seed: number)
-	local ctx = Fixtures.ctx({ now = Calendar.utc(2027, 1, 4) })
-	for _ = 1, seed * 17 do
+local function newPlayer(cohort: Cohort, seed: number): ({ Row }, Row)
+	local flags = Flags.resolve(true)
+	flags.EVENTS, flags.SEASON_PASS, flags.FEATURED_BANNER = false, false, false
+	local ctx = Fixtures.ctx({
+		now = Calendar.utc(2027, 1, 4),
+		flags = flags,
+		passes = cohort.passes,
+		restricted = cohort.restricted == true,
+	})
+	for _ = 1, seed * 1009 do -- far apart, so no two players share their luck
 		ctx.roll()
 	end
-	local p = Fixtures.profile(ctx)
-	local self = {
-		earned = {} :: { [string]: number },
-		sources = {} :: { [string]: number }, -- "GOLD story" -> amount
-		pulls = 0,
-		duplicates = 0,
-		battles = 0,
-		losses = 0,
-		turns = 0,
-		seed = seed * 100000,
-		completeDay = 0,
-		maxedDay = 0,
-		day = 1,
-	}
+	local p = Fixtures.profile(ctx, nil, Profile.STARTERS)
+	local earned: Row, spent: Row, sources: Row = {}, {}, {}
+	local pulls, battles, losses, day, nextSeed = 0, 0, 0, 1, seed * 100000
+	local first: { [string]: number } = {} -- rarity, or a goal -> the day it was reached
 
-	local function readLog()
+	local function run(name: string, args: any): any
+		local result: any = Meta.run(p, ctx, name, args)
 		for _, entry in ctx.log do
+			local f = entry.fields
+			assert(entry.name ~= "action_error", f.message)
 			if entry.name == "economy_grant" then
-				local f = entry.fields
-				self.earned[f.resource] = (self.earned[f.resource] or 0) + f.amount
+				earned[f.resource] = (earned[f.resource] or 0) + f.amount
 				local key = `{f.resource} {f.source}`
-				self.sources[key] = (self.sources[key] or 0) + f.amount
+				sources[key] = (sources[key] or 0) + f.amount
+			elseif entry.name == "economy_spend" then
+				spent[f.resource] = (spent[f.resource] or 0) + f.amount
 			end
 		end
 		table.clear(ctx.log)
-	end
-	local function run(name: string, args: any): Types.Result
-		local result = Meta.run(p, ctx, name, args)
-		assert(result.ok or result.err ~= "INTERNAL", `{name} crashed`)
-		readLog()
 		return result
 	end
-	local function grant(reward: Types.Reward, source: string)
-		Ledger.grant(p, ctx, reward, source)
-		readLog()
+	local function team(): { string }
+		return p.teams.presets[1].slots
+	end
+	local function reached(what: string)
+		first[what] = first[what] or day
 	end
 
-	-- Achievements pay as soon as they are reached.
-	local claimed: { [string]: boolean } = {}
-	local function achievements()
-		for _, def in Quests.achievements do
-			for _, tier in def.tiers do
-				local key = `{def.id}_{tier.target}`
-				if not claimed[key] and Counters.get(p, "life", def.counter) >= tier.target then
-					claimed[key] = true
-					grant(tier.reward, "achievement")
-				end
+	-- A better unit takes the place of the weakest rarity on the team.
+	local function join(unitId: string)
+		local weakest = 1
+		for i, id in team() do
+			if RANK[Units.byId[id].rarity] < RANK[Units.byId[team()[weakest]].rarity] then
+				weakest = i
 			end
+		end
+		if RANK[Units.byId[unitId].rarity] > RANK[Units.byId[team()[weakest]].rarity] then
+			for _, slot in { "WEAPON", "CHARM" } do
+				run("Gear.unequip", { unitId = team()[weakest], slot = slot })
+			end
+			team()[weakest] = unitId
 		end
 	end
 
-	-- Awaken and gear the main team first, then level everyone, lowest first.
+	local function gearOf(unitId: string): { string }
+		local out = {}
+		for _, uid in { p.roster[unitId].weapon or "", p.roster[unitId].charm or "" } do
+			if p.gear[uid] then
+				table.insert(out, uid)
+			end
+		end
+		return out
+	end
+
+	-- Gear the team has no use for becomes ore.
+	local function salvage()
+		local worn, spare = {}, {}
+		for _, unit in p.roster do
+			worn[unit.weapon or ""], worn[unit.charm or ""] = true, true
+		end
+		for uid, item in p.gear do
+			if not worn[uid] and item.level == 0 and not string.find(item.defId, "masterwork") then
+				table.insert(spare, uid)
+			end
+		end
+		if #spare > 8 then
+			run("Gear.salvage", { uids = table.move(spare, 1, math.min(#spare, 50), 1, {}) })
+		end
+	end
+
+	-- The team first: best gear, one level each in turn, awakenings, gear levels.
+	-- The bench only gets what the team can't use.
 	local function upgrade()
-		local team = p.teams.presets[1].slots
-		for _, id in team do
-			run("Roster.awaken", { unitId = id })
+		for _, id in team() do
 			run("Gear.equipBest", { unitId = id })
-			for _, uid in { p.roster[id].weapon or "", p.roster[id].charm or "" } do
-				local item = p.gear[uid]
-				if item and p.roster[id].level >= 10 then
-					run("Gear.upgrade", { uid = uid })
-				end
+		end
+		while true do
+			local lowest = team()[1]
+			for _, id in team() do
+				lowest = if p.roster[id].level < p.roster[lowest].level then id else lowest
+			end
+			if not run("Roster.levelUp", { unitId = lowest, levels = 1 }).ok then
+				break
 			end
 		end
-		local bench = {}
-		for _, id in Table.sortedKeys(p.roster) do
-			if not table.find(team, id) then
-				table.insert(bench, id)
-			end
+		for _, id in team() do
+			run("Roster.awaken", { unitId = id })
 		end
-		for _, id in bench do
-			if p.roster[team[1]].awakening == #Economy.AWAKEN then
-				run("Roster.awaken", { unitId = id })
-			end
-		end
-		for _, group in { team, bench } do
-			while true do
-				local lowest: string? = nil
-				for _, id in group do
-					if
-						p.roster[id].level < Economy.LEVEL_CAP
-						and (lowest == nil or p.roster[id].level < p.roster[lowest].level)
-					then
-						lowest = id
+		while true do
+			local lowest: string? = nil
+			for _, id in team() do
+				for _, uid in gearOf(id) do
+					if lowest == nil or p.gear[uid].level < p.gear[lowest].level then
+						lowest = uid
 					end
 				end
-				if not lowest then
-					break
-				elseif not run("Roster.levelUp", { unitId = lowest, levels = 1 }).ok then
-					return
+			end
+			if not lowest or not run("Gear.upgrade", { uid = lowest }).ok then
+				break
+			end
+		end
+		local levels, plus = Economy.LEVEL_CAP, Economy.GEAR_MAX_LEVEL
+		local awake = #Economy.AWAKEN
+		for _, id in team() do
+			levels = math.min(levels, p.roster[id].level)
+			awake = math.min(awake, p.roster[id].awakening)
+			local gear = gearOf(id)
+			plus = if #gear < 2 then 0 else plus
+			for _, uid in gear do
+				plus = math.min(plus, p.gear[uid].level)
+			end
+		end
+		if levels == Economy.LEVEL_CAP then
+			reached("team level 30")
+			for _, id in Units.roster do
+				if p.roster[id] and p.roster[id].level < Economy.LEVEL_CAP then
+					run("Roster.levelUp", { unitId = id, levels = 1 })
+				end
+				if awake == #Economy.AWAKEN and p.roster[id] then
+					run("Roster.awaken", { unitId = id })
 				end
 			end
 		end
-		if self.maxedDay == 0 and #bench > 0 and self.completeDay > 0 then
-			self.maxedDay = self.day
+		for _, goal in { 5, 10 } do
+			if plus >= goal then
+				reached("team gear +" .. goal)
+			end
+		end
+		if awake == #Economy.AWAKEN then
+			reached("team awakened")
+		end
+	end
+
+	local function got(unitId: string)
+		reached(Units.byId[unitId].rarity)
+		if not table.find(team(), unitId) then
+			join(unitId)
+		end
+		if cohort.noGrades then
+			p.roster[unitId].grade = 0
+		end
+	end
+
+	local function pullAll()
+		while p.wallet.FREE_GEMS >= Economy.PULL_COST do
+			local count = if p.wallet.FREE_GEMS >= 10 * Economy.PULL_COST then 10 else 1
+			for _, pull in run("Summon.pull", { bannerId = "standard", count = count }).data.pulls do
+				pulls += 1
+				got(pull.unitId)
+			end
+		end
+	end
+
+	local function claimAll()
+		run("Quests.claimAll", {})
+		for _, book in { StageData.chapters, StageData.hard } do
+			for _, chapter in book do
+				for _, chest in chapter.chests do
+					run("Stages.claimChest", { chapter = chapter.id, stars = chest.stars, hard = chapter.hard })
+				end
+			end
+		end
+		local mail = {}
+		for _, item in p.commerce.inbox do
+			table.insert(mail, item.id)
+		end
+		for _, id in mail do
+			run("Store.claimInbox", { id = id })
 		end
 	end
 
 	local function battle(stageId: string): boolean
-		self.seed += 1
-		local begun = run("Stages.begin", { stageId = stageId, seed = self.seed }) :: any
+		nextSeed += 1
+		local begun = run("Stages.begin", { stageId = stageId, seed = nextSeed })
 		assert(begun.ok, `{stageId}: {begun.err}`)
 		local out: any = Replay.run(begun.data, Autoplay(begun.data))
 		assert(out.ok, out.err)
-		local settled = run("Stages.settle", {
+		run("Stages.settle", {
 			stageId = stageId,
 			won = out.won,
 			maxCombo = out.maxCombo,
@@ -160,264 +247,259 @@ local function newPlayer(seed: number)
 			alliesLost = out.alliesLost,
 			rounds = out.rounds,
 		})
-		assert(settled.ok, "settle failed")
-		self.battles += 1
-		self.losses += if out.won then 0 else 1
-		self.turns += out.turns
-		for _, chest in StageData.chapters[1].chests do
-			run("Stages.claimChest", { chapter = 1, stars = chest.stars })
-		end
-		achievements()
+		battles += 1
+		losses += if out.won then 0 else 1
+		claimAll()
 		upgrade()
+		salvage()
 		return out.won
 	end
 
-	local function pullAll()
-		while p.wallet.FREE_GEMS >= Economy.PULL_COST do
-			local count = if p.wallet.FREE_GEMS >= 10 * Economy.PULL_COST then 10 else 1
-			local result = run("Summon.pull", { bannerId = "standard", count = count }) :: any
-			for _, got in result.data.pulls do
-				self.pulls += 1
-				self.duplicates += if got.new then 0 else 1
-			end
+	-- What this player would do next.
+	local lost: { [string]: number } = {} -- stage -> team power it was too hard for
+	local function nextBattle(turn: number): string
+		local power = Snapshot.teamPower(p, team())
+		local function ready(stageId: string?): boolean
+			return stageId ~= nil and power > (lost[stageId] or 0) * 1.03
 		end
-		if self.completeDay == 0 and Counters.get(p, "life", "UNITS_OWNED") == #Banners.pool(false) then
-			self.completeDay = self.day
+		local push = Stages.nextStory(p)
+		if ready(push) then
+			return push :: string
 		end
-	end
-
-	-- Win rate on a stage with the team as it is now. Changes nothing.
-	local arrivals: { Row } = {}
-	local function measure(stageId: string)
-		local wins, flawless, goal = 0, 0, 0
-		local star = (StageData.get(stageId) :: StageData.StageDef).star :: StageData.StarGoal
-		for i = 1, ARRIVAL_TRIES do
-			local begun = Meta.run(p, ctx, "Stages.begin", { stageId = stageId, seed = self.seed + i * 7919 }) :: any
-			local out: any = Replay.run(begun.data, Autoplay(begun.data))
-			if out.won then
-				wins += 1
-				flawless += if out.alliesLost == 0 then 1 else 0
-				goal += if Stages.goalMet(star, out) then 1 else 0
-			end
-		end
-		table.insert(
-			arrivals,
-			{
-				level = p.roster[p.teams.presets[1].slots[1]].level,
-				power = Snapshot.teamPower(p, p.teams.presets[1].slots),
-				win = wins / ARRIVAL_TRIES * 100,
-				flawless = flawless / ARRIVAL_TRIES * 100,
-				goal = goal / ARRIVAL_TRIES * 100,
-			} :: Row
-		)
-	end
-
-	-- Pushes the story up to `last`; after a loss, farms the stage before it once.
-	local function story(last: number)
-		local stages = StageData.chapters[1].stages
-		for i = 1, last do
-			if Stages.stars(p, stages[i]) == 0 then
-				measure(stages[i])
-			end
-			while Stages.stars(p, stages[i]) == 0 do
-				if not battle(stages[i]) then
-					battle(stages[math.max(1, i - 1)])
+		if not push then
+			for _, chapter in StageData.hard do
+				local stageId = Stages.nextIn(p, chapter)
+				if ready(stageId) and power >= (StageData.get(stageId :: string) :: StageData.StageDef).power * 0.9 then
+					return stageId :: string
 				end
 			end
 		end
-	end
-
-	-- Half the time goes to missing stars, until the last chest is open.
-	local function freePlay(count: number)
-		for i = 1, count do
-			local todo: string? = nil
-			for _, stageId in StageData.chapters[1].stages do
-				if Stages.stars(p, stageId) < 3 then
-					todo = stageId
+		if turn % 2 == 0 then
+			for _, chapter in StageData.chapters do
+				for _, stageId in chapter.stages do
+					local stars = Stages.stars(p, stageId)
+					if stars > 0 and stars < 3 and ready(stageId) then
+						return stageId
+					end
 				end
 			end
-			if todo and i % 2 == 0 and not p.story.chests["1-27"] then
-				battle(todo)
-			else
-				local starts = Stages.waveStarts(p)
-				battle(`wave-{starts[#starts]}`)
+		end
+		if Stages.wavesOpen(p) then
+			local starts = Stages.waveStarts(p)
+			return `wave-{starts[#starts]}`
+		end
+		return StageData.chapters[1].stages[math.max(1, Stages.chapterStars(p, 1) // 3)]
+	end
+
+	local function play(count: number)
+		for turn = 1, count do
+			local stageId = nextBattle(turn)
+			local stage = StageData.get(stageId) :: StageData.StageDef
+			local before = Stages.stars(p, stageId)
+			if not battle(stageId) or (stage.kind == "STORY" and Stages.stars(p, stageId) == before) then
+				lost[stageId] = Snapshot.teamPower(p, team())
+			end
+			for i, chapter in StageData.chapters do
+				if Stages.chapterWon(p, chapter.id) then
+					reached("chapter " .. i)
+				end
+				if Stages.chapterWon(p, chapter.id, true) then
+					reached("chapter " .. i .. " Hard")
+				end
 			end
 		end
 	end
 
 	local function report(): Row
-		local levels = {}
-		for _, id in p.teams.presets[1].slots do
-			table.insert(levels, p.roster[id].level)
+		local levels, grades, awakenings, plus = 0, 0, 0, 0
+		for _, id in team() do
+			levels += p.roster[id].level / 4
+			awakenings += p.roster[id].awakening
+			for _, uid in gearOf(id) do
+				plus += p.gear[uid].level / 8
+			end
 		end
-		table.sort(levels)
+		local owned = 0
+		for _, unit in p.roster do
+			owned += 1
+			grades += unit.grade
+		end
+		local best = p.waves.best
 		return {
-			gems = self.earned.FREE_GEMS,
-			gold = self.earned.GOLD,
-			xp = self.earned.UNIT_XP,
-			pulls = self.pulls,
-			duplicates = self.duplicates,
-			units = Counters.get(p, "life", "UNITS_OWNED"),
-			level = levels[1],
-			power = Snapshot.teamPower(p, p.teams.presets[1].slots),
-			wave = p.waves.best,
-			stars = Stages.chapterStars(p, 1),
-			battles = self.battles,
-			losses = self.losses,
-			minutes = self.turns * SECONDS_PER_TURN / 60,
+			gems = earned.FREE_GEMS or 0,
+			gold = earned.GOLD or 0,
+			xp = earned.UNIT_XP or 0,
+			shards = earned.AWAKEN_MAT or 0,
+			ore = earned.GEAR_ORE or 0,
 			goldLeft = p.wallet.GOLD,
 			xpLeft = p.wallet.UNIT_XP,
 			shardsLeft = p.wallet.AWAKEN_MAT,
-			awakenings = Counters.get(p, "life", "UNITS_AWAKENED"),
-			complete = self.completeDay,
-			maxed = self.maxedDay,
+			oreLeft = p.wallet.GEAR_ORE,
+			points = p.wallet.SUMMON_POINTS,
+			pulls = pulls,
+			units = owned,
+			grades = grades,
+			copies = #Table.sortedKeys(p.copies),
+			level = levels,
+			awakenings = awakenings,
+			plus = plus,
+			power = Snapshot.teamPower(p, team()),
+			wave = best,
+			battles = battles,
+			losses = losses,
 		}
 	end
 
 	local function startDay()
-		grant({ resources = { FREE_GEMS = Economy.CHECK_IN_GEMS } }, "check_in")
-		local milestone = CheckIn.NEWCOMER[self.day]
-		if milestone and milestone.reward then
-			grant(milestone.reward, "check_in")
-		elseif milestone and milestone.choice then
-			local choice = milestone.choice :: CheckIn.Choice
-			local pick: string? = nil
-			for _, id in Banners.pool(false) do
-				if not p.roster[id] and Units.byId[id].rarity == choice.rarity then
-					pick = id
-				end
+		run("CheckIn.claim", {})
+		for _, choice in { { "day2", "tidebreaker" }, { "day7", "jade_empress" } } do
+			local result = run("CheckIn.choose", { milestone = choice[1], unitId = choice[2] })
+			if result.ok then
+				got(choice[2])
 			end
-			grant(if pick then { units = { pick } } else { resources = { AWAKEN_MAT = choice.shards } }, "check_in")
 		end
-		pullAll()
-	end
-	local function endDay()
-		for i = 1, Quests.TRACK_TARGET do
-			grant(Quests.tasks[Quests.DAILY_SETS[1][i]].reward, "daily")
-		end
-		grant(Quests.DAILY_TRACK.reward, "daily")
-		if self.day % 7 == 0 then
-			for i = 1, Quests.TRACK_TARGET do
-				grant(Quests.tasks[Quests.WEEKLY_SETS[1][i]].reward, "weekly")
-			end
-			grant(Quests.WEEKLY_TRACK.reward, "weekly")
-		end
+		claimAll()
 		pullAll()
 		upgrade()
-		ctx.now += Calendar.DAY
-		self.day += 1
+	end
+	local function endDay()
+		run("Stages.settle", {
+			stageId = "dummy",
+			won = true,
+			maxCombo = 0,
+			chases = 0,
+			alliesLost = 0,
+			rounds = 4,
+		})
+		claimAll()
+		pullAll()
+		upgrade()
 	end
 
 	local rows: { Row } = {}
-	grant({ resources = { FREE_GEMS = Economy.PROLOGUE_GEMS } }, "prologue")
+	run("Ftue.finishPrologue", {})
 	startDay()
-	story(6)
+	play(SESSION_BATTLES)
+	claimAll()
 	pullAll()
+	upgrade()
 	rows[1] = report()
-	story(10)
+	play(DAY_1_BATTLES - SESSION_BATTLES)
 	endDay()
 	rows[2] = report()
-	while self.day <= 30 do
+	while day < 30 do
+		ctx.now += Calendar.DAY
+		day += 1
 		startDay()
-		freePlay(BATTLES_PER_DAY)
+		play(BATTLES_PER_DAY)
 		endDay()
-		if self.day == 8 or self.day == 31 then
+		if day == 7 or day == 30 then
 			table.insert(rows, report())
 		end
 	end
-	return rows, self.sources, arrivals
-end
-
-local allRows, allSources, allArrivals = {}, {}, {}
-for i = 1, PLAYERS do
-	allRows[i], allSources[i], allArrivals[i] = newPlayer(i)
-end
-
-local function meanOf(all: { { Row } }, row: number, key: string): number
-	local total = 0
-	for _, rows in all do
-		total += rows[row][key]
+	for what, on in first do
+		rows[4]["first " .. what] = on
 	end
-	return total / PLAYERS
+	return rows, sources
 end
 
-print(`{PLAYERS} free players, {BATTLES_PER_DAY} battles a day after day 1. Averages; budget in brackets.`)
-for i, target in TARGETS do
-	local function m(key: string): number
-		return meanOf(allRows, i, key)
+local function average(all: { Row }, key: string): number
+	local total = 0
+	for _, row in all do
+		total += row[key] or 0
+	end
+	return total / #all
+end
+
+print(`{PLAYERS} players each, {BATTLES_PER_DAY} battles a day. Averages since the start; targets for free players.`)
+for _, cohort in COHORTS do
+	local days: { { Row } } = { {}, {}, {}, {} }
+	local sources: { Row } = {}
+	for i = 1, PLAYERS do
+		local rows, from = newPlayer(cohort, i)
+		for when, row in rows do
+			days[when][i] = row
+		end
+		sources[i] = from
 	end
 	print("")
-	print(target.name)
-	print(string.format("  gems  %6.0f  (%d)", m("gems"), target.gems))
-	print(string.format("  gold  %6.0f  (%d)   %d unspent", m("gold"), target.gold, m("goldLeft")))
-	print(string.format("  XP    %6.0f  (%d)   %d unspent", m("xp"), target.xp, m("xpLeft")))
-	print(
-		string.format(
-			"  pulls %6.0f  (%d)   %.0f%% duplicates",
-			m("pulls"),
-			target.gems // Economy.PULL_COST,
-			m("duplicates") / math.max(1, m("pulls")) * 100
+	print(`== {cohort.name}`)
+	for when, target in TARGETS do
+		local function m(key: string): number
+			return average(days[when], key)
+		end
+		print(
+			string.format(
+				"%-10s %5.0f pulls  %5.0f gems (%d)  %6.0f gold (%d)  %6.0f XP (%d)  %4.0f shards  %5.0f ore",
+				target.name,
+				m("pulls"),
+				m("gems"),
+				target.gems,
+				m("gold"),
+				target.gold,
+				m("xp"),
+				target.xp,
+				m("shards"),
+				m("ore")
+			)
 		)
-	)
-	print(string.format("  units owned %.1f of %d", m("units"), #Banners.pool(false)))
-	print(
-		string.format(
-			"  team level %.1f, power %.0f, %.1f awakenings, %.0f spare shards",
-			m("level"),
-			m("power"),
-			m("awakenings"),
-			m("shardsLeft")
+		print(
+			string.format(
+				"           %4.1f units, %4.1f grades, %3.1f spare copies, %3.0f points | team Lv %4.1f, %4.1f awakenings, gear +%3.1f, power %4.0f",
+				m("units"),
+				m("grades"),
+				m("copies"),
+				m("points"),
+				m("level"),
+				m("awakenings"),
+				m("plus"),
+				m("power")
+			)
 		)
-	)
-	print(string.format("  best wave %.1f, %.1f stars", m("wave"), m("stars")))
-	print(
-		string.format(
-			"  %.0f battles, %.0f lost, about %.0f minutes in battle",
-			m("battles"),
-			m("losses"),
-			m("minutes")
+		print(
+			string.format(
+				"           wave %3.0f, %3.0f battles, %3.0f lost | left: %5.0f gold, %5.0f XP, %3.0f shards, %4.0f ore",
+				m("wave"),
+				m("battles"),
+				m("losses"),
+				m("goldLeft"),
+				m("xpLeft"),
+				m("shardsLeft"),
+				m("oreLeft")
+			)
 		)
-	)
-end
-
-print("")
-print("Story on Auto, first try:       level  power  (asks)   win  no losses  3rd star goal")
-for i, stageId in StageData.chapters[1].stages do
-	local function m(key: string): number
-		return meanOf(allArrivals, i, key)
 	end
-	local stage = StageData.get(stageId) :: StageData.StageDef
-	print(
-		string.format(
-			"  %s %-22s %6.1f %6.0f  (%d) %4.0f%% %6.0f%% %8.0f%%",
-			stageId,
-			stage.name,
-			m("level"),
-			m("power"),
-			stage.power,
-			m("win"),
-			m("flawless"),
-			m("goal")
-		)
-	)
-end
-
-print("")
-print("Day the collection is complete, and day every unit is level 30 (0 = not within 30):")
-for i = 1, PLAYERS do
-	print(`  player {i}: {allRows[i][4].complete}, {allRows[i][4].maxed}`)
-end
-print("")
-print("Where 30 days of gold, XP and gems come from (average):")
-local totals = {}
-for _, sources in allSources do
-	for key, amount in sources do
-		totals[key] = (totals[key] or 0) + amount / PLAYERS
+	print("Days until the first (one number for each player, - for not within 30 days):")
+	for _, what in
+		{
+			"LEGENDARY",
+			"MYTHIC",
+			"chapter 1",
+			"chapter 2",
+			"chapter 1 Hard",
+			"chapter 2 Hard",
+			"team level 30",
+			"team awakened",
+			"team gear +5",
+			"team gear +10",
+		}
+	do
+		local words = {}
+		for _, row in days[4] do
+			table.insert(words, tostring(row["first " .. what] or "-"))
+		end
+		print(string.format("  %-15s %s", what, table.concat(words, "  ")))
+	end
+	if cohort.name == "FREE" then
+		print("Where it comes from in 30 days:")
+		local totals: Row = {}
+		for _, from in sources do
+			for key, amount in from do
+				totals[key] = (totals[key] or 0) + amount / PLAYERS
+			end
+		end
+		for _, key in Table.sortedKeys(totals) do
+			print(string.format("  %-28s %7.0f", key, totals[key]))
+		end
 	end
 end
-for _, key in Table.sortedKeys(totals) do
-	print(string.format("  %-28s %7.0f", key, totals[key]))
-end
-local squad = Upgrades.levelCost(1, Economy.LEVEL_CAP - 1)
-print("")
-print(`A full squad to level {Economy.LEVEL_CAP}: {squad.GOLD * 4} gold, {squad.UNIT_XP * 4} XP`)

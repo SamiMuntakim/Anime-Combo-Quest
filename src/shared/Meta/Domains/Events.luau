@@ -7,6 +7,7 @@ local Data = require("../../Data/Events")
 local Economy = require("../../Data/Economy")
 local Ledger = require("../Ledger")
 local LiveOps = require("../LiveOps")
+local Pets = require("./Pets")
 local Tasks = require("../Tasks")
 local Types = require("../Types")
 
@@ -126,6 +127,11 @@ local function itemOwned(p: Profile, item: Data.ShopItem): boolean
 	return false
 end
 
+-- Pets aren't sold to players who have no use for them yet.
+local function onOffer(p: Profile, ctx: Ctx, item: Data.ShopItem): boolean
+	return not item.reward.pets or Pets.isOpen(p, ctx)
+end
+
 -- nil when no event is on. Pure.
 function Events.view(p: Profile, ctx: Ctx): View?
 	local def, phase = LiveOps.event(ctx.now, ctx.flags)
@@ -151,6 +157,9 @@ function Events.view(p: Profile, ctx: Ctx): View?
 	end
 	local shop = {}
 	for _, item in def.shop do
+		if not onOffer(p, ctx, item) then
+			continue
+		end
 		local bought = if mine then p.event.bought[item.id] or 0 else 0
 		table.insert(shop, {
 			item = item,
@@ -194,7 +203,7 @@ Events.actions = {
 			end
 			local item: Data.ShopItem?
 			for _, candidate in def.shop do
-				if candidate.id == args.itemId then
+				if candidate.id == args.itemId and onOffer(p, ctx, candidate) then
 					item = candidate
 				end
 			end

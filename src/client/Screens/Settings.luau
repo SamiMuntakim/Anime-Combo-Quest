@@ -1,7 +1,7 @@
 --!strict
 -- Settings: sound, motion and play. Everything works at once and is saved as
--- soon as you let go. The profile also keeps `music` and `vfxQuality`: they get
--- a control here once there are songs, and effects that can be turned down.
+-- soon as you let go. Music has a slider once a song is uploaded (UI/SongIds).
+-- The profile also keeps `vfxQuality`, for when effects can be turned down.
 
 local Act = require("../App/Act")
 local Kit = require("../UI")
@@ -17,6 +17,7 @@ local RIGHT = { x = 488, w = 448 }
 type Row = { key: string, text: string, note: string, icon: string }
 
 local SOUND: { Row } = {
+	{ key = "music", text = "Music", note = "In town and in battle", icon = "SOUND" },
 	{ key = "sfx", text = "Sounds", note = "Taps, hits and cheers", icon = "SOUND" },
 	{ key = "impact", text = "Big hits", note = "How loud they land", icon = "FIST" },
 }
@@ -28,6 +29,15 @@ local PLAY: { Row } = {
 	{ key = "skipSummonReveal", text = "Quick summons", note = "Go straight to who you got", icon = "SUMMON" },
 	{ key = "refuseGifts", text = "No gifts", note = "Friends can't send you gifts", icon = "GIFT" },
 }
+
+-- The two sliders you hear while moving them.
+local function hear(key: string, volume: number)
+	if key == "sfx" then
+		Kit.Sound.setVolume(volume)
+	elseif key == "music" then
+		Kit.Music.setVolume(volume)
+	end
+end
 
 -- Where row `i` of `count` goes, so the rows fill their panel.
 local function rowY(i: number, count: number): number
@@ -86,8 +96,14 @@ return {
 			Position = UDim2.fromOffset(LEFT.x, 8),
 			Size = UDim2.fromOffset(LEFT.w, 368),
 		})
-		for i, row in SOUND do
-			local line = rowOf(sound, row, rowY(i, #SOUND + 1), 168)
+		local sliders = {}
+		for _, row in SOUND do
+			if row.key ~= "music" or Kit.Music.exists() then
+				table.insert(sliders, row)
+			end
+		end
+		for i, row in sliders do
+			local line = rowOf(sound, row, rowY(i, #sliders + 1), 168)
 			local percent: TextLabel
 			local function show(value: number)
 				percent.Text = if value == 0 then "OFF" else `{math.round(value * 100)}`
@@ -101,9 +117,7 @@ return {
 				onChange = function(value: number)
 					held = row.key
 					show(value)
-					if row.key == "sfx" then
-						Kit.Sound.setVolume(value)
-					end
+					hear(row.key, value)
 				end,
 				onDone = function(value: number)
 					held = nil
@@ -131,9 +145,7 @@ return {
 					local saved = Store.profile.settings[row.key]
 					slider.set(saved)
 					show(saved)
-					if row.key == "sfx" then
-						Kit.Sound.setVolume(saved)
-					end
+					hear(row.key, saved)
 				end
 			end
 		end
@@ -160,11 +172,15 @@ return {
 				end
 			end
 		end
-		switch(sound, MOTION, rowY(#SOUND + 1, #SOUND + 1))
+		switch(sound, MOTION, rowY(#sliders + 1, #sliders + 1))
 
 		local shown = {}
+		local has = {
+			refuseGifts = Store.flag("GIFTS"),
+			skipSummonReveal = Store.session.passes.PASS_SKIP_SUMMON == true,
+		}
 		for _, row in PLAY do
-			if row.key ~= "refuseGifts" or Store.flag("GIFTS") then
+			if has[row.key] ~= false then
 				table.insert(shown, row)
 			end
 		end
@@ -216,7 +232,8 @@ return {
 			root = root,
 			-- Closed in the middle of a drag: the saved volume counts.
 			onClose = function()
-				Kit.Sound.setVolume(Store.profile.settings.sfx)
+				hear("sfx", Store.profile.settings.sfx)
+				hear("music", Store.profile.settings.music)
 			end,
 			destroy = function()
 				root:Destroy()
