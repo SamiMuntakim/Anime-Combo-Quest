@@ -189,7 +189,7 @@ function Cutscene.play(parent: Frame, unitId: string, done: () -> ())
 		Size = UDim2.fromOffset(BACK.X * 2, BACK.Y * 2),
 		ZIndex = 2,
 	})
-	picture.ImageContent = backdrop(def.rarity)
+	picture.ImageContent = backdrop(def.rarity) or Content.none
 	local stage = Kit.group(root, { Name = "Stage", Size = UDim2.fromOffset(STAGE.X, STAGE.Y), ZIndex = 3 })
 	local zoom = Instance.new("UIScale")
 	zoom.Parent = stage
@@ -202,7 +202,8 @@ function Cutscene.play(parent: Frame, unitId: string, done: () -> ())
 	})
 	local sheet = figure.sheet :: BattleSprites.Sheet
 	local clip = sheet.moves.ULT
-	local actor: any = { sprite = sheet, pos = FEET, look = 1, root = figure.root }
+	local actor: any =
+		{ sprite = sheet, effects = BattleSprites.effects(sheet), pos = FEET, look = 1, root = figure.root }
 
 	local function aim(focus: Vector2, scale: number)
 		zoom.Scale = scale

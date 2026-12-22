@@ -192,6 +192,8 @@ local HANDLERS: { [string]: (self: Server, world: any, args: any) -> Types.Resul
 		if result.ok then
 			self.battle = result.data
 			result.data.battleId = "preview-battle"
+		elseif (result :: any).err == "WAVE_SPENT" then
+			self:run(world, "Stages.forfeit", {}, false)
 		end
 		return result
 	end,

@@ -394,6 +394,64 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		return out
 	end
 
+	-- The server counted the run's next wave as lost before it began: the same
+	-- ways on as after any lost wave.
+	local function runLost(stage: StageData.StageDef, mine: number)
+		local shade: Frame? = nil
+		local function draw()
+			if shade then
+				shade:Destroy()
+			end
+			local panel = Kit.panel(over, {
+				Name = "RunLost",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(460, 260),
+			})
+			shade = panel
+			Kit.empty(
+				panel,
+				{ icon = "WAVES", title = "RUN OVER", text = Text.error("WAVE_SPENT"), Size = UDim2.new(1, 0, 1, -76) }
+			)
+			local row = Kit.stack(panel, {
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 1, -16),
+				Size = UDim2.new(1, -32, 0, 60),
+				across = true,
+				alignX = "Center",
+				gap = 10,
+			})
+			for i, choice in choices(stage, false) do
+				if choice.name == "Restart" or choice.name == "Revive" then
+					Kit.button(row, {
+						Name = choice.name,
+						Size = UDim2.fromOffset(if choice.main then 220 else 132, 60),
+						LayoutOrder = i,
+						text = choice.text,
+						note = choice.note,
+						kind = if choice.main then "primary" else "secondary",
+						onPress = choice.onPress,
+					})
+				end
+			end
+		end
+		draw()
+		Kit.iconButton(over, "ARROW_LEFT", {
+			Name = "Back",
+			Position = UDim2.fromOffset(62, 8),
+			onPress = Router.back,
+		})
+		local stop: () -> ()
+		stop = Prices.changed:connect(function()
+			if open and generation == mine then
+				draw()
+			else
+				stop()
+			end
+		end)
+		ReviveButton.load()
+	end
+
 	-- `stage` is nil in a mode's battle.
 	local function payOut(battle: Recorder.Recorder, stage: StageData.StageDef?, startedAt: number, mine: number)
 		local page = results :: Results.Results
@@ -519,6 +577,10 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		if not answer.ok or not (stage or special) then
 			endRun()
 			local code = if answer.ok then "UNKNOWN_STAGE" else answer.err
+			if code == "WAVE_SPENT" and stage then
+				runLost(stage, mine)
+				return
+			end
 			local leave = special ~= nil and not LOST[code]
 			local empty = code == "EMPTY_TEAM"
 			local shade = Kit.panel(over, {
@@ -650,8 +712,8 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				task.spawn(Net.request, "Battle.abandon", { battleId = live.battleId })
 			end
 			Rig.release(rig)
-			Sprites.releaseExtras()
 			root:Destroy()
+			Sprites.releaseExtras()
 		end,
 	}
 end

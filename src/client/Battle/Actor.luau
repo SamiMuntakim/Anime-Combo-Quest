@@ -49,6 +49,7 @@ export type Actor = typeof(setmetatable(
 		look: number, -- which way the sprite looks right now (usually = facing)
 		style: Theme.Style,
 		sprite: Sprites.Sheet?,
+		effects: any, -- its effects sheet
 		image: ImageLabel?,
 		white: ImageLabel?,
 		poseAt: number,
@@ -211,11 +212,12 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		BackgroundColor3 = Theme.GOLD,
 	})
 	local image: ImageLabel?, white: ImageLabel? = nil, nil
+	local effects: any = Content.none
 	local outlines: { ImageLabel } = {}
 	if sheet then
 		body.Visible, head.Visible = false, false
 		local silhouette = Sprites.white(sheet)
-		Sprites.effects(sheet) -- now, so the first move doesn't stutter
+		effects = Sprites.effects(sheet) -- kept here, so no move ever waits for them
 		local function layer(content: any, z: number): ImageLabel
 			local label = Instance.new("ImageLabel")
 			label.BackgroundTransparency = 1
@@ -246,6 +248,7 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		look = facing,
 		style = Theme.style(info.defId, info.element),
 		sprite = sheet,
+		effects = effects,
 		image = image,
 		white = white,
 		poseAt = clock.now,

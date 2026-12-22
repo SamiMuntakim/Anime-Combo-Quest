@@ -89,7 +89,6 @@ function Shell.start()
 	Kit.loading(splash, { text = "GETTING READY" })
 	if not drawn then
 		warn("No image memory. In a published game, turn on Game Settings > Security > Allow Mesh / Image APIs.")
-		Kit.toast("Some pictures can't load on this device. You can still play!", "info")
 	end
 	Net.start(function(attempt)
 		if attempt == 2 then
@@ -113,6 +112,9 @@ function Shell.start()
 	Router.changed:connect(Kit.Music.screen)
 	firstScreen()
 	splash:Destroy()
+	if not drawn then
+		Kit.toast("Some pictures can't load on this device. You can still play!", "info")
+	end
 	Guide.start(guideLayer)
 end
 

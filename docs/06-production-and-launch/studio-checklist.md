@@ -28,7 +28,7 @@ Run `rojo serve`, connect, press Play. Studio has every feature switched on, kee
 | What | How |
 |---|---|
 | **Allow image APIs** | *Game Settings → Security → Allow Mesh / Image APIs*. **Without it a published game shows no art at all**: every picture is made with `EditableImage`. Studio doesn't warn about it. Check the first published build before anything else. |
-| **Memory on a real phone** | In a published place, on a phone with 4 GB: open every screen, then play ten battles. Studio has no image limit and Roblox publishes none. We measure about 60 MB in menus and 100 MB in a battle. If art goes missing, lower the two `newShelf` sizes in `src/client/Battle/Sprites.luau`, or upload the sheets as real images. |
+| **Memory on a real phone** | In a published place, on a phone with 4 GB: open every screen, then play ten battles. Studio has no image limit and Roblox publishes none. We measure about 60 MB in menus and 100 MB in a battle. Watch it over ten battles in a row: if it keeps climbing, Roblox doesn't free images when their last label goes, and `trim` in `Sprites.luau` has to destroy them. If art goes missing, lower the two `newShelf` sizes in `src/client/Battle/Sprites.luau`, or upload the sheets as real images. |
 | **Landscape** | Set in `default.project.json` (`ScreenOrientation`). Turn the phone upright and check that the game stays sideways. |
 | **Roblox's own windows** | On a computer: no player list, and the chat starts closed at the bottom right. This has only been checked by reading. |
 | **Server size** | *Game Settings → Places*: 20 players to start with, 30 at most. |

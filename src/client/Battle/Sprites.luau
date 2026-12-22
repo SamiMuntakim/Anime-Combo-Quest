@@ -46,7 +46,8 @@ type Entry = { value: any, bytes: number, used: number }
 type Shelf = { entries: { [string]: Entry }, bytes: number, room: number }
 
 local MB = 1e6
-local LEAST = 16 * MB
+local FULL, LEAST = 48 * MB, 16 * MB
+local RECOVER = 60 -- seconds without trouble until a shelf may be full again
 
 local function newShelf(room: number): Shelf
 	return { entries = {}, bytes = 0, room = room }
@@ -54,7 +55,8 @@ end
 
 -- Bodies, "sheet" or "sheet#skin", and what only battles need: "sheet/white" and
 -- "sheet/effects". A big unit is 3.7 MB as a body and up to 7.4 MB of extras.
-local bodies, extras = newShelf(48 * MB), newShelf(48 * MB)
+local bodies, extras = newShelf(FULL), newShelf(FULL)
+local failedAt = -RECOVER
 -- Sheets somebody still draws from, after they left the shelf.
 local alive: { [string]: Sheet } = setmetatable({}, { __mode = "v" }) :: any
 local uses = 0
@@ -67,6 +69,9 @@ end
 -- Images are never destroyed here: a label may still show one, and Roblox frees
 -- it with its last label.
 local function trim(shelf: Shelf)
+	if os.clock() - failedAt > RECOVER then
+		shelf.room = FULL
+	end
 	while shelf.bytes > shelf.room do
 		local oldest: string? = nil
 		for key, entry in shelf.entries do
@@ -98,8 +103,9 @@ local function store(shelf: Shelf, key: string, value: any, bytes: number)
 	trim(shelf)
 end
 
--- This device holds less than we thought.
+-- This device holds less than we thought, at least right now.
 local function shrink()
+	failedAt = os.clock()
 	for _, shelf in { bodies, extras } do
 		shelf.room = math.max(LEAST, shelf.bytes * 0.75)
 		trim(shelf)
@@ -308,8 +314,12 @@ function Sprites.effects(sheet: Sheet): any
 	return extra(sheet, "effects")
 end
 
--- After a battle: menus need no silhouettes or effects.
+-- When a battle or the summon screen has closed: nothing else shows silhouettes
+-- or effects. Destroying them frees their memory at once.
 function Sprites.releaseExtras()
+	for _, entry in extras.entries do
+		entry.value.Object:Destroy()
+	end
 	extras.entries, extras.bytes = {}, 0
 end
 

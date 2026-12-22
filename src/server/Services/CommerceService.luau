@@ -26,6 +26,7 @@ local SessionService = require("./SessionService")
 
 type Result = Types.Result
 type ProductDef = Products.ProductDef
+type Prompt = { id: string, friendId: number, at: number }
 
 local IS_STUDIO = RunService:IsStudio()
 local ATTEMPTS = 3 -- for one Roblox call
@@ -34,6 +35,7 @@ local SESSION_WAIT = 120 -- receipts can arrive before the save has loaded
 local PASS_SECONDS = 5 * 60 -- how often passes are checked again
 local PRICE_SECONDS = 10 * 60
 local CONFIRM_MIN, CONFIRM_MAX = 0.7, 120 -- seconds between "are you sure?" and the second tap
+local PROMPT_OPEN = 10 * 60 -- a gift prompt we never heard back from is closed by then
 local XP_MULT = 1.5
 local SMALLEST_CREDIT = 30 -- seconds of celebration worth carrying over
 -- Where the game may say a prompt came from. Anything else counts as "other".
@@ -45,8 +47,8 @@ local CommerceService = {}
 local prices: { [string]: number } = {} -- SKU -> Robux
 local spent: { [Player]: number } = {} -- Robux this session
 local confirming: { [Player]: { skuId: string, at: number } } = {}
--- "buyer:sku" -> true while the open gift prompt is the one that made the intent.
-local openedNow: { [string]: boolean } = {}
+-- The gift prompt each player has open, by "buyer:product".
+local prompts: { [Player]: { [string]: Prompt } } = {}
 local placements: { [Player]: { [string]: string } } = {} -- SKU -> where its last prompt was opened
 local testPasses: { [Player]: { [string]: boolean } } = {} -- Studio
 local working: { [string]: boolean } = {} -- purchase ids being handled right now
@@ -159,7 +161,7 @@ local function open(name: string): Disk
 end
 
 local archive = open("Purchases") -- purchase id -> Receipts.Record, kept forever
-local intents = open("GiftIntents") -- "buyer:product" -> Receipts.Intent
+local intents = open("GiftIntents") -- "buyer:product" -> Receipts.Gifts
 local refunds = open("Refunds") -- user id -> { [purchase id]: true }, written by the refund webhook
 local credits = open("CelebrationCredits") -- user id -> seconds cut off by a closing server
 
@@ -366,10 +368,6 @@ local function intentKey(buyerId: number, product: ProductDef): string
 	return `{buyerId}:{number}`
 end
 
-local function closeIntent(key: string)
-	intents.update(key, Receipts.closeIntent)
-end
-
 local function waitForSession(player: Player): boolean
 	local deadline = os.clock() + SESSION_WAIT
 	while not SessionService.get(player) do
@@ -429,11 +427,19 @@ local function settle(player: Player, product: ProductDef, purchaseId: string, r
 			local ok, record = archive.update(purchaseId, change)
 			return if ok then record else nil
 		end,
-		readIntent = function()
-			return intents.read(key)
+		claimGift = function()
+			local gift: Receipts.Gift? = nil
+			local ok = intents.update(key, function(old)
+				local new
+				new, gift = Receipts.claim(old, purchaseId)
+				return new
+			end)
+			return ok, gift
 		end,
-		clearIntent = function()
-			closeIntent(key)
+		settleGift = function()
+			intents.update(key, function(old)
+				return Receipts.settle(old, purchaseId)
+			end)
 		end,
 		grant = function()
 			return apply("Store.grantPurchase")
@@ -705,41 +711,52 @@ function CommerceService.giftPrompt(player: Player, skuId: string, userId: numbe
 		return err(refused)
 	end
 
-	-- Saved before the prompt, so the payment always finds its friend.
+	-- Two prompts for different friends at once: nobody could tell which was paid.
 	local key = intentKey(player.UserId, product)
-	local opened = false
-	local ok = intents.update(key, function(old)
-		opened = Receipts.canOpenIntent(old, friend.UserId, now())
-		return if opened then Receipts.openIntent(old, friend.UserId, player.DisplayName, now()) else nil
-	end)
-	if not ok then
-		return err("TRY_AGAIN")
-	elseif not opened then
+	local mine = prompts[player] or {}
+	prompts[player] = mine
+	local open = mine[key]
+	if open and open.friendId ~= friend.UserId and os.clock() - open.at < PROMPT_OPEN then
 		return err("GIFT_PENDING")
 	end
+	-- Saved before the prompt, so the payment always finds its friend.
+	local id = HttpService:GenerateGUID(false)
+	mine[key] = { id = id, friendId = friend.UserId, at = os.clock() }
+	local ok = intents.update(key, function(old)
+		return Receipts.open(old, id, friend.UserId, player.DisplayName, now())
+	end)
+	if not ok then
+		mine[key] = open
+		return err("TRY_AGAIN")
+	end
 	remember(player, giftSku, "gift")
-	openedNow[key] = true
 	local prompted = openPrompt(player, product)
 	if not prompted.ok then
-		openedNow[key] = nil
-		closeIntent(key)
+		mine[key] = open
+		intents.update(key, function(old)
+			return Receipts.cancel(old, id)
+		end)
 	end
 	return prompted
 end
 
--- Closing the prompt frees the slot for another friend. An intent from before
--- this prompt stays: its payment may still be on the way. `purchased` is only a
+-- The prompt is closed: another friend can have their turn. Gifts from earlier
+-- prompts stay, as their payment may still be on the way. `purchased` is only a
 -- hint, so nothing is granted here.
 local function onProductPrompt(userId: number, productId: number, purchased: boolean)
 	local product = Products.byProductId[productId]
-	if not product or not product.giftOf then
+	local player = Players:GetPlayerByUserId(userId)
+	local mine = if player then prompts[player] else nil
+	if not product or not product.giftOf or not mine then
 		return
 	end
 	local key = intentKey(userId, product)
-	local cancelled = openedNow[key] and not purchased
-	openedNow[key] = nil
-	if cancelled then
-		closeIntent(key)
+	local prompt = mine[key]
+	mine[key] = nil
+	if prompt then
+		intents.update(key, function(old)
+			return if purchased then Receipts.markPaid(old, prompt.id) else Receipts.cancel(old, prompt.id)
+		end)
 	end
 end
 
@@ -784,6 +801,7 @@ function CommerceService.start()
 		spent[player] = nil
 		confirming[player] = nil
 		placements[player] = nil
+		prompts[player] = nil
 		testPasses[player] = nil
 	end)
 	game:BindToClose(saveCredits)

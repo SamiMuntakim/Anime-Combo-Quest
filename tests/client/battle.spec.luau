@@ -304,6 +304,30 @@ return function(t)
 			t.expect(page.server.state.profile.commerce.revives).toBe(1)
 		end)
 
+		t.it("a wave that broke off too often leads to a revive or the checkpoint", function()
+			for _, choice in { "Revive", "Restart" } do
+				local page = Page.new({
+					state = "rich",
+					edit = function(state: any)
+						local waves = state.profile.waves
+						waves.best, waves.checkpoint, waves.run, waves.tries = 37, 30, 36, 2
+						state.profile.commerce.revives = 2
+					end,
+				})
+				page:open("Battle", { stageId = "wave-37" })
+				page:step(1)
+				t.expect(page.server.state.profile.waves.lost).toBe(37)
+				t.expect(page:has("RUN OVER")).toBe(true)
+				t.expect(table.concat(page:problems(), "\n")).toBe("")
+				page:click(choice)
+				page:step(2)
+				t.expect(page:has("RUN OVER")).toBe(false)
+				local begun = sent(page, "Battle.begin")
+				t.expect(begun[2].args.stageId).toBe(if choice == "Revive" then "wave-37" else "wave-31")
+				t.expect(page.world.errors[1]).toBe(nil)
+			end
+		end)
+
 		t.it("keeps a revive that arrives after the player moved on", function()
 			local page, host = lostWave()
 			page.server.prompt = function(_, args)

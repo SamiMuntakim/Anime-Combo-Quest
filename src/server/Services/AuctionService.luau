@@ -31,7 +31,6 @@ type Trader = {
 	busy: boolean,
 	sweptAt: number,
 	open: boolean, -- something is half done
-	own: RateLimiter.Limiter,
 }
 
 local IS_STUDIO = RunService:IsStudio()
@@ -54,7 +53,7 @@ local traders: { [Player]: Trader } = {}
 local shelves: { [string]: { cards: { Card }?, readAt: number } } = {} -- "<shelf>/CHEAP" or "/DEAR"
 local reading: { [string]: boolean } = {}
 local usual: { [string]: { percent: number?, readAt: number } } = {} -- by shelf
-local budget = RateLimiter.new()
+local budget = RateLimiter.new() -- of the server, and of each user id ("own/1")
 
 local function err(code: string): Result
 	return { ok = false, err = code }
@@ -73,12 +72,9 @@ end
 -- A listing or a purchase is about five writes from start to end, so only the
 -- start is ever refused: what has begun is always finished.
 -- Each player has a share of their own, so nobody can use it all up.
-local function mayStart(trader: Trader): boolean
-	if not RateLimiter.take(trader.own, "start", OWN_STARTS, os.clock()) then
-		return false
-	end
+local function mayStart(userId: number): boolean
 	local rate = (6 + 2 * #Players:GetPlayers()) / 60
-	return RateLimiter.take(budget, "start", { rate = rate, burst = 10 }, os.clock())
+	return RateLimiter.takeBoth(budget, `own/{userId}`, OWN_STARTS, "start", { rate = rate, burst = 10 }, os.clock())
 end
 
 local function mayReadShelf(): boolean
@@ -234,7 +230,7 @@ local function sold(record: Record)
 	end, 1)
 end
 
-local function ioFor(player: Player, trader: Trader): AuctionFlow.Io
+local function ioFor(player: Player): AuctionFlow.Io
 	return {
 		userId = player.UserId,
 		name = player.DisplayName,
@@ -258,7 +254,7 @@ local function ioFor(player: Player, trader: Trader): AuctionFlow.Io
 			return update(LISTINGS, listingId, change, ATTEMPTS)
 		end,
 		mayStart = function()
-			return mayStart(trader)
+			return mayStart(player.UserId)
 		end,
 		shelve = shelve,
 		unshelve = unshelve,
@@ -285,7 +281,7 @@ local function alone(player: Player, run: (AuctionFlow.Io, Trader) -> Result): R
 		task.wait()
 	end
 	trader.busy = true
-	local ok, result = xpcall(run, debug.traceback, ioFor(player, trader), trader)
+	local ok, result = xpcall(run, debug.traceback, ioFor(player), trader)
 	trader.busy = false
 	if not ok then
 		warn(`[AuctionService] {result}`)
@@ -466,7 +462,7 @@ local function welcome(player: Player)
 	if player.Parent ~= Players then
 		return
 	end
-	traders[player] = { busy = false, sweptAt = os.clock(), open = false, own = RateLimiter.new() }
+	traders[player] = { busy = false, sweptAt = os.clock(), open = false }
 	if hasBusiness(player) then
 		sweep(player)
 	end

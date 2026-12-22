@@ -151,7 +151,7 @@ function CosmeticFx.aura(parent: Instance, cosmeticId: string, scale: number)
 				Size = UDim2.fromOffset(24 * scale, 52 * scale),
 				ZIndex = if i == 2 then 3 else 1,
 			})
-			bolt.ImageContent = boltPicture(main)
+			bolt.ImageContent = boltPicture(main) or Content.none
 			bolts[i] = bolt
 		end
 	end

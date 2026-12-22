@@ -108,7 +108,7 @@ local function light(parent: Frame, rarity: string): Light
 	end
 	local ring = Icons.image(parent, { Name = "Ring", AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 5 })
 	ring.Position = UDim2.fromOffset(CENTER.X, CENTER.Y)
-	ring.ImageContent = ringPicture()
+	ring.ImageContent = ringPicture() or Content.none
 	ring.ImageColor3 = tone.shine
 	local flash = box(parent, "Flash", tone.shine, 12)
 	flash.Position = UDim2.fromScale(0.5, 0.5)

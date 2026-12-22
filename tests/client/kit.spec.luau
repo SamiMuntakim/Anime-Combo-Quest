@@ -262,6 +262,15 @@ return function(t)
 					page:open(id, {})
 					page:step(0.5)
 				end
+				page.server.ctx.roll = function(): number
+					return 0.9999 -- a Mythic, with its cutscene
+				end
+				page:open("Summon")
+				page:click("Pull1")
+				page:step(30)
+				page:click("Done")
+				page:step(1)
+				t.expect(page:has("Pull1")).toBe(true)
 				page:open("Battle", { stageId = "s1-02" })
 				page:step(6)
 				t.expect(page.world.errors[1]).toBe(nil)
@@ -284,6 +293,31 @@ return function(t)
 				end
 				t.expect(Sprites.get("yellow_flash") == first).toBe(true) -- still held here, so not made twice
 			end)
+			t.expect(page.world.errors[1]).toBe(nil)
+		end)
+
+		t.it("a fight makes no sheet after it began, even if an image failed before", function()
+			local made, failing = 0, false
+			local page = Page.new({
+				world = function(world: any)
+					local assets = world.services.AssetService
+					local create = assets.CreateEditableImage
+					assets.CreateEditableImage = function(self: any, options: any): any
+						made += if options.Size.X >= 1024 then 1 else 0
+						return if failing then nil else create(self, options)
+					end
+				end,
+			})
+			failing = true
+			page:run(function()
+				page:module("Battle/Sprites").image({ width = 8, height = 8, palette = {}, pixels = "64Z" })
+			end)
+			failing = false
+			page:open("Battle", { stageId = "s1-10" })
+			page:step(1.5)
+			made = 0
+			page:step(25)
+			t.expect(made).toBe(0)
 			t.expect(page.world.errors[1]).toBe(nil)
 		end)
 

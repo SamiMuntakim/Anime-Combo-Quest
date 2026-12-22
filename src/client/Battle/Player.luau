@@ -240,7 +240,7 @@ function Player.showDodges(self: Player, beat: Beat, seconds: number?)
 		local middle = actor.pos - Vector2.new(0, 48)
 		local sheet = actor.sprite
 		if sheet and sheet.effects.blackout then
-			self.fx:once(sheet, "blackout", middle)
+			self.fx:once(actor, "blackout", middle)
 		else
 			self.fx:poof(middle)
 		end
@@ -588,7 +588,7 @@ function Player.handle(self: Player, e: Event)
 		actor:setHp(e.hp)
 		local healer = if self.favored == e.source then self.actors[e.source or ""] else nil
 		if healer and healer.sprite and healer.sprite.effects.renew then
-			self.fx:once(healer.sprite, "renew", actor.pos) -- healing from a passive has no move to show it
+			self.fx:once(healer, "renew", actor.pos) -- healing from a passive has no move to show it
 		end
 		if e.amount > 0 then
 			self.fx:number(actor.pos - Vector2.new(0, 90), e.amount, "heal")
@@ -633,7 +633,7 @@ function Player.handle(self: Player, e: Event)
 		self:callout(actor, "IMMUNE", Color3.fromRGB(180, 220, 255), e.status or e.state)
 		local sheet = actor.sprite
 		if t == "COMBO_STATE_BLOCKED" and sheet and sheet.effects.ripple then
-			self.fx:once(sheet, "ripple", actor.pos - Vector2.new(0, 56), 3) -- the barrier shows itself
+			self.fx:once(actor, "ripple", actor.pos - Vector2.new(0, 56), 3) -- the barrier shows itself
 		end
 	elseif t == "STUN_SKIPPED_TURN" then
 		local actor = self.actors[e.unit]
