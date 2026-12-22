@@ -5,6 +5,8 @@
 > **Depends On:** [PRD.md](../PRD.md), [CONTRACTS.md](../CONTRACTS.md)  
 > **Feeds Into:** [roster-and-kits.md](../01-gameplay/roster-and-kits.md), [move-and-vfx-design.md](./move-and-vfx-design.md), [shop-catalog-and-pricing.md](../03-menus-and-shop/shop-catalog-and-pricing.md), [data-models-and-content-pipeline.md](../05-technical-architecture/data-models-and-content-pipeline.md)
 
+> **Production workflow:** [sprite-pack-workflow.md](./sprite-pack-workflow.md) is the step-by-step process and the current 128×128 standard for new packs. It replaces the TBD cell size, frame counts and batch stages in §3.1, §3.2 and §3.4 below.
+
 ---
 
 ## 1. Purpose & Scope
