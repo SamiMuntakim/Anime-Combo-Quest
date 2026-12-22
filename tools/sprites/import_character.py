@@ -8,6 +8,7 @@ another folder. Writes SpriteData/<unit_id>/:
 init.luau (clips, timings, attachment points) plus Body.luau and Effects.luau
 (run-length encoded pixels). No upload is needed to preview in Studio.
 """
+import resolution84
 import json
 import shutil
 import subprocess
@@ -74,9 +75,10 @@ def atlas(entries, cell):
     """entries: (first cell, images). Cells follow the timeline's numbering."""
     cells = {start + i: image for start, images in entries for i, image in enumerate(images)}
     assert sorted(cells) == list(range(len(cells))), "timeline cells overlap or leave gaps"
-    sheet = Image.new("RGBA", (COLUMNS * cell, -(-len(cells) // COLUMNS) * cell))
+    cols = min(8, len(cells))
+    sheet = Image.new("RGBA", (cols * cell, -(-len(cells) // cols) * cell))
     for i, image in cells.items():
-        sheet.paste(image, (i % COLUMNS * cell, i // COLUMNS * cell))
+        sheet.paste(image, (i % cols * cell, i // cols * cell))
     return sheet
 
 
@@ -414,20 +416,23 @@ def build(unit, timeline, body_art, effect_art, moves):
     out = ROOT / "src/client/Battle/SpriteData" / unit
     out.mkdir(parents=True, exist_ok=True)
     print(f"{unit}: {sum(map(len, images.values()))} body frames, {sum(e['count'] for e in art.values())} effect frames")
-    write_pixels(out / "Body.luau", atlas([(body[n]["start"], i) for n, i in images.items()], cell))
+    height = (foot_y - images["idle"][0].getbbox()[1]) * SCALE
+    ratio, anchors = resolution84.bodies(unit, images, timeline)
+    write_pixels(out / "Body.luau", atlas([(body[n]["start"], i) for n, i in images.items()], 128))
     pictures = {n: load(effect_art / n, e["count"], cell) for n, e in art.items()}
-    write_pixels(out / "Effects.luau", atlas([(art[n]["start"], i) for n, i in pictures.items()], cell),
-                 small_colors(pictures))
-
+    sheet, rects = resolution84.effects(unit, pictures, art, ratio, cell, SCALE)
+    write_pixels(out / "Effects.luau", sheet, small_colors(pictures))
+    offsets = ", ".join(f"[{i}] = {lua(a)}" for i, a in anchors.items())
     lines = [
-        "return {", f"\tcell = {cell},", f"\tfeetY = {foot_y},", f"\tdisplaySize = {cell * SCALE},",
-        f"\tbodyHeight = {(foot_y - images['idle'][0].getbbox()[1]) * SCALE},", "\tposes = {",
+        "return {", "\tcell = 128,", "\tfeetY = 116,", f"\tdisplaySize = {round(128*SCALE/ratio,5)},",
+        f"\tmotionCell = {cell},", f"\tmotionFeet = {foot_y},", f"\tmotionScale = {SCALE},",
+        f"\tanchors = {{ {offsets} }},", f"\tbodyHeight = {height},", "\tposes = {",
     ]
     lines += [f"\t\t{pose} = {lua(clip(body[name]))}," for pose, name in POSES.items()]
     lines += ["\t},", "\tmoves = {"]
     lines += [f"\t\t{slot} = {lua(clip(body[name]))}," for slot, name in moves.items()]
     lines += ["\t},", "\teffects = {"]
-    lines += [f"\t\t{n} = {lua({k: e[k] for k in ('start', 'count', 'ms', 'loop')})}," for n, e in effects.items()]
+    lines += [f"\t\t{n} = {lua({k: e[k] for k in ('start', 'count', 'ms', 'loop')} | rects[e['start']])}," for n, e in effects.items()]
     lines += ["\t},", "}", ""]
     write(out / "init.luau", "\n".join(lines))
     if shutil.which("stylua"):

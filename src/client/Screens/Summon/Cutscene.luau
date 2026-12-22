@@ -253,7 +253,7 @@ function Cutscene.play(parent: Frame, unitId: string, done: () -> ())
 			for i, frame in clip.frames do
 				pose = if frame.hit then i else pose
 			end
-			BattleSprites.show(figure.image, clip.start + pose - 1, sheet.cell, sheet.columns, 1)
+			BattleSprites.showBody(figure.image, clip.start + pose - 1, sheet, 1)
 		end
 		nameplate(root, unitId)
 		Kit.Sound.reveal(def.rarity)

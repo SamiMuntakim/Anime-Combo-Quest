@@ -4,7 +4,11 @@
 return {
 	cell = 128,
 	feetY = 116,
-	displaySize = 256,
+	displaySize = 176.7619,
+	motionCell = 128,
+	motionFeet = 116,
+	motionScale = 2,
+	anchors = { [3] = { 6, 0 } },
 	bodyHeight = 114,
 	poses = {
 		IDLE = { start = 0, loop = true, frames = { { ms = 250 }, { ms = 250 } }, events = {} },
@@ -38,6 +42,14 @@ return {
 		},
 	},
 	effects = {
-		renew = { start = 0, count = 4, ms = 50, loop = false },
+		renew = {
+			start = 0,
+			count = 4,
+			ms = 50,
+			loop = false,
+			rects = { { 0, 0 }, { 186, 0 }, { 372, 0 }, { 558, 0 } },
+			pixels = 186,
+			display = 256.0,
+		},
 	},
 }

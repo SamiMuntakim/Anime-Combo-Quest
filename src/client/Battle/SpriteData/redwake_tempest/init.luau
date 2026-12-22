@@ -4,7 +4,11 @@
 return {
 	cell = 128,
 	feetY = 116,
-	displaySize = 256,
+	displaySize = 185.90476,
+	motionCell = 128,
+	motionFeet = 116,
+	motionScale = 2,
+	anchors = {},
 	bodyHeight = 120,
 	poses = {
 		IDLE = { start = 0, loop = true, frames = { { ms = 250 }, { ms = 250 } }, events = {} },
@@ -51,7 +55,23 @@ return {
 		},
 	},
 	effects = {
-		pierce = { start = 0, count = 4, ms = 50, loop = false },
-		current = { start = 4, count = 4, ms = 50, loop = false },
+		pierce = {
+			start = 0,
+			count = 4,
+			ms = 50,
+			loop = false,
+			rects = { { 0, 0 }, { 76, 0 }, { 152, 0 }, { 228, 0 } },
+			pixels = 76,
+			display = 110.54545,
+		},
+		current = {
+			start = 4,
+			count = 4,
+			ms = 50,
+			loop = false,
+			rects = { { 304, 0 }, { 352, 0 }, { 400, 0 }, { 448, 0 } },
+			pixels = 48,
+			display = 69.81818,
+		},
 	},
 }

@@ -46,3 +46,18 @@ Story enemies live in `assets/mobs/`, one folder per crew with a `roster.json`. 
 Travel, camera and screen effects for each move live in `src/client/Battle/MoveStaging.luau`.
 
 The other files in a pack (atlases, previews, `Roblox/`) are for reference; the game does not read them.
+
+## Battle resolution
+
+The importer targets an 84px standing silhouette, including for enemies and raid bosses.
+Source timelines keep their authored cell, feet, contact coordinates and timings. They
+also determine the on-screen scale, so the change in sampling density preserves spacing.
+Body frames use 128px cells. The runtime compensates for packed offsets on wide poses
+and samples effects by their own square rectangles in the effects texture.
+
+`assets/sprites/84/` supplies higher-resolution frames where available. Each entry
+in sources.json identifies the original frame by SHA-256 of its RGBA bytes. If the
+base art changes, the importer uses the updated frame instead of a stale override.
+Frames without a matching override use the pixel-art resampler in resolution84.py.
+Run import_character.py per unit, import_mobs.py for both crews and make_raid_bosses.py
+for bosses. Commit the resulting SpriteData alongside changes to source assets.

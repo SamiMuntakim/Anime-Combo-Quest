@@ -433,10 +433,10 @@ function Actor.updateFrame(self: Actor)
 	end
 	local cellIndex = clip.start + MoveClip.frameAt(clip, elapsed) - 1
 	for _, label in { self.image, self.white } :: { ImageLabel } do
-		Sprites.show(label, cellIndex, sheet.cell, sheet.columns, self.look)
+		Sprites.showBody(label, cellIndex, sheet, self.look)
 	end
 	for _, outline in self.outlines do
-		Sprites.show(outline, cellIndex, sheet.cell, sheet.columns, self.look)
+		Sprites.showBody(outline, cellIndex, sheet, self.look)
 	end
 end
 

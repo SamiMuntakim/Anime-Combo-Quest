@@ -4,7 +4,11 @@
 return {
 	cell = 128,
 	feetY = 116,
-	displaySize = 256,
+	displaySize = 176.7619,
+	motionCell = 128,
+	motionFeet = 116,
+	motionScale = 2,
+	anchors = {},
 	bodyHeight = 114,
 	poses = {
 		IDLE = { start = 0, loop = true, frames = { { ms = 250 }, { ms = 250 } }, events = {} },
@@ -52,7 +56,23 @@ return {
 		},
 	},
 	effects = {
-		spark = { start = 0, count = 4, ms = 50, loop = false },
-		ignition = { start = 4, count = 4, ms = 50, loop = false },
+		spark = {
+			start = 0,
+			count = 4,
+			ms = 50,
+			loop = false,
+			rects = { { 312, 0 }, { 354, 0 }, { 396, 0 }, { 438, 0 } },
+			pixels = 42,
+			display = 57.80645,
+		},
+		ignition = {
+			start = 4,
+			count = 4,
+			ms = 50,
+			loop = false,
+			rects = { { 0, 0 }, { 78, 0 }, { 156, 0 }, { 234, 0 } },
+			pixels = 78,
+			display = 107.35484,
+		},
 	},
 }

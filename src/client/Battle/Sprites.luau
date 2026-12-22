@@ -17,7 +17,15 @@ local AssetService = game:GetService("AssetService")
 local Manifests = require("./Manifests")
 local MoveClip = require("./MoveClip")
 
-export type EffectAnim = { start: number, count: number, ms: number, loop: boolean }
+export type EffectAnim = {
+	start: number,
+	count: number,
+	ms: number,
+	loop: boolean,
+	rects: { { number } },
+	pixels: number,
+	display: number,
+}
 
 export type Sheet = {
 	sheetId: string,
@@ -30,7 +38,10 @@ export type Sheet = {
 	poses: { [string]: MoveClip.Clip },
 	moves: { [string]: MoveClip.Clip }, -- by kit slot; empty for generic sheets
 	effects: { [string]: EffectAnim },
-	effectColumns: number,
+	motionCell: number,
+	motionFeet: number,
+	motionScale: number,
+	anchors: { [number]: { number } },
 }
 
 -- A skin that shifts the palette (Data/Cosmetics Recolor). `key` names it in the cache.
@@ -225,7 +236,7 @@ local function load(sheetId: string, module: Instance, skin: Skin?): (Sheet?, nu
 	for name, pose in data.poses do
 		poses[name] = toClip(pose)
 	end
-	local effects = partOf(module, "Effects")
+
 	return {
 		sheetId = sheetId,
 		content = content,
@@ -237,7 +248,10 @@ local function load(sheetId: string, module: Instance, skin: Skin?): (Sheet?, nu
 		poses = poses,
 		moves = table.clone(data.moves or {}),
 		effects = data.effects or {},
-		effectColumns = if effects then effects.width // data.cell else 1,
+		motionCell = data.motionCell or data.cell,
+		motionFeet = data.motionFeet or data.feetY,
+		motionScale = data.motionScale or data.displaySize / data.cell,
+		anchors = data.anchors or {},
 	},
 		bytesOf(body)
 end
@@ -335,6 +349,22 @@ function Sprites.show(label: ImageLabel, index: number, cell: number, columns: n
 	local x, y = index % columns * cell, index // columns * cell
 	label.ImageRectOffset = Vector2.new(if look > 0 then x else x + cell, y)
 	label.ImageRectSize = Vector2.new(cell * look, cell)
+end
+
+-- A few extended poses need their origin moved to fit a 128px atlas cell.
+function Sprites.showBody(label: ImageLabel, index: number, sheet: Sheet, look: number)
+	local shift = sheet.anchors[index + 1]
+	local x = if shift then shift[1] * look else 0
+	local y = if shift then shift[2] else 0
+	label.AnchorPoint = Vector2.new(0.5 + x / sheet.cell, (sheet.feetY + y) / sheet.cell)
+	Sprites.show(label, index, sheet.cell, sheet.columns, look)
+end
+
+-- FX are packed independently of body cells, with a square viewport per clip.
+function Sprites.showEffect(label: ImageLabel, anim: EffectAnim, index: number, look: number)
+	local xy = anim.rects[index + 1]
+	label.ImageRectOffset = Vector2.new(if look > 0 then xy[1] else xy[1] + anim.pixels, xy[2])
+	label.ImageRectSize = Vector2.new(anim.pixels * look, anim.pixels)
 end
 
 return Sprites
