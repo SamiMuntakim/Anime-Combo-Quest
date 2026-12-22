@@ -15,8 +15,8 @@ local Theme = require("./Theme")
 
 local Config = require(ReplicatedStorage.Shared.BattleSim.Config)
 
-local WIDTH = 226
-local LINE = 15 -- height of a line of text
+local WIDTH = 256
+local LINE = 17 -- height of a line of text
 local LETTERS_PER_LINE = 36
 local GAP = 6 -- between the icon and the card
 -- How far outside an icon still counts: fingers need more room than a mouse.
@@ -109,6 +109,7 @@ function StatusTips.new(clock: Clock.Clock, stage: Stage.Stage, getRows: () -> {
 		Visible = false,
 		ZIndex = 45, -- over the move bar, under the result screen
 	})
+	Theme.bevel(card)
 	local iconBox = Theme.frame(card, { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(26, 26) })
 	local self = setmetatable({
 		clock = clock,

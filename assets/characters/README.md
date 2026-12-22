@@ -15,6 +15,10 @@ A pack may have `manifest.json` instead of `Timeline.json` (see `orange_fox_ninj
 either. That format also supports clones, thrown weapons and a held effect that moves and grows each frame. Effects sheets
 with more than 51 colours are reduced to 51 on import.
 
+`lightning_avenger` is imported from `LightningAvenger-Sprites`, exactly as delivered. The older `lightning_avenger` folder
+is kept but no longer used. `PACKS` in the importer points to the new folder and lengthens three frames (attack 2, skill 5,
+chase 1) so the run-ups and first cut can be seen.
+
 `crimson_crow` is a copy of the delivered pack with four changes: the title strip on the `iris` panels is blank (the
 game writes the move name there), and in `manifest.json` attack frame 4 and chase frame 5 last 100 ms and the kunai
 flies for 90 ms. The square `prison` picture is replaced by `grasp_back` and `grasp_front`, drawn by

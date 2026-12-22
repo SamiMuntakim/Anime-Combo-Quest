@@ -4,7 +4,10 @@
 
 local Players = game:GetService("Players")
 
+local ArenaData = require("./ArenaData")
 local Clock = require("./Clock")
+local Icons = require("./Icons")
+local Sprites = require("./Sprites")
 local Theme = require("./Theme")
 
 -- `center` is the canvas point in the middle of the shot.
@@ -50,7 +53,7 @@ end
 function Stage.new(clock: Clock.Clock): Stage
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Battle"
-	gui.IgnoreGuiInset = true
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.ResetOnSpawn = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -73,33 +76,10 @@ function Stage.new(clock: Clock.Clock): Stage
 	local zoom = Instance.new("UIScale")
 	zoom.Parent = camera
 
-	-- Backdrop: sky gradient, distant hills, ground.
-	local sky =
-		Theme.frame(camera, { Name = "Sky", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1) })
-	local gradient = Instance.new("UIGradient")
-	gradient.Rotation = 90
-	gradient.Color = ColorSequence.new(Color3.fromRGB(56, 70, 130), Color3.fromRGB(210, 140, 120))
-	gradient.Parent = sky
-	for i, x in { 80, 300, 560, 820 } do
-		Theme.frame(camera, {
-			Name = "Hill",
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.fromOffset(x, Theme.GROUND_Y - 30),
-			Size = UDim2.fromOffset(260 + i * 20, 70 + (i % 2) * 30),
-			BackgroundColor3 = Color3.fromRGB(70, 60, 100),
-		})
-	end
-	Theme.frame(camera, {
-		Name = "Ground",
-		Position = UDim2.fromOffset(0, Theme.GROUND_Y - 50),
-		Size = UDim2.new(1, 0, 0, Theme.CANVAS.Y - Theme.GROUND_Y + 50),
-		BackgroundColor3 = Color3.fromRGB(92, 78, 70),
-	})
-	Theme.frame(camera, {
-		Name = "GroundEdge",
-		Position = UDim2.fromOffset(0, Theme.GROUND_Y - 50),
-		Size = UDim2.new(1, 0, 0, 4),
-		BackgroundColor3 = Color3.fromRGB(120, 104, 90),
+	Icons.image(camera, {
+		Name = "SunsetTerrace",
+		Size = UDim2.fromScale(1, 1),
+		ImageContent = Sprites.image(ArenaData),
 	})
 
 	local world = layer(camera, "World", 10)

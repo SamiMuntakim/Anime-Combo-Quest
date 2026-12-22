@@ -10,7 +10,6 @@ HealthBar.__index = HealthBar
 
 local TRAIL_HOLD = 0.35 -- seconds the lost chunk stays before it drains
 local TRAIL_DRAIN = 0.35
-local MAX_SEGMENTS = 8
 
 export type HealthBar = typeof(setmetatable(
 	{} :: {
@@ -69,10 +68,16 @@ function HealthBar.new(
 	local label = Theme.label(root, {
 		Name = "Number",
 		Size = UDim2.fromScale(1, 1),
-		TextSize = if showMax then 13 else 12,
+		TextSize = 14,
+		TextScaled = showMax,
 		Text = "",
 		ZIndex = 4,
 	})
+	if showMax then
+		local limit = Instance.new("UITextSizeConstraint")
+		limit.MaxTextSize = 15
+		limit.Parent = label
+	end
 	return setmetatable({
 		clock = clock,
 		root = root,
@@ -103,7 +108,7 @@ end
 
 local function drawTicks(self: HealthBar)
 	self.ticks:ClearAllChildren()
-	local step = 100 * math.max(1, math.ceil(self.maxHp / (100 * MAX_SEGMENTS)))
+	local step = 100
 	for hp = step, math.ceil(self.span) - 1, step do
 		Theme.frame(self.ticks, {
 			Position = UDim2.fromScale(hp / self.span, 0),

@@ -287,7 +287,7 @@ function Fx.attach(
 			label.ResampleMode = Enum.ResamplerMode.Pixelated
 			label.Size = UDim2.fromOffset(sheet.displaySize, sheet.displaySize)
 			label.Visible = false
-			label.ZIndex = 5
+			label.ZIndex = if onScreen then 2 else 5
 			label.Parent = if held or onScreen or placement.behind then actor.root.Parent else self.layer
 			if placement.titled then
 				-- The strip at the bottom left of the panel.
@@ -358,7 +358,7 @@ function Fx.attach(
 						label.Size = UDim2.fromOffset(size, size)
 						label.ZIndex = if onScreen then 2 else actor.root.ZIndex + (if placement.front then 1 else -1)
 					elseif stages then
-						local size = sheet.displaySize * stages[index + 1].scale
+						local size = sheet.displaySize * stages[index + 1].scale * (placement.scale or 1)
 						label.Size = UDim2.fromOffset(size, size)
 					elseif step then
 						local size = sheet.displaySize * step.scale * (placement.scale or 1)

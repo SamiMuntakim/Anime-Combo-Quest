@@ -3,7 +3,8 @@
     python tools/sprites/import_character.py lightning_avenger
 
 Reads Body/, Effects/ and Timeline.json (or manifest.json, the other pack
-format: row-based atlas, clones, 50 ms ticks). Writes SpriteData/<unit_id>/:
+format: row-based atlas, clones, 50 ms ticks). PACKS lists units whose art is in
+another folder. Writes SpriteData/<unit_id>/:
 init.luau (clips, timings, attachment points) plus Body.luau and Effects.luau
 (run-length encoded pixels). No upload is needed to preview in Studio.
 """
@@ -11,6 +12,7 @@ import json
 import shutil
 import subprocess
 import sys
+from collections import Counter
 from itertools import groupby
 from pathlib import Path
 
@@ -26,6 +28,16 @@ POSES = {
     "KNOCKDOWN": "knockdown", "KNOCKBACK": "knockback", "KO": "ko",
 }
 MOVES = {"ATTACK": "attack", "SKILL": "skill", "CHASE": "chase", "ULT": "ult"}
+# Units whose art is not in assets/characters/<unit_id>/, and frame lengths to
+# change on import: {clip: {frame: ms}}. The delivered pack stays as it came.
+PACKS = {
+    "lightning_avenger": {
+        "folder": "LightningAvenger-Sprites",
+        # Longer run-ups, as the fighters stand further apart than in the pack's
+        # preview, and a first cut that can be seen.
+        "ms": {"attack": {2: 100}, "skill": {5: 150}, "chase": {1: 150}},
+    },
+}
 PINS = ("hand", "offhand", "tip", "blade", "orb")
 
 
@@ -59,16 +71,30 @@ def write(path, body):
     print(f"  {path.relative_to(ROOT)}: {len(text) // 1024} KB")
 
 
-def write_pixels(path, sheet):
+def reduce_colors(pixels, exact):
+    """Brings a sheet down to len(KEYS) colours. If a big picture brings most of
+    them, `exact` holds the colours of the other effects, which are kept."""
+    rest = [p for p in pixels if p and p not in exact]
+    strip = Image.new("RGB", (len(rest), 1))
+    strip.putdata(rest)
+    reduced = iter(strip.quantize(len(KEYS) - len(exact), Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+                   .convert("RGB").getdata())
+    return [next(reduced) if p and p not in exact else p for p in pixels]
+
+
+def small_colors(pictures):
+    """Colours of the effects that share a small palette, if one or more others don't."""
+    palettes = [{px[:3] for image in images for px in image.getdata() if px[3]} for images in pictures.values()]
+    small = set().union(*(p for p in palettes if len(p) <= len(KEYS) // 2))
+    return small if len(small) <= len(KEYS) // 2 else set()
+
+
+def write_pixels(path, sheet, exact=frozenset()):
     pixels = [px[:3] if px[3] else None for px in sheet.getdata()]
     colors = sorted({c for c in pixels if c})
     if len(colors) > len(KEYS):
         print(f"  {path.stem}: reduced {len(colors)} colours to {len(KEYS)}")
-        strip = Image.new("RGB", (sum(p is not None for p in pixels), 1))
-        strip.putdata([p for p in pixels if p])
-        reduced = iter(strip.quantize(len(KEYS), Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
-                       .convert("RGB").getdata())
-        pixels = [next(reduced) if p else None for p in pixels]
+        pixels = reduce_colors(pixels, exact)
         colors = sorted({c for c in pixels if c})
     key = {c: KEYS[i] for i, c in enumerate(colors)}
     key[None] = "Z"
@@ -126,14 +152,24 @@ def expand_loops(move, ticks, effects):
     return result
 
 
+def one_per_target(move):
+    """A pack may draw an area effect once per target in its preview. The game
+    places it under every target itself, so keep the one at the contact point."""
+    spots = Counter((entry[0], entry[1]) for entry in move["fx"])
+    return [entry for entry in move["fx"]
+            if spots[entry[0], entry[1]] == 1 or entry[2:4] == move["hits"].get(str(entry[1]))]
+
+
 def stages(move, ticks, tick, effect, scale):
-    """Length and size of each stage of a scaled one-shot effect."""
-    if [entry[0] for entry in move["fx"]].count(effect) == 1:
+    """Length and size of each stage of a scaled one-shot effect. An effect that
+    plays more than once is told apart by its size."""
+    sizes = [entry[4] for entry in move["fx"] if entry[0] == effect]
+    if sizes.count(scale) == 1:
         found = {}
         for layers in ticks:
-            for layer in layers:
-                if layer[1] == effect:
-                    found.setdefault(layer[2], {"ms": 0, "scale": layer[5]})["ms"] += tick
+            # A set, as one tick may draw it at several targets.
+            for cell in {layer[2] for layer in layers if layer[1] == effect and layer[5] == scale}:
+                found.setdefault(cell, {"ms": 0, "scale": scale})["ms"] += tick
         if found:
             return [found[i] for i in sorted(found)]
     return [{"ms": tick, "scale": scale}] * 4
@@ -172,7 +208,7 @@ def tracks(ticks, tick, effects):
     return events
 
 
-def from_manifest(manifest):
+def from_manifest(manifest, new_ms):
     """Converts a manifest.json pack to the Timeline.json layout."""
     tick, loops = manifest["tick_ms"], manifest["loops"]
     assert manifest["cell"][0] == manifest["cell"][1], "cells must be square"
@@ -184,7 +220,7 @@ def from_manifest(manifest):
         if sheet == "fx":
             effects[name] = {"start": start, "count": count, "ms": tick, "loop": name in loops}
         else:
-            times = manifest["body_ms"][name]
+            times = [new_ms.get(name, {}).get(i, ms) for i, ms in enumerate(manifest["body_ms"][name], 1)]
             assert len(times) == count, f"{name}: {len(times)} timings for {count} frames"
             body[name] = {"start": start, "loop": name in loops, "frames": [{"ms": ms} for ms in times]}
 
@@ -193,6 +229,7 @@ def from_manifest(manifest):
         effects[alias] = effects[effect] | {"alias": True}
 
     for name, move in manifest["moves"].items():
+        move = move | {"fx": one_per_target(move)}
         data = body[name]
         frames = data["frames"]
         for frame, point in zip(frames, move["hands"], strict=True):
@@ -250,11 +287,16 @@ def from_manifest(manifest):
 
 
 def main(unit):
-    source = ROOT / "assets/characters" / unit
+    pack = PACKS.get(unit, {})
+    source = ROOT / "assets/characters" / pack.get("folder", unit)
+    # Packs name these folders in two ways.
+    body_art = next(source / n for n in ("Body", "body") if (source / n).is_dir())
+    effect_art = next(source / n for n in ("Effects", "fx") if (source / n).is_dir())
     if (source / "Timeline.json").exists():
         timeline = json.loads((source / "Timeline.json").read_text(encoding="utf-8"))
     else:
-        timeline = from_manifest(json.loads((source / "manifest.json").read_text(encoding="utf-8")))
+        timeline = from_manifest(json.loads((source / "manifest.json").read_text(encoding="utf-8")),
+                                 pack.get("ms", {}))
     cell, body, effects = timeline["cell"], timeline["body"], timeline["effects"]
     foot_x, foot_y = timeline["feet"]
     assert foot_x * 2 == cell, "feet must be centred, or mirroring shifts the character"
@@ -272,14 +314,15 @@ def main(unit):
                 for i in range(event["first"], event["last"] + 1):
                     assert pin in frames[i - 1], f"{name} frame {i} has no '{pin}' position"
 
-    images = {name: load(source / "Body" / name, len(c["frames"]), cell) for name, c in body.items()}
+    images = {name: load(body_art / name, len(c["frames"]), cell) for name, c in body.items()}
     art = {n: e for n, e in effects.items() if not e.get("alias")}
     out = ROOT / "src/client/Battle/SpriteData" / unit
     out.mkdir(parents=True, exist_ok=True)
     print(f"{unit}: {sum(map(len, images.values()))} body frames, {sum(e['count'] for e in art.values())} effect frames")
     write_pixels(out / "Body.luau", atlas([(body[n]["start"], i) for n, i in images.items()], cell))
-    write_pixels(out / "Effects.luau", atlas(
-        [(e["start"], load(source / "Effects" / n, e["count"], cell)) for n, e in art.items()], cell))
+    pictures = {n: load(effect_art / n, e["count"], cell) for n, e in art.items()}
+    write_pixels(out / "Effects.luau", atlas([(art[n]["start"], i) for n, i in pictures.items()], cell),
+                 small_colors(pictures))
 
     lines = [
         "return {", f"\tcell = {cell},", f"\tfeetY = {foot_y},", f"\tdisplaySize = {cell * SCALE},",

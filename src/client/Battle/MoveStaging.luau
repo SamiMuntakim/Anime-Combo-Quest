@@ -12,7 +12,7 @@ export type EffectPlacement = {
 	--   DODGE: not during the move; it plays when the unit dodges something
 	at: ("TARGETS" | "START" | "SCREEN" | "BEAM" | "DODGE")?,
 	offset: Vector2?, -- extra canvas pixels
-	scale: number?, -- size multiplier (tracked effects)
+	scale: number?, -- size multiplier (tracked and staged effects)
 	front: boolean?, -- draw a held effect in front of the body instead of behind it
 	behind: boolean?, -- draw a TARGETS effect behind the target, to wrap around it
 	titled: boolean?, -- write the move's name on it (SCREEN panels with an empty title strip)
@@ -40,16 +40,17 @@ export type Staging = {
 }
 
 local MoveStaging: { [string]: Staging } = {
-	lightning_avenger_attack = { dashIn = true, distance = 80 },
-	-- Charges at home, sprints on frames 5-6, palm lands on frame 7.
-	lightning_avenger_skill = { travel = { 5, 6 }, distance = 58, dim = 0.45 },
-	-- Runs down the target dragging the blade, first cut on frame 4.
-	lightning_avenger_chase = { travel = { 1, 3 }, distance = 84 },
+	lightning_avenger_attack = { dashIn = true, distance = 88 },
+	-- Charges at home, sprints on frame 5, palm lands on frame 6.
+	lightning_avenger_skill = { travel = { 5, 5 }, distance = 74, dim = 0.45 },
+	-- Dives at the downed target, then punch, sweep, knee and flying heel.
+	lightning_avenger_chase = { travel = { 1, 1 }, distance = 60 },
+	-- Never leaves his spot: the eye fills the arena, then black fire rises under every target.
 	lightning_avenger_ult = {
-		dim = 0.65,
+		dim = 0.7,
 		effects = {
-			eye = { offset = Vector2.new(0, -80) }, -- clears the HP bar and move name
-			inferno = { at = "TARGETS" },
+			iris = { at = "SCREEN", offset = Vector2.new(480, 235), scale = 1.62 },
+			pyre = { at = "TARGETS" },
 		},
 	},
 

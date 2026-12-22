@@ -4,13 +4,13 @@
 local Theme = {}
 
 Theme.CANVAS = Vector2.new(960, 540)
-Theme.GROUND_Y = 400 -- leaves room for the move bar
+Theme.GROUND_Y = 386 -- leaves room for the move bar
 Theme.FONT = Enum.Font.Arcade -- callouts, numbers, short words
 Theme.FONT_BODY = Enum.Font.BuilderSansBold -- names and sentences
 
 -- Slot 1 stands closest to the centre. Back slots sit a little higher for depth.
-Theme.SLOT_X = { 400, 315, 230, 145 }
-Theme.SLOT_DEPTH = { 0, -14, -28, -42 }
+Theme.SLOT_X = { 401, 301, 201, 101 }
+Theme.SLOT_DEPTH = { 0, -12, -24, -36 }
 
 -- Combo-state positions relative to the target's home (x is away from attacker).
 local STATE_OFFSET: { [string]: Vector2 } = {
@@ -103,24 +103,27 @@ Theme.ELEMENT_COLOR = ELEMENT_COLOR
 Theme.STATUS = STATUS
 
 Theme.TEXT = Color3.fromRGB(255, 255, 255)
-Theme.OUTLINE = Color3.fromRGB(20, 16, 30)
+Theme.OUTLINE = Color3.fromRGB(12, 10, 31)
 Theme.DAMAGE = Color3.fromRGB(255, 255, 255)
 Theme.CRIT = Color3.fromRGB(255, 214, 64)
 Theme.GLANCE = Color3.fromRGB(170, 170, 170)
 Theme.HEAL = Color3.fromRGB(110, 240, 130)
 Theme.BURN = Color3.fromRGB(255, 140, 60)
 Theme.POISON = Color3.fromRGB(170, 110, 230)
-Theme.HP = Color3.fromRGB(90, 220, 110)
-Theme.HP_ENEMY = Color3.fromRGB(235, 80, 80)
+Theme.HP = Color3.fromRGB(62, 242, 164)
+Theme.HP_ENEMY = Color3.fromRGB(255, 62, 91)
 Theme.HP_MID = Color3.fromRGB(245, 200, 60)
-Theme.HP_LOW = Color3.fromRGB(255, 110, 50)
-Theme.SHIELD = Color3.fromRGB(150, 210, 255)
-Theme.PANEL = Color3.fromRGB(28, 24, 44)
-Theme.PANEL_LIGHT = Color3.fromRGB(50, 44, 76)
-Theme.EDGE = Color3.fromRGB(92, 82, 130)
-Theme.GOLD = Color3.fromRGB(255, 214, 110)
-Theme.BUFF = Color3.fromRGB(28, 92, 100)
-Theme.DEBUFF = Color3.fromRGB(122, 30, 48)
+Theme.HP_LOW = Color3.fromRGB(255, 58, 74)
+Theme.SHIELD = Color3.fromRGB(83, 184, 255)
+Theme.PANEL = Color3.fromRGB(24, 21, 49)
+Theme.PANEL_LIGHT = Color3.fromRGB(48, 44, 83)
+Theme.EDGE = Color3.fromRGB(107, 99, 158)
+Theme.GOLD = Color3.fromRGB(255, 222, 76)
+Theme.BUFF = Color3.fromRGB(10, 114, 119)
+Theme.DEBUFF = Color3.fromRGB(160, 32, 65)
+
+Theme.PINK = Color3.fromRGB(255, 50, 100)
+Theme.MINT = Color3.fromRGB(74, 252, 220)
 
 function Theme.label(parent: Instance, props: { [string]: any }): TextLabel
 	local label = Instance.new("TextLabel")
@@ -162,13 +165,40 @@ end
 function Theme.fitLabel(parent: Instance, max: number, props: { [string]: any }): TextLabel
 	local label = Theme.label(parent, props)
 	label.Font = Theme.FONT_BODY
-	label.TextWrapped = true
+	label.TextWrapped = props.TextWrapped ~= false
 	label.TextScaled = true
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = max
 	limit.MinTextSize = 6
 	limit.Parent = label
 	return label
+end
+
+-- Stepped cut at the end of a solid ribbon. Each row is an integer number of pixels.
+function Theme.ribbon(parent: Instance, width: number, height: number, color: Color3): Frame
+	local band =
+		Theme.frame(parent, { Name = "Ribbon", Size = UDim2.fromOffset(width, height), BackgroundColor3 = color })
+	for i = 0, 3 do
+		Theme.frame(band, {
+			Position = UDim2.fromOffset(width, i * height / 4),
+			Size = UDim2.fromOffset((4 - i) * 3, height / 4),
+			BackgroundColor3 = color,
+		})
+	end
+	return band
+end
+
+-- A hard highlight and deep lower edge, also used on portrait tiles.
+function Theme.bevel(parent: Instance)
+	local gradient = Instance.new("UIGradient")
+	gradient.Rotation = 90
+	gradient.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(0.48, Color3.fromRGB(240, 239, 255)),
+		ColorSequenceKeypoint.new(0.49, Color3.fromRGB(212, 208, 245)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(155, 150, 202)),
+	})
+	gradient.Parent = parent
 end
 
 return Theme

@@ -16,9 +16,10 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 SPRITES = ROOT / "src/client/Battle/SpriteData"
 CELL, COLUMNS = 16, 8
-OUTLINE = (20, 16, 30)
+OUTLINE = (12, 10, 34)
 
 COLORS = {
+    "t": (73, 255, 220), "T": (9, 167, 176), "l": (227, 255, 125), "v": (128, 78, 255),
     "w": (255, 255, 255), "W": (205, 212, 232), "k": (52, 46, 72), "K": (112, 108, 140),
     "r": (232, 62, 62), "R": (150, 28, 48), "o": (255, 140, 40), "y": (255, 214, 64),
     "Y": (255, 246, 170), "g": (90, 220, 110), "G": (34, 140, 72), "b": (110, 190, 255),
@@ -29,397 +30,519 @@ COLORS = {
 # At most 14 x 14; a dark outline is added around every shape.
 GLYPHS = {
     "BURN": """
-......r.....
-.....rr.....
-.....rrr..r.
-..r.rror.rr.
-..rrroorrrr.
-.rrroooorrr.
-.rroooyoorr.
-rrrooyyoorrr
-rroooyyyoorr
-rrooyYYyyorr
-.rroyYYyorr.
-..rrrooorr..""",
+......r
+.....ro
+.....ror...r
+..r.rroo..ro
+..roroyorroo
+.rooooyyooyor
+.royoyYyoyyor
+royyyYwyYYyor
+royYyYwwYyorR
+royYwwwYyyoR
+.royYwYyyoR
+..RrooyorR
+....RRRR""",
     "POISON": """
-.....pp.....
-.....pp.....
-....pppp....
-....pppp....
-...pppppp...
-..pwpppppp..
-..pwppppppP.
-.ppwpkppkpP.
-.pppppppppP.
-.pppkpkpkPP.
-..pppkpkPP..
-....PPPP....""",
+...pppppp
+..pmwwmmpp
+.pmwwmppppP
+pmwmmpppppvP
+pmmpppppppvP
+ppkkkppkkkvP
+pvkkkvvkkkvP
+.PvppkkppvP
+...vppppvP
+...pvpvpv
+.p.P.P.P.P.p
+pp........pp
+.P........P""",
     "STUN": """
-.....yy.....
-.....yy.....
-....yyyy....
-yyyyyYYyyyyy
-.yyyYwwYyyy.
-..yyYwwYyy..
-...yyYYyy...
-..yyyyyyyy..
-..yyyooyyy..
-.yyyo..oyyy.
-.yyo....oyy.
-.yo......oy.""",
+......y.....t
+......Y....twT
+..t..yYy....T
+.....YwY
+yyYYYwwwYYYyy
+.oyYwwwwwYyo
+..oyYwwwYyo
+...yYwwwYy
+...YYyYyYy
+..yYyo.oyYy
+..yo.....oy
+.T....t
+twT
+.T""",
     "SILENCE": """
-.wwwwwwwwrr.
-wwwwwwwwrrrw
-wwwwwwwrrrww
-wwkwwkrrrkww
-wwwwwrrrwwww
-wwwwrrrwwwww
-wwwrrrwwwwww
-.wrrrwwwwww.
-.rrrww......
-rrrww.......
-.r.w........""",
-    "ATTACK_UP": """
-........www.
-.......wwWw.
-......wwWw..
-.g...wwWw...
-ggg.wwWw....
-ggggwWw.....
-.g.nyw......
-.g.nny......
-.gnn.nn.....
-.nn.........
-.n..........""",
-    "ATTACK_DOWN": """
-.www........
-.wWww.......
-..wWww......
-...wWww...r.
-....wWww..r.
-.....wWwy.r.
-......wynrrr
-......ynnrrr
-.....nn.nnr.
-.........nn.
-..........n.""",
-    "DEFENSE_UP": """
-WWWWWWWW....
-WBBBBBBW..g.
-WBbbBBBW.ggg
-WBbBBBBWgggg
-WBbBBBBW.ggg
-WBBBBBBW.g..
-WBBBBBBW.g..
-.WBBBBW..g..
-..WBBW......
-...WW.......""",
-    "DEFENSE_DOWN": """
-WWWW.WWW....
-WKKK.KKW....
-WKK.KKKW..r.
-WKKK.KKW..r.
-WKKK.KKW..r.
-WKK.KKKWrrrr
-WKK.KKKW.rrr
-.WKK.KW...r.
-..WK.W......
-...W........""",
+..wwwwwwww
+.wwWWWWWWWw..r
+wwWWWWWWWWRrrr
+wWWkkkkkkRrrWw
+wWWWWWWWRrrWWw
+wWkkkkkRrrkkWw
+wWWWWWRrrWWWWw
+wWkkkRrrkkkWWw
+.WWWrrrWWWWW
+..WrrrWWWWK
+..rrrW
+...WW""",
     "SHIELD": """
-.wwwwwwwwww.
-.wbbbbBBBBw.
-.wbYbbBBBBw.
-.wbYbbBBBBw.
-.wbYbbBBBBw.
-.wbbbbBBBBw.
-.wbbbbBBBBw.
-..wbbbBBBw..
-..wbbbBBBw..
-...wbbBBw...
-....wbBw....
-.....ww.....""",
+......ww
+....wwttww
+..wwttwwttww
+wwttbbwwbbttww
+wtbBbbwwbbbBtw
+wtbBbwwwwbbBtw
+wbBBbwwwwbbBbw
+WbBBbbwwbbbBbW
+.WbBBbwwbbBbW
+.WbBBbwwbbBbW
+..WbBBwwBBbW
+...WbbwwbbW
+.....WbbW
+......WW""",
     "REGEN": """
-............
-..mm....mm..
-.mmmm..mmmm.
-mmwmmmmmmmmm
-mwmmmwwmmmmm
-mmmmmwwmmmmM
-mmmwwwwwwmmM
-.mmwwwwwwmM.
-..mmmwwmmM..
-...mmwwmM...
-....mmmM....
-.....mM.....""",
+.......w
+......twt
+.......t
+..ggg...ggg
+.glwllglwwlg
+glwlllllwwwlg
+glglllwwlllgg
+gggllwwwwwlgg
+.Gggllwwllgg
+..Ggglwwlgg
+...Gggllgg
+....Ggggg
+.....GGG""",
     "COUNTERATTACK": """
-....oooo....
-..oooooooo..
-.ooo....ooo.
-.oo......oo.
-oo.......ooo
-oo......oooo
-.........ooo
-..........o.
-.oo.....oo..
-.ooo...ooo..
-..oooooooo..
-....oooo....""",
+...o
+..oy...yyyyy
+.oyYyyyYYYYyy
+oyYwwwwwYyyooy
+.oyYyooo...roy
+..oy........ro
+...o....w...ro
+.......ww...ro
+......wW....o
+..y..wW.....r
+...ywW.....r
+...oyy
+..o..y
+.r""",
     "TAUNT": """
-....rrrr....
-...rrrrrr...
-...rrwrrr...
-...rrwrrr...
-...rrrrrr...
-....rrrr....
-....rrrr....
-....rrrr....
-.....rr.....
-............
-....rrrr....
-....rrrr....""",
+....r.....r
+...ro.....or
+r.rooy...yoor
+rrrooyyyyyyorr
+rooyYYYYYYYoor
+rYYooYYYooYYor
+rrowwooowworor
+.RryyyryyyrR
+.RroorrroorR
+..RorwwwroR
+...RrrrrrR
+....RoooR
+.....RRR""",
     "GUARD": """
-.yy......yy.
-yyyy....yyyy
-.WWWWWWWWWW.
-.WyyyyyyyyW.
-.WyYYyyYYyW.
-.WyYYyyYYyW.
-.WyyyyyyyyW.
-..WyyYYyyW..
-..WyyyyyyW..
-...WyyyyW...
-....WyyW....
-.....WW.....""",
+.......yy
+.....yyYYyy
+...yyYYwwYYyy
+..yYyooyyooyYy
+..yYooyyyyooyY
+.yYooyYwwYyooy
+yYyyYYyooYyyYy
+oyowwyy..yywwo
+.oowwy....yww
+..oyyy....yyy
+...royyyyyyo
+....rooooo
+.....RrrR""",
     "DODGE": """
-......bbb...
-.....bbbbb..
-.....bbbbb..
-......bbb...
-bbbb.bbbbb..
-....bbbbbbb.
-.bbbbbbbb.b.
-.....bbbb...
-bbbbbbbbbb..
-....bb..bb..
-...bb....bb.
-..bb......bb""",
-    # Combo states
+.........tttt
+.......ttwwwt
+..t...twwwttT
+....ttwwttTT
+..ttwwttT..T
+ttwwwtT...t
+..ttT....tw
+.......ttwt
+..TT.ttwwtT
+....twwtT
+..ttwtT
+.ttT""",
     "HIGH_FLOAT": """
-.....bb.....
-....bbbb....
-...bbbbbb...
-..bbb..bbb..
-.bbb....bbb.
-.....bb.....
-....bbbb....
-...bbbbbb...
-..bbb..bbb..
-.bbb....bbb.""",
+......Y
+.....YwY
+....YwwwY
+...YwwwwwY
+..YwwYYYwwY
+.YwYY...YYwY
+......y
+.....yYy
+....yYwYy
+...yYwwwYy
+..yYYywyYYy
+.oyy.ywy.yyo
+.....oyo
+......o""",
     "LOW_FLOAT": """
-.....bb.....
-....bbbb....
-...bbbbbb...
-..bbbbbbbb..
-.bbbbbbbbbb.
-....bbbb....
-....bbbb....
-............
-.KKKKKKKKKK.""",
+......t
+.....twt
+....twwwt
+...twwwwwt
+..twwwwwWwt
+.twwttwttwwt
+twt.TtwT.Ttwt
+T...TtwT....T
+....TttT
+....TttT
+.....TT""",
     "KNOCKDOWN": """
-....oooo....
-....oooo....
-....oooo....
-.oooooooooo.
-..oooooooo..
-...oooooo...
-....oooo....
-.....oo.....
-............
-.KKKKKKKKKK.""",
+.....rr
+....roor
+....roor
+.r..roor..r
+.or.ryyr.ro
+.oyyyyyyyyo
+..oyyYYyyo
+...oyYYyo
+....oyyo
+r....oo....r
+.o........o
+oooyyyyyyooo""",
     "KNOCKBACK": """
-......y.....
-......yy....
-......yyy...
-yy.yyyyyyy..
-yy.yyyyyyyy.
-yy.yyyyyyyy.
-yy.yyyyyyy..
-......yyy...
-......yy....
-......y.....""",
+....o...y
+....yo..Yy
+.....Yy.YYy
+......Yy.YYy
+..ooooyYy.yYy
+yyYYYYYwYy.yYy
+..ooooyYy.yYy
+......Yy.YYy
+.....Yy.YYy
+....yo..Yy
+....o...y""",
     "THEN": """
-..w....
-..ww...
-..www..
-..wwww.
-..www..
-..ww...
-..w....""",
-    # Elements
+....W
+....ww
+....www
+wwwwwwww
+WWWWwwww
+....www
+....ww
+....W""",
     "FIRE": """
-....r....
-...rr....
-..rrrr.r.
-.rrorrrr.
-.rrooorr.
-rrooyoorr
-rroyyyorr
-.rryYyrr.
-..rrrrr..""",
+.......y
+......yo
+.....yyo
+....yYyo..o
+...yYYyor.oo
+..yYYyor.roo
+.yYYyoorroyo
+oyYYyoooyYyo
+oyYyoooyYyor
+royyooyYyoor
+.roooooyoor
+..rrrooorR
+....RRRR""",
     "WIND": """
-....ggg...
-...g...g..
-.......g..
-ggggggg...
-..........
-gggggggg..
-........g.
-.ggggg..g.
-......gg..""",
+........tttt
+.......twtttT
+..t.....T..wt
+....ttttttwwT
+tttwwwwwwttT
+.TTTTTTT...t
+......ttttwwT
+..tttwwwttTT
+twwwttT
+TttT..tttt
+......Tttwt
+......t..wt
+.......ttT""",
     "WATER": """
-....b....
-....b....
-...bbb...
-...bbb...
-..bbbbb..
-.bwbbbbB.
-.bwbbbbB.
-.bbwbbBB.
-..bbBBB..""",
+......b
+.....btb
+.....btb
+....btwtb
+...btwwwtb
+..btwwtttb
+.btwwttttbb
+.btwtttbtbB
+btwtttbbbbbB
+bttttbbbBtBB
+.bbbbBBbtBB
+..BBBBBBBv
+...vvvvv""",
     "LIGHT": """
-....y....
-.y..y..y.
-..yyyyy..
-..yYYYy..
-yyyYYYyyy
-..yYYYy..
-..yyyyy..
-.y..y..y.
-....y....""",
+......Y
+..y...Y...y
+...Y.ywY.Y
+....YwwwY
+...YwwwwwY
+..YwwwYwwwY
+YYwwwYYYwwwYY
+..YwwwYwwwY
+...YwwwwwY
+....YwwwY
+...Y.ywY.Y
+..y...Y...y
+......Y""",
     "DARK": """
-...ppp...
-.pppp....
-.ppp.....
-pppp.....
-pppp.....
-pppp....p
-.pppp.ppp
-.pppppppP
-...pppP..""",
-    # Move icons for units without their own art
-    "FIST": """
-.sss.ss.ss..
-sssssssssss.
-sSssSssSsss.
-sSssSssSsssS
-sSssSssSsssS
-ssssssssssSS
-sssssssssSS.
-.ssSSSSSSS..
-..SSSSSSS...
-..mmmmmmm...
-..mMMMMMm...
-..mmmmmmm...""",
-    "PALM": """
-..g......g..
-.ggg....ggg.
-..g..gg..g..
-....gggg....
-...ggggggg..
-...gwwggwg..
-...ggwwwgg..
-..ss.ggg.ss.
-.sss..g..sss
-.ssss...ssss
-..ssssssssS.
-...sssssSS..""",
-    "QUAKE": """
-......m.....
-..m..mMm..m.
-.mMm..m..mMm
-..m......m..
-.....yy.....
-nnnnnyynnnnn
-nnn.nyynn.nn
-nnnn.yyn.nnn
-SnnnnyynnnnS
-SSn.nnyynnSS
-.SSSnnyySSS.
-..SSSSyySS..""",
-    "UPPERCUT": """
-.....mm.....
-....mmmm....
-...mmmmmm...
-..mm.mm.mm..
-....ssss....
-...ssssss...
-...sSsSss...
-...ssssss...
-...ssssss...
-....ssss....
-....MMMM....
-....MMMM....""",
-    "BLOOM": """
-....mmm.....
-...mmmmm....
-.mmmmmmmmm..
-mmmmmMmmmmm.
-mmmmyyymmmm.
-.mmMyYyMmm..
-.mmmyyymmm..
-mmmmmMmmmmm.
-mmmmm.mmmmm.
-.mmm...mmm..
-.....G......
-....GG......""",
+.....pppp
+...pmmwp
+..pmwwp
+.pmwwp.....m
+.pwwp.....mwm
+pmmp.......m
+pppv
+pppv......p
+.pppv....pwp
+.vpppvvvppp
+..vppppppv
+...vvvvvv""",
+    "SOUND": """
+.....w
+...www...w
+..wwww.w..w
+wwwwww..w..w
+wwwwww..w..w
+wwwwww..w..w
+..wwww.w..w
+...www...w
+.....w""",
+    "AUTO": """
+....ttttt
+..ttttttttt.t
+.tt.......ttt
+tt.......tttt
+tt...w
+.....www
+.....wwww
+......ww...tt
+tttt..w....tt
+ttt.......tt
+t.ttttttttt
+...tttttt""",
+    "SKIP": """
+ww...ww....ww
+www..www...ww
+wwww.wwww..ww
+wwwwwwwwww.ww
+wwww.wwww..ww
+www..www...ww
+ww...ww....ww""",
+    "SPEED": """
+......yyyy
+.....yYYy
+....yYYy
+...yYYy
+..yYYYYyyy
+.yyyyyyYy
+.....yYy
+....yYy
+...yYy
+..yy
+.y""",
+    "REPLAY": """
+....wwwww
+.w.wwwwwww
+.www.....ww
+.wwww.....ww
+.wwwww....ww
+..........ww
+..........ww
+.ww......ww
+..ww....ww
+...wwwwww
+....wwww""",
+    "ATTACK_UP": """
+.........www
+........wwbW
+.......wwbW
+......wwbW
+.....wwbW
+....wwbW
+...wwbW
+.ywwbW....g
+..yyW....glg
+..oyy...glwlg
+.o..y..glwwwlg
+y........glg
+.........glg
+.........ggg""",
+    "ATTACK_DOWN": """
+.........www
+........wwbW
+.......wwbW
+......wwbW
+.....wwbW
+....wwbW
+...wwbW
+.ywwbW...rrr
+..yyW....ryr
+..oyy....ryr
+.o..y..rrYYYrr
+y.......roYor
+.........ror
+..........r""",
+    "DEFENSE_UP": """
+....wwww
+..wwttttww
+wwtttwwtttww
+wtbbbwwbbbtw
+wtbBbwwbBbtw
+wbBBBwwBBBbw
+.wbBBwwBBbw
+.WbbBw....g
+..Wbbw...glg
+...Wbb..glwlg
+.....W.glwwwlg
+.........glg
+.........glg
+.........ggg""",
+    "DEFENSE_DOWN": """
+....wwww
+..wwttttww
+wwtttwwtttww
+wtbbbwwbbbtw
+wtbBbwwbBbtw
+wbBBBwwBBBbw
+.wbBBwwBBbw
+.WbbBw...rrr
+..Wbbw...ryr
+...Wbb...ryr
+.....W.rrYYYrr
+........roYor
+.........ror
+..........r""",
     "SWORD": """
 .........www
-........wwWw
-.......wwWw.
-......wwWw..
-.....wwWw...
-....wwWw....
-.y.wwWw.....
-.yywWw......
-..yyw.......
-.nnyyy......
-nnn..yy.....
-nn..........""",
-    "BURST": """
-.....yy.....
-.y...yy...y.
-..yy.oo.yy..
-..yooooooy..
-...oYYYYo...
-yyooYwwYooyy
-yyooYwwYooyy
-...oYYYYo...
-..yooooooy..
-..yy.oo.yy..
-.y...yy...y.
-.....yy.....""",
-    "LINK": """
-...WWWW.....
-..WWWWWW....
-.WWW..WWW...
-.WW....WW...
-.WWW..KKKK..
-..WWWKKWWKK.
-...WKKWW.KK.
-....KK....KK
-....KKK..KKK
-.....KKKKKK.
-......KKKK..""",
-    "GEM": """
-...YYYYYY...
-..yYYYYYYy..
-.yyyYYYYyyy.
-yyyyyYYyyyyy
-.yyyyyyyyyo.
-..yyyyyyyo..
-...yyyyyo...
-....yyyo....
-.....yo.....""",
+........wwbW
+.......wwbW
+......wwbW
+.....wwbW
+....wwbW
+...wwbW
+.ywwbW
+..yyW
+..oyy
+.o..y
+y""",
+    "TURN": """
+......yy
+.....yYYy
+....yYwwYy
+...yYwwwwYy
+..yYwwwwwwYy
+.yYwwYYYYwwYy
+yYYyyooooyyYYy
+yyo..oyyo..oyy
+.....oyyo
+.....oyyo
+.....oooo""",
+    "FIST": """
+.....ss.ss
+...ssYYsYYss
+.ssYYssSssYYs
+sYYssSsSssSsS
+sssSsSsSssSsS
+ssSSSSSSSSSSS
+.SsssssssssS
+.sYYsssssssS
+..ssssSSSSS
+...SSSSSSS
+...mwwmmmp
+...mmmmMMP
+...MMMMMPP""",    "PALM": """
+......t....l
+.....twt..lwl
+..l...t....l
+.lwl..g..
+..l..gwg...s
+....gwwwg.ssS
+.....gwg.sssS
+sss...g.sssS
+sYYsssssYsS
+.SsssssssS
+..SSSSSSS
+...mmwwmM
+...MMMMMP""",    "QUAKE": """
+.....m..m
+...p.mwwm.p
+.m.MmwwwwmM.m
+.wm.MmwwmM.mw
+.mwmmMmmMmmwm
+..MmwwmmwwmM
+n..PMmwwmMP..n
+nn..PMmmMP..nn
+SSnn..MM..nnSS
+nSsnSS..SSnsSn
+.nnSnS..SnSnn
+...nn....nn""",    "UPPERCUT": """
+......w
+.....wmw
+....wmwmw
+...wmwwwmw
+..wmwmwmwmw
+.mmmMwmwMmmm
+....MmmM
+.ss.ss.ss.
+sYYsYYsYYss
+sssSssSssSs
+SsssssSSSSS
+.SsssssssS
+..SSSSSSS
+...mwmmM""",    "BLOOM": """
+.....m.m
+....mwwwm
+.mm.mwwwm.mm
+mwwm.mwm.mwwm
+mwwwmmmmmwwwm
+.mmmmYYYmmmm
+..MmyYwYymM
+.mwmmyyymmwm
+mwwwmmmmmwwwm
+.mm.mwwwm.mm
+....mwwwm
+...g.mmm.g
+..ggg.M.ggg
+....gGGGg""",    "BURST": """
+......Y..o
+.o....w.y
+.yo..YwYy..Y
+..yoYwwwY.y
+..oYwwwwwYo
+.yYwwYYYwwYy
+YYwwYYwYYwwYY
+.yYwwYYYwwYy
+..oYwwwwwYo
+..y.YwwwYoy
+.Y..yYwY..oy
+....y.w....o
+...o..Y""",    "LINK": """
+...tttt
+..twwwwt
+.twT..Twt
+twT...Twt
+twT..Twt
+twt.Twt.pppp
+.twtwt.pwwwpp
+..TTT.pwp..wp
+.....pwp..pwp
+....pwp..pwp
+....pwwppwp
+.....ppppp""",    "GEM": """
+...ttttttt
+..twttwttwt
+.twwtwwwtwwt
+twwtwwwwwtwwt
+bbbtttttttbbb
+.BbbtwwwtbbB
+..BbbtwtbbB
+...BbtwtbB
+....BbtbB
+.....BbB
+......B""",
 }
 
 # unit -> slot -> (effect, stage from 1, crop or None for the whole shape)
@@ -430,8 +553,8 @@ MOVES = {
         "CHASE": ("orb", 1, None), "PASSIVE": ("blink", 1, None),
     },
     "lightning_avenger": {
-        "ATTACK": ("slash", 1, None), "SKILL": ("discharge", 1, None), "ULT": ("inferno", 2, None),
-        "CHASE": ("blast", 1, None), "PASSIVE": ("eye", 4, (53, 48, 32)),
+        "ATTACK": ("arc", 1, None), "SKILL": ("current", 3, None), "ULT": ("pyre", 2, None),
+        "CHASE": ("ignition", 2, None), "PASSIVE": ("iris", 1, (47, 45, 46)),
     },
     "orange_fox_ninja": {
         "ATTACK": ("sweep", 3, None), "SKILL": ("smoke", 1, None), "ULT": ("orb", 1, None),
@@ -550,12 +673,12 @@ def main():
     (ROOT / "src/client/Battle/IconData.luau").write_text("\n".join(out), encoding="utf-8", newline="\n")
 
     if len(sys.argv) > 1:
-        view = Image.new("RGBA", (1024, 1000), (60, 56, 84, 255))
-        big = sheet.resize((sheet.width * 6, sheet.height * 6), 0)
+        view = Image.new("RGBA", (800, 800), (60, 56, 84, 255))
+        big = sheet.resize((sheet.width * 5, sheet.height * 5), 0)
         view.paste(big, (0, 0), big)
         for i, shot in enumerate(shots):
             shot = shot.resize((90, 90), 0)
-            view.paste(shot, (i % 10 * 100, big.height + 10 + i // 10 * 100), shot)
+            view.paste(shot, (i % 8 * 100, big.height + 10 + i // 8 * 100), shot)
         view.save(sys.argv[1])
 
 

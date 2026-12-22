@@ -84,8 +84,8 @@ export type Actor = typeof(setmetatable(
 ))
 
 local WIDTH, HEIGHT = 64, 104
-local BAR_WIDTH = 78 -- units stand 85 apart
-local NAME_Y = 15 -- the name sits this far above the bottom of the bar
+local BAR_WIDTH = 90 -- units stand 100 apart
+local NAME_Y = 17 -- the name sits this far above the bottom of the bar
 
 function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info, home: Vector2): Actor
 	local color = Theme.ELEMENT_COLOR[info.element] or Color3.new(0.8, 0.8, 0.8)
@@ -170,26 +170,29 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		Name = "Hp",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 14, 1, -2),
-		Size = UDim2.fromOffset(BAR_WIDTH - 14, 12),
+		Size = UDim2.fromOffset(BAR_WIDTH - 14, 14),
 	})
 	Icons.glyph(overlay, info.element, {
 		Name = "Element",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0, 6, 1, -8),
-		Size = UDim2.fromOffset(20, 20),
+		Position = UDim2.new(0, 6, 1, -10),
+		Size = UDim2.fromOffset(24, 24),
 		ZIndex = 5,
 	})
-	Theme.fitLabel(overlay, 12, {
+	Theme.fitLabel(overlay, 15, {
 		Name = "Name",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 0, 1, -NAME_Y),
-		Size = UDim2.new(1, 0, 0, 13),
+		Size = UDim2.new(1, 0, 0, 18),
+		BackgroundColor3 = Theme.OUTLINE,
+		BackgroundTransparency = 0.13,
+		BorderSizePixel = 0,
 		Text = string.match(info.name, "%S+$") or info.name, -- last word; full names overlap
 	})
 	local chips = Theme.frame(overlay, {
 		Name = "Statuses",
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 0, 1, -NAME_Y - 14),
+		Position = UDim2.new(0, 0, 1, -NAME_Y - 21),
 		Size = UDim2.fromOffset(BAR_WIDTH, 20),
 		BackgroundTransparency = 1,
 	})
@@ -209,6 +212,12 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		Visible = false,
 	})
 
+	Theme.edge(marker, Theme.OUTLINE, 2)
+	Icons.glyph(marker, "TURN", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(24, 24),
+	})
 	local sheet = Sprites.get(info.defId)
 	local image: ImageLabel?, white: ImageLabel? = nil, nil
 	if sheet then
@@ -282,7 +291,7 @@ end
 
 -- Just above the name and status chips, where callouts go.
 function Actor.labelTop(self: Actor): Vector2
-	return self.pos - Vector2.new(0, self:height() + 4 + NAME_Y + 16 + self.chipsHeight)
+	return self.pos - Vector2.new(0, self:height() + 4 + NAME_Y + 21 + self.chipsHeight)
 end
 
 function Actor.setPos(self: Actor, pos: Vector2)
@@ -485,7 +494,7 @@ end
 
 function Actor.drawStatuses(self: Actor)
 	self.statusVersion += 1
-	self.chipsHeight = StatusChips.draw(self.chips, self.statuses, 17, 4, true)
+	self.chipsHeight = StatusChips.draw(self.chips, self.statuses, 20, 4, true)
 end
 
 -- `details` is only needed when a status starts or refreshes.

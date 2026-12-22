@@ -51,7 +51,8 @@ function StatusChips.draw(
 			Size = UDim2.fromOffset(size, size),
 			BackgroundColor3 = if info.buff then Theme.BUFF else Theme.DEBUFF,
 		})
-		Theme.edge(chip, info.color, 1)
+		Theme.edge(chip, if info.buff then Theme.MINT else Theme.PINK, 1)
+		Theme.bevel(chip)
 		Icons.glyph(chip, id, { Size = UDim2.fromScale(1, 1) })
 		if status.turns > 0 then
 			Theme.label(chip, {
@@ -60,7 +61,7 @@ function StatusChips.draw(
 				Position = UDim2.new(1, 3, 1, 3),
 				Size = UDim2.fromOffset(12, 12),
 				Text = tostring(status.turns),
-				TextSize = 12,
+				TextSize = 13,
 				TextXAlignment = Enum.TextXAlignment.Right,
 				ZIndex = 2,
 			})
@@ -72,7 +73,7 @@ function StatusChips.draw(
 				Size = UDim2.fromOffset(18, 12),
 				Text = `x{status.stacks}`,
 				TextSize = 11,
-				TextColor3 = info.color,
+				TextColor3 = Theme.GOLD,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				ZIndex = 2,
 			})

@@ -10,9 +10,9 @@ local Theme = require("./Theme")
 type UnitInfo = { id: string, defId: string, element: string, name: string }
 type Cell = { root: Frame, edge: UIStroke, picture: ImageLabel, arrow: Frame }
 
-local CELL, CELL_ACTIVE, CELL_GAP = 34, 44, 6
-local COLOR_ALLY = Color3.fromRGB(96, 214, 124)
-local COLOR_ENEMY = Color3.fromRGB(236, 84, 84)
+local CELL, CELL_ACTIVE, CELL_GAP = 40, 48, 8
+local COLOR_ALLY = Color3.fromRGB(65, 238, 164)
+local COLOR_ENEMY = Color3.fromRGB(255, 70, 104)
 
 local Hud = {}
 Hud.__index = Hud
@@ -45,18 +45,30 @@ export type Hud = typeof(setmetatable(
 	Hud
 ))
 
-local function button(parent: Instance, text: string, x: number): TextButton
+local function button(parent: Instance, text: string, x: number, glyph: string?): TextButton
 	local b = Instance.new("TextButton")
 	b.AnchorPoint = Vector2.new(1, 0)
-	b.Position = UDim2.fromOffset(x, 10)
-	b.Size = UDim2.fromOffset(72, 30)
-	b.BackgroundColor3 = Theme.PANEL
+	b.Position = UDim2.fromOffset(x, 8)
+	b.Size = UDim2.fromOffset(80, 46)
+	b.BackgroundColor3 = Theme.PANEL_LIGHT
 	b.BorderSizePixel = 0
 	b.Font = Theme.FONT
-	b.TextSize = 16
+	b.TextScaled = true
+	b.TextWrapped = false
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = if glyph then 14 else 20
+	limit.Parent = b
+	if glyph then
+		b.TextYAlignment = Enum.TextYAlignment.Bottom
+		local pad = Instance.new("UIPadding")
+		pad.PaddingBottom = UDim.new(0, 4)
+		pad.Parent = b
+		Icons.glyph(b, glyph, { Position = UDim2.fromOffset(28, 2), Size = UDim2.fromOffset(24, 24) })
+	end
 	b.TextColor3 = Theme.TEXT
 	b.Text = text
 	b.AutoButtonColor = true
+	Theme.bevel(b)
 	Theme.edge(b, Theme.EDGE, 2)
 	b.Parent = parent
 	return b
@@ -65,18 +77,23 @@ end
 function Hud.new(clock: Clock.Clock, parent: Frame): Hud
 	local root = Theme.frame(parent, { Name = "HudRoot", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 
-	local roundPanel = Theme.frame(root, {
-		Name = "Round",
-		Position = UDim2.fromOffset(12, 10),
-		Size = UDim2.fromOffset(112, 30),
-		BackgroundColor3 = Theme.PANEL,
+	local rail =
+		Theme.frame(root, { Name = "Rail", Size = UDim2.fromOffset(960, 62), BackgroundColor3 = Theme.OUTLINE })
+	local roundPanel = Theme.ribbon(rail, 98, 56, Theme.PINK)
+	Theme.label(
+		roundPanel,
+		{ Position = UDim2.fromOffset(0, 5), Size = UDim2.fromOffset(98, 16), Text = "ROUND", TextSize = 15 }
+	)
+	local roundLabel = Theme.label(roundPanel, {
+		Position = UDim2.fromOffset(0, 20),
+		Size = UDim2.fromOffset(98, 34),
+		Text = "01",
+		TextSize = 32,
+		TextColor3 = Theme.GOLD,
 	})
-	Theme.edge(roundPanel, Theme.EDGE, 2)
-	local roundLabel = Theme.label(roundPanel, { Size = UDim2.fromScale(1, 1), Text = "ROUND 1", TextSize = 18 })
-
 	local strip = Theme.frame(root, {
 		Name = "TurnStrip",
-		Position = UDim2.fromOffset(142, 6),
+		Position = UDim2.fromOffset(121, 6),
 		Size = UDim2.fromOffset(8 * (CELL + CELL_GAP) + CELL_ACTIVE - CELL, 40),
 		BackgroundTransparency = 1,
 	})
@@ -89,6 +106,9 @@ function Hud.new(clock: Clock.Clock, parent: Frame): Hud
 		BackgroundTransparency = 1,
 		Visible = false,
 	})
+	combo.Rotation = -6
+	local slash = Theme.ribbon(combo, 206, 40, Theme.PINK)
+	slash.Position = UDim2.fromOffset(26, 27)
 	local comboNumber = Theme.label(combo, {
 		Size = UDim2.fromScale(0.55, 1),
 		Text = "0",
@@ -105,31 +125,37 @@ function Hud.new(clock: Clock.Clock, parent: Frame): Hud
 		TextXAlignment = Enum.TextXAlignment.Left,
 	})
 
-	local banner = Theme.label(root, {
+	local banner = Theme.fitLabel(root, 18, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromOffset(480, 160),
-		Size = UDim2.fromOffset(600, 24),
+		Size = UDim2.fromOffset(490, 28),
+		BackgroundColor3 = Theme.OUTLINE,
+		BorderSizePixel = 0,
+		Visible = false,
 		Text = "",
 		TextSize = 18,
 		TextColor3 = Color3.fromRGB(255, 236, 160),
 	})
 
-	local soundButton = button(root, "SOUND", 948 - 320)
-	local autoButton = button(root, "AUTO", 948 - 240)
-	local skipButton = button(root, "SKIP", 948 - 160)
-	local speedButton = button(root, "1X", 948 - 80)
-	local replayButton = button(root, "REPLAY", 948)
+	local soundButton = button(root, "SOUND", 598, "SOUND")
+	local autoButton = button(root, "AUTO", 686, "AUTO")
+	local skipButton = button(root, "SKIP", 774, "SKIP")
+	local speedButton = button(root, "1X", 862, "SPEED")
+	local replayButton = button(root, "REPLAY", 950, "REPLAY")
 
 	-- Beside the HUD rather than in it, so it also covers the move bar.
 	local result = Theme.frame(parent, {
 		Name = "Result",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 0.18,
+		BackgroundColor3 = Theme.OUTLINE,
+		BackgroundTransparency = 0.09,
 		Active = true, -- taps don't reach the battle behind
 		Visible = false,
 		ZIndex = 60,
 	})
+	local streak = Theme.ribbon(result, 464, 56, Theme.PINK)
+	streak.Position = UDim2.fromOffset(240, 30)
+	streak.Rotation = -3
 	local resultLabel = Theme.label(result, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromOffset(480, 58),
@@ -141,7 +167,8 @@ function Hud.new(clock: Clock.Clock, parent: Frame): Hud
 	local againButton = button(result, "PLAY AGAIN", 570)
 	againButton.Position = UDim2.fromOffset(570, 478)
 	againButton.Size = UDim2.fromOffset(180, 42)
-	againButton.TextSize = 20
+
+	againButton.BackgroundColor3 = Theme.PINK
 
 	return setmetatable({
 		clock = clock,
@@ -179,12 +206,12 @@ end
 
 -- Lights a toggle button while its mode is on.
 function Hud.light(_self: Hud, b: TextButton, on: boolean)
-	b.BackgroundColor3 = if on then Color3.fromRGB(168, 84, 36) else Theme.PANEL
+	b.BackgroundColor3 = if on then Color3.fromRGB(10, 124, 124) else Theme.PANEL_LIGHT
 end
 
 -- Turn order as portraits, green-edged for your team and red for the enemy.
 function Hud.setRound(self: Hud, round: number, order: { string })
-	self.roundLabel.Text = `ROUND {round}`
+	self.roundLabel.Text = string.format("%02d", round)
 	self.strip:ClearAllChildren()
 	table.clear(self.cells)
 	for i, id in order do
@@ -197,6 +224,7 @@ function Hud.setRound(self: Hud, round: number, order: { string })
 			Size = UDim2.fromOffset(CELL, CELL),
 			BackgroundColor3 = Icons.backdrop(unit.defId, unit.element),
 		})
+		Theme.bevel(cell)
 		local picture = Icons.image(cell, { Size = UDim2.fromScale(1, 1) })
 		Icons.setPortrait(picture, unit.defId, unit.element, if ally then 1 else -1)
 		local arrow = Theme.frame(cell, {
@@ -227,7 +255,7 @@ function Hud.setActive(self: Hud, id: string?)
 	for _, item in ordered do
 		local active = item.id == id
 		local size = if active then CELL_ACTIVE else CELL
-		item.cell.root.Position = UDim2.fromOffset(x, 0)
+		item.cell.root.Position = UDim2.fromOffset(x, (CELL_ACTIVE - size) / 2)
 		item.cell.root.Size = UDim2.fromOffset(size, size)
 		item.cell.edge.Thickness = if active then 3 else 2
 		item.cell.arrow.Visible = active
@@ -269,14 +297,15 @@ end
 function Hud.hideCombo(self: Hud)
 	self.comboValue = 0
 	self.combo.Visible = false
-	self.banner.Text = ""
+	self:setBanner("")
 end
 
 function Hud.setBanner(self: Hud, text: string)
+	self.banner.Visible = text ~= ""
 	self.banner.Text = text
 end
 
-local ROW, COLUMN = 77, 300
+local ROW, COLUMN = 77, 330
 
 -- How each damage source is named and coloured; healing goes last in the list.
 local SOURCE: { [string]: { name: string, color: Color3 } } = {
@@ -302,6 +331,8 @@ local function summaryRow(parent: Frame, unit: UnitInfo, line: BattleStats.Line,
 		Size = UDim2.fromOffset(COLUMN, ROW - 5),
 		BackgroundColor3 = Theme.PANEL,
 	})
+	Theme.bevel(row)
+	Theme.frame(row, { Size = UDim2.new(0, 3, 1, 0), BackgroundColor3 = if ally then COLOR_ALLY else COLOR_ENEMY })
 	local face = Theme.frame(row, {
 		Position = UDim2.fromOffset(4, 4),
 		Size = UDim2.fromOffset(38, 38),
@@ -313,9 +344,9 @@ local function summaryRow(parent: Frame, unit: UnitInfo, line: BattleStats.Line,
 	if dead then
 		picture.ImageColor3 = Color3.fromRGB(90, 86, 100)
 	end
-	Theme.fitLabel(row, 14, {
+	Theme.fitLabel(row, 16, {
 		Position = UDim2.fromOffset(52, 3),
-		Size = UDim2.fromOffset(150, 16),
+		Size = UDim2.fromOffset(180, 16),
 		Text = unit.name,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	})
@@ -384,7 +415,7 @@ local function summaryRow(parent: Frame, unit: UnitInfo, line: BattleStats.Line,
 		else
 			Icons.setGlyph(icon, part.glyph :: string)
 		end
-		Theme.fitLabel(cell, 12, {
+		Theme.fitLabel(cell, 14, {
 			Position = UDim2.fromOffset(18, 0),
 			Size = UDim2.new(1, -18, 1, 0),
 			Text = `{part.name} {part.amount}`,
@@ -406,7 +437,7 @@ function Hud.drawSummary(self: Hud, stats: BattleStats.BattleStats)
 		local ally = side == "A"
 		local column = Theme.frame(summary, {
 			Name = "Side" .. side,
-			Position = UDim2.fromOffset(if ally then 24 else 960 - 24 - COLUMN, 112),
+			Position = UDim2.fromOffset(if ally then 12 else 960 - 12 - COLUMN, 112),
 			Size = UDim2.fromOffset(COLUMN, 336),
 			BackgroundTransparency = 1,
 		})
@@ -423,14 +454,15 @@ function Hud.drawSummary(self: Hud, stats: BattleStats.BattleStats)
 	end
 
 	local function center(text: string, y: number, size: number, color: Color3)
-		Theme.label(summary, {
+		local title = Theme.fitLabel(summary, size, {
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.fromOffset(480, y),
-			Size = UDim2.fromOffset(290, size + 4),
+			Size = UDim2.fromOffset(258, size + 4),
 			Text = text,
-			TextSize = size,
+			TextWrapped = false,
 			TextColor3 = color,
 		})
+		title.Font = Theme.FONT
 	end
 	local mvp = stats:mvp("A")
 	if mvp then
@@ -443,6 +475,7 @@ function Hud.drawSummary(self: Hud, stats: BattleStats.BattleStats)
 			Size = UDim2.fromOffset(130, 130),
 			BackgroundColor3 = Icons.backdrop(unit.defId, unit.element),
 		})
+		Theme.bevel(face)
 		Theme.edge(face, Theme.GOLD, 3)
 		Icons.setPortrait(Icons.image(face, { Size = UDim2.fromScale(1, 1) }), unit.defId, unit.element, 1)
 		center(string.upper(unit.name), 292, 16, Theme.TEXT)
