@@ -8,11 +8,11 @@ The target's feet are at (64, 90) in the cell; the hit lands on frame 6.
 Crows and the burst come from the pack's own `flock` and `blackout` art.
 """
 import math
-from pathlib import Path
+from resolution84 import LEGACY
 
 from PIL import Image, ImageDraw, ImageFilter
 
-EFFECTS = Path(__file__).resolve().parents[2] / "assets/characters/crimson_crow/Effects"
+EFFECTS = LEGACY / "assets/characters/crimson_crow/Effects"
 CELL, FEET, CHEST, FRAMES, HIT = 128, 90, 62, 14, 5
 BLACK, SHADE, RIM, GLOW = (9, 8, 17), (46, 38, 56), (151, 19, 45), (234, 37, 69)
 TENDRILS = 5
@@ -119,6 +119,10 @@ def frame(i, birds):
 
 
 def main():
+    if not EFFECTS.is_dir():
+        from import_character import main as rebuild
+        rebuild("crimson_crow")
+        return
     birds = crows()
     assert all(birds), "no crows found in flock"
     for i in range(FRAMES):

@@ -10,11 +10,11 @@ assets/mobs/Duskveil-Squad-Sprites/. Look at the sheet it saves next to them.
 import colorsys
 import json
 import math
-import shutil
 
 from PIL import Image
 
-from import_character import ROOT, from_manifest
+from import_character import from_manifest
+from resolution84 import LEGACY as ROOT
 from import_mobs import convert
 
 OUT = ROOT / "assets/mobs/Duskveil-Squad-Sprites"
@@ -352,7 +352,10 @@ def tinted(image, turn):
 
 
 def main():
-    shutil.rmtree(OUT, ignore_errors=True)
+    if not PIRATES.is_dir():
+        from import_mobs import main as rebuild
+        rebuild("duskveil")
+        return
     enemies, rows = [], []
     for name, look in LOOKS.items():
         moves = look.get("moves", {"ATTACK": "attack"})
@@ -360,14 +363,14 @@ def main():
         timeline = trimmed(timeline, (*POSES, *dict.fromkeys(moves.values())))
         row = []
         for clip in timeline["body"]:
-            (OUT / name / "body" / clip).mkdir(parents=True)
+            (OUT / name / "body" / clip).mkdir(parents=True, exist_ok=True)
             for path in sorted((body_art / clip).glob("*.png")):
                 spot = look.get("spots", {}).get((clip, int(path.stem)))
                 image = redraw(Image.open(path).convert("RGBA"), look, spot)
                 image.save(OUT / name / "body" / clip / path.name)
                 row.append(image)
         for effect in timeline["effects"]:
-            (OUT / name / "fx" / effect).mkdir(parents=True)
+            (OUT / name / "fx" / effect).mkdir(parents=True, exist_ok=True)
             for path in sorted((effect_art / effect).glob("*.png")):
                 image = Image.open(path).convert("RGBA")
                 (tinted(image, look["tint"]) if "tint" in look else image).save(OUT / name / "fx" / effect / path.name)

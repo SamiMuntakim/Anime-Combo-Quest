@@ -1,12 +1,15 @@
 """Build 84px standing frames without changing the logical coordinates of combat."""
+import os
 import hashlib
 import json
 from pathlib import Path
 
 from PIL import Image
 
-ART = Path(__file__).resolve().parents[2] / "assets/sprites/84"
-SOURCES = json.loads((ART / "sources.json").read_text())
+# Only the optional original-art generators use the archived inputs.
+LEGACY = Path(os.environ.get("SPRITE_LEGACY_ROOT", Path(__file__).resolve().parents[2]))
+ART = LEGACY / "assets/sprites/84"
+SOURCES = json.loads((ART / "sources.json").read_text()) if (ART / "sources.json").exists() else {}
 CELL = 128
 FEET = 116
 
@@ -70,11 +73,16 @@ def effects(unit, pictures, art, ratio, source_cell, source_scale):
     side = 2*round(source_cell*ratio/2)
     if unit == "crimson_crow":
         side = 144  # 28 full-screen grasp frames share this 1024px texture
-    groups = []
     for name, frames in pictures.items():
         for i, image in enumerate(frames):
             high = override(unit, "fx", name, i+1, image)
             frames[i] = resize(high or image, (side,side))
+    return pack_effects(unit, pictures, art, side, source_cell, source_scale)
+
+
+def pack_effects(unit, pictures, art, side, source_cell, source_scale):
+    groups = []
+    for name, frames in pictures.items():
         extent = max(abs(p-side//2) for frame in frames for p in frame.getbbox())
         size = min(side, 2*extent+2)
         # Full-frame art with screen-relative anchors must keep the original margins.

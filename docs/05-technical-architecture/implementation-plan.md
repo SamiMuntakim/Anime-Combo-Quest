@@ -261,7 +261,7 @@ A side-view 2D plaza screen. Each player is drawn as their chosen pixel unit (fo
 ## 7. Content & Art Pipeline
 
 ```text
-assets/characters/<unit_id>/  (128×128 frames + Timeline.json or manifest.json)
+assets/sprites/Heroes/<Name>-84px/Normal/  (84px artwork and per-unit manifest.json)
    └─ tools/sprites/import_character.py
         └─ src/client/Battle/SpriteData/<unit_id>/  (clips, timings, pixels)
              └─ before launch: upload sheets → rbxassetid → Data/VisualManifests.luau

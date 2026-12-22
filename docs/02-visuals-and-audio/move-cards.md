@@ -20,7 +20,7 @@ The four looks below are **original characters**. They keep the existing kits an
 | Shared: idle 4, dash 2, hurt 1, airborne 2, knockdown 1, knockback 1, KO 1 | 12 |
 | **Total per unit** | **50** |
 
-Files: see `assets/characters/README.md` for the folder layout and import command.
+Files: see `assets/sprites/README.md` for the folder layout and import command.
 
 ## 2. Prompt template
 
@@ -47,7 +47,7 @@ Effects use their own prompt:
 
 ## 4. Storm Duelist (`lightning_avenger`)
 
-> **Status:** not what is in the game. The imported art and its own move cards are in `assets/characters/LightningAvenger-Sprites/`.
+> **Status:** not what is in the game. The current art is in `assets/sprites/Heroes/Lightning-Avenger-84px/Normal/`.
 
 ### Attack: Arc Slash — 6 frames, 3 hits
 1. Sabre drawn back
@@ -90,7 +90,7 @@ Effects use their own prompt:
 
 ## 5. Blink Courier (`yellow_flash`)
 
-> **Status:** not what is in the game. The imported art and its own move cards are in `assets/characters/yellow_flash/`.
+> **Status:** not what is in the game. The current art is in `assets/sprites/Heroes/Yellow-Flash-84px/Normal/`.
 
 ### Attack: Marked Rings — 6 frames, 3 hits, Defense Down
 1. Rings crossed at the chest
@@ -137,7 +137,7 @@ Effects use their own prompt:
 
 ## 6. Echo Acrobat (`orange_fox_ninja`)
 
-> **Status:** not what is in the game. The imported art and its own move cards are in `assets/characters/orange_fox_ninja/`.
+> **Status:** not what is in the game. The current art is in `assets/sprites/Heroes/Orange-Fox-Ninja-84px/Normal/`.
 
 Paper doubles reuse the body frames with a paper tint, so they need no extra body art.
 

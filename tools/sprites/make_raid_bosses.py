@@ -249,7 +249,24 @@ def enlarge(timeline):
 
 
 def main():
-    import_character.COLUMNS = 4  # 1024 pixels
+    if not PIRATES.is_dir():
+        catalog = import_character.roster()
+        for unit in catalog:
+            if unit.startswith("raid_"):
+                import_character.main(unit, catalog)
+        if len(sys.argv) > 1:
+            rows = []
+            for unit in catalog:
+                if unit.startswith("raid_"):
+                    with Image.open(catalog[unit]["folder"] / "body.png") as sheet:
+                        rows.append(sheet.convert("RGBA"))
+            preview = Image.new("RGBA", (max(row.width for row in rows), sum(row.height for row in rows)))
+            y = 0
+            for row in rows:
+                preview.paste(row, (0, y))
+                y += row.height
+            preview.save(sys.argv[1])
+        return
     import_character.SCALE = 1.5  # at 2 the horns would be behind the battle's buttons
     rows = []
     for name, boss in BOSSES.items():

@@ -1,0 +1,1902 @@
+{
+  "unit": "shrine_tyrant",
+  "cell": [
+    128,
+    128
+  ],
+  "pivot": [
+    64,
+    116
+  ],
+  "atlas": {
+    "idle": [
+      "body",
+      0,
+      4
+    ],
+    "chase": [
+      "body",
+      1,
+      8
+    ],
+    "attack": [
+      "body",
+      2,
+      6
+    ],
+    "skill": [
+      "body",
+      3,
+      10
+    ],
+    "ult": [
+      "body",
+      4,
+      14
+    ],
+    "dash": [
+      "body",
+      5,
+      2
+    ],
+    "hurt": [
+      "body",
+      6,
+      1
+    ],
+    "airborne": [
+      "body",
+      7,
+      2
+    ],
+    "knockdown": [
+      "body",
+      8,
+      1
+    ],
+    "knockback": [
+      "body",
+      9,
+      1
+    ],
+    "ko": [
+      "body",
+      10,
+      1
+    ],
+    "cut": [
+      "fx",
+      0,
+      4
+    ],
+    "drive": [
+      "fx",
+      1,
+      4
+    ],
+    "rend": [
+      "fx",
+      2,
+      4
+    ],
+    "nick": [
+      "fx",
+      3,
+      4
+    ],
+    "arrow": [
+      "fx",
+      4,
+      4
+    ],
+    "inferno": [
+      "fx",
+      5,
+      4
+    ],
+    "altar": [
+      "fx",
+      6,
+      4
+    ],
+    "cleave": [
+      "fx",
+      7,
+      4
+    ]
+  },
+  "fxCell": 176,
+  "scale": 2,
+  "displaySize": 185.90476,
+  "standingHeight": 120,
+  "anchors": {},
+  "slots": {
+    "ATTACK": "attack",
+    "SKILL": "skill",
+    "CHASE": "chase",
+    "ULT": "ult"
+  },
+  "timeline": {
+    "cell": 128,
+    "feet": [
+      64,
+      116
+    ],
+    "body": {
+      "idle": {
+        "start": 0,
+        "loop": true,
+        "frames": [
+          {
+            "ms": 200
+          },
+          {
+            "ms": 200
+          },
+          {
+            "ms": 200
+          },
+          {
+            "ms": 200
+          }
+        ]
+      },
+      "chase": {
+        "start": 4,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 50,
+            "hand": [
+              88,
+              93
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              92,
+              64
+            ],
+            "hit": true,
+            "hits": [
+              0,
+              50
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              95,
+              109
+            ],
+            "hit": true,
+            "hits": [
+              0,
+              50
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              83,
+              77
+            ],
+            "hit": true,
+            "hits": [
+              0,
+              50
+            ]
+          },
+          {
+            "ms": 50,
+            "hand": [
+              83,
+              71
+            ],
+            "hit": true,
+            "hits": [
+              0
+            ]
+          },
+          {
+            "ms": 200,
+            "hand": [
+              76,
+              70
+            ],
+            "hit": true,
+            "hits": [
+              0
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              79,
+              71
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              75,
+              80
+            ]
+          }
+        ],
+        "clones": [],
+        "events": [
+          {
+            "effect": "cut",
+            "first": 2,
+            "last": 3,
+            "pin": [
+              93,
+              61
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "effect": "cut",
+            "first": 2,
+            "last": 4,
+            "pin": [
+              99,
+              77
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              }
+            ],
+            "delay": 50
+          },
+          {
+            "effect": "cut",
+            "first": 3,
+            "last": 4,
+            "pin": [
+              91,
+              98
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "effect": "cut",
+            "first": 3,
+            "last": 5,
+            "pin": [
+              101,
+              87
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              }
+            ],
+            "delay": 50
+          },
+          {
+            "effect": "cut",
+            "first": 4,
+            "last": 6,
+            "pin": [
+              92,
+              68
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "effect": "cut",
+            "first": 4,
+            "last": 6,
+            "pin": [
+              98,
+              86
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              }
+            ],
+            "delay": 50
+          },
+          {
+            "effect": "cut",
+            "first": 5,
+            "last": 6,
+            "pin": [
+              96,
+              72
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "effect": "drive",
+            "first": 6,
+            "last": 6,
+            "pin": [
+              114,
+              80
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              }
+            ]
+          }
+        ]
+      },
+      "attack": {
+        "start": 12,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 50,
+            "hand": [
+              69,
+              76
+            ]
+          },
+          {
+            "ms": 50,
+            "hand": [
+              73,
+              66
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              88,
+              69
+            ],
+            "hit": true,
+            "hits": [
+              0
+            ]
+          },
+          {
+            "ms": 50,
+            "hand": [
+              73,
+              58
+            ]
+          },
+          {
+            "ms": 150,
+            "hand": [
+              86,
+              87
+            ],
+            "hit": true,
+            "hits": [
+              0
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              71,
+              75
+            ]
+          }
+        ],
+        "clones": [],
+        "events": [
+          {
+            "effect": "rend",
+            "first": 3,
+            "last": 5,
+            "pin": [
+              144,
+              70
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "effect": "nick",
+            "first": 3,
+            "last": 5,
+            "pin": [
+              144,
+              70
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "effect": "rend",
+            "first": 5,
+            "last": 6,
+            "pin": [
+              144,
+              91
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "effect": "nick",
+            "first": 5,
+            "last": 6,
+            "pin": [
+              144,
+              91
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              }
+            ]
+          }
+        ]
+      },
+      "skill": {
+        "start": 18,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 100,
+            "hand": [
+              74,
+              84
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              79,
+              82
+            ],
+            "orb": [
+              70,
+              82
+            ],
+            "orbScale": 0.57
+          },
+          {
+            "ms": 50,
+            "hand": [
+              77,
+              79
+            ],
+            "orb": [
+              68,
+              78
+            ],
+            "orbScale": 0.55
+          },
+          {
+            "ms": 100,
+            "hand": [
+              87,
+              74
+            ],
+            "orb": [
+              72,
+              75
+            ],
+            "orbScale": 0.84
+          },
+          {
+            "ms": 50,
+            "hand": [
+              90,
+              73
+            ],
+            "orb": [
+              73,
+              71
+            ],
+            "orbScale": 0.91
+          },
+          {
+            "ms": 150,
+            "hand": [
+              90,
+              73
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              89,
+              75
+            ],
+            "hit": true,
+            "hits": [
+              0
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              88,
+              78
+            ],
+            "hit": true,
+            "hits": [
+              0
+            ]
+          },
+          {
+            "ms": 200,
+            "hand": [
+              85,
+              84
+            ],
+            "hit": true,
+            "hits": [
+              0
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              78,
+              89
+            ]
+          }
+        ],
+        "clones": [],
+        "events": [
+          {
+            "effect": "arrow",
+            "first": 6,
+            "last": 6,
+            "pin": [
+              104,
+              74
+            ],
+            "angle": 0,
+            "flight": 150,
+            "scale": 1
+          },
+          {
+            "effect": "inferno",
+            "first": 7,
+            "last": 8,
+            "pin": [
+              148,
+              79
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 0.32
+              },
+              {
+                "ms": 50,
+                "scale": 0.32
+              },
+              {
+                "ms": 50,
+                "scale": 0.32
+              },
+              {
+                "ms": 50,
+                "scale": 0.32
+              }
+            ]
+          },
+          {
+            "effect": "inferno",
+            "first": 8,
+            "last": 9,
+            "pin": [
+              148,
+              79
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 0.58
+              },
+              {
+                "ms": 50,
+                "scale": 0.58
+              },
+              {
+                "ms": 50,
+                "scale": 0.58
+              },
+              {
+                "ms": 50,
+                "scale": 0.58
+              }
+            ]
+          },
+          {
+            "effect": "inferno",
+            "first": 9,
+            "last": 9,
+            "pin": [
+              148,
+              79
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "effect": "arrow",
+            "first": 2,
+            "last": 5,
+            "pin": "orb",
+            "angle": 0
+          }
+        ]
+      },
+      "ult": {
+        "start": 28,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 150,
+            "hand": [
+              77,
+              79
+            ]
+          },
+          {
+            "ms": 150,
+            "hand": [
+              67,
+              75
+            ]
+          },
+          {
+            "ms": 150,
+            "hand": [
+              66,
+              73
+            ]
+          },
+          {
+            "ms": 250,
+            "hand": [
+              66,
+              75
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              67,
+              75
+            ],
+            "hit": true,
+            "hits": [
+              50
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              67,
+              73
+            ],
+            "hit": true,
+            "hits": [
+              0,
+              50
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              67,
+              75
+            ],
+            "hit": true,
+            "hits": [
+              0,
+              50
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              66,
+              74
+            ],
+            "hit": true,
+            "hits": [
+              0,
+              50
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              66,
+              71
+            ],
+            "hit": true,
+            "hits": [
+              0,
+              50
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              66,
+              72
+            ],
+            "hit": true,
+            "hits": [
+              0,
+              50
+            ]
+          },
+          {
+            "ms": 150,
+            "hand": [
+              69,
+              80
+            ],
+            "hit": true,
+            "hits": [
+              0,
+              50,
+              100
+            ]
+          },
+          {
+            "ms": 300,
+            "hand": [
+              81,
+              60
+            ],
+            "hit": true,
+            "hits": [
+              0,
+              50,
+              100,
+              150,
+              200,
+              250
+            ]
+          },
+          {
+            "ms": 200,
+            "hand": [
+              82,
+              80
+            ]
+          },
+          {
+            "ms": 150,
+            "hand": [
+              70,
+              76
+            ]
+          }
+        ],
+        "clones": [],
+        "events": [
+          {
+            "effect": "altar",
+            "first": 4,
+            "pin": [
+              28,
+              107
+            ],
+            "angle": 0,
+            "track": [
+              {
+                "ms": 50,
+                "cell": 0,
+                "x": 28,
+                "y": 107,
+                "scale": 0.17
+              },
+              {
+                "ms": 50,
+                "cell": 1,
+                "x": 28,
+                "y": 99,
+                "scale": 0.33
+              },
+              {
+                "ms": 50,
+                "cell": 2,
+                "x": 28,
+                "y": 90,
+                "scale": 0.5
+              },
+              {
+                "ms": 50,
+                "cell": 3,
+                "x": 28,
+                "y": 81,
+                "scale": 0.67
+              },
+              {
+                "ms": 50,
+                "cell": 0,
+                "x": 28,
+                "y": 73,
+                "scale": 0.83
+              },
+              {
+                "ms": 50,
+                "cell": 1,
+                "x": 28,
+                "y": 64,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 2,
+                "x": 28,
+                "y": 64,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 3,
+                "x": 28,
+                "y": 64,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 0,
+                "x": 28,
+                "y": 64,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 1,
+                "x": 28,
+                "y": 64,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 2,
+                "x": 28,
+                "y": 64,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 3,
+                "x": 28,
+                "y": 64,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 0,
+                "x": 28,
+                "y": 64,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 1,
+                "x": 28,
+                "y": 64,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 2,
+                "x": 28,
+                "y": 64,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 3,
+                "x": 28,
+                "y": 64,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 0,
+                "x": 28,
+                "y": 64,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 1,
+                "x": 28,
+                "y": 64,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 2,
+                "x": 28,
+                "y": 64,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 3,
+                "x": 28,
+                "y": 64,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 0,
+                "x": 28,
+                "y": 64,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 1,
+                "x": 28,
+                "y": 64,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 2,
+                "x": 28,
+                "y": 64,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 3,
+                "x": 28,
+                "y": 64,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 0,
+                "x": 28,
+                "y": 64,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 1,
+                "x": 28,
+                "y": 64,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 2,
+                "x": 28,
+                "y": 64,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 3,
+                "x": 28,
+                "y": 77,
+                "scale": 0.75
+              },
+              {
+                "ms": 50,
+                "cell": 0,
+                "x": 28,
+                "y": 90,
+                "scale": 0.5
+              },
+              {
+                "ms": 50,
+                "cell": 1,
+                "x": 28,
+                "y": 103,
+                "scale": 0.25
+              }
+            ],
+            "last": 13
+          },
+          {
+            "effect": "cleave",
+            "first": 5,
+            "last": 7,
+            "pin": [
+              108,
+              73
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              }
+            ],
+            "delay": 50
+          },
+          {
+            "effect": "cleave",
+            "first": 6,
+            "last": 7,
+            "pin": [
+              165,
+              85
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              }
+            ]
+          },
+          {
+            "effect": "cleave",
+            "first": 6,
+            "last": 8,
+            "pin": [
+              133,
+              58
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              }
+            ],
+            "delay": 50
+          },
+          {
+            "effect": "cleave",
+            "first": 7,
+            "last": 8,
+            "pin": [
+              176,
+              54
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              }
+            ]
+          },
+          {
+            "effect": "cleave",
+            "first": 7,
+            "last": 9,
+            "pin": [
+              117,
+              92
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              }
+            ],
+            "delay": 50
+          },
+          {
+            "effect": "cleave",
+            "first": 8,
+            "last": 9,
+            "pin": [
+              153,
+              67
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              }
+            ]
+          },
+          {
+            "effect": "cleave",
+            "first": 8,
+            "last": 10,
+            "pin": [
+              108,
+              73
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              }
+            ],
+            "delay": 50
+          },
+          {
+            "effect": "cleave",
+            "first": 9,
+            "last": 10,
+            "pin": [
+              165,
+              85
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              }
+            ]
+          },
+          {
+            "effect": "cleave",
+            "first": 9,
+            "last": 11,
+            "pin": [
+              133,
+              58
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              }
+            ],
+            "delay": 50
+          },
+          {
+            "effect": "cleave",
+            "first": 10,
+            "last": 11,
+            "pin": [
+              176,
+              54
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              }
+            ]
+          },
+          {
+            "effect": "cleave",
+            "first": 10,
+            "last": 11,
+            "pin": [
+              117,
+              92
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              }
+            ],
+            "delay": 50
+          },
+          {
+            "effect": "cleave",
+            "first": 11,
+            "last": 12,
+            "pin": [
+              153,
+              67
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              }
+            ]
+          },
+          {
+            "effect": "cleave",
+            "first": 11,
+            "last": 12,
+            "pin": [
+              108,
+              73
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              }
+            ],
+            "delay": 50
+          },
+          {
+            "effect": "cleave",
+            "first": 11,
+            "last": 12,
+            "pin": [
+              165,
+              85
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              }
+            ],
+            "delay": 100
+          },
+          {
+            "effect": "cleave",
+            "first": 12,
+            "last": 12,
+            "pin": [
+              133,
+              58
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              }
+            ]
+          },
+          {
+            "effect": "cleave",
+            "first": 12,
+            "last": 12,
+            "pin": [
+              176,
+              54
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              }
+            ],
+            "delay": 50
+          },
+          {
+            "effect": "cleave",
+            "first": 12,
+            "last": 12,
+            "pin": [
+              117,
+              92
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              }
+            ],
+            "delay": 100
+          },
+          {
+            "effect": "cleave",
+            "first": 12,
+            "last": 13,
+            "pin": [
+              153,
+              67
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              }
+            ],
+            "delay": 150
+          },
+          {
+            "effect": "cleave",
+            "first": 12,
+            "last": 13,
+            "pin": [
+              108,
+              73
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              },
+              {
+                "ms": 50,
+                "scale": 0.77
+              }
+            ],
+            "delay": 200
+          },
+          {
+            "effect": "cleave",
+            "first": 12,
+            "last": 13,
+            "pin": [
+              136,
+              49
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 1.55
+              },
+              {
+                "ms": 50,
+                "scale": 1.55
+              },
+              {
+                "ms": 50,
+                "scale": 1.55
+              },
+              {
+                "ms": 50,
+                "scale": 1.55
+              }
+            ],
+            "delay": 250
+          }
+        ]
+      },
+      "dash": {
+        "start": 42,
+        "loop": true,
+        "frames": [
+          {
+            "ms": 100
+          },
+          {
+            "ms": 100
+          }
+        ]
+      },
+      "hurt": {
+        "start": 44,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 150
+          }
+        ]
+      },
+      "airborne": {
+        "start": 45,
+        "loop": true,
+        "frames": [
+          {
+            "ms": 150
+          },
+          {
+            "ms": 150
+          }
+        ]
+      },
+      "knockdown": {
+        "start": 47,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 300
+          }
+        ]
+      },
+      "knockback": {
+        "start": 48,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 200
+          }
+        ]
+      },
+      "ko": {
+        "start": 49,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 600
+          }
+        ]
+      }
+    },
+    "effects": {
+      "cut": {
+        "start": 0,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "drive": {
+        "start": 4,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "rend": {
+        "start": 8,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "nick": {
+        "start": 12,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "arrow": {
+        "start": 16,
+        "count": 4,
+        "ms": 50,
+        "loop": true
+      },
+      "inferno": {
+        "start": 20,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "altar": {
+        "start": 24,
+        "count": 4,
+        "ms": 50,
+        "loop": true
+      },
+      "cleave": {
+        "start": 28,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      }
+    }
+  }
+}

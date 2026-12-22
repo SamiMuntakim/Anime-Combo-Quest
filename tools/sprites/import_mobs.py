@@ -1,20 +1,9 @@
-"""Turns a crew in assets/mobs/ into the sprite data the game reads.
-
-    python tools/sprites/import_mobs.py [faction]
-
-Reads the crew's roster.json, each enemy's manifest.json and frames, and the
-shared fx/ folder; or, for a crew drawn by make_duskveil.py, each enemy's own
-Timeline.json and fx/. Writes SpriteData/<faction>_<enemy>/, the same files
-import_character.py writes, with only the effects that enemy uses.
-"""
-import json
+"""Rebuild one or both enemy crews from the shared 84px sheets."""
 import sys
+import import_character
+from import_character import landing, one_per_tick, tracks
 
-from import_character import ROOT, build, landing, one_per_tick, tracks
-
-# faction id (the prefix of its enemies' ids in Data/Mobs.luau) -> folder
-CREWS = {"redwake": "Redwake-Pirates-Sprites", "duskveil": "Duskveil-Squad-Sprites"}
-MOVES = {"ATTACK": "attack", "SKILL": "skill"}
+CREWS = ("redwake", "duskveil")
 
 
 def convert(manifest):
@@ -48,17 +37,12 @@ def convert(manifest):
 
 
 def main(faction):
-    source = ROOT / "assets/mobs" / CREWS[faction]
-    for enemy in json.loads((source / "roster.json").read_text(encoding="utf-8"))["enemies"]:
-        if "timeline" in enemy:
-            path = source / enemy["timeline"]
-            timeline = json.loads(path.read_text(encoding="utf-8"))
-            build(f"{faction}_{enemy['id']}", timeline, path.parent / "body", path.parent / "fx", enemy["moves"])
-            continue
-        path = source / enemy["manifest"]
-        manifest = json.loads(path.read_text(encoding="utf-8"))
-        moves = {slot: name for slot, name in MOVES.items() if name in manifest["moves"]}
-        build(f"{faction}_{enemy['id']}", convert(manifest), path.parent / "body", source / "fx", moves)
+    catalog = import_character.roster()
+    if faction not in CREWS:
+        raise ValueError(f"Unknown crew: {faction}")
+    for unit in catalog:
+        if unit.startswith(faction + "_"):
+            import_character.main(unit, catalog)
 
 
 if __name__ == "__main__":

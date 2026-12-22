@@ -1,12 +1,9 @@
-"""Turns assets/characters/<unit_id>/ into the sprite data the game reads.
+"""Build Roblox sprites from the Heroes and Enemies folders in assets/sprites.
 
-    python tools/sprites/import_character.py lightning_avenger
+    python tools/sprites/import_character.py jade_empress
+    python tools/sprites/import_character.py --all
 
-Reads Body/, Effects/ and Timeline.json (or manifest.json, the other pack
-format: row-based atlas, clones, 50 ms ticks). PACKS lists units whose art is in
-another folder. Writes SpriteData/<unit_id>/:
-init.luau (clips, timings, attachment points) plus Body.luau and Effects.luau
-(run-length encoded pixels). No upload is needed to preview in Studio.
+The manifest conversion helpers also support the original art generators.
 """
 import resolution84
 import json
@@ -20,7 +17,6 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-COLUMNS = 8
 SCALE = 2  # 1 sprite pixel = 2 canvas pixels
 KEYS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXY"  # Z = transparent
 SOURCE_LIMIT = 190_000  # Roblox refuses scripts over 200,000 characters
@@ -378,9 +374,9 @@ def from_manifest(manifest, pack):
     return {"cell": manifest["cell"][0], "feet": manifest["pivot"], "body": body, "effects": effects}
 
 
-def main(unit):
+def import_legacy(unit):
     pack = PACKS.get(unit, {})
-    source = ROOT / "assets/characters" / pack.get("folder", unit)
+    source = resolution84.LEGACY / "assets/characters" / pack.get("folder", unit)
     # Packs name these folders in two ways.
     body_art = next(source / n for n in ("Body", "body") if (source / n).is_dir())
     effect_art = next(source / n for n in ("Effects", "fx") if (source / n).is_dir())
@@ -418,14 +414,83 @@ def build(unit, timeline, body_art, effect_art, moves):
     print(f"{unit}: {sum(map(len, images.values()))} body frames, {sum(e['count'] for e in art.values())} effect frames")
     height = (foot_y - images["idle"][0].getbbox()[1]) * SCALE
     ratio, anchors = resolution84.bodies(unit, images, timeline)
-    write_pixels(out / "Body.luau", atlas([(body[n]["start"], i) for n, i in images.items()], 128))
     pictures = {n: load(effect_art / n, e["count"], cell) for n, e in art.items()}
     sheet, rects = resolution84.effects(unit, pictures, art, ratio, cell, SCALE)
+    body_sheet = atlas([(body[n]["start"], i) for n, i in images.items()], 128)
+    emit(unit, timeline, moves, body_sheet, pictures, sheet, rects, anchors,
+         round(128*SCALE/ratio, 5), height, SCALE)
+
+
+SPRITES = ROOT / "assets/sprites"
+
+
+def roster():
+    catalog = {}
+    paths = list((SPRITES / "Heroes").glob("*/Normal/manifest.json"))
+    paths.extend((SPRITES / "Enemies").glob("*/*/Normal/manifest.json"))
+    for path in sorted(paths):
+        entry = json.loads(path.read_text(encoding="utf-8-sig"))
+        # Incoming art packs may have multiple forms and no game bindings yet.
+        if "unit" not in entry or "timeline" not in entry:
+            continue
+        unit = entry["unit"]
+        assert unit.isidentifier() and unit not in catalog, f"Invalid or duplicate unit: {unit}"
+        catalog[unit] = entry | {"folder": path.parent}
+    return catalog
+
+
+def save_preview(path, image):
+    if path.exists():
+        with Image.open(path) as old:
+            if old.size == image.size and old.convert("RGBA").tobytes() == image.tobytes():
+                return
+    image.save(path)
+
+
+def preview_sheet(entry, kind, clips, side):
+    sheet = Image.new("RGBA", (max(map(len, clips.values())) * side, len(clips) * side))
+    rows = set()
+    for name, frames in clips.items():
+        texture, row, count = entry["atlas"][name]
+        assert texture == kind and count == len(frames)
+        assert 0 <= row < len(clips) and row not in rows
+        rows.add(row)
+        for index, frame in enumerate(frames):
+            sheet.paste(frame, (index * side, row * side))
+    save_preview(entry["folder"] / f"{kind}.png", sheet)
+
+
+def main(unit, catalog=None):
+    entry = (catalog if catalog is not None else roster())[unit]
+    timeline, folder, side = entry["timeline"], entry["folder"], entry["fxCell"]
+    assert entry["cell"] == [128, 128] and entry["pivot"] == [64, 116]
+    body = timeline["body"]
+    images = {name: load(folder / "body" / name, len(c["frames"]), 128) for name, c in body.items()}
+    idle = images["idle"][0]
+    bounds = idle.getbbox()
+    assert bounds[3] - bounds[1] == 84, f"{unit}: expected 84px standing height"
+    body_sheet = atlas([(body[k]["start"], v) for k, v in images.items()], 128)
+    effects = {k: e for k, e in timeline["effects"].items() if not e.get("alias")}
+    pictures = {k: load(folder / "fx" / k, e["count"], side) for k, e in effects.items()}
+    save_preview(folder / "reference.png", idle)
+    preview_sheet(entry, "body", images, 128)
+    preview_sheet(entry, "fx", pictures, side)
+    sheet, rects = resolution84.pack_effects(unit, pictures, effects, side, timeline["cell"], entry["scale"])
+    emit(unit, timeline, entry["slots"], body_sheet, pictures, sheet, rects,
+         entry["anchors"], entry["displaySize"], entry["standingHeight"], entry["scale"])
+
+
+def emit(unit, timeline, moves, body_sheet, pictures, sheet, rects, anchors, display_size, height, scale):
+    cell, foot_y = timeline["cell"], timeline["feet"][1]
+    body, effects = timeline["body"], timeline["effects"]
+    out = ROOT / "src/client/Battle/SpriteData" / unit
+    out.mkdir(parents=True, exist_ok=True)
+    write_pixels(out / "Body.luau", body_sheet)
     write_pixels(out / "Effects.luau", sheet, small_colors(pictures))
     offsets = ", ".join(f"[{i}] = {lua(a)}" for i, a in anchors.items())
     lines = [
-        "return {", "\tcell = 128,", "\tfeetY = 116,", f"\tdisplaySize = {round(128*SCALE/ratio,5)},",
-        f"\tmotionCell = {cell},", f"\tmotionFeet = {foot_y},", f"\tmotionScale = {SCALE},",
+        "return {", "\tcell = 128,", "\tfeetY = 116,", f"\tdisplaySize = {display_size},",
+        f"\tmotionCell = {cell},", f"\tmotionFeet = {foot_y},", f"\tmotionScale = {scale},",
         f"\tanchors = {{ {offsets} }},", f"\tbodyHeight = {height},", "\tposes = {",
     ]
     lines += [f"\t\t{pose} = {lua(clip(body[name]))}," for pose, name in POSES.items()]
@@ -441,4 +506,8 @@ def build(unit, timeline, body_art, effect_art, moves):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    if not sys.argv[1:]:
+        sys.exit("Supply a unit ID or --all")
+    catalog = roster()
+    for unit_id in catalog if sys.argv[1:] == ["--all"] else sys.argv[1:]:
+        main(unit_id, catalog)
