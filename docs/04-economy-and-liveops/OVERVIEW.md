@@ -28,7 +28,7 @@ Own the **mathematical health of the game's currencies, progression faucets & si
 
 ## 3. Domain-Level Open Decisions
 
-- [ ] Confirm exact number of MVP currencies (keep as lean as possible: e.g., `GOLD`, `FREE_GEMS`, `UNIT_XP`, `GEAR_ORE` — and `PAID_GEMS` ONLY if PRD D-02 picks Option B!).
+- [x] MVP currencies: `GOLD`, `FREE_GEMS`, `PAID_GEMS`, `UNIT_XP`, `AWAKEN_MAT`, `GEAR_ORE` (PRD D-02).
 - [ ] Target F2P summon cadence: how many free pulls in Session 1 (e.g., 10–15), Week 1 (e.g., 40–50), and steady-state per week (e.g., 20–30)?
 - [ ] Weekly vs. Biweekly content update rhythm sustainable for the actual team size.
 
@@ -36,5 +36,5 @@ Own the **mathematical health of the game's currencies, progression faucets & si
 
 ## 4. Domain Planning Gate (Ready for Implementation)
 - [ ] Complete Faucet vs. Sink model simulated for Day 1, Day 7, and Day 30 F2P vs. Light Spender vs. Regular Spender.
-- [ ] Confirmed zero Robux-to-random-outcome leakage if Option A is chosen (or complete compliance wall if Option B).
+- [ ] Confirmed restricted players can't get `PAID_GEMS` or `FREE_GEMS` through Robux, gifts or trades.
 - [ ] Isolated Event Currency template locked before first live event.

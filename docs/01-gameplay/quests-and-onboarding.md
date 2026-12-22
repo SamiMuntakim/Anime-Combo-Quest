@@ -49,7 +49,7 @@
 | Stage `TBD (4–5)` | Manual Targeting + Focus Target + Element Triangle cues | Short visual cue |
 | Stage `TBD (6–8)` | Team Chase-Link Builder highlight (build your own 4-chain) | Short interactive puzzle stage! |
 | Stage `TBD (10)` | Gear Equipping & Upgrading + Infinite Waves | Yes |
-| Mid-Game (`TBD`) | Awakening, Reforging, Pets (Update 1) | Contextual unlock |
+| Mid-Game (`TBD`) | Awakening, Gear Upgrading, Pets (Update 1) | Contextual unlock |
 | Endgame (`TBD`) | Async PvP Arena, Raids (Update 2), Auction House (Update 2+) | Contextual unlock |
 
 ### 3.3 Quest Taxonomy & Structures *(TBD)*

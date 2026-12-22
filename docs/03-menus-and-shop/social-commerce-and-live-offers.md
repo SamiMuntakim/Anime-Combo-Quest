@@ -52,7 +52,7 @@
 | Bundle Name | Contents | Sum of Parts | Bundle Price (R) | True Savings | Notes |
 |---|---|---|---|---|---|
 | **All-Pass Bundle** | All launch Passes (e.g., 3x Speed, VIP, 2x Drops, Bigger Bag) | `TBD` | `~799–999 R` | `~15–20%` | Top performer in `Y10`; check already-owned rule |
-| **Themed Skin Set** (4–5 Skins) | Seasonal skins for 4–5 popular units (like APL's Snowfall/Frost Set) | `TBD` | `~999–1,299 R` | `~25–35%` | Giftable Dev Product! |
+| **Themed Skin Set** (5 Skins) | Seasonal skins for 5 popular units (like APL's Frost Set) | `TBD` | `1,999 R` | `TBD` | Giftable Dev Product! |
 | **Cosmetic Starter Pack** | Recolor + Finisher SFX + Hub Aura | `TBD` | `~99–149 R` | `~25%` | Pure looks, great mid-step |
 
 ### 3.3 Whole-Server Boosts & Hub Celebrations *(TBD — Phase 3)*

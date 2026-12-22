@@ -85,8 +85,8 @@ local list: { UnitDef } = {
 	{
 		id = "lotus_sage",
 		name = "Lotus Sage",
-		rarity = "EPIC",
-		element = "LIGHT",
+		rarity = "RARE",
+		element = "FIRE",
 		role = "HEALER",
 		grades = { hp = "A", atk = "A", def = "B", crit = "D" },
 		kit = kit("lotus_sage"),
@@ -119,7 +119,7 @@ local list: { UnitDef } = {
 	{
 		id = "orange_fox_ninja",
 		name = "Orange Fox Ninja",
-		rarity = "LEGENDARY",
+		rarity = "EPIC",
 		element = "WIND",
 		role = "DPS",
 		grades = { hp = "S", atk = "B", def = "C", crit = "C" },
@@ -130,7 +130,7 @@ local list: { UnitDef } = {
 	{
 		id = "crimson_crow",
 		name = "Crimson Crow",
-		rarity = "LEGENDARY",
+		rarity = "EPIC",
 		element = "DARK",
 		role = "SUPPORT",
 		grades = { hp = "B", atk = "A", def = "C", crit = "B" },
@@ -141,7 +141,7 @@ local list: { UnitDef } = {
 	{
 		id = "limitless_frost",
 		name = "Limitless Frost",
-		rarity = "LEGENDARY",
+		rarity = "MYTHIC",
 		element = "LIGHT",
 		role = "DPS",
 		grades = { hp = "B", atk = "A", def = "B", crit = "C" },
@@ -163,7 +163,7 @@ local list: { UnitDef } = {
 	{
 		id = "tidebreaker",
 		name = "Tidebreaker",
-		rarity = "LEGENDARY",
+		rarity = "EPIC",
 		element = "WATER",
 		role = "DPS",
 		grades = { hp = "A", atk = "B", def = "B", crit = "C" },

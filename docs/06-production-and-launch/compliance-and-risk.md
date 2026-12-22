@@ -17,11 +17,11 @@
 ## 2. Locked Foundations (from `POLICY_AND_ETHICS.md` & `x-roblox-guidance`)
 
 ### The 10 Ethics Lines We Never Cross
-1. No paid dice rolls where a fixed price would do (if random exists, every result is also directly obtainable).
+1. Paid summons are allowed (PRD D-02), but always with full odds shown, and never for restricted players.
 2. No false scarcity (no restarting timers, no fake permanent sales, no pushy wording to minors).
-3. Never invent pain/waits just to sell the cure (free 1x/2x speed & summon skip!).
+3. Never invent pain/waits just to sell the cure. 1x/2x speed and in-battle skips are free. *Accepted exception (PRD D-04): summon-animation skip is a paid pass, as in APL.*
 4. Never sell ways to hurt/steal from another player.
-5. Never sell winning in PvP / competitive modes.
+5. Never sell stats or wins in PvP / competitive modes. *Accepted: paid summons can give strong units sooner (PRD D-04).*
 6. No purchase pop-up on join, on loss, or before first-session fun.
 7. Show exact live Robux price upfront; avoid deceptive leftover currency traps.
 8. Never reset or punish a missed daily login.
@@ -45,7 +45,7 @@
 |---|---|---|---|
 | **US Adult (18+)** | US, 18+ (no 3D avatar; experience set to R15 default) | Full eligible shop; qualifies for $0.0054/R DevEx rate; 13+ Rewarded Video eligible | [ ] |
 | **US Child (12)** | US, Age 12 | Zero Rewarded Video buttons (sees free play equivalent instead); plain non-pushy UI wording | [ ] |
-| **Australia (Any Age)** | AU (`ArePaidRandomItemsRestricted = true`) | Paid random pulls server-blocked; Direct-Purchase Shelf / Earnable-Only Summons cleanly accessible | [ ] |
+| **Australia (Any Age)** | AU (`ArePaidRandomItemsRestricted = true`) | Paid random pulls server-blocked; bundles and VIP shown without gems; direct-purchase units and earned-Gem summons work | [ ] |
 | **UK Minor (15)** | UK, Age 15 | Same restricted-region server enforcement + Direct Shelf | [ ] |
 | **Brazil Minor / Unverified** | BR, Age 15 | Same restricted-region server enforcement + Direct Shelf | [ ] |
 | **Belgium / Netherlands** | BE / NL | Same restricted-region server enforcement + `IsPaidItemTradingAllowed` verified | [ ] |
@@ -54,7 +54,7 @@
 ### 3.2 Maturity Questionnaire & Kids & Select Qualification Checklist *(TBD)*
 - [ ] **Creator Prerequisites (Start Early!):** ID-verified creator account, 2FA enabled, active Roblox Plus/Premium held ≥ 2 months (or refundable fee plan).
 - [ ] **Target Maturity Rating:** `Minimal` or `Mild` (cartoon/pixel combat, zero realistic blood/gore, zero simulated gambling!) so the game qualifies for **both Kids (5–8) & Select (9–15)** once 100 Highly Engaged Players are reached!
-- [ ] **Questionnaire Accuracy:** Ensure Paid Random Items declaration matches PRD D-02 accurately (Option A = NO paid random items → cleanest Mild rating & global reach!).
+- [ ] **Questionnaire Accuracy:** Declare **Paid Random Items = yes** (PRD D-02). Check how this affects the target rating above and the Australia IARC rating before launch.
 - [ ] **100 Highly Engaged Players (HEP) Launch Plan:** Track hourly progress in Creator Hub → Publish Settings → Manage Audience during 16+ trial phase.
 
 ### 3.3 IP / DMCA Risk Mitigation & Rapid-Response SOP *(TBD)*
@@ -67,7 +67,7 @@
 ### 3.4 Master Pre-Launch Compliance Checklist *(Derived from `POLICY_AND_ETHICS.md` §8 & `PLAYBOOK.md`)*
 - [ ] Every item clearly lists exact contents, permanence/duration, and shows a live preview on the player's own unit.
 - [ ] Every discount was genuinely sold at the higher price; no timer restarts.
-- [ ] Every random item (if Option B) shows live odds totaling 100.00% and never produces an empty result.
+- [ ] Every random item shows live odds totaling 100.00% and never produces an empty result.
 - [ ] Server refuses any disallowed purchase/summon/trade; refunded products revoke cleanly.
 - [ ] Repeated `ProcessReceipt` grants once; crash-then-rejoin still delivers item; Free Trials never persist permanently.
 - [ ] **"10-Year-Old Tester Check":** A 10-year-old tester can accurately explain what each shop item costs and what they receive.
@@ -83,7 +83,8 @@
 
 ## 5. Open Questions
 
-- [ ] Confirm whether **Option A** (100% earnable-only Summons + direct fixed-price Robux Shelf/Skins/Passes) is adopted so we can honestly check **"No Paid Random Items"** on the Maturity Questionnaire and keep global Mild / Australia IARC eligibility spotless!
+- [x] Paid random items are in the game (PRD D-02), so "No Paid Random Items" can't be declared.
+- [ ] Does declaring them rule out the Kids & Select plan in §3.2?
 
 ---
 

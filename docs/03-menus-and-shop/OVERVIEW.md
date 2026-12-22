@@ -11,7 +11,7 @@ Own the **complete non-combat UI/menu experience AND the entire monetization sto
 
 ### Inherited Monetization & Ethics Non-Negotiables
 1. **Products over Passes (`PLAYBOOK.md` & `YOUTUBE_ADDENDUM.md`):** Keep Passes to ~5–7 genuinely permanent perks (priced `99–799 R` so Roblox promotes them). Make everything repeatable, giftable, or cosmetic-edition a **Developer Product**.
-2. **Four-Step Price Ladder:** `25–49 R` → `99–199 R` → `299–499 R` → `799–1,299 R` (ethical ceiling ~1,299–1,999 R; never 5,000+ R predatory packs aimed at kids).
+2. **Four-Step Price Ladder:** `25–49 R` → `99–199 R` → `299–499 R` → `799–1,999 R` (1,999 R is the hard ceiling, PRD D-04).
 3. **Gifts on Core SKUs (84/100 top earners & APL):** Every core pass, skin, and bundle gets a separate gift Developer Product with ownership check, `GetUsersPriceLevelsAsync` region check, and receiver opt-out toggle.
 4. **Zero Regret / Policy-Clean UX (`POLICY_AND_ETHICS.md`):**
    - **No pop-ups on join or defeat.**
@@ -19,7 +19,7 @@ Own the **complete non-combat UI/menu experience AND the entire monetization sto
    - **Live prices only** (fetched via Roblox API at runtime so Plus 10–20% discounts & Regional Pricing show accurately).
    - **Every item has a clear custom picture, plain name, and exact contents description**, and **Roblox's built-in Shop icon is switched ON**.
    - **Paid Random Items strictly gated** by `PolicyService` with live 100% odds AND a **Direct-Purchase / Deterministic Shelf** for restricted regions (Australia, UK <18, Brazil <18/unverified, Belgium/Netherlands).
-   - **Never sell PvP wins or invent pain to sell the cure** (keep basic 1x/2x battle speed & summon animation skip FREE—avoiding APL's #1 player complaint!).
+   - **Never sell PvP wins or invent pain to sell the cure** (1x/2x battle speed and in-battle animation skip stay free; 3x speed and summon skip are paid, PRD D-04).
 
 ---
 
@@ -48,8 +48,8 @@ Own the **complete non-combat UI/menu experience AND the entire monetization sto
 
 ## 4. Domain-Level Open Decisions
 
-- [ ] Lock **PRD D-02** (Free-only Summons + Paid Direct Shelf vs. Dual-Currency Compliant Summons + Restricted-Region Direct Shelf).
-- [ ] Confirm exact MVP Pass list (aim for 5–6 crisp passes: e.g., `VIP`, `2x Drops`, `3x Speed`, `Bigger Gear Bag`, `Extra Team Slots`, plus `All-Pass Bundle` as a Dev Product!).
+- [x] **PRD D-02** locked: the APL model.
+- [x] Pass list: `VIP`, `2x Drops`, `3x Speed`, `Bigger Gear Bag`, `Skip Summon Animation`, plus `Pet Storage` in Update 1.
 - [ ] Confirm whether Rewarded Video (13+ only, capped 3–4/day, fixed non-required reward like cosmetic try-on or free daily gem bonus) launches in Phase 3 or later.
 
 ---

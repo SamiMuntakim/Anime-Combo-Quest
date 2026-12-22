@@ -34,7 +34,8 @@ Every single line below is a **hard launch requirement** (built in Phase 1 BEFOR
 Define exact top-level profile structure (with explicit `schemaVersion` for safe future migrations):
 - [ ] `meta`: `schemaVersion`, `createdAt`, `lastLoginUtc`, `cumulativeDaysPlayed`, `ftueStep`, `settings` (audio, vfxQuality, refuseGiftRequests, autoSkipDefault)
 - [ ] `currencies`: exact canonical map from `CONTRACTS.md` (with single-entry audit ledger helper)
-- [ ] `roster`: map of `unitId -> { level, xp, awakeningTier, shards, equippedGearIds, equippedSkinId }`
+- [ ] `roster`: map of `unitId -> { level, xp, awakeningTier, grade (0–5), equippedGearIds, equippedSkinId }`
+- [ ] `spareCopies`: map of `copyId (UUID) -> { unitId, createdAt, originSource }`, Legendary/Mythic only ([CONTRACTS.md](../CONTRACTS.md) §2.1)
 - [ ] `teams`: saved 4-slot loadouts (`slots[1..4]`, `petId`, `showcaseUnitId`) + `pvpDefenseSnapshot`
 - [ ] `inventory`:
   - `gear`: map of `itemInstanceId (UUID) -> { gearDefId, rarity, level, substats, createdAt, originSource, isTradeable }` *(Phase 5 AH-ready!)*

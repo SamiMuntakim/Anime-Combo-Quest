@@ -224,7 +224,7 @@ Async Arena (Update 1) uses `BattleSim.run` upfront with both teams on AI and st
 
 - `Players.CharacterAutoLoads = false` — no 3D avatar. Camera is fixed/unused; a full-screen `ScreenGui` (`IgnoreGuiInset = true`, `ScreenInsets = DeviceSafeInsets` for HUD) is the whole game.
 - **Virtual canvas:** an 852×480 `Frame` scaled with `UIScale` to fit any screen; the backdrop extends past it to the screen edges, so there are no black bars. All art, text and panels use one pixel size (2 canvas px), and on computers the scale snaps so that pixel covers a whole number of screen pixels. All positions in data/templates use these reference pixels (matching the review's trajectory table). Landscape only.
-- Sprites: 64×64 source cells drawn at 2× (128 reference px) with `ResamplerMode = Pixelated`. Final screen scale is rarely an exact integer on phones; on modern high-DPI screens this is acceptable — check on a real low-end Android early.
+- Sprites: 128×128 source cells drawn at 2× (256 reference px) with `ResamplerMode = Pixelated`. Final screen scale is rarely an exact integer on phones; on modern high-DPI screens this is acceptable — check on a real low-end Android early.
 - Layering via `ZIndex` bands: background → back lane → units (sorted by Y) → VFX → floating numbers → HUD → cut-ins → modals.
 
 ### 5.2 Building blocks
@@ -252,7 +252,7 @@ A side-view 2D plaza screen. Each player is drawn as their chosen pixel unit (fo
 - **DataService:** ProfileStore, one profile per player, `schemaVersion` + ordered migration functions from day 1. Profile schema follows [persistence-and-commerce-infra.md §3.1](./persistence-and-commerce-infra.md). Gear instances get server-generated IDs from day 1.
 - **Client store:** server sends a full profile projection on join, then small deltas after every mutation; client screens read only from this store.
 - **LedgerService:** the *only* code path that adds/removes currencies and items. Every call takes a `reason` and logs it (feeds `AnalyticsService` economy events). Refuses negatives.
-- **SummonService:** server rolls, saves pity + result, *then* replies with the reveal. Odds table generated from `Banners.luau` (validator enforces 100.00%). With earnable-only gems (review recommends PRD D-02 Option A), there's no paid-random path to gate — but `PolicyGate` still loads on join (pcall, restricted-by-default) for trading/ads later.
+- **SummonService:** server rolls, saves pity + result, *then* replies with the reveal. Odds table generated from `Banners.luau` (validator enforces 100.00%). Every banner is a paid random item (PRD D-02), so `PolicyGate` loads on join (pcall, restricted-by-default) and is checked on every paid summon, purchase, gift and trade.
 - **CommerceService:** single `ProcessReceipt` handler → look up `ProductDef` → idempotency check on `receiptId` in profile → grant through Ledger → wait for save → `PurchaseGranted`. Game passes are checked live through `MarketplaceService` (the ownership/free-trial API named in the persistence doc) and never stored in the profile. Built and tested in Phase 1 even though nothing is sold until the public test.
 - **AnalyticsService:** Roblox `AnalyticsService` funnel (FTUE steps), economy (Ledger sources/sinks) and custom events, plus a few internal counters (battle length, chain length, auto vs manual).
 
@@ -261,14 +261,13 @@ A side-view 2D plaza screen. Each player is drawn as their chosen pixel unit (fo
 ## 7. Content & Art Pipeline
 
 ```text
-Aseprite file (64×64 cells, tagged poses)
-   └─ aseprite -b --sheet-pack --data json
-        └─ tools/pack_sprites.luau → frame map {IDLE={0,3}, DASH={4,5}, ...}
-             └─ tools/upload_assets.luau (Open Cloud) → rbxassetid
-                  └─ Data/VisualManifests.luau entry  (sheetId, frames, pivot, emitters, portraitId, fallbackId)
+assets/characters/<unit_id>/  (128×128 frames + Timeline.json or manifest.json)
+   └─ tools/sprites/import_character.py
+        └─ src/client/Battle/SpriteData/<unit_id>/  (clips, timings, pixels)
+             └─ before launch: upload sheets → rbxassetid → Data/VisualManifests.luau
 ```
 
-- Use the review's packed frame contract (31 frames, `IDLE 0–3 … KO 30` on a 512×512 sheet) so every unit plays through the same code.
+- Every unit uses the 50-frame contract in [CONTRACTS.md](../CONTRACTS.md) §6.2, so they all play through the same code.
 - `UnitDef.visualManifestId` is the only link to art; a skin is just a manifest override. A server-controlled "disabled manifests" list swaps any unit to its fallback without a code release (IP takedown response).
 - **Placeholder-first:** until real art exists, generate manifests pointing at simple colored silhouette sheets so all code and timing work is unblocked by art.
 - **Content validators** (`tests/content/validate.luau`, in CI): IDs resolve, every unit has exactly 5 kit parts, passives never apply combo states, no Super Armor + Taunt, chase triggers are valid states, banner odds sum to 100%, products have icon + description, IP blocklist on names.
@@ -330,7 +329,7 @@ ProfileStore + migrations, Ledger, client store; Team Builder with chase-link ar
 **Exit:** join → fight → earn → upgrade → fight harder, saved across sessions; measured cost of one real unit.
 
 ### M5 — Public MVP (4–8 weeks)
-Ten units, ten story stages, Infinite Waves, summons + pity + odds UI, awakening + duplicates→shards, 2 deterministic gear slots, daily quests, FTUE flow, 2D social hub with presence, CommerceService + 3 products, AnalyticsService funnels, Policy gate, phone QA pass, remaining move templates + VFX library.
+Twelve units, ten story stages, Infinite Waves, summons + pity + odds UI, awakening, duplicate grades (+0 to +5), 2 deterministic gear slots, daily quests, FTUE flow, 2D social hub with presence, CommerceService + 3 products, AnalyticsService funnels, Policy gate, phone QA pass, remaining move templates + VFX library.
 **Exit:** PRD Phase 2 gates (stable saves, tested purchases, playable first 15 minutes on phones).
 
 ### Later (in order)
@@ -346,7 +345,7 @@ Pets → Super Armor units → Async Arena (`BattleSim.run`, MemoryStore matchma
 | Q2 | Menu UI approach | React-Lua or Fusion for menus; imperative battle stage. Pick whichever you'll actually be comfortable debugging. | Menus are ~60% of client code; declarative state saves a lot of bug-hunting. |
 | Q3 | ~~Status list & stats~~ | **Fixed 2026-12-21:** CONTRACTS.md now matches GDD v0.8 (11 statuses, 5 stats, no status chance/resist). | Shapes `Statuses.luau`, `Damage.luau` and gear stats. |
 | Q4 | ~~Parody vs. original~~ | **Decided 2026-12-21: anime parodies** that look and fight like the originals, with fake names only ([CONTRACTS.md](../CONTRACTS.md) §7). | Fallback manifests + the disabled-manifest list are mandatory, not optional. |
-| Q5 | Summon model (PRD D-02) | Option A, earnable-only gems. | Removes paid-random gating from Summon/Commerce code. |
+| Q5 | ~~Summon model~~ | **Decided 2026-12-22: the APL model** (PRD D-02), with Paid Gems and a paid 10x summon. | `PolicyGate` must cover summons, shop, gifts and trades. |
 | Q6 | Starting numbers (`K`, multipliers, status values) | Put review §8.2 values in `Config.luau`, then tune with the balance harness. | No code dependency — that's the point of `Config.luau`. |
 
 ---

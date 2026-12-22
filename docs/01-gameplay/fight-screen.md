@@ -20,7 +20,7 @@
 - **Combo states clearly animated on screen** (`High Float`, `Low Float`, `Knockdown`, `Knockback`) with chasers dashing/teleporting to the target's live position.
 - **Big escalating Combo Counter** during chains (e.g., `16 HITS!`), escalating VFX/audio intensity at **10 hits** and **20 hits**.
 - **Status icons + turn counters** displayed cleanly above each unit.
-- **Controls:** Auto toggle, Focus Target tap (during Auto), 1x / 2x speed (free!), potential 3x speed pass (`TBD` per PRD D-04), optional Skip Ult/Chain animation toggle (**free QoL**—avoid APL's 99 R skip-animation backlash!).
+- **Controls:** Auto toggle, Focus Target tap (during Auto), 1x / 2x speed (free!), 3x speed with a pass (PRD D-04), optional Skip Ult/Chain animation toggle (free).
 - **Monetization UX rule (from `POLICY_AND_ETHICS.md`):** **NEVER** show a purchase pop-up on defeat! Results screen on victory is a clean contextual moment for Starter Pack (after first win) or Next Stage / Replay.
 - **Phone-first:** Thumb-friendly bottom action bar, readable damage/combo text at small mobile screens, safe-area margins for notches/Roblox topbar.
 
@@ -53,7 +53,7 @@ Define the exact spatial map (landscape 16:9 mobile + desktop):
 ### 3.4 Battle Results & Retry / Next Loop *(TBD)*
 - [ ] **Victory Screen:** Star rating (`1–3★`?), MVP / Highest Combo achieved badge, Rewards strip (XP, Gold, Gems, Gear drops), **Next Stage** / **Replay** / **Hub** buttons (≤ 1 tap to keep session rolling!).
 - [ ] **Defeat Screen:** Zero guilt / zero purchase pop-up. Show *why* you lost + 1 actionable tip ("Level up units", "Try linking High Float → Knockdown", "Watch out for Water vs. Fire") + quick jump to Team/Upgrade screen.
-- [ ] **Infinite Waves Continue / Revive UX:** If Revive SKU (49 R, max 2/run, DOORS/APL style) is enabled in Endless/Boss Rush, specify calm non-panicked prompt (≥ 15s, no loss-screen ambush).
+- [ ] **Infinite Waves Continue / Revive UX:** If Revive SKU (49 R, max 3/run, DOORS/APL style) is enabled in Endless/Boss Rush, specify calm non-panicked prompt (≥ 15s, no loss-screen ambush).
 
 ---
 

@@ -22,7 +22,7 @@
   - *Epic (4):* Copy Eye Sensei (Wind/Support), Cherry Blossom Medic (Light/Healer), Three Blade Swordsman (Wind/DPS), Water Breath Swordsman (Water/DPS).
   - *Rare (2 in seed — **GAP: need more Rares!**):* Bamboo Muzzle Demon (Fire/Support), Hairpin Healer (Light/Healer).
 - **Rarity Design Rule:** Higher rarity = **better chase links & richer passives** (e.g., dual-trigger chases), NOT just raw stat inflation or extra kit slots.
-- **Super Armor Budget:** Legendary+ only, ≤ ~10% of roster (2 of ~16–20 launch units max), **NEVER paired with Taunt**.
+- **Super Armor Budget:** Legendary+ only, ≤ ~10% of roster (1 of the 12 launch units at most), **NEVER paired with Taunt**.
 - **IP Safety Naming Rule:** Epithet-style parody names only; original skill names; zero franchise/clan/village terms.
 
 ---
@@ -30,19 +30,20 @@
 ## 3. Structured Gaps to Fill
 
 ### 3.1 Launch Roster Size & Balance Matrix *(TBD)*
-*Notice a critical gap in the v0.6 seed draft:* It has **only 2 Rare units, 1 Tank, 1 Water unit, and 4 Wind units**! A healthy gacha + team-builder launch roster needs balanced coverage across rarities, roles, and elements so free players can actually build chains on Day 1.
+*Locked 2026-12-22 (PRD D-03): 12 launch units.*
 
-Target matrix to fill (e.g., **16–20 launch units** total — finalize count in PRD D-03):
+| Rarity | Count | Units | Notes |
+|---|---:|---|---|
+| `RARE` | 4 | Iron Monk (Tank, Water), Gale Ronin (DPS, Wind), Venom Shade (Support, Dark), Lotus Sage (Healer, Fire) | Free starter team. Art still to draw |
+| `EPIC` | 4 | Orange Fox Ninja (DPS, Wind), Crimson Crow (Support, Dark), Tidebreaker (DPS, Water), Cherry Blossom Medic (Healer, Light) | Medic art still to draw |
+| `LEGENDARY` | 3 | Yellow Flash (DPS, Light), Shrine Tyrant (DPS, Fire), Lightning Avenger (DPS, Dark) | |
+| `MYTHIC` | 1 | Limitless Frost (DPS, Light) | |
 
-| Rarity | Target Count | Tank | Healer | Support | DPS | Notes |
-|---|---|---|---|---|---|---|
-| `RARE` | `TBD (6–8)` | `TBD` | `TBD` | `TBD` | `TBD` | Must include a free starter 4-unit chain team! |
-| `EPIC` | `TBD (5–6)` | `TBD` | `TBD` | `TBD` | `TBD` | Mid-game team anchors |
-| `LEGENDARY` | `TBD (4–5)` | `TBD` | `TBD` | `TBD` | `TBD` | Banner chase targets (≤1–2 Super Armor) |
-| `MYTHIC` | `TBD (2–3)` | `TBD` | `TBD` | `TBD` | `TBD` | Headline chase enablers; save others for post-launch banners |
+The Legendary, Mythic and Epic units have finished art, except the Medic. In `Units.luau` the 4 Rares are still marked `isFixture` (hidden from players); remove that from each one when its art is in. Flame Fist stays a test unit and is not in the launch 12.
 
 Element balance check (`FIRE`, `WIND`, `WATER`, `LIGHT`, `DARK`):
-- [ ] Ensure at least 3 units per core element (`FIRE`, `WIND`, `WATER`) and 2–3 each in `LIGHT` / `DARK`.
+- [x] Launch 12: Fire 2, Wind 2, Water 2, Light 3, Dark 3. Add Fire, Wind and Water units first after launch.
+- [ ] Iron Monk is the only Tank. Add a second one early after launch.
 
 ### 3.2 Chase-Link Graph Coverage *(TBD)*
 Map every launch unit onto the 4-state directed graph so there are **no dead-end states**:
@@ -76,8 +77,8 @@ Source of truth: `src/shared/Data/Moves.luau` and `Passives.luau`. Percentages a
 | **Tidebreaker** | 100%, Knockback | 160%, Defense Up on self, Low Float | Strips 2 buffs, then 280%, Knockback | High Float → 45%, High Float again | **Rising Tide:** every chase takes 1 turn off his Ult |
 | **Cherry Blossom Medic** | 100%, High Float | Heals the lowest-HP ally 260%, removes 1 debuff, Attack Up on self | 150% to all, Regen on allies, Knockdown | Low Float → 45%, High Float | **Overflowing Bloom:** half of her healing past full HP becomes a Shield |
 
-### 3.4 Duplicate Unit & Awakening Design *(TBD — Blocked by PRD D-05)*
-- [ ] Define what pulling a duplicate unit converts into (e.g., Unit Shards + Universal Exchange Tokens for the Direct-Purchase Shelf).
+### 3.4 Duplicate Unit & Awakening Design
+- [x] Duplicates (PRD D-05): grade +1 each up to +5 for a small stat bonus, then a tradable copy (Legendary/Mythic) or Gold (Rare/Epic). See [CONTRACTS.md](../CONTRACTS.md) §2.1.
 - [ ] Define Awakening upgrade table per unit (which part upgrades: Passive + Ult, max Awakening tier, visual aura/border unlock).
 
 ### 3.5 Post-Launch Roster Expansion Cadence *(TBD)*

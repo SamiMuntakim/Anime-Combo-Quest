@@ -18,21 +18,23 @@
 
 - **Built LAST (`GAME_DESIGN.md` §6.6 & `GENRE_MONETIZATION_MAP.md`):** Item duplication bugs kill trading economies, and trading needs thousands of active players + support bandwidth (`MECHANICS_CATALOG.md` #12).
 - **Separate Policy Flag (`POLICY_AND_ETHICS.md` §3):** Server MUST check `IsPaidItemTradingAllowed` from `PolicyService` separately from `ArePaidRandomItemsRestricted`!
+- **Copies from paid summons:** these are paid items, so players without `IsPaidItemTradingAllowed` can't sell or buy them. Check each copy's `originSource`.
 - **Atomic Server-Only Execution:** Never trust client trade state; every listing, bid, escrow hold, and payout runs server-side with session-locked data (`ProfileStore`) + cross-server atomic coordination.
 - **Currency Sinks:** Non-refundable listing fee + sale tax % (e.g., `5–10%`) remove `GOLD` from circulation on every trade.
-- **Anti-Scam & Anti-RMT:** Full immutable trade ledger/audit trail, clear value-mismatch warnings, no off-platform RMT tolerance, and **no direct trading of Paid Random items** unless compliant and flagged.
+- **Anti-Scam & Anti-RMT:** Full immutable trade ledger/audit trail, clear value-mismatch warnings, no off-platform RMT tolerance, and Paid Random items are only traded between players whose policy allows it.
 
 ---
 
 ## 3. Structured Gaps to Fill (Pre-Launch Hooks vs. Phase 5 Full Spec)
 
 ### 3.1 Hooks Required in MVP / Wave 3A *(Lock Before Implementation!)*
-- [ ] Every tradeable item instance (Gear, future Pets, Tradeable Skins?) gets an immutable **UUID (`itemInstanceId`)**, `createdAt`, `originSource`, and `isTradeable` boolean on creation.
+- [ ] Every tradeable item instance (Gear, spare Legendary/Mythic unit copies, future Pets, Tradeable Skins?) gets an immutable **UUID (`itemInstanceId`)**, `createdAt`, `originSource`, and `isTradeable` boolean on creation.
 - [ ] Every ProfileStore save includes a `tradeLedger` / `pendingEscrow` slot reservation so migrating to Phase 5 requires zero schema breaks.
 
 ### 3.2 Full Auction House Spec *(Fill Only After Phase 3–4 Traction Gate!)*
-- [ ] **What Can Be Listed:** Crafted/dropped Gear (main MVP candidate per `GAME_DESIGN.md` §6.3), Pets, Limited Skins? Explicitly decide what stays soulbound (e.g., Starter units, Achievement titles, Free Gems).
-- [ ] **Auction Currency & Fees:** Trade currency (`GOLD` vs. tradeable token), listing fee (`TBD%`), sale tax (`TBD%`), listing duration (`24h / 48h`), max active listings per player (with optional fair extra listing slots!).
+- [x] **Units (Locked 2026-12-22, PRD D-05):** Only spare **Legendary and Mythic** copies can be listed, and only once the seller's own unit is at +5. The unit in use, and all Rare and Epic units, can't be traded.
+- [ ] **What Else Can Be Listed:** Crafted/dropped Gear (main MVP candidate per `GAME_DESIGN.md` §6.3), Pets, Limited Skins? Explicitly decide what stays soulbound (e.g., Starter units, Achievement titles, Free Gems).
+- [ ] **Auction Currency & Fees:** Trade currency (`GOLD` recommended. APL uses Gems, but then restricted players could receive Robux-bought gems through sales), listing fee (`TBD%`), sale tax (`TBD%`), listing duration (`24h / 48h`), max active listings per player (with optional fair extra listing slots!).
 - [ ] **Buyout vs. Bidding:** Fixed Buyout only (simpler, fewer cross-server race conditions!) vs. Bid + Buyout.
 - [ ] **Anti-Dupe & Rollback Architecture:** Escrow-first state machine (item removed from seller profile & committed BEFORE entering global AH MemoryStore/DataStore listing; idempotent claim receipts!).
 - [ ] **Account Eligibility Gate:** Minimum account age + story clear threshold (e.g., beat Ch. 2) to prevent burner bot accounts & trade-scam alts.

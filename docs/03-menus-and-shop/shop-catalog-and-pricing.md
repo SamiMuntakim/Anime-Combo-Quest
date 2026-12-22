@@ -24,13 +24,13 @@
   - Step 1 (Pocket entry): `25–49 R`
   - Step 2 (Core value): `99–199 R`
   - Step 3 (Showpiece / main pass): `299–499 R`
-  - Step 4 (Anchor / fan bundle): `799–1,299 R` (hard ethical ceiling TBD, avoid >1,999 R)
+  - Step 4 (Anchor / fan bundle): `799–1,999 R` (1,999 R is the hard ceiling, PRD D-04)
   - End prices in `9` (71% of passes / 60% of products in top 100); never use a `2 R` item as main seller (Floor Race trap).
 - **Live Prices & Regional Pricing:** Turn Regional Pricing ON; **never hard-code Robux numbers in UI**—always read live price via MarketplaceService so Plus 10–20% discounts and regional prices render accurately.
 - **Roblox Discovery Integration:** Every SKU has custom pixel icon + plain name + exact duration/benefit description; **Roblox Native Shop Icon** switched ON.
 - **What We Explicitly NEVER Sell:**
-  - Paid PvP stats / win immunity / un-earnable combat power
-  - Basic QoL hostages (keep 1x/2x battle speed & summon animation skip FREE!)
+  - Stats or PvP wins (paid summons can still give strong units sooner, PRD D-04)
+  - 1x/2x battle speed, Auto, and skipping chain/ult animations in battle (all free)
   - Stacked Luck passes (`MECHANICS_CATALOG.md` #8)
   - Missed-day streak repair (`POLICY_AND_ETHICS.md` line 8)
   - Conflict/steal/nuke items (`POLICY_AND_ETHICS.md` line 4)
@@ -47,14 +47,15 @@
 | 3 | **5-Battle 2x Loot Helper** | Dev Product | `29–49 R` | Next 5 PvE battles grant 2x Gold/XP/Gear drops (counts by battle, never ticks in lobby!) | Shop + Stage Prep screen |
 
 ### 3.2 Full Launch Shop — Permanent Passes (Target 5–6 Passes, 99–799 R) *(TBD)*
-*(Benchmarked against APL's 99–399 R shelf minus its hated summon-skip pass!)*
+*(Matches APL's shelf, PRD §7.1. Check prices in APL's own shop before setting them.)*
 
 | SKU ID | Pass Name | Draft Price (R) | Permanent Perk | Free Trial Safe? | Gift Product? |
 |---|---|---|---|---|---|
 | `PASS_3X_SPEED` | **3x Battle Speed** *(1x/2x FREE!)* | `149 R` | Unlocks 3x PvE playback speed (normal speed in future real-time PvP) | Yes (live check) | Yes (`149 R`) |
 | `PASS_BIGGER_BAG` | **Expanded Gear Bag** | `149 R` | `+250` gear storage slots | Check carefully! (Don't let trial permanently expand bag!) | Yes (`149 R`) |
-| `PASS_VIP` | **VIP Pass** | `299–399 R` | Gold VIP Hub/Chat tag, VIP Overlook, `+20%` PvE Gold/XP, small daily Free Gem claim | Careful on daily claim during trial | Yes (`299–399 R`) |
-| `PASS_2X_DROPS` | **2x PvE Gear & Material Drops** | `349–399 R` | Double PvE gear/material drop rate (PvE only; zero PvP stat boost) | Yes (live check) | Yes (`349–399 R`) |
+| `PASS_VIP` | **VIP Pass** | `199 R` | Gold VIP Hub/Chat tag, VIP Overlook, `+25%` gems from playing, daily gems (restricted players get a gem-free version) | Careful on daily claim during trial | Yes (`199 R`) |
+| `PASS_2X_DROPS` | **2x PvE Gear & Material Drops** | `399 R` | Double PvE gear/material drop rate (PvE only; no effect on summons) | Yes (live check) | Yes (`399 R`) |
+| `PASS_SKIP_SUMMON` | **Skip Summon Animation** | `99 R` | Skips summon animations; Mythic cutscenes still play | Yes (live check) | Yes (`99 R`) |
 | `PASS_PET_BAG` | **Expanded Pet Storage** *(Update 1)* | `149 R` | `+100` pet slots | Disable free trial if bag size | Yes (`149 R`) |
 | *(Optional)* | **Auto-Repeat Infinite Waves**? | `TBD` | Evaluate fairness vs. making Auto-Repeat free! | — | — |
 
@@ -67,12 +68,12 @@ Fill exact SKU tables across each fair category:
 - [ ] **Per-Battle / Session Helpers (Repeatable, Never Ticking in Lobby!):**
   - Next 5 / 15 PvE battles 2x XP or 2x Drops (`29 R` / `79 R` — *Practical Basketball* style!).
   - Offline / Idle Bonus Collector? (Only if idle chest exists; e.g., `19–39 R` double collect.)
-  - Endless / Boss Rush Revive (`49 R`, max 2/run, calm ≥15s prompt — `TBD`).
+  - Endless / Boss Rush Revive (`49 R`, max 3/run, calm ≥15s prompt).
 - [ ] **Escalating Extra Loadout / Roster Slots (APL Pattern):**
   - `+1 Team Preset` or `+50 Unit/Gear Slots`: escalating steps (`99 R` → `199 R` → `349 R`).
-- [ ] **Direct Unit Early-Unlocks / Shards (Compliant Shelf — Depends on PRD D-02):**
+- [ ] **Direct Unit Purchases (Required for restricted players, PRD D-02):**
   - Deterministic fixed prices (with free earnable path shown side-by-side on the card!).
-- [ ] **Currency Packs (Only if D-02 includes Paid Gems; otherwise skip or keep strictly non-random!):**
+- [ ] **Paid Gem Packs (PRD D-02):** `79 / 199 / 399 / 999 R`, double on first purchase. Not sold to restricted players.
   - Verify bigger packs ALWAYS give *better* value per Robux (never *Blade Ball*'s inverted bulk math!).
 
 ### 3.4 Spend Ceiling & Anti-Regret Safeguards *(TBD)*
@@ -92,7 +93,7 @@ Fill exact SKU tables across each fair category:
 
 ## 5. Open Questions
 
-- [ ] Should `PASS_3X_SPEED` unlock **3x speed** while `1x` and `2x` are 100% free? *(Gives great value to grinders without making F2P battles feel sluggish!)*
+- [x] `PASS_3X_SPEED` unlocks 3x; 1x and 2x are free (PRD D-04).
 - [ ] Which Passes should enable Roblox **Free Trials** (Dec 2026 feature: +4% spend/buyers), and which MUST keep Free Trials OFF (e.g., storage bag expansion where reverting storage is messy)?
 - [ ] Exact price of our Starter Pack (`49 R` per Playbook vs. `99 R` per APL)? *(Recommend `49 R` during Public Test to maximize first-purchase conversion!)*
 
@@ -102,5 +103,5 @@ Fill exact SKU tables across each fair category:
 
 - [ ] Every Phase 2 (3-SKU) and Phase 3 (Full Shop) item listed with SKU ID, Type, Price Step, Exact Grants, Trial Flag, Gift Flag, and Refund Behavior.
 - [ ] Zero passes exist for items that could reasonably sell more than once.
-- [ ] All prices sit cleanly across all 4 ladder steps (`25–49`, `99–199`, `299–499`, `799–1,299`) with honest bulk scaling.
+- [ ] All prices sit cleanly across all 4 ladder steps (`25–49`, `99–199`, `299–499`, `799–1,999`) with honest bulk scaling.
 - [ ] Cross-checked against `currency-and-sinks.md` and `compliance-and-risk.md`.
