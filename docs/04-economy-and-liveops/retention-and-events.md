@@ -1,6 +1,7 @@
-# Sub-Plan: Retention Loops, Session Pacing & LiveOps Events
+# Sub-Plan: Retention Loops, Check-In & LiveOps Cadence
 
-> **Status:** Skeleton v0.1 · **Planning Wave:** Wave 2B  
+> **Status:** Draft v0.3 (**Active MVP: Daily Session + Cumulative Check-In (`M3`)** · Seasonal Events Deferred to `M4–M5`)  
+> **Built (2026-12-22), not yet run in Studio.** Quests and check-in are live. Events exist behind a flag; dates are in [liveops-calendar.md](./liveops-calendar.md). The code decides where it differs from this page.  
 > **Parent:** [04-economy-and-liveops/OVERVIEW.md](./OVERVIEW.md)  
 > **Depends On:** [quests-and-onboarding.md](../01-gameplay/quests-and-onboarding.md), [modes-and-social.md](../01-gameplay/modes-and-social.md), [character-design-batching.md](../02-visuals-and-audio/character-design-batching.md)  
 > **Feeds Into:** [social-commerce-and-live-offers.md](../03-menus-and-shop/social-commerce-and-live-offers.md), [06-production-and-launch/OVERVIEW.md](../06-production-and-launch/OVERVIEW.md)
@@ -9,73 +10,45 @@
 
 ## 1. Purpose & Scope
 
-**Owns:** The deliberate design of **Session Length (13–18+ min)**, **Day 1 / Day 7 / Day 28 return habits**, **non-punishing Daily Check-In**, **Update Cadence** (cheap weekly/biweekly drops using our batched art pipeline), **Update Invitations**, and **Seasonal Event Blueprints**.  
-**Does NOT own:** Specific quest triggers ([quests-and-onboarding.md](../01-gameplay/quests-and-onboarding.md)) or individual SKU pricing ([shop-catalog-and-pricing.md](../03-menus-and-shop/shop-catalog-and-pricing.md)).
+**Owns:** The 12–18 minute voluntary daily session rhythm, non-punishing 7-day Newcomer & 28-day Veteran check-in calendars, realistic biweekly update cadence, and the reusable `M4–M5` earn-only seasonal event blueprint.
 
 ---
 
-## 2. Locked Foundations (from Research)
+## 2. Daily Session Rhythm & No Offline Chest (`M3`)
 
-- **Creator Rewards & Home Algorithm Alignment (`PLATFORM_TOOLS.md` §4 & `x-roblox-guidance` F3):**
-  - Creator Rewards pays **5 R/day** per Active Spender who plays **≥ 10 minutes** when your game is one of their **first 3 games of the day**!
-  - Roblox Home prioritizes: (1) Play-through rate, (2) Low <60s bounce, (3) Play Days (D1, D2–7, D8–28), (4) Playtime/day (capped at 60 min/day for ranking), (5) **Spend Days**.
-- **Daily Check-In Ethics (`POLICY_AND_ETHICS.md` line 8 & `MECHANICS_CATALOG.md` #14):**
-  - Count **cumulative days played** (e.g., Day 1 → Day 7 → Day 14 → Day 28 cycle). **NEVER reset a missed day and NEVER sell streak repair!**
-  - Daily rewards are a gentle welcome gift, never a replacement for having an *unfinished goal the player cares about*.
-- **Update Invitations Work (`Y11` in `CASE_STUDIES.md`):** Sending Roblox Update Events/Invitations brought **3× more returning players** back after a content patch!
-- **Rest Between Seasons (`MECHANICS_CATALOG.md` #9):** Include ≥ 1 week rest between monthly Season Passes so players and devs avoid burnout.
+- **Target Voluntary Daily Loop (~12–18 min):** Claim cumulative check-in (`100` Gems = 1 pull!) → push 2–3 Story stages or an Infinite Waves checkpoint run → tweak formation/gear on Combo Dummy → claim 3-of-5 Daily Quests → set next clear goal (next Awakening tier, Shard Exchange unit, or Wave milestone). Never artificially pad fight durations to chase engagement minutes!
+- **NO Offline Earnings Chest in MVP:** Keeps progression active, avoids idle-game XP inflation, and eliminates an unnecessary paid double-collect temptation.
 
 ---
 
-## 3. Structured Gaps to Fill
+## 3. Non-Punishing Cumulative Check-In Schedules (`M3` — Never Resets!)
 
-### 3.1 Ideal Daily Session Pacing Arc (Target: 15–20 Minutes) *(TBD)*
-Design the natural rhythm that makes our game one of a player's **first 3 games of the day** and cleanly passes the 10-min Creator Rewards & 13-min monetization thresholds:
-- **Minute 0–1:** Join Hub → Claim non-punishing Daily Check-In + see rotating Skin pedestal / Server Boosts.
-- **Minute 1–5:** Push 2–3 Story stages or 1 quick Infinite Waves run (hits 3 Daily Quests).
-- **Minute 5–10:** Upgrade units/gear, tweak 4-slot chase order on Training Dummy, do 1–2 Async PvP Arena matches (Update 1).
-- **Minute 10–15+:** Claim Daily Quest Milestone Chest → Pull on Summon Altar with earned Gems → Test new unit / set tomorrow's goal ("20 more shards to Awaken!", "10 pulls to Legendary Pity!").
+*Daily `100` Gems is already accounted for in [currency-and-sinks.md](./currency-and-sinks.md); milestones below are one-time Newcomer bonuses:*
 
-### 3.2 Non-Punishing Cumulative Daily Check-In Calendar *(TBD)*
-- [ ] Define 7-day Newcomer Welcome track (highlights: Day 2 Epic Chase Extender, Day 4 Gear Set, Day 7 Featured Legendary/Selector — huge D7 hook!).
-- [ ] Define repeating 14-day or 28-day cumulative Veteran Check-In track (pauses on missed days; never resets).
+| Cumulative Active Day | Newcomer Milestone Bonus |
+|---:|---|
+| Day 1 | Starter Portrait Frame |
+| Day 2 | **Choice of an unowned Epic** |
+| Day 3 | `250` Training XP |
+| Day 4 | Refined Weapon + Refined Charm |
+| Day 5 | `25` Awakening Shards |
+| Day 6 | `50` Forge Ore |
+| **Day 7** | **Guaranteed Legendary Selector** (from the 2 launch Legendaries, or `50` Shards if both owned!) |
 
-### 3.3 Sustainable Weekly / Biweekly LiveOps Cadence *(TBD)*
-Prevent small-team burnout by separating **Cheap Weekly Drops** from **Major Monthly Beats**:
-| Cadence | What Ships | Art / Engineering Effort |
-|---|---|---|
-| **Weekly (Lightweight)** | 1–2 Batched Skins/Recolors + Rotating Shop refresh + 1 Balance/QoL fix + Featured Banner swap | Low (uses existing sprite templates!) |
-| **Biweekly** | 1–2 New Units (from pre-batched queue) OR New Challenge Stage / Hard Chapter + Roblox Update Event invite | Medium |
-| **Monthly (Phase 4+)** | New Season Pass track + Themed Mini-Event (isolated `EVENT_TOKEN`) + PvP Season reset + 4-Skin Event Bundle | High (planned 3–4 weeks ahead) |
-
-### 3.4 Seasonal Event Template (Reusable Blueprint) *(TBD)*
-Standardize holiday/themed events (e.g., Frost Festival, Eclipse Tournament, Crimson Moon) so every event reuses the exact same code:
-- [ ] 1 re-tinted Event Arena backdrop + 5–10 event stages / wave modifier.
-- [ ] Dedicated `EVENT_TOKEN` currency earned by playing event stages + event quests (isolated from core Gems/Gold!).
-- [ ] Fixed Event Store (1 earnable Event Skin, Awakening Mats, Portrait Frame, Title — zero paid random boxes!).
-- [ ] Optional Event Skin Set Bundle + Event Currency starter pack (matching *Dandy's World*'s clean reusable seasonal pattern!).
+- **Veteran Cycle (Post-Day 7):** Repeating **28-active-day** cumulative cycle (never resets on missed days!) keeping the steady `100` Gems/active-day check-in plus escalating cosmetic milestones every 7th active day.
 
 ---
 
-## 4. Cross-Plan Interfaces
+## 4. Sustainable Small-Team Update Cadence & Seasonal Event Stub (`M4–M5`)
 
-- **Consumes from `quests-and-onboarding.md`:** Daily/Weekly quest timing & rewards.
-- **Consumes from `character-design-batching.md`:** Realistic weekly skin & biweekly unit production capacity.
-- **Outputs to `social-commerce-and-live-offers.md`:** Rotating Shop schedule, Season Pass calendar, and Event Bundle dates.
-- **Outputs to `analytics-and-growth.md`:** Retention milestones (`D1 ≥ 10%`, `D7 ≥ 3%`, `Session ≥ 13m`) and Roblox Event/Update notification cadence.
-
----
-
-## 5. Open Questions
-
-- [ ] Should we include a light **Offline / Idle Training Chest** (e.g., caps at 8 hours of modest Gold/XP, collected on login, with optional 19–39 R "Double Collect" Dev Product per `Y4`/`Y7`), OR keep all earning active-play? *(Idle chest adds a gentle daily login hook without punishing missed days—verify it doesn't inflate the Gold/XP curve!)*
-- [ ] What exact Newcomer Day-7 milestone reward maximizes D7 ≥ 3% (needed to unlock the Season Pass gate)?
+- **Realistic Cadence (Aligned with Measured Art Capacity):**
+  - **Weekly (Internal/Light):** Balancing tweaks, bugfixes, telemetry review.
+  - **Biweekly Public Update:** Genuine content drop (new skin, challenge stage, Combo Trial, or QoL) paired with 1 honest Roblox Update Event invitation. Maintain **1 complete update in reserve**!
+  - **Every 4 Weeks (Post-Expansion):** 1 new original/vetted character (increase pace ONLY after real art throughput proves faster!).
+- **Reusable Seasonal Event Blueprint (`M4–M5`):** 1 recolored arena backdrop + 5 modified stages + 1 fixed event store + 1 earnable costume. **`EVENT_TOKEN`** is **earn-only**, strictly isolated from core currencies, expires cleanly **7 days after event end** with clear notice, and has **NO Gold conversion**.
 
 ---
 
-## 6. Planning Definition of Done
-
-- [ ] 15-minute daily session arc validated against mode durations and quest counts.
-- [ ] 7-day Newcomer + 28-day Cumulative Check-In tables finalized (zero streak punishment).
-- [ ] Weekly/Biweekly/Monthly LiveOps calendar verified against actual team art capacity.
-- [ ] Reusable Seasonal Event template locked with strict `EVENT_TOKEN` isolation.
+## 5. Planning Definition of Done (`M3` Exit)
+- [ ] 7-day Newcomer + 28-day Veteran UTC cumulative check-in tables locked and verified non-resetting.
+- [ ] Confirmed zero offline chest and zero Robux-purchasable event tokens in `M3`.

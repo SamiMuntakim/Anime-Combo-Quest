@@ -1,0 +1,276 @@
+--!strict
+-- Live content rules: schedules, budgets, ids that exist, and no gems or paid
+-- power where they don't belong.
+
+local BattleSim = require("../../src/shared/BattleSim")
+local Calendar = require("../../src/shared/Meta/Calendar")
+local CheckIn = require("../../src/shared/Data/CheckIn")
+local Codes = require("../../src/server/DataPrivate/Codes")
+local Cosmetics = require("../../src/shared/Data/Cosmetics")
+local Earned = require("../../src/shared/Data/Cosmetics/Earned")
+local Economy = require("../../src/shared/Data/Economy")
+local Events = require("../../src/shared/Data/Events")
+local Gear = require("../../src/shared/Data/Gear")
+local Profile = require("../../src/shared/Meta/Profile")
+local Quests = require("../../src/shared/Data/Quests")
+local Seasons = require("../../src/shared/Data/Seasons")
+local Snapshot = require("../../src/shared/Content/Snapshot")
+local Stages = require("../../src/shared/Data/Stages")
+local StatGrades = require("../../src/shared/Data/StatGrades")
+local Units = require("../../src/shared/Data/Units")
+
+-- Every reward in the live content, with a name for error messages.
+local function rewards(): { { where: string, reward: any } }
+	local out = {}
+	local function add(where: string, reward: any?)
+		if reward then
+			table.insert(out, { where = where, reward = reward })
+		end
+	end
+	for id, task in Quests.tasks do
+		add(id, task.reward)
+	end
+	add("daily_track", Quests.DAILY_TRACK.reward)
+	add("weekly_track", Quests.WEEKLY_TRACK.reward)
+	for _, def in Quests.achievements do
+		for _, tier in def.tiers do
+			add(`{def.id}_{tier.target}`, tier.reward)
+		end
+	end
+	for _, def in CheckIn.NEWCOMER do
+		add(`check-in {def.day}`, def.reward)
+	end
+	for _, def in CheckIn.VETERAN do
+		add(`veteran {def.day}`, def.reward)
+		add(`veteran {def.day} again`, def.again)
+	end
+	for _, event in Events.list do
+		for _, stage in event.stages do
+			add(`{event.id} {stage.name}`, stage.firstClear)
+		end
+		for _, quest in event.quests do
+			add(`{event.id} {quest.id}`, quest.reward)
+		end
+		for _, item in event.shop do
+			add(`{event.id} {item.id}`, item.reward)
+		end
+	end
+	for _, season in Seasons.list do
+		for i, tier in season.tiers do
+			add(`{season.id} free {i}`, tier.free)
+			add(`{season.id} paid {i}`, tier.paid)
+		end
+	end
+	for _, code in Codes.list do
+		add(`code {code.id}`, code.reward)
+	end
+	return out
+end
+
+local function gems(reward: any): number
+	return if reward.resources then reward.resources.FREE_GEMS or 0 else 0
+end
+
+return function(t)
+	t.describe("Live content", function()
+		t.it("pays only things that exist, in whole amounts", function()
+			for _, entry in rewards() do
+				local reward = entry.reward
+				for resource, amount in reward.resources or {} do
+					assert(table.find(Economy.RESOURCES, resource), `{entry.where}: resource {resource}`)
+					assert(amount > 0 and amount % 1 == 0, `{entry.where}: amount {amount}`)
+				end
+				for _, id in reward.cosmetics or {} do
+					assert(Cosmetics.byId[id], `{entry.where}: cosmetic {id}`)
+				end
+				for _, item in reward.gear or {} do
+					assert(Gear.byId[item.defId], `{entry.where}: gear {item.defId}`)
+					assert(table.find(Gear.legalSecondaries(item.defId), item.secondary), `{entry.where}: secondary`)
+				end
+			end
+		end)
+
+		t.it("keeps gems to check-in, the weekly track and codes", function()
+			for _, entry in rewards() do
+				if gems(entry.reward) > 0 and not string.find(entry.where, "^code ") then
+					t.expect(entry.where).toBe("weekly_track")
+				end
+			end
+			t.expect(7 * Economy.CHECK_IN_GEMS + gems(Quests.WEEKLY_TRACK.reward)).toBe(1100)
+			for _, code in Codes.list do
+				assert(gems(code.reward) <= Economy.CODE_GEMS_PER_28_DAYS, code.id)
+				t.expect(Codes.find(` {string.lower(code.id)} `)).toBe(code)
+			end
+		end)
+
+		t.it("builds every quest set from 5 different counters", function()
+			for _, sets in { Quests.DAILY_SETS, Quests.WEEKLY_SETS } do
+				for _, beforeWaves in { false, true } do
+					for i, set in sets do
+						local seen = {}
+						for _, id in set do
+							local task = Quests.tasks[id]
+							if beforeWaves and task.beforeWaves then
+								task = Quests.tasks[task.beforeWaves]
+							end
+							assert(not seen[task.counter], `set {i}: {task.counter} twice`)
+							seen[task.counter] = true
+							if beforeWaves then
+								assert(task.counter ~= "WAVES_CLEARED", `set {i}: {id} needs waves`)
+							end
+						end
+						t.expect(#set).toBe(5)
+					end
+				end
+			end
+		end)
+
+		t.it("has achievements that go up and can be reached", function()
+			for _, def in Quests.achievements do
+				for i = 2, #def.tiers do
+					assert(def.tiers[i].target > def.tiers[i - 1].target, def.id)
+				end
+				if def.counter == "UNITS_OWNED" then
+					assert(def.tiers[#def.tiers].target <= #Units.roster, "more units than exist")
+				end
+			end
+		end)
+
+		t.it("gives every earned cosmetic a source, and every source a real cosmetic", function()
+			local given: { [string]: boolean } = {}
+			for _, entry in rewards() do
+				for _, id in entry.reward.cosmetics or {} do
+					given[id] = true
+				end
+			end
+			for _, chapter in Stages.chapters do
+				for _, chest in chapter.chests do
+					for _, id in chest.reward.cosmetics or {} do
+						assert(Cosmetics.byId[id], id)
+						given[id] = true
+					end
+				end
+			end
+			for _, def in Earned do
+				assert(given[def.id], `{def.id} can't be earned anywhere`)
+				assert(#def.name <= 24 and #def.text > 0, def.id)
+				if def.kind == "SKIN" then
+					assert(table.find(Units.roster, def.unitId), def.id)
+					assert(def.tier == "RECOLOR" or (def.color and def.color2), `{def.id}: no glow`)
+				elseif def.kind == "FINISHER_SOUND" then
+					assert(def.sound, def.id)
+				else
+					assert(def.color, def.id)
+				end
+			end
+		end)
+	end)
+
+	t.describe("Events", function()
+		t.it("run one at a time, shop week included", function()
+			for i, def in Events.list do
+				t.expect(def.endsAt - def.startsAt).toBe(14 * Calendar.DAY)
+				if i > 1 then
+					assert(def.startsAt >= Events.list[i - 1].endsAt + Events.GRACE, `{def.id} starts too early`)
+				end
+			end
+		end)
+
+		t.it("follow the blueprint", function()
+			for _, def in Events.list do
+				t.expect(#def.stages).toBe(5)
+				local seen: { [string]: boolean } = {}
+				local hasHeadliner = false
+				for _, item in def.shop do
+					assert(not seen[item.id], item.id)
+					seen[item.id] = true
+					assert(item.stock >= 1 and item.cost >= 1 and not item.reward.eventTokens, item.id)
+					if item.id == def.headliner then
+						hasHeadliner = true
+						local skin = Cosmetics.byId[(item.reward.cosmetics :: { string })[1]]
+						t.expect(skin.kind).toBe("SKIN")
+						t.expect(skin.tier).toBe("RECOLOR")
+					end
+				end
+				t.expect(hasHeadliner).toBe(true)
+			end
+		end)
+
+		t.it("let a relaxed player earn the headliner", function()
+			for _, def in Events.list do
+				-- Half the quests, every first clear, and 30 wins on stage 3.
+				local tokens = 30 * def.stages[3].tokens
+				for _, stage in def.stages do
+					tokens += stage.firstClear.eventTokens or 0
+				end
+				for i = 1, #def.quests, 2 do
+					tokens += def.quests[i].reward.eventTokens or 0
+				end
+				local cost = 0
+				for _, item in def.shop do
+					if item.id == def.headliner then
+						cost = item.cost
+					end
+				end
+				assert(tokens >= cost, `{def.id}: {tokens} of {cost}`)
+			end
+		end)
+
+		t.it("are fair at the recommended power, and get harder", function()
+			for _, def in Events.list do
+				local last = 0
+				for i, stage in def.stages do
+					assert(stage.power > last, `{def.id} {i}: power doesn't rise`)
+					last = stage.power
+					-- The starters, leveled until they match the recommendation.
+					local level, power = 0, 0
+					while power < stage.power do
+						level += 1
+						power = 0
+						for _, id in Profile.STARTERS do
+							power += Snapshot.power(Snapshot.stats(id, level))
+						end
+					end
+					assert(level <= Economy.LEVEL_CAP, `{def.id} {i}`)
+					local wins = 0
+					for seed = 1, 20 do
+						local enemies = Snapshot.enemies({ kind = "EVENT", enemies = stage.enemies } :: any)
+						local state = BattleSim.run(Snapshot.team(Profile.STARTERS, { level = level }), enemies, seed)
+						wins += if state.winner == "A" then 1 else 0
+					end
+					assert(wins >= 10, `{def.id} {i}: {wins} of 20 won on Auto at level {level}`)
+				end
+			end
+			t.expect(StatGrades.GROWTH_PER_LEVEL).toBe(0.05) -- the levels above were picked for this
+		end)
+	end)
+
+	t.describe("Seasons", function()
+		t.it("run 28 days from a Monday with 7 days of rest", function()
+			for i, def in Seasons.list do
+				t.expect(def.endsAt - def.startsAt).toBe(28 * Calendar.DAY)
+				t.expect(Calendar.nextWeek(def.startsAt - 1)).toBe(def.startsAt)
+				t.expect(#def.tiers).toBe(Seasons.TIERS)
+				if i > 1 then
+					t.expect(def.startsAt - Seasons.list[i - 1].endsAt).toBe(7 * Calendar.DAY)
+				end
+			end
+		end)
+
+		t.it("sell looks only, and give a frame and one recolor for free", function()
+			for _, def in Seasons.list do
+				local kinds: { [string]: number } = {}
+				for i, tier in def.tiers do
+					for key in tier.paid :: any do
+						assert(key == "cosmetics", `{def.id} paid tier {i} holds {key}`)
+					end
+					for _, id in tier.free.cosmetics or {} do
+						local kind = Cosmetics.byId[id].kind
+						kinds[kind] = (kinds[kind] or 0) + 1
+					end
+				end
+				t.expect(kinds).toEqual({ FRAME = 1, SKIN = 1 })
+			end
+		end)
+	end)
+end

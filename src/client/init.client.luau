@@ -1,7 +1,6 @@
 --!strict
--- Client entry point. For M2 this starts the local combat demo; the 2D app
--- shell (screen router: hub, menus, battle) replaces it later.
+-- Client entry point: starts the app (hub, menus and battles in one 2D canvas).
 
-local Demo = require(script.Battle.Demo)
+local Shell = require(script.App.Shell)
 
-Demo.start()
+Shell.start()

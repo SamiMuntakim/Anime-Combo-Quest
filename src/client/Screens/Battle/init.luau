@@ -1,0 +1,527 @@
+--!strict
+-- A battle from start to pay-out: ask the server for a ticket, play it here,
+-- send the moves back, show what it paid and what to do next. AGAIN, NEXT and
+-- repeat runs start the next battle without leaving the screen.
+-- Params: stageId, repeating (start a repeat run).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Bar = require("@self/Bar")
+local BattleStats = require("../Battle/BattleStats")
+local Hint = require("@self/Hint")
+local Info = require("./Stages/Info")
+local Kit = require("../UI")
+local Net = require("../App/Net")
+local Recorder = require("@self/Recorder")
+local Results = require("@self/Results")
+local Rig = require("@self/Rig")
+local Router = require("../App/Router")
+local Screens = require("../Screens")
+local Store = require("../App/Store")
+local Text = require("../App/Text")
+local Tips = require("@self/Tips")
+
+local StageData = require(ReplicatedStorage.Shared.Data.Stages)
+local Stages = require(ReplicatedStorage.Shared.Meta.Domains.Stages)
+local Teams = require(ReplicatedStorage.Shared.Meta.Domains.Teams)
+
+local SLACK = 0.4 -- seconds on top of the server's shortest battle
+local RETRIES = 5
+-- Answers that sort themselves out if we ask again a moment later.
+local WAIT_FOR: { [string]: number } = { TOO_FAST = 1.5, RATE_LIMITED = 1.2, BUSY = 0.6 }
+-- The battle itself is fine; only the answer got lost.
+local LOST = { TIMEOUT = true, NOT_READY = true, TRY_AGAIN = true, INTERNAL = true }
+local REPEAT_PAUSE = 3 -- seconds to look at the rewards
+
+-- "1-5 THUNDER PASS" sweeps in while the fighters take their places.
+local function announce(parent: Frame, stage: StageData.StageDef)
+	local root = Kit.group(parent, {
+		Name = "Announce",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(480, 200),
+		Size = UDim2.fromOffset(620, 84),
+		ZIndex = 6,
+	})
+	Kit.slant(root, {
+		tone = if stage.boss then "red" else "blue",
+		width = 620,
+		height = 84,
+		lip = 2,
+		halftone = true,
+	}, { Name = "Plate", ZIndex = 0 })
+	Kit.heading(root, string.upper(Info.title(stage)), {
+		Position = UDim2.fromOffset(50, if stage.boss then 6 else 0),
+		Size = UDim2.new(1, -100, 0, if stage.boss then 46 else 80),
+		TextSize = Kit.Theme.HEADING,
+		outline = 3,
+		fit = true,
+	})
+	if stage.boss then
+		Kit.heading(root, "BOSS FIGHT", {
+			Position = UDim2.fromOffset(0, 50),
+			Size = UDim2.new(1, 0, 0, 22),
+			TextSize = Kit.Theme.SMALL,
+			TextColor3 = Kit.Theme.GOLD,
+		})
+	end
+	Kit.Motion.slide(root, -700, 0, 0.25)
+	task.delay(1.4, function()
+		if root.Parent then
+			Kit.Motion.slide(root, 0, 0, 0)
+			Kit.Motion.run(root, "position", 0.2, "inQuad", function(a)
+				root.Position = UDim2.fromOffset(480 + 900 * a, 200)
+			end, function()
+				root:Destroy()
+			end)
+		end
+	end)
+end
+
+local function build(ctx: Screens.Ctx): Screens.Built
+	local root = Kit.group(nil :: any, { Name = "Battle", Size = UDim2.fromScale(1, 1) })
+	local rig = Rig.mount(root)
+	local over = Kit.group(root, { Name = "Over", Size = UDim2.fromScale(1, 1), ZIndex = 5 })
+
+	local open = true
+	local generation = 0 -- goes up when a battle starts or is left; older threads stop
+	local live: Recorder.Recorder? = nil -- not settled yet
+	local results: Results.Results? = nil
+	local run: Results.RepeatRun? = nil
+	local stopCountdown: (() -> ())? = nil
+	local bar: Bar.Bar
+	local fight: (stageId: string) -> ()
+
+	if ctx.params.repeating then
+		run = { wins = 0, resources = {} }
+	end
+
+	-- Asks again when the server only needs a moment.
+	local function ask(name: string, args: { [string]: any }): any
+		local mine = generation
+		local result
+		for _ = 1, RETRIES do
+			result = Net.request(name, args)
+			local pause = if result.ok then nil else WAIT_FOR[result.err]
+			if not pause or generation ~= mine then
+				break
+			end
+			task.wait(pause)
+		end
+		return result
+	end
+
+	local function start(stageId: string)
+		task.spawn(fight, stageId)
+	end
+
+	local function endRun()
+		if stopCountdown then
+			stopCountdown()
+			stopCountdown = nil
+		end
+		run = nil
+		bar.setRepeat(nil)
+	end
+
+	---------------------------------------------------------------------------
+	-- Pause
+	---------------------------------------------------------------------------
+
+	local pauseMenu: () -> ()
+	local guard: Kit.Window? = nil
+
+	-- Going back (Backspace, or B on a gamepad) closes the top window. An unseen
+	-- one waits here during a battle, so back pauses instead of leaving.
+	local function setGuard(on: boolean)
+		local old = guard
+		guard = nil
+		if old then
+			old.close()
+		end
+		if on then
+			local window: Kit.Window
+			window = Kit.window({
+				size = Vector2.new(100, 100),
+				onClose = function()
+					if guard == window then
+						guard = nil
+						task.defer(pauseMenu) -- everything closes at once when the screen changes
+					end
+				end,
+			})
+			window.root.Visible = false
+			guard = window
+		end
+	end
+
+	local function resume()
+		if open and live and not results then
+			rig.clock.timeScale = Rig.speed
+			setGuard(true)
+		end
+	end
+
+	function pauseMenu()
+		if not open or not live or results then
+			return
+		end
+		rig.clock.timeScale = 0
+		setGuard(false)
+		local stage = Info.find(ctx.params.stageId)
+		local first = stage ~= nil and stage.kind == "PROLOGUE"
+		local chosen: (() -> ())? = nil
+		local window = Kit.window({
+			title = "PAUSED",
+			size = Vector2.new(380, if first then 220 else 292),
+			onClose = function()
+				task.defer(chosen or resume)
+			end,
+		})
+		local y = 0
+		local function add(name: string, text: string, kind: string, onPress: () -> ())
+			Kit.button(window.body, {
+				Name = name,
+				Position = UDim2.fromOffset(0, y),
+				Size = UDim2.new(1, 0, 0, 60),
+				text = text,
+				kind = kind,
+				onPress = onPress,
+			})
+			y += 70
+		end
+		add("Resume", "KEEP FIGHTING", "primary", function()
+			window.close()
+		end)
+		add("Restart", "START OVER", "secondary", function()
+			chosen = function()
+				if open then
+					start(ctx.params.stageId)
+				end
+			end
+			window.close()
+		end)
+		if not first then
+			add("Leave", "LEAVE", "quiet", function()
+				chosen = function()
+					if not open then
+						return
+					end
+					local leave = Kit.confirm({
+						title = "LEAVE BATTLE?",
+						text = "This fight won't count. You can start it again any time.",
+						yes = "LEAVE",
+						no = "KEEP FIGHTING",
+						danger = true,
+					})
+					if leave and open then
+						Router.back()
+					else
+						resume()
+					end
+				end
+				window.close()
+			end)
+		end
+	end
+
+	---------------------------------------------------------------------------
+	-- After the battle
+	---------------------------------------------------------------------------
+
+	local function go(id: string, params: { [string]: any }?): () -> ()
+		return function()
+			endRun()
+			if not Router.replace(id, params) then
+				Router.home()
+			end
+		end
+	end
+
+	local HOME: Results.Choice = { name = "Home", text = "HOME", width = 92, onPress = Router.home }
+	local TEAM: Results.Choice = { name = "Team", text = "TEAM", width = 92, onPress = go("Team") }
+
+	local function choices(stage: StageData.StageDef, won: boolean): { Results.Choice }
+		local function again(main: boolean): Results.Choice
+			return {
+				name = "Again",
+				text = "AGAIN",
+				main = main,
+				icon = if main then "PLAY" else nil,
+				onPress = function()
+					start(stage.id)
+				end,
+			}
+		end
+		if stage.kind == "PROLOGUE" then
+			if not won then
+				return { again(true) }
+			end
+			return {
+				{ name = "Go", text = "LET'S GO!", main = true, note = "To the town", onPress = Router.home },
+			}
+		elseif stage.kind == "DUMMY" then
+			return {
+				{ name = "Team", text = "MY TEAM", main = true, icon = "TEAM", onPress = go("Team") },
+				again(false),
+				HOME,
+			}
+		end
+
+		local out: { Results.Choice } = {}
+		-- A repeat run stays on its stage; waves go up.
+		local stays = run ~= nil and stage.kind ~= "WAVE"
+		local nextId = if won and not stays then Info.after(stage) else nil
+		local nextStage = if nextId then Info.find(nextId) else nil
+		if nextId and nextStage then
+			local waves = nextStage.kind == "WAVE"
+			table.insert(out, {
+				name = "Next",
+				text = if waves then "NEXT WAVE" else "NEXT STAGE",
+				note = Info.title(nextStage),
+				main = true,
+				onPress = function()
+					start(nextId)
+				end,
+			})
+		end
+		if Stages.unlocked(Store.profile, stage) then
+			table.insert(out, again(#out == 0))
+		elseif stage.kind == "WAVE" and not won then
+			-- A loss ends the run: back to the last checkpoint.
+			local from = Info.find(Info.wave()) :: StageData.StageDef
+			table.insert(out, {
+				name = "Restart",
+				text = "TRY AGAIN",
+				note = `From wave {from.index}`,
+				main = true,
+				icon = "PLAY",
+				onPress = function()
+					start(from.id)
+				end,
+			})
+		end
+		if won and Info.cleared(stage) then
+			table.insert(out, {
+				name = "Repeat",
+				text = if run then "STOP" else "REPEAT",
+				note = if run then "Repeat is on" else "Until I stop",
+				width = 132,
+				onPress = function()
+					if run then
+						endRun()
+						ctx.params.repeating = nil
+						(results :: Results.Results).setChoices(choices(stage, true))
+						return
+					end
+					run = { wins = 0, resources = {} }
+					start(if stage.kind == "WAVE" and nextId then nextId else stage.id)
+				end,
+			})
+		end
+		table.insert(out, TEAM)
+		table.insert(out, HOME)
+		return out
+	end
+
+	local function payOut(battle: Recorder.Recorder, stage: StageData.StageDef, startedAt: number, mine: number)
+		local page = results :: Results.Results
+		local early = battle:minSeconds() + SLACK - (os.clock() - startedAt)
+		if early > 0 then
+			task.wait(early)
+		end
+		local result = ask("Battle.finish", { battleId = battle.battleId, inputs = battle.inputs })
+		if generation ~= mine then
+			return
+		end
+		if not result.ok then
+			endRun()
+			local lost = LOST[result.err] == true
+			if not lost then
+				live = nil
+			end
+			page.trouble(
+				if lost
+					then "We lost the connection to the server. Your battle is safe: try sending it again."
+					else Text.error(result.err),
+				{
+					{
+						name = "Retry",
+						text = "TRY AGAIN",
+						main = true,
+						onPress = function()
+							if lost then
+								page.wait()
+								task.spawn(payOut, battle, stage, startedAt, mine)
+							else
+								start(stage.id)
+							end
+						end,
+					},
+					HOME,
+				}
+			)
+			return
+		end
+		live = nil
+		local data = result.data
+		local held = run
+		if held and data.won then
+			held.wins += 1
+			for id, amount in (data.granted or {}).resources or {} do
+				held.resources[id] = (held.resources[id] or 0) + amount
+			end
+		elseif held then
+			endRun() -- runs on until a defeat
+		end
+		page.fill(data, choices(stage, data.won), held)
+		if not data.won and stage.kind ~= "DUMMY" and stage.kind ~= "PROLOGUE" then
+			local slots = Teams.active(Store.profile, Store.session.passes).slots
+			local tip = Tips.afterDefeat(Store.profile, slots)
+			page.tip(tip, go(tip.screen or "Stages", tip.params))
+		end
+		if held and data.won then
+			local nextId = if stage.kind == "WAVE" then Info.after(stage) else stage.id
+			if nextId then
+				stopCountdown = page.countdown(REPEAT_PAUSE, function()
+					start(nextId)
+				end)
+			end
+		end
+	end
+
+	---------------------------------------------------------------------------
+	-- The battle
+	---------------------------------------------------------------------------
+
+	function fight(stageId: string)
+		if stopCountdown then
+			stopCountdown()
+			stopCountdown = nil
+		end
+		generation += 1
+		local mine = generation
+		ctx.params.stageId = stageId
+		over:ClearAllChildren()
+		results, live = nil, nil
+		setGuard(false)
+		bar.root.Visible = false
+		local stage = Info.find(stageId)
+		local arrive = Rig.reset(rig, if stage then stage.tint else nil, stage ~= nil and stage.team == nil)
+		rig.hud.root.Visible = false
+		local loading = Kit.group(over, { Name = "Waiting", Size = UDim2.fromScale(1, 1) })
+		Kit.loading(loading, { text = "GET READY" })
+
+		local answer = ask("Battle.begin", { stageId = stageId })
+		if generation ~= mine then
+			return -- the server drops a ticket when the next one is made
+		end
+		loading:Destroy()
+		if not answer.ok or not stage then
+			endRun()
+			local code = if answer.ok then "UNKNOWN_STAGE" else answer.err
+			local empty = code == "EMPTY_TEAM"
+			local shade = Kit.panel(over, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(460, 260),
+			})
+			Kit.empty(shade, {
+				icon = "INFO",
+				title = "NOT YET",
+				text = Text.error(code),
+				button = if empty then "MY TEAM" else "TRY AGAIN",
+				onPress = function()
+					if empty then
+						go("Team")()
+					else
+						start(stageId)
+					end
+				end,
+			})
+			Kit.iconButton(over, "ARROW_LEFT", {
+				Name = "Back",
+				Position = UDim2.fromOffset(62, 8),
+				onPress = Router.back,
+			})
+			return
+		end
+
+		local startedAt = os.clock()
+		local battle = Recorder.new(answer.data)
+		live = battle
+		bar.root.Visible = true
+		rig.hud.root.Visible = true
+		bar.setRepeat(if run then run.wins else nil)
+		setGuard(true)
+
+		local view: Results.View? = nil
+		rig.hud.onResult = function(text: string, stats: BattleStats.BattleStats)
+			local team = {}
+			local own = Teams.active(Store.profile, Store.session.passes).slots
+			for i, snapshot in answer.data.teamA do
+				local unit = if table.find(own, snapshot.defId) then Store.profile.roster[snapshot.defId] else nil
+				team[i] = { id = "A" .. i, unitId = snapshot.defId, skin = if unit then unit.skin else nil }
+			end
+			view = { stage = stage, title = Info.title(stage), won = text == "VICTORY", stats = stats, team = team }
+		end
+
+		rig.player:play(battle:step(nil))
+		if generation ~= mine then
+			return
+		end
+		arrive()
+		rig.controls:setActors(rig.player.actors)
+		-- A repeat run plays itself.
+		bar.setAuto(run ~= nil or Store.profile.settings.autoBattle)
+		announce(over, stage)
+		if not Info.cleared(stage) and not Store.profile.ftue.skipped then
+			Hint.tip(over, stage.id)
+			Hint.arrow(over, rig, stage.id)
+		end
+
+		while not battle:over() do
+			local input = if battle.awaiting then rig.controls:request(battle.state, battle.awaiting) else nil
+			if generation ~= mine then
+				return
+			end
+			rig.player:play(battle:step(input))
+			if generation ~= mine then
+				return
+			end
+			rig.controls:refresh()
+		end
+
+		bar.root.Visible = false
+		setGuard(false)
+		over:ClearAllChildren()
+		rig.hud.root.Visible = false
+		rig.controls.dock.Visible = false
+		results = Results.open(over, view :: any)
+		payOut(battle, stage, startedAt, mine)
+	end
+
+	bar = Bar.new(root, rig, ctx.scope, pauseMenu, endRun)
+	return {
+		root = root,
+		onOpen = function()
+			fight(ctx.params.stageId or Info.default())
+		end,
+		destroy = function()
+			open = false
+			generation += 1
+			endRun()
+			if live then
+				task.spawn(Net.request, "Battle.abandon", { battleId = live.battleId })
+			end
+			Rig.release(rig)
+			root:Destroy()
+		end,
+	}
+end
+
+return {
+	title = "BATTLE",
+	backdrop = "QUIET",
+	header = false,
+	build = build,
+} :: Screens.Screen

@@ -28,9 +28,40 @@ export type Sheet = {
 	effectColumns: number,
 }
 
+-- A skin that shifts the palette (Data/Cosmetics Recolor). `key` names it in the cache.
+export type Skin = {
+	key: string,
+	recolor: { hue: number, saturation: number, value: number, keepSkin: boolean },
+}
+
 local Sprites = {}
 
-local cache: { [string]: Sheet | false } = {}
+local cache: { [string]: Sheet | false } = {} -- by unit, or "unit#skin"
+
+-- Peach to brown, plus the rosy shade some units have on the dark side of a face
+-- or arm. Hair and clothes in these hues are more saturated.
+local function isSkinTone(hue: number, saturation: number, value: number): boolean
+	return (hue <= 40 or hue >= 340) and saturation >= 0.25 and saturation <= 0.76 and value >= 0.45
+end
+
+-- The same palette with its hue, saturation and brightness shifted.
+local function shifted(palette: { [string]: { number } }, recolor: any): { [string]: { number } }
+	local out = {}
+	for key, rgb in palette do
+		local h, s, v = Color3.fromRGB(rgb[1], rgb[2], rgb[3]):ToHSV()
+		if recolor.keepSkin and isSkinTone(h * 360, s, v) then
+			out[key] = rgb
+			continue
+		end
+		local color = Color3.fromHSV(
+			(h + recolor.hue / 360) % 1,
+			math.clamp(s * recolor.saturation, 0, 1),
+			math.clamp(v * recolor.value, 0, 1)
+		)
+		out[key] = { math.round(color.R * 255), math.round(color.G * 255), math.round(color.B * 255) }
+	end
+	return out
+end
 
 -- Pixels are run-length encoded as "<count><palette letter>" pairs.
 -- Letters missing from the palette (Z) are transparent.
@@ -59,11 +90,21 @@ local function decode(data: any, withWhite: boolean): (buffer, buffer?)
 	return color, white
 end
 
-local function toContent(data: any, pixels: buffer): any
-	local size = Vector2.new(data.width, data.height)
-	local image = AssetService:CreateEditableImage({ Size = size })
-	image:WritePixelsBuffer(Vector2.zero, size, pixels)
+-- Roblox gives nothing, or an error, once a device's image memory is used up.
+local function newImage(data: any): any
+	local ok, image = pcall(function()
+		return AssetService:CreateEditableImage({ Size = Vector2.new(data.width, data.height) })
+	end)
+	return if ok then image else nil
+end
+
+local function fill(image: any, data: any, pixels: buffer): any
+	image:WritePixelsBuffer(Vector2.zero, Vector2.new(data.width, data.height), pixels)
 	return Content.fromObject(image)
+end
+
+local function toContent(data: any, pixels: buffer): any
+	return fill(assert(newImage(data), "no image memory left"), data, pixels)
 end
 
 -- One generated sheet as image content (the icon sheet uses this too).
@@ -114,14 +155,64 @@ local function load(module: Instance): Sheet
 	}
 end
 
-function Sprites.get(defId: string): Sheet?
+local function moduleOf(defId: string): Instance?
+	local folder = script.Parent:FindFirstChild("SpriteData")
+	return if folder then folder:FindFirstChild(defId) else nil
+end
+
+-- Each recolour is a whole sheet (3.5 MB), so only the latest few are kept.
+-- One that is still on screen stays alive until its last label is gone.
+local MAX_SKINS = 12
+local recent: { string } = {} -- skin keys, oldest first
+
+local function keep(key: string)
+	local at = table.find(recent, key)
+	if at then
+		table.remove(recent, at)
+	end
+	table.insert(recent, key)
+	if #recent > MAX_SKINS then
+		cache[table.remove(recent, 1) :: string] = nil
+	end
+end
+
+-- A recoloured body on the unit's own sheet; hit flash and effects are shared.
+-- Without image memory the unit shows its own colours.
+local function getSkin(defId: string, skin: Skin): Sheet?
+	local base = Sprites.get(defId)
+	if not base then
+		return nil
+	end
+	local key = `{defId}#{skin.key}`
+	if cache[key] == nil then
+		local module = moduleOf(defId) :: Instance
+		local body = module:FindFirstChild("Body")
+		local source = (require :: any)(if body then body else module)
+		local image = newImage(source)
+		if not image then
+			return base
+		end
+		local data: any = table.clone(source)
+		data.palette = shifted(data.palette, skin.recolor)
+		local sheet = table.clone(base)
+		sheet.content = fill(image, data, (decode(data, false)))
+		cache[key] = sheet
+	end
+	keep(key)
+	return cache[key] or nil
+end
+
+-- `skin` is optional and only changes the body's colours.
+function Sprites.get(defId: string, skin: Skin?): Sheet?
+	if skin then
+		return getSkin(defId, skin)
+	end
 	local cached = cache[defId]
 	if cached ~= nil then
 		return cached or nil
 	end
 	cache[defId] = false
-	local folder = script.Parent:FindFirstChild("SpriteData")
-	local module = folder and folder:FindFirstChild(defId)
+	local module = moduleOf(defId)
 	if not module then
 		return nil
 	end

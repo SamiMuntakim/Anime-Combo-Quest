@@ -10,6 +10,7 @@ local BOOM = "rbxasset://sounds/impact_explosion_03.mp3"
 local JUMP = "rbxasset://sounds/action_jump.mp3"
 local SPLASH = "rbxasset://sounds/impact_water.mp3"
 local RISE = "rbxasset://sounds/action_get_up.mp3"
+local FALL = "rbxasset://sounds/action_falling.ogg"
 local TICK = "rbxasset://sounds/volume_slider.ogg"
 
 local SoundIds: { [string]: Entry } = {
@@ -30,6 +31,12 @@ local SoundIds: { [string]: Entry } = {
 	confirm = { id = 0, volume = 0.35, standIn = TICK, standInSpeed = 1.5 },
 	victory = { id = 0, volume = 0.55, standIn = RISE, standInSpeed = 1.2 },
 	defeat = { id = 0, volume = 0.5, standIn = RISE, standInSpeed = 0.5 },
+	-- Cosmetics for the 16-hit combo. The stand-ins only need to be told apart;
+	-- upload the real ones before their products get Roblox ids.
+	finisher_fanfare = { id = 0, volume = 0.55, standIn = RISE, standInSpeed = 2.4 },
+	finisher_boom = { id = 0, volume = 0.75, standIn = BOOM, standInSpeed = 0.42 },
+	finisher_power = { id = 0, volume = 0.55, standIn = FALL, standInSpeed = 2 },
+	finisher_chimes = { id = 0, volume = 0.5, standIn = SPLASH, standInSpeed = 3.2 },
 }
 
 return SoundIds

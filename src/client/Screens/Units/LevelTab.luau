@@ -1,0 +1,126 @@
+--!strict
+-- Training: pick how many levels, see what they do, level up.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Act = require("../../App/Act")
+local EarnGuide = require("../../App/EarnGuide")
+local Kit = require("../../UI")
+local Parts = require("./Parts")
+local Store = require("../../App/Store")
+
+local Economy = require(ReplicatedStorage.Shared.Data.Economy)
+local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
+local Snapshot = require(ReplicatedStorage.Shared.Content.Snapshot)
+local Upgrades = require(ReplicatedStorage.Shared.Meta.Upgrades)
+
+local Theme = Kit.Theme
+
+local LevelTab = {}
+
+-- The amount picked last, for every unit: "ONE", "FIVE" or "MAX".
+local picked = "ONE"
+
+function LevelTab.draw(view: Parts.View)
+	local area, unitId, p = view.area, view.unitId, Store.profile
+	area:ClearAllChildren()
+	if not Ftue.unlocked(p, "LEVELING") then
+		Parts.closed(area, "TRAINING", "Win Stage 1-1 to start leveling up.")
+		return
+	end
+	local unit = p.roster[unitId]
+	local room = Economy.LEVEL_CAP - unit.level
+	local now = Snapshot.fromProfile(p, unitId).stats
+	local amounts = {
+		ONE = 1,
+		FIVE = math.min(5, room),
+		MAX = math.max(1, Upgrades.affordableLevels(p, unitId)),
+	}
+	local levels = math.min((amounts :: any)[picked], room)
+
+	Kit.heading(area, `LEVEL {unit.level}`, {
+		Name = "Level",
+		Size = UDim2.fromOffset(170, 34),
+		TextSize = Theme.HEADING,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	})
+	if room > 0 then
+		Kit.icon(area, "ARROW_RIGHT", { Position = UDim2.fromOffset(178, 5), Size = UDim2.fromOffset(24, 24) })
+		Kit.heading(area, tostring(unit.level + levels), {
+			Name = "NewLevel",
+			Position = UDim2.fromOffset(210, 0),
+			Size = UDim2.fromOffset(60, 34),
+			TextSize = Theme.HEADING,
+			TextColor3 = Theme.GOOD,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+	end
+	Kit.heading(area, `TOP {Economy.LEVEL_CAP}`, {
+		Position = UDim2.new(1, -74, 0, 0),
+		Size = UDim2.fromOffset(74, 34),
+		TextSize = Theme.SMALL,
+		TextColor3 = Theme.MUTED,
+		TextXAlignment = Enum.TextXAlignment.Right,
+	})
+	local after = if room > 0 then Snapshot.fromProfile(p, unitId, { level = unit.level + levels }).stats else nil
+	Parts.stats(area, 40, now, after)
+	if room == 0 then
+		local done = Kit.panel(area, {
+			Name = "Top",
+			tone = "raised",
+			edge = Theme.GOLD,
+			Position = UDim2.fromOffset(0, 200),
+			Size = UDim2.new(1, 0, 0, 150),
+		})
+		Kit.empty(
+			done,
+			{ icon = "CROWN", title = "TOP LEVEL!", text = "Gear and awakening make this unit even stronger." }
+		)
+		return
+	end
+
+	for i, choice in
+		{
+			{ id = "ONE", text = "+1" },
+			{ id = "FIVE", text = `+{amounts.FIVE}` },
+			{ id = "MAX", text = `MAX +{amounts.MAX}` },
+		}
+	do
+		Kit.button(area, {
+			Name = "Amount_" .. choice.id,
+			Position = UDim2.fromOffset((i - 1) * 104, 194),
+			Size = UDim2.fromOffset(if i == 3 then 136 else 98, 46),
+			kind = if picked == choice.id then "primary" else "quiet",
+			text = choice.text,
+			textSize = if i == 3 then Theme.SMALL else Theme.LABEL,
+			onPress = function()
+				picked = choice.id
+				LevelTab.draw(view)
+			end,
+		})
+	end
+	local costs = Upgrades.levelCost(unit.level, levels)
+	Parts.costs(area, 248, costs)
+	local short = Parts.short(costs)
+	local go = Kit.hero(area, {
+		Name = "LevelUp",
+		Position = UDim2.fromOffset(-4, 304),
+		Size = UDim2.fromOffset(352, 92),
+		kind = if short then "secondary" else "primary",
+		text = if short then "GET MORE" else "LEVEL UP",
+		textSize = Theme.HEADING,
+		icon = if short then short else "ARROW_UP",
+		iconSize = 36,
+		note = if short then "Ways to earn it" else `To level {unit.level + levels}`,
+		onPress = function(button)
+			if short then
+				EarnGuide.open(short)
+			elseif Act.run(button, "Roster.levelUp", { unitId = unitId, levels = levels }).ok then
+				view.cheer()
+			end
+		end,
+	})
+	Kit.anchor("Home.Units", go.root) -- the guide goes on from the hub's button
+end
+
+return LevelTab

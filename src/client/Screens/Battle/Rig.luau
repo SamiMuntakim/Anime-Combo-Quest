@@ -1,0 +1,170 @@
+--!strict
+-- The battle stage and everything that draws on it (Battle/*), made once and
+-- lent to the Battle screen. Between battles it waits off screen, so nothing is
+-- built or left behind each time.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Actor = require("../../Battle/Actor")
+local Clock = require("../../Battle/Clock")
+local Controls = require("../../Battle/Controls")
+local CosmeticArt = require("../../UI/CosmeticArt")
+local CosmeticFx = require("../../UI/CosmeticFx")
+local Fx = require("../../Battle/Fx")
+local Hud = require("../../Battle/Hud")
+local Kit = require("../../UI")
+local Player = require("../../Battle/Player")
+local SoundIds = require("../../Battle/SoundIds")
+local Stage = require("../../Battle/Stage")
+local Store = require("../../App/Store")
+
+local Teams = require(ReplicatedStorage.Shared.Meta.Domains.Teams)
+
+export type Rig = {
+	holder: Frame,
+	clock: Clock.Clock,
+	stage: Stage.Stage,
+	hud: Hud.Hud,
+	fx: Fx.Fx,
+	player: Player.Player,
+	controls: Controls.Controls,
+}
+
+local Rig = {}
+
+local FINISHER_HITS = 16
+-- Sounds the "impact" slider is for.
+local IMPACTS = { "hit", "heavy", "crit", "launch", "slam", "blast", "ko" }
+
+-- The player's choices for this visit.
+Rig.speed = 1
+Rig.skip = false
+
+local made: Rig? = nil
+
+local function build(): Rig
+	local holder = Kit.group(nil :: any, { Name = "Arena", Size = UDim2.fromScale(1, 1) })
+	local clock = Clock.new()
+	local stage = Stage.new(clock, holder)
+	local hud = Hud.new(clock, stage.hud)
+	-- This screen has its own buttons.
+	for _, button in { hud.autoButton, hud.speedButton, hud.skipButton, hud.replayButton, hud.soundButton } do
+		button.Visible = false
+	end
+	local fx = Fx.new(clock, stage.fx, stage.hud)
+	local sfx = Kit.Sound.sfx()
+	local player = Player.new(clock, stage, hud, fx, sfx)
+	local controls = Controls.new(clock, stage, sfx)
+	player.onPassive = function(unitId)
+		controls:pulsePassive(unitId)
+	end
+	return {
+		holder = holder,
+		clock = clock,
+		stage = stage,
+		hud = hud,
+		fx = fx,
+		player = player,
+		controls = controls,
+	}
+end
+
+-- Skins, their glow and finishing colour, and the finisher sound. Returns what
+-- is left to do once the units are there.
+local function dress(rig: Rig): () -> ()
+	local profile = Store.profile
+	local worn: { [string]: string } = {}
+	table.clear(rig.player.skins)
+	local slot = 0
+	for _, unitId in Teams.active(profile, Store.session.passes).slots do
+		local unit = profile.roster[unitId]
+		if unit then
+			slot += 1 -- empty slots close up, as in Snapshot.teamFromProfile
+			local skin = Kit.skin(unit.skin)
+			if skin then
+				rig.player.skins["A" .. slot] = skin
+				worn["A" .. slot] = unit.skin
+			end
+		end
+	end
+	local played = false
+	rig.player.onHit = function(by: Actor.Actor, target: Actor.Actor, hit: any, combo: number)
+		if combo < FINISHER_HITS then
+			played = false
+		elseif not played and by.info.side == "A" then
+			played = true
+			CosmeticFx.finisher(profile.equipped.FINISHER_SOUND)
+		end
+		local _, finish = CosmeticArt.colors(worn[by.info.id])
+		if finish and hit.hp == 0 then
+			local at = target.pos - Vector2.new(0, 50)
+			rig.fx:burst(at, { finish, finish:Lerp(Color3.new(1, 1, 1), 0.5) }, {
+				count = 26,
+				speed = 340,
+				life = 0.6,
+				size = 10,
+			})
+			rig.fx:ring(at, finish, 110, 0.35)
+		end
+	end
+	return function()
+		for id, skin in worn do
+			local actor = rig.player.actors[id]
+			local inner, outer = CosmeticArt.colors(skin)
+			if actor and inner and outer then
+				local feet = Kit.group(actor.root, {
+					Name = "SkinGlow",
+					Position = UDim2.fromScale(0.5, 1),
+					Size = UDim2.fromOffset(2, 2),
+					ZIndex = 0,
+				})
+				CosmeticFx.glow(feet, 190, inner, outer)
+			end
+		end
+	end
+end
+
+-- Puts the stage on screen.
+function Rig.mount(parent: Frame): Rig
+	local rig = made or build()
+	made = rig
+	rig.holder.Parent = parent
+	return rig
+end
+
+-- Clears the last battle and gets ready for one with the player's own team, or
+-- a fixed one. Call the result once the units stand on the stage.
+function Rig.reset(rig: Rig, tint: { number }?, ownTeam: boolean): () -> ()
+	local settings = Store.profile.settings
+	rig.clock:reset() -- abandons any battle still playing
+	rig.controls:cancel()
+	rig.hud:reset()
+	rig.stage:clearWorld()
+	table.clear(rig.player.actors)
+	rig.clock.timeScale = Rig.speed
+	rig.player.skip = Rig.skip
+	rig.stage.calm = settings.reducedMotion
+	-- Half way to white: the tint sets a mood, it doesn't repaint the place.
+	rig.stage:setTint(if tint then Kit.Theme.toColor(tint):Lerp(Color3.new(1, 1, 1), 0.25) else Color3.new(1, 1, 1))
+	for _, cue in IMPACTS do
+		for _, voice in Kit.Sound.sfx().banks[cue].voices do
+			voice.Volume = SoundIds[cue].volume * settings.impact
+		end
+	end
+	if ownTeam then
+		return dress(rig)
+	end
+	table.clear(rig.player.skins)
+	rig.player.onHit = nil
+	return function() end
+end
+
+-- Takes the stage off screen again.
+function Rig.release(rig: Rig)
+	Rig.reset(rig, nil, false)
+	rig.hud.onResult = nil
+	rig.controls.auto = false
+	rig.holder.Parent = nil
+end
+
+return Rig

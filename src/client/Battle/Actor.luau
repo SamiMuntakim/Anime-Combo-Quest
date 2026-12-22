@@ -38,6 +38,7 @@ export type Info = {
 	element: string,
 	hp: number,
 	maxHp: number,
+	skin: Sprites.Skin?,
 }
 
 export type Actor = typeof(setmetatable(
@@ -209,7 +210,7 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		Visible = false,
 	})
 
-	local sheet = Sprites.get(info.defId)
+	local sheet = Sprites.get(info.defId, info.skin)
 	local image: ImageLabel?, white: ImageLabel? = nil, nil
 	if sheet then
 		body.Visible, head.Visible = false, false

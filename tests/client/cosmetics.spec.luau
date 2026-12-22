@@ -1,0 +1,59 @@
+--!strict
+-- Every look we hand out or sell is really drawn, and shows up on the hub.
+
+local roblox = require("@lune/roblox")
+
+local Cosmetics = require("../../src/shared/Data/Cosmetics")
+local Page = require("../../tools/ui/preview/Page")
+
+return function(t)
+	t.describe("Cosmetics", function()
+		t.it("every one can be shown", function()
+			local page = Page.new({ state = "rich" })
+			local Kit, View = page:module("UI"), page:module("UI/CosmeticView")
+			local found = {}
+			for _, id in Cosmetics.order do
+				page:run(function()
+					local window = Kit.window({ size = roblox.Vector2.new(500, 400) })
+					View.new(window.body, {
+						cosmeticId = id,
+						unitId = "yellow_flash",
+						Size = roblox.UDim2.fromOffset(window.size.X, window.size.Y),
+					})
+				end)
+				page:step(0.5)
+				for _, problem in page:problems() do
+					table.insert(found, `{id}: {problem}`)
+				end
+				page:run(page:module("App/Router").back)
+			end
+			t.expect(table.concat(found, "\n")).toBe("")
+		end)
+
+		t.it("auras, trails and frames each have their own colours", function()
+			local page = Page.new({})
+			local Art = page:module("UI/CosmeticArt")
+			local seen: { [string]: string } = {}
+			for _, id in Cosmetics.order do
+				local def = Cosmetics.byId[id]
+				if def.kind == "AURA" or def.kind == "TRAIL" or def.kind == "FRAME" then
+					local main, second = Art.colors(id)
+					t.expect(main ~= nil and second ~= nil).toBe(true)
+					local look = `{def.kind} {main} {second}`
+					t.expect(seen[look]).toBe(nil)
+					seen[look] = id
+				end
+			end
+		end)
+
+		t.it("the hub thanks whoever started a celebration, for as long as it lasts", function()
+			local page = Page.new({ state = "everything" })
+			local function thanked(): boolean
+				return string.find(table.concat(page:texts(), "\n"), "MoonRunner", 1, true) ~= nil
+			end
+			t.expect(thanked()).toBe(true)
+			page.world:step(900, 10) -- in big steps, or this takes minutes
+			t.expect(thanked()).toBe(false)
+		end)
+	end)
+end

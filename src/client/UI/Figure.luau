@@ -1,0 +1,178 @@
+--!strict
+-- A unit standing in a menu: its idle animation, its own attacks on request,
+-- an optional skin, and the glow of an aura. Units without art are a plain
+-- shape with their element on it.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local BattleSprites = require("../Battle/Sprites")
+local CosmeticArt = require("./CosmeticArt")
+local CosmeticFx = require("./CosmeticFx")
+local Icon = require("./Icon")
+local Icons = require("../Battle/Icons")
+local Motion = require("./Motion")
+local MoveClip = require("../Battle/MoveClip")
+local Props = require("./Props")
+local Theme = require("./Theme")
+local Tiles = require("./Tiles")
+
+local Units = require(ReplicatedStorage.Shared.Data.Units)
+
+local Figure = {}
+Figure.__index = Figure
+
+export type Figure = typeof(setmetatable(
+	{} :: {
+		root: Frame, -- its position is where the feet are
+		image: ImageLabel?,
+		sheet: BattleSprites.Sheet?,
+		unitId: string,
+		look: number,
+		clip: MoveClip.Clip?,
+		clipAt: number,
+		time: number,
+		cell: number,
+		onDone: (() -> ())?,
+	},
+	Figure
+))
+
+local function shadow(root: Frame, width: number)
+	-- Three stacked bars make a pixel ellipse.
+	for i, part in { { 1, 4 }, { 0.8, 8 }, { 0.5, 12 } } do
+		local bar = Instance.new("Frame")
+		bar.Name = "Shadow" .. i
+		bar.AnchorPoint = Vector2.new(0.5, 0.5)
+		bar.BackgroundColor3 = Theme.INK
+		bar.BackgroundTransparency = 0.6
+		bar.BorderSizePixel = 0
+		bar.Position = UDim2.fromScale(0.5, 0.5)
+		bar.Size = UDim2.fromOffset(math.round(width * part[1] / 4) * 4, part[2])
+		bar.ZIndex = 0
+		bar.Parent = root
+	end
+end
+
+-- A quiet light in two colours, breathing slowly.
+local function glow(root: Frame, size: number, inner: Color3, outer: Color3)
+	local label = CosmeticFx.glow(root, size, inner, outer)
+	if label then
+		Motion.loop(label, function(t)
+			label.ImageTransparency = 0.2 + math.sin(t * 2.4) * 0.15
+		end)
+	end
+end
+
+-- Options: unitId, skin (cosmetic id), scale (1 = as big as in battle, about
+-- 118 px tall; use halves so pixels stay even), look (1 right, -1 left), aura
+-- (a cosmetic id, or a Color3 for a plain glow), trail (cosmetic id), still
+-- (one frame only), shadow (default true). An edition or showpiece skin brings
+-- its own glow, unless an aura is on.
+function Figure.new(parent: Instance, props: Props.Props): Figure
+	local def = Units.byId[props.unitId]
+	local scale = props.scale or 1
+	local root = Instance.new("Frame")
+	root.Name = "Figure"
+	root.BackgroundTransparency = 1
+	root.AnchorPoint = Vector2.new(0.5, 0.5)
+	root.Size = UDim2.fromOffset(2, 2)
+	Props.apply(root, props, { "unitId", "skin", "scale", "look", "aura", "trail", "still", "shadow" })
+	if props.shadow ~= false then
+		shadow(root, 84 * scale)
+	end
+	if props.trail then
+		CosmeticFx.trail(root, props.trail, scale, props.look or 1)
+	end
+	local skinGlow, skinEdge = CosmeticArt.colors(props.skin)
+	if type(props.aura) == "string" then
+		CosmeticFx.aura(root, props.aura, scale)
+	elseif props.aura then
+		glow(root, 220 * scale, props.aura, props.aura)
+	elseif skinGlow and skinEdge then
+		glow(root, 200 * scale, skinGlow, skinEdge)
+	end
+	local sheet = BattleSprites.get(props.unitId, Tiles.skin(props.skin))
+	local self: Figure = setmetatable({
+		root = root,
+		image = nil :: ImageLabel?,
+		sheet = sheet or BattleSprites.get(Icon.SILHOUETTE),
+		unitId = props.unitId,
+		look = props.look or 1,
+		clip = nil :: MoveClip.Clip?,
+		clipAt = 0,
+		time = 0,
+		cell = -1,
+		onDone = nil :: (() -> ())?,
+	}, Figure)
+	root.Parent = parent
+
+	local shape = sheet or BattleSprites.get(Icon.SILHOUETTE) :: BattleSprites.Sheet
+	local size = shape.displaySize * scale
+	local image = Icons.image(root, {
+		Name = "Sprite",
+		AnchorPoint = Vector2.new(0.5, shape.feetY / shape.cell),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(size, size),
+		ZIndex = 2,
+	})
+	if sheet then
+		image.ImageContent = sheet.content
+	else
+		image.ImageContent = shape.whiteContent
+		image.ImageColor3 = Icon.silhouetteColor(def.element)
+		Icon.new(root, def.element, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0.5, -64 * scale),
+			Size = UDim2.fromOffset(32 * scale, 32 * scale),
+			ZIndex = 3,
+		})
+	end
+	self.image = image
+	-- Not everyone breathes in step.
+	local offset = #props.unitId * 0.13
+	if props.still then
+		self:draw(0)
+	else
+		Motion.loop(root, function(t)
+			self:draw(t + offset)
+		end, true)
+	end
+	return self
+end
+
+function Figure.draw(self: Figure, time: number)
+	local sheet, image = self.sheet, self.image
+	if not sheet or not image then
+		return
+	end
+	self.time = time
+	local clip = self.clip
+	local t = time - self.clipAt
+	if clip and t >= MoveClip.duration(clip) then
+		self.clip, clip = nil, nil
+		local done = self.onDone
+		self.onDone = nil
+		if done then
+			task.spawn(done)
+		end
+	end
+	local shown = clip or sheet.poses.IDLE
+	local cell = shown.start + MoveClip.frameAt(shown, if clip then t else time) - 1
+	if cell ~= self.cell then
+		self.cell = cell
+		BattleSprites.show(image, cell, sheet.cell, sheet.columns, self.look)
+	end
+end
+
+-- Plays one of the unit's moves ("ATTACK", "SKILL", "ULT", "CHASE") once.
+function Figure.play(self: Figure, slot: string, done: (() -> ())?)
+	local sheet = self.sheet
+	local clip = if sheet then sheet.moves[slot] or sheet.poses[slot] else nil
+	if clip then
+		self.clip, self.clipAt, self.onDone = clip, self.time, done
+	elseif done then
+		done()
+	end
+end
+
+return Figure

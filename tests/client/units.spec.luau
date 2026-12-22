@@ -1,0 +1,256 @@
+--!strict
+-- The Units screen: levels, awakening, gear, skins, the bag, and units still to
+-- get.
+
+local Economy = require("../../src/shared/Data/Economy")
+local Page = require("../../tools/ui/preview/Page")
+local Snapshot = require("../../src/shared/Content/Snapshot")
+
+return function(t)
+	local function open(options: any, params: any?): Page.Page
+		local page = Page.new(options)
+		assert(page:open("Units", params), "Units didn't open")
+		return page
+	end
+	local function profile(page: Page.Page): any
+		return page.server.state.profile
+	end
+	local function clean(page: Page.Page)
+		t.expect(table.concat(page:problems(), "\n")).toBe("")
+	end
+
+	t.describe("Units", function()
+		t.it("shows what a level gives, then gives exactly that", function()
+			local page = open({ state = "midgame" }, { unitId = "yellow_flash", tab = "level" })
+			page:click("Amount_FIVE")
+			local promised = page:find("hpAfter").Text
+			local level = profile(page).roster.yellow_flash.level
+			page:click("LevelUp")
+			page:step(1.5)
+			t.expect(profile(page).roster.yellow_flash.level).toBe(level + 5)
+			t.expect(page:find("Stats.hp").Text).toBe(promised)
+			clean(page)
+		end)
+
+		t.it("MAX buys all it can and stops at the top", function()
+			local page = open({
+				state = "rich",
+				edit = function(state: any)
+					state.profile.roster.crimson_crow.level = 27
+				end,
+			}, { unitId = "crimson_crow", tab = "level" })
+			page:click("Amount_FIVE")
+			t.expect(page:find("NewLevel").Text).toBe(tostring(Economy.LEVEL_CAP))
+			page:click("Amount_MAX")
+			page:click("LevelUp")
+			page:step(1.5)
+			t.expect(profile(page).roster.crimson_crow.level).toBe(Economy.LEVEL_CAP)
+			t.expect(page:has("TOP LEVEL!")).toBe(true)
+		end)
+
+		t.it("when something is short it says how to earn it, never the shop", function()
+			local page = open({
+				state = "midgame",
+				edit = function(state: any)
+					state.profile.wallet.UNIT_XP = 0
+				end,
+			}, { unitId = "yellow_flash", tab = "level" })
+			page:click("LevelUp")
+			page:step(0.5)
+			t.expect(page:has("GET TRAINING XP")).toBe(true)
+			t.expect(page:module("App/Router").current()).toBe("Units")
+		end)
+
+		t.it("awakens a tier", function()
+			local page = open({ state = "rich" }, { unitId = "yellow_flash", tab = "awaken" })
+			page:click("Awaken")
+			page:step(1.5)
+			t.expect(profile(page).roster.yellow_flash.awakening).toBe(3)
+			t.expect(page:has("FULLY AWAKENED!")).toBe(true)
+			clean(page)
+		end)
+
+		t.it("equips the best free gear, and takes gear off", function()
+			local page = open({ state = "midgame" }, { unitId = "yellow_flash", tab = "gear" })
+			local before = Snapshot.unitPower(profile(page), "yellow_flash")
+			page:click("EquipBest")
+			page:step(1.5)
+			t.expect(profile(page).roster.yellow_flash.weapon ~= nil).toBe(true)
+			t.expect(Snapshot.unitPower(profile(page), "yellow_flash") > before).toBe(true)
+			page:click("Slot_WEAPON.TakeOff")
+			page:step(0.5)
+			t.expect(profile(page).roster.yellow_flash.weapon).toBe(nil)
+			clean(page)
+		end)
+
+		t.it("asks before taking gear from another unit", function()
+			local page = open({
+				state = "midgame",
+				edit = function(state: any)
+					local p = state.profile
+					for uid, item in p.gear do
+						if string.match(item.defId, "^weapon") then
+							p.roster.crimson_crow.weapon = uid
+						else
+							p.gear[uid] = nil
+						end
+					end
+					for uid in p.gear do
+						if uid ~= p.roster.crimson_crow.weapon then
+							p.gear[uid] = nil
+						end
+					end
+				end,
+			}, { unitId = "yellow_flash", tab = "gear" })
+			local uid = profile(page).roster.crimson_crow.weapon
+			page:click("Slot_WEAPON.Add")
+			page:click("Equip")
+			page:step(0.4)
+			t.expect(page:has("SWAP GEAR?")).toBe(true)
+			t.expect(profile(page).roster.crimson_crow.weapon).toBe(uid)
+			page:click("Yes")
+			page:step(1)
+			t.expect(profile(page).roster.yellow_flash.weapon).toBe(uid)
+			t.expect(profile(page).roster.crimson_crow.weapon).toBe(nil)
+		end)
+
+		t.it("upgrades and changes a stat with the result shown first", function()
+			local page = open({
+				state = "midgame",
+				edit = function(state: any)
+					state.profile.wallet.GEAR_ORE = 500
+				end,
+			})
+			page:click("Bag")
+			local p = profile(page)
+			local uid = ""
+			for id, item in p.gear do
+				if item.level == 0 then
+					uid = id
+				end
+			end
+			page:click("Gear_" .. uid)
+			local level = p.gear[uid].level
+			page:click("Upgrade")
+			page:step(0.5)
+			t.expect(p.gear[uid].level).toBe(level + 1)
+			local old = p.gear[uid].secondary
+			page:click("Detail.Reforge")
+			page:step(0.3)
+			local pick = if old == "CRIT_RATE" then "CRIT_DMG" else "CRIT_RATE"
+			page:click("Stat_" .. pick)
+			page:click("Body.Reforge")
+			page:step(0.6)
+			t.expect(p.gear[uid].secondary).toBe(pick)
+			t.expect(#page.world.errors).toBe(0)
+		end)
+
+		t.it("salvages many after a clear question, and never what is safe", function()
+			local page = open({ state = "rich" })
+			local p = profile(page)
+			local function count(wanted: (any) -> boolean): number
+				local n = 0
+				for _, item in p.gear do
+					n += if wanted(item) then 1 else 0
+				end
+				return n
+			end
+			local function plain(item: any): boolean
+				return string.match(item.defId, "_common$") ~= nil and item.level == 0 and not item.favorite
+			end
+			local all, junk, ore = count(function()
+				return true
+			end), count(plain), p.wallet.GEAR_ORE
+			t.expect(junk > 0).toBe(true)
+			page:click("Bag")
+			page:click("Many")
+			page:click("All_COMMON")
+			page:click("SalvageAll")
+			page:step(0.4)
+			t.expect(page:has(`SALVAGE {junk} ITEMS?`)).toBe(true)
+			t.expect(count(plain)).toBe(junk)
+			page:click("Yes")
+			page:step(1)
+			t.expect(count(plain)).toBe(0)
+			t.expect(count(function()
+				return true
+			end)).toBe(all - junk)
+			t.expect(p.wallet.GEAR_ORE > ore).toBe(true)
+		end)
+
+		t.it("tries skins on, wears owned ones, and sends the rest to the shop", function()
+			local page = open({ state = "rich" }, { unitId = "yellow_flash", tab = "skins" })
+			local id = page:module("Screens/Units/SkinsTab").list("yellow_flash")[2]
+			page:click("Skin_" .. id)
+			page:step(0.3)
+			t.expect(profile(page).roster.yellow_flash.skin).toBe(nil)
+			page:click("SEE IN SHOP")
+			page:step(1)
+			t.expect(page:module("App/Router").current()).toBe("Shop")
+
+			page = open({
+				state = "rich",
+				edit = function(state: any)
+					state.profile.cosmetics[id] = { source = "PRODUCT", at = 1 }
+				end,
+			}, { unitId = "yellow_flash", tab = "skins" })
+			page:click("Skin_" .. id)
+			page:click("Wear")
+			page:step(1)
+			t.expect(profile(page).roster.yellow_flash.skin).toBe(id)
+			page:click("Skin_own")
+			page:click("Wear")
+			page:step(1)
+			t.expect(profile(page).roster.yellow_flash.skin).toBe(nil)
+		end)
+
+		t.it("without the shop, a skin only says where it comes from", function()
+			local page = open({
+				state = "rich",
+				edit = function(state: any)
+					state.flags.SHOP_CORE = false
+				end,
+			}, { unitId = "yellow_flash", tab = "skins" })
+			local id = page:module("Screens/Units/SkinsTab").list("yellow_flash")[2]
+			page:click("Skin_" .. id)
+			page:step(0.3)
+			t.expect(page:has("SEE IN SHOP")).toBe(false)
+			t.expect(page:has("Source")).toBe(true)
+		end)
+
+		t.it("a missing unit can be traded for with shards, after a question", function()
+			local page = open({
+				state = "midgame",
+				edit = function(state: any)
+					state.profile.wallet.AWAKEN_MAT = 250
+				end,
+			}, { unitId = "limitless_frost" })
+			t.expect(page:has("NOT YOURS YET")).toBe(true)
+			page:click("Trade")
+			page:step(0.4)
+			t.expect(profile(page).roster.limitless_frost).toBe(nil)
+			page:click("Yes")
+			page:step(1)
+			t.expect(profile(page).roster.limitless_frost ~= nil).toBe(true)
+			t.expect(page:has("NEW TEAMMATE!")).toBe(true)
+			t.expect(profile(page).wallet.AWAKEN_MAT).toBe(50)
+		end)
+
+		t.it("opens where the first-session guide points, with its anchor", function()
+			local page = open({
+				state = "new",
+				edit = function(state: any)
+					state.profile.story.stars["s1-01"] = 1
+					state.profile.ftue.step = "LEVEL_UP"
+					state.profile.wallet.UNIT_XP, state.profile.wallet.GOLD = 500, 500
+				end,
+			})
+			page:step(0.5)
+			t.expect(page:has("LevelUp")).toBe(true)
+			t.expect(page:has("Guide")).toBe(true)
+			page:click("LevelUp")
+			page:step(1)
+			t.expect(page:has("Guide")).toBe(false)
+		end)
+	end)
+end

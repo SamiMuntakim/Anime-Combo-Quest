@@ -134,8 +134,8 @@ local function makeCard(parent: Frame, slot: string, x: number): Card
 		}),
 		tag = Theme.frame(b, {
 			Name = "Tag",
-			Position = UDim2.fromOffset(64, 43),
-			Size = UDim2.fromOffset(CARD.X - 70, 18),
+			Position = UDim2.fromOffset(61, 43),
+			Size = UDim2.fromOffset(CARD.X - 62, 18),
 			BackgroundTransparency = 1,
 		}),
 	}
@@ -147,11 +147,11 @@ local function drawTag(tag: Frame, parts: { { glyph: string?, text: string?, col
 	local x = 0
 	for _, part in parts do
 		if part.glyph then
-			Icons.glyph(tag, part.glyph, { Position = UDim2.fromOffset(x, 0), Size = UDim2.fromOffset(18, 18) })
-			x += 20
+			Icons.glyph(tag, part.glyph, { Position = UDim2.fromOffset(x, 1), Size = UDim2.fromOffset(16, 16) })
+			x += 18
 		end
 		if part.text then
-			Theme.fitLabel(tag, 11, {
+			Theme.fitLabel(tag, 12, {
 				Position = UDim2.fromOffset(x, 0),
 				Size = UDim2.new(1, -x, 1, 0),
 				Text = part.text,

@@ -1,6 +1,7 @@
 # Sub-Plan: Menu Architecture & Navigation Flows
 
-> **Status:** Skeleton v0.1 · **Planning Wave:** Wave 2C  
+> **Status:** Draft v0.3 (**Active MVP · `M2–M3`** — Aligned with `GAME_DESIGN.md` v0.8 + Astra Review)  
+> **Built (2026-12-22), not yet run in Studio.** `src/client/{App,Screens,UI}`. Music and effects quality have no control yet: there are no songs and no lighter effects. The code decides where it differs from this page.  
 > **Parent:** [03-menus-and-shop/OVERVIEW.md](./OVERVIEW.md)  
 > **Depends On:** [01-gameplay/OVERVIEW.md](../01-gameplay/OVERVIEW.md), [shop-catalog-and-pricing.md](./shop-catalog-and-pricing.md), [environments-and-hub.md](../02-visuals-and-audio/environments-and-hub.md)  
 > **Feeds Into:** [ui-kit-and-audio.md](../02-visuals-and-audio/ui-kit-and-audio.md), [analytics-and-growth.md](../06-production-and-launch/analytics-and-growth.md)
@@ -9,76 +10,57 @@
 
 ## 1. Purpose & Scope
 
-**Owns:** The complete **information architecture, screen map, Lobby/Hub HUD layout, Team Builder UX (making chase-chain synergy effortless!), Unit/Gear/Pet management screens, Quest Drawer, and mobile-first navigation rules** (≤ 3 taps from wanting to doing/owning).  
-**Does NOT own:** Fight Screen combat HUD ([fight-screen.md](../01-gameplay/fight-screen.md)), graphic styling/fonts ([ui-kit-and-audio.md](../02-visuals-and-audio/ui-kit-and-audio.md)), or store SKU pricing ([shop-catalog-and-pricing.md](./shop-catalog-and-pricing.md)).
+**Owns:** Non-combat mobile-first screen graph, 4-destination Hub HUD, Team Builder UX (second most polished screen in the game after combat!), Unit/Gear inventory & filtering, Quest Drawer, Settings, and the 3-tap audit.
 
 ---
 
-## 2. Locked Foundations
+## 2. Lean Mobile HUD & Screen Graph
 
-- **3-Tap Phone Rule (`PLAYBOOK.md` Launch Checklist):** Any core action (Enter Battle, Edit Team, Summon, Buy a Shop Item, Claim Quest) MUST take **≤ 3 taps** on a phone screen.
-- **Currency Counter `+` Button (`PLAYBOOK.md` Step 3 & `Y4`/`Y7`):** Every currency pill in the top bar has a clean `+` shortcut to its relevant acquisition/shop view (zero intrusive pop-ups, instant voluntary access).
-- **Always-Visible Shop Button + Roblox Native Shop Icon:** Persistent unobtrusive Shop icon in Hub HUD + Roblox's native Shop icon enabled in Creator Hub.
-- **Zero-Clutter Mobile HUD:** Keep Hub HUD lean so the 2D Social Hub plaza and players' pixel units remain the star of the screen.
-- **Visual Chase-Link Highlighting (`GAME_DESIGN.md` §5.12):** On the Team Builder screen, units whose chase triggers match another slotted unit's applied combo state MUST visually connect with glowing arrows/badges AND show the team's **"Max Chain Preview (e.g., 4-Chase · 16 HITS!)"**!
-
----
-
-## 3. Structured Gaps to Fill
-
-### 3.1 Master Screen & Navigation Graph *(TBD)*
-Map every top-level screen and modal (confirming zero deep nested mazes):
-- [ ] **Hub HUD (Always On outside combat):**
-  - *Top-Left:* Player Profile / Rank / VIP Badge / Settings.
-  - *Top-Right:* Currency Strip (Gold, Free Gems `+`, Paid Gems `+` if applicable).
-  - *Left Rail (Compact):* Active Story Quest Tracker (1-tap jump to next stage/action!), Daily Quests badge, Codes / Inbox / Daily Check-In.
-  - *Bottom / Right Dock:* **PLAY** (primary big CTA → Mode Selector), **TEAM**, **UNITS / GEAR**, **SUMMON**, **SHOP**, **ARENA** (Update 1), **INDEX / COLLECTION**.
-- [ ] **Mode Selector Modal:** Story Chapters (with star progress & 1-tap Next Stage), Infinite Waves (best wave + checkpoint select), Async PvP Arena (Update 1), Raids (Update 2).
-- [ ] **Team Builder Screen (Signature UX!):**
-  - 4 numbered turn-order slots (`Slot 1 → 2 → 3 → 4`) with drag/tap-to-swap.
-  - Live **Chain Visualizer Strip** below the 4 slots showing which starters trigger which chasers (`Unit 1 [High Float] → Unit 2 [Knockdown] → Unit 3 [Knockback] → Unit 4 [Low Float] → Unit 1!`).
-  - **"Auto-Build Best Chain"** helper button for casual players!
-  - Saved Loadout Presets (e.g., 2 free presets + expandable loadout slots).
-  - Live preview of active Pet slot (Update 1) & Showcase Hub Follower selector.
-- [ ] **Units & Gear Inventory Screens:** Filter/sort by Rarity, Element, Role, **Combo State Trigger / Applier** (crucial filter for chain building!). Inline Level Up, Awaken, Gear Equip (free swap!), and **Skins Preview tab** (with contextual `"View Skin"` link directly to Shop!).
-- [ ] **Quest & Daily Check-In Drawer:** Tabs for Main / Daily / Weekly / Achievements / Season Pass (Phase 4) with `"Claim All"` button.
-- [ ] **Settings & Accessibility Modal:** Music/SFX sliders, VFX Quality (Low/Med/High for phones), Auto-Skip Animations default, **Refuse Gift Requests toggle** (`MECHANICS_CATALOG.md` #15), Redeem Code box.
-
-### 3.2 Contextual Shop Entry Points (No Pop-Up Spam!) *(TBD)*
-List every organic, player-initiated entry point into the Shop (per `PLAYBOOK.md` Step 3):
-| Screen / Location | Contextual Trigger | What Opens |
-|---|---|---|
-| Hub HUD | Persistent `Shop` button + Roblox native Shop icon | Main Shop tabs |
-| Currency Bar | `+` next to currency | Relevant currency / bundle / direct-shelf view |
-| Unit Inspector → Skins tab | Tapping an unowned Skin | Live animated preview on player's own unit + `"View Item"` |
-| Team Builder → Loadouts / Bag full | Tapping locked extra preset or bag cap indicator | Storage / Slot expansion card |
-| Victory Screen (First Win Only) | Quiet glowing Starter Pack badge (NOT forced modal!) | Starter Pack detail card |
-| Hub Walk-Path Pedestals | Walking past Skin/Starter pedestals | Same preview modal as HUD |
-
-### 3.3 Mobile Safe-Area & Tap-Budget Verification Table *(TBD)*
-- [ ] Measure tap count for top 8 player tasks on phone (Target: all ≤ 3 taps).
-- [ ] Define Roblox Topbar / CoreGui safe insets + controller/gamepad cursor navigation support (if console supported later).
+- **4 Primary Hub HUD Destinations ONLY:** **Play**, **Team** *(houses Roster, Gear & Presets)*, **Summon**, **Shop** — plus **1 active contextual Quest objective** pill and **2 permanent currency counters (`Gold`, `Gems`)**. Keeps the compact Hub visible instead of burying phones in buttons!
+- **Currency Counter `+` Behavior (Option A Clean Separation!):** Tapping `+` next to **Gold** or **Gems** opens their **in-game earning guide** (Story, Waves, Daily/Weekly Quests)—**NEVER** a cash shop redirect! Paid items show direct live Robux prices inside Shop/Previews.
+- **Hide Unreleased & Locked Features:** Hide locked MVP features until **1 progression step before unlock** (single clean teaser); hide unreleased `M4–M5` modes (Pets, Arena, Raids, Seasons, Auction House) **completely**!
+- **Mode Selector (`Play`):** Defaults to next available Story stage (remembers previous mode for Wave farmers); Story & Infinite Waves sit in the same clean panel.
 
 ---
 
-## 4. Cross-Plan Interfaces
+## 3. Signature Screen: Team Builder UX (Priority #2 After Fight Screen!)
 
-- **Consumes from `quests-and-onboarding.md`:** Guided highlight anchors for FTUE arrows + progressive locked-button states (hide vs. lock-badge endgame buttons during Session 1 so new players aren't overwhelmed!).
-- **Consumes from `summon-and-acquisition.md` & `shop-catalog-and-pricing.md`:** Exact Shop tabs, Summon banner screen, and Restricted-Region Direct Shelf layout.
-- **Outputs to `ui-kit-and-audio.md`:** Complete list of screens, modals, tabs, and interactive widgets needing pixel UI assets.
-
----
-
-## 5. Open Questions
-
-- [ ] During Session 1 (Stages 1–5), should locked features (Arena, Awakening, Auction House) be **hidden completely** until unlocked (cleaner, less confusing on phones) rather than grayed out with padlocks? *(Strongly recommend hiding until 1 stage before unlock!)*
-- [ ] Should "Test This Team on Training Dummy" be a 1-tap button right inside the Team Builder screen? *(Huge usability win for discovering chase chains!)*
+Since Auto handles execution, **Team Builder is where players make meaningful decisions every session**:
+- **4 Numbered Slots (`1 → 2 → 3 → 4`):** **Tap-to-swap** as primary phone interaction (drag optional).
+- **Live Shared-Logic Chase Visualizer Strip:** Calls the exact same pure `previewChain()` engine function as `BattleSim` / Auto AI—showing the team's expected Auto opening action, glowing chase arrows, and hit count!
+- **One-Tap `"Test Team"` Button:** Launches the authoritative Combo Training Dummy right from Team Builder for instant feedback.
+- **`"Build a Chain"` Helper:** Suggests a compatible chain formation from owned units while preserving sustain where possible (helps casuals without solving every strategic nuance).
+- **Saved Loadouts:** **3 free presets** (plus a single optional `+3` Presets Pass `99 R` in `M4`). Never sell extra active combat slots!
+- **Roster Filtering (Reconciled with v0.8 — No Roles!):** Filter/sort by **Applies Combo State**, **Chases Combo State**, **Top D–S Stat Grade (`HP / ATK / DEF / Crit`)**, **Element**, and **Rarity**.
 
 ---
 
-## 6. Planning Definition of Done
+## 4. Quest Drawer, Settings & Voluntary Shop Entry Points
 
-- [ ] Full screen flow diagram drawn covering every MVP and Update 1 screen.
-- [ ] Team Builder Chase-Link Visualizer UX fully specified (including combo-state filter and Auto-Build Chain button).
-- [ ] Tap-count table verified at ≤ 3 taps for every core flow on mobile.
-- [ ] All contextual shop entry points verified free of join/loss pop-ups.
+- **Quest Drawer:** Tabs for Main, Daily, Weekly, Achievements + idempotent **`Claim All`** button with reward summary.
+- **Settings (Never Monetized!):** Music, SFX, Impact sliders; VFX Quality (`Low/Med/High`); **Reduced Motion**; Auto-play & Free Skip-Summary defaults; Gift Preferences (`M4`); Code Redeem.
+- **Voluntary Shop Entry Points (Zero Pop-Up Spam!):** Persistent HUD `Shop` button, Roblox native Shop icon, Unit Inspector → Skins preview tab, Hub Showcase Pedestal interaction (NEVER auto-opening on proximity!), quiet post-first-victory Starter badge, and locked Preset slot (`M4`).
+
+---
+
+## 5. Three-Tap Phone Audit (`M2–M3` Exit Check)
+
+*(Mandatory Roblox purchase confirmations and deliberate safety prompts stay intact even if they add system taps.)*
+
+| Core Task | Route | Game-UI Taps |
+|---|---|---:|
+| Continue Story | `Play` → `Next Stage` | **2** |
+| Edit Formation | `Team` → `Select Unit` → `Select Slot` | **3** |
+| Summon | `Summon` → `Pull` | **2** |
+| Claim Quests | `Quest Pill` → `Claim All` | **2** |
+| Upgrade Unit | `Team` → `Unit` → `Level (+1/+5/Max)` | **3** |
+| Equip Suggested Gear | `Team` → `Unit` → `Equip Best` | **3** |
+| Test Team | `Team` → `Test Team` | **2** |
+| View Purchase | `Shop` → `Item` → `Roblox Prompt` | **3** |
+
+---
+
+## 6. Planning Definition of Done (`M2–M3`)
+- [ ] All 8 routes above verified at ≤ 3 taps on physical phones with safe-area notch clearance.
+- [ ] Team Builder Chase Strip verified identical to `BattleSim.previewChain()`.
+- [ ] Confirmed Gold/Gem `+` buttons open earning guides and zero `M5` screens leak into `M3` UI.

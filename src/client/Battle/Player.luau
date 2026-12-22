@@ -17,6 +17,7 @@ local Hud = require("./Hud")
 local MoveClip = require("./MoveClip")
 local MoveStaging = require("./MoveStaging")
 local Sfx = require("./Sfx")
+local Sprites = require("./Sprites")
 local Stage = require("./Stage")
 local Templates = require("./Templates")
 local Theme = require("./Theme")
@@ -62,6 +63,8 @@ export type Player = typeof(setmetatable(
 		tallies: { [Actor.Actor]: Fx.Tally }, -- damage totals for the move playing now
 		calls: { [Actor.Actor]: { at: number, count: number } }, -- recent callouts, so they stack
 		onPassive: ((unitId: string) -> ())?,
+		onHit: ((by: Actor.Actor, target: Actor.Actor, hit: Event, combo: number) -> ())?,
+		skins: { [string]: Sprites.Skin }, -- by unit id, "A1"
 	},
 	Player
 ))
@@ -87,6 +90,8 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 		tallies = {},
 		calls = {},
 		onPassive = nil :: ((unitId: string) -> ())?,
+		onHit = nil :: ((Actor.Actor, Actor.Actor, Event, number) -> ())?,
+		skins = {},
 	}, Player)
 	table.insert(clock.onStep, function()
 		for _, actor in self.actors do
@@ -318,6 +323,9 @@ function Player.applyHit(self: Player, beat: Beat, e: Event)
 		self.combo += 1
 		self.hud:setCombo(self.combo)
 	end
+	if self.onHit then
+		self.onHit(beat.caster, target, e, self.combo)
+	end
 end
 
 -- Lands all hits, spaced `spacing` seconds apart.
@@ -398,6 +406,7 @@ function Player.setupUnits(self: Player, units: { Event })
 			element = u.element,
 			hp = u.hp,
 			maxHp = u.maxHp,
+			skin = self.skins[u.id],
 		}
 		self.actors[u.id] =
 			Actor.new(self.clock, self.stage.world, self.stage.overlays, info, Stage.home(u.side, u.slot))

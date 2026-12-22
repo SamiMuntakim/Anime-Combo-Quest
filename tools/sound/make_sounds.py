@@ -99,6 +99,35 @@ SOUNDS = {
         (0, notes([523, 659, 784], 0.11, 0.2)), (0.36, notes([1047, 784, 1319], 0.0, 0.9)),
     ),
     "defeat": lambda: notes([392, 370, 330, 262], 0.2, 0.45, "tri"),
+    # Finisher sounds: cosmetics for the 16-hit combo. None may be mistaken for
+    # victory, ko, ult or heal.
+    "finisher_fanfare": lambda: mix(
+        # Ta-ta-ta-taaa on two brass-like voices, with a cymbal on the last note.
+        *[(d, 0.8 * tone(0.1, f, f) * env(0.1, 0.004, 2)) for d in (0, 0.1, 0.2) for f in (587, 740)],
+        *[(0.32, 0.9 * tone(0.7, f, f) * env(0.7, 0.006, 2.5)) for f in (880, 1109, 1480)],
+        (0.32, 0.35 * noise(0.6, 16000, 11000) * env(0.6, decay=5)),
+    ),
+    "finisher_boom": lambda: mix(
+        # A sucked-in breath, then a long low drop with an echo.
+        (0, 0.35 * noise(0.22, 600, 5000) * env(0.22, 0.2, 0.5)),
+        (0.22, 1.7 * tone(1.3, 95, 24, "sine", 0.35) * env(1.3, decay=3)),
+        (0.22, 0.6 * noise(0.5, 1600, 150) * env(0.5, decay=5)),
+        (0.62, 0.7 * tone(0.8, 60, 22, "sine", 0.4) * env(0.8, decay=4)),
+    ),
+    "finisher_power": lambda: mix(
+        # Four switches click on, each a step higher, then a steady hum.
+        *[(i * 0.11, 0.7 * tone(0.13, f, f * 1.5) * env(0.13, 0.004, 3)) for i, f in enumerate((147, 220, 330, 494))],
+        *[(i * 0.11, 0.5 * noise(0.02, 14000, 9000) * env(0.02)) for i in range(4)],
+        *[(0.46, 0.6 * tone(0.6, f, f * 1.01, "tri") * env(0.6, 0.02, 2.5)) for f in (494, 741, 990)],
+    ),
+    "finisher_chimes": lambda: mix(
+        # Three soft bells, each with a high ring on top.
+        *[
+            (i * 0.2, part * tone(0.9, f * over, f * over, "sine") * env(0.9, 0.003, 4))
+            for i, f in enumerate((1047, 1319, 988))
+            for over, part in ((1, 0.8), (2.76, 0.3), (5.4, 0.12))
+        ]
+    ),
 }
 
 

@@ -1,0 +1,579 @@
+--!strict
+-- After a battle: how it went, what it paid, and what to do next. It opens at
+-- once and fills in when the server has checked the battle.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local BattleStats = require("../../Battle/BattleStats")
+local CosmeticFx = require("../../UI/CosmeticFx")
+local Kit = require("../../UI")
+local Store = require("../../App/Store")
+local Text = require("../../App/Text")
+local Tips = require("./Tips")
+
+local StageData = require(ReplicatedStorage.Shared.Data.Stages)
+local Units = require(ReplicatedStorage.Shared.Data.Units)
+
+local Theme = Kit.Theme
+
+export type View = {
+	stage: StageData.StageDef,
+	title: string, -- the stage's
+	won: boolean,
+	stats: BattleStats.BattleStats,
+	team: { { id: string, unitId: string, skin: string? } }, -- id: "A1"
+}
+
+-- One way on. `main` is the big gold one.
+export type Choice = {
+	name: string,
+	text: string,
+	note: string?,
+	icon: string?,
+	width: number?,
+	main: boolean?,
+	onPress: () -> (),
+}
+
+export type RepeatRun = { wins: number, resources: { [string]: number } }
+
+export type Results = {
+	root: Frame,
+	-- `data` is the settlement. Yields nothing.
+	fill: (data: any, choices: { Choice }, run: RepeatRun?) -> (),
+	setChoices: (choices: { Choice }) -> (),
+	wait: () -> (), -- back to "counting"
+	-- The result didn't arrive; the buttons say what can be done.
+	trouble: (text: string, choices: { Choice }) -> (),
+	countdown: (seconds: number, done: () -> ()) -> () -> (), -- shown on the main button; returns stop
+	tip: (tip: Tips.Tip, onPress: () -> ()) -> (),
+}
+
+local Results = {}
+
+local RIGHT, WIDE = 424, 520 -- the column with the numbers
+
+-- Feet of the team at the left; the first spot is the best fighter's.
+local SPOTS = {
+	{ x = 214, y = 420, scale = 2, z = 5 },
+	{ x = 84, y = 404, scale = 1, z = 3 },
+	{ x = 348, y = 402, scale = 1, z = 3 },
+	{ x = 392, y = 384, scale = 1, z = 2 },
+}
+
+local function scene(root: Frame, view: View)
+	local own = view.stats:mvp("A")
+	local order = table.clone(view.team)
+	table.sort(order, function(a: any, b: any): boolean
+		return own ~= nil and a.id == own.id and b.id ~= own.id
+	end)
+	local pose = Store.profile.equipped.VICTORY_POSE
+	if view.won and pose then
+		local feet = {}
+		for i in order do
+			table.insert(feet, Vector2.new(SPOTS[i].x, SPOTS[i].y))
+		end
+		CosmeticFx.victory(root, pose, feet)
+	end
+	for i, unit in order do
+		local spot = SPOTS[i]
+		local figure = Kit.figure(root, {
+			unitId = unit.unitId,
+			skin = unit.skin,
+			scale = spot.scale,
+			look = if i > 2 then -1 else 1,
+			Position = UDim2.fromOffset(spot.x, spot.y),
+			ZIndex = spot.z,
+		})
+		if view.won and i == 1 then
+			task.delay(0.5, function()
+				if figure.root.Parent then
+					figure:play("SKILL")
+				end
+			end)
+		end
+	end
+	if own and #order > 0 and own.damage + own.healing > 0 then
+		local plate = Kit.plate(root, {
+			Name = "Best",
+			Position = UDim2.fromOffset(20, 124),
+			width = 230,
+			height = 36,
+			tone = "violet",
+			text = "BEST FIGHTER",
+			textSize = Theme.SMALL,
+			icon = "CROWN",
+			ZIndex = 6,
+		})
+		Kit.Motion.slide(plate, -60, 0, 0.3)
+		Kit.heading(root, `{string.upper(Units.byId[order[1].unitId].name)}`, {
+			Name = "BestName",
+			Position = UDim2.fromOffset(28, 164),
+			Size = UDim2.fromOffset(300, 20),
+			TextSize = Theme.SMALL,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			ZIndex = 6,
+			fit = true,
+		})
+	end
+end
+
+local function goals(parent: Frame, stage: StageData.StageDef, data: any)
+	local texts = { "Win the fight", "Nobody is knocked out", (stage.star :: any).text }
+	local panel = Kit.panel(parent, {
+		Name = "Stars",
+		Position = UDim2.fromOffset(RIGHT, 62),
+		Size = UDim2.fromOffset(WIDE, 104),
+	})
+	for i, text in texts do
+		local met = data.starsMet[i]
+		local spot = Kit.group(panel, {
+			Name = "Goal" .. i,
+			Position = UDim2.fromOffset((i - 1) * WIDE / 3, 0),
+			Size = UDim2.fromScale(1 / 3, 1),
+		})
+		local star = Kit.icon(spot, if met then "STAR" else "STAR_EMPTY", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0, 34),
+			Size = UDim2.fromOffset(48, 48),
+		})
+		Kit.body(spot, text, {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 60),
+			Size = UDim2.new(1, -16, 0, 38),
+			TextSize = Theme.NOTE,
+			TextColor3 = if met then Theme.TEXT else Theme.MUTED,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			fit = true,
+		})
+		if met then
+			task.delay(0.15 + i * 0.22, function()
+				if star.Parent then
+					Kit.Motion.pop(star, 1.9, 0.3)
+					Kit.Sound.play("crit", 0.8 + i * 0.2)
+				end
+			end)
+		end
+	end
+end
+
+local function rewards(parent: Frame, data: any, y: number)
+	local entries = Kit.grantedEntries(data.granted, Store.profile.gear)
+	local panel = Kit.panel(parent, {
+		Name = "Rewards",
+		title = "YOU GOT",
+		Position = UDim2.fromOffset(RIGHT, y),
+		Size = UDim2.fromOffset(WIDE, 146),
+	})
+	if data.firstClear then
+		Kit.pill(panel, {
+			Name = "First",
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -12, 0, 8),
+			tone = "green",
+			text = "FIRST WIN BONUS",
+		})
+	end
+	-- Up to five tiles at full size; more are drawn smaller.
+	local pitch = math.min(100, (WIDE - 24) / math.max(#entries, 1))
+	local size = math.min(1, (pitch - 4) / Kit.TILE_SIZE.X)
+	for i, entry in entries do
+		local spot = Kit.group(panel, {
+			Name = "Reward" .. i,
+			Position = UDim2.fromOffset(16 + (i - 1) * pitch + 46 * size, 88),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Size = UDim2.fromOffset(Kit.TILE_SIZE.X, Kit.TILE_SIZE.Y),
+		})
+		local scale = Instance.new("UIScale")
+		scale.Scale = size
+		scale.Parent = spot
+		local inner = Kit.group(spot, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(1, 1),
+		})
+		local tile = Kit.rewardTile(inner, { entry = entry })
+		tile.root.Size = UDim2.fromScale(1, 1)
+		Kit.Motion.pop(inner, 0.3, 0.2 + i * 0.05)
+	end
+end
+
+local function starters(parent: Frame, data: any)
+	for i, unit in data.granted.units do
+		local tile = Kit.unitTile(parent, {
+			Name = "Starter" .. i,
+			unitId = unit.id,
+			level = 1,
+			slot = i,
+			Position = UDim2.fromOffset(RIGHT + 8 + (i - 1) * 128, 96),
+		})
+		Kit.Motion.slide(tile.root, 200, 0, 0.2 + i * 0.12)
+		Kit.body(parent, Units.byId[unit.id].name, {
+			Name = "StarterName" .. i,
+			Position = UDim2.fromOffset(RIGHT + 2 + (i - 1) * 128, 254),
+			Size = UDim2.fromOffset(124, 40),
+			TextSize = Theme.NOTE,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			fit = true,
+		})
+	end
+	local gems = data.granted.resources.FREE_GEMS
+	if gems then
+		local row = Kit.panel(parent, {
+			Name = "Gems",
+			tone = "blue",
+			Position = UDim2.fromOffset(RIGHT + 8, 304),
+			Size = UDim2.fromOffset(496, 56),
+		})
+		Kit.icon(row, "FREE_GEMS", { Position = UDim2.fromOffset(12, 4), Size = UDim2.fromOffset(48, 48) })
+		Kit.body(row, `{gems} Gems to summon new teammates!`, {
+			Position = UDim2.fromOffset(72, 0),
+			Size = UDim2.new(1, -84, 1, 0),
+			TextSize = 20,
+			TextYAlignment = Enum.TextYAlignment.Center,
+			fit = true,
+		})
+	end
+end
+
+-- One line of plain text on a bar, so it reads over the wall of colour.
+local function line(parent: Frame, name: string, text: string, y: number, color: Color3?)
+	local bar = Kit.panel(parent, {
+		Name = name,
+		Position = UDim2.fromOffset(RIGHT, y),
+		Size = UDim2.fromOffset(WIDE, 40),
+	})
+	Kit.body(bar, text, {
+		Position = UDim2.fromOffset(14, 0),
+		Size = UDim2.new(1, -28, 1, 0),
+		TextColor3 = color or Theme.TEXT,
+		TextYAlignment = Enum.TextYAlignment.Center,
+		fit = true,
+	})
+end
+
+local function row(parent: Frame, y: number): Frame
+	return Kit.stack(parent, {
+		Name = "Facts",
+		Position = UDim2.fromOffset(RIGHT, y),
+		Size = UDim2.fromOffset(WIDE, 28),
+		across = true,
+		gap = 6,
+	})
+end
+
+function Results.open(parent: Frame, view: View): Results
+	local root = Kit.group(parent, { Name = "Results", Size = UDim2.fromScale(1, 1), ZIndex = 10 })
+	local shade = Instance.new("Frame")
+	shade.Name = "Shade"
+	shade.Active = true -- taps don't reach the battle behind
+	shade.AnchorPoint = Vector2.new(0.5, 0.5)
+	shade.BackgroundColor3 = Theme.INK
+	shade.BorderSizePixel = 0
+	shade.Position = UDim2.fromScale(0.5, 0.5)
+	shade.Size = UDim2.fromScale(3, 3)
+	shade.ZIndex = 0
+	shade.Parent = root
+	Kit.Motion.run(shade, "fade", 0.25, "linear", function(a)
+		shade.BackgroundTransparency = 1 - a * 0.8
+	end)
+
+	local dummy, prologue = view.stage.kind == "DUMMY", view.stage.kind == "PROLOGUE"
+	local good = view.won or dummy
+	-- A leaning wall of colour behind the team.
+	local wall = Kit.slant(root, {
+		tone = if dummy then "teal" elseif view.won then "gold" else "violet",
+		width = 640,
+		height = 300,
+		lip = 0,
+		halftone = true,
+	}, { Name = "Wall", Position = UDim2.fromOffset(-150, 112), ZIndex = 1 })
+	Kit.Motion.slide(wall, -500, 0, 0.3)
+	local title = Kit.heading(
+		root,
+		if dummy
+			then "NICE TEST!"
+			elseif view.won and prologue then "YOUR TEAM!"
+			elseif view.won then "VICTORY!"
+			else "DEFEAT",
+		{
+			Name = "Title",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(212, 70),
+			Size = UDim2.fromOffset(400, 70),
+			TextSize = Theme.HUGE,
+			TextColor3 = if good then Theme.GOLD else Theme.TEXT,
+			outline = 4,
+			ZIndex = 6,
+			fit = true,
+		}
+	)
+	Kit.Motion.pop(title, 1.8, 0.28)
+	local team = Kit.group(root, { Name = "Team", Size = UDim2.fromScale(1, 1), ZIndex = 3 })
+	scene(team, view)
+	Kit.heading(root, string.upper(view.title), {
+		Name = "Stage",
+		Position = UDim2.fromOffset(RIGHT, 22),
+		Size = UDim2.fromOffset(WIDE, 28),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 6,
+		fit = true,
+	})
+
+	local column = Kit.group(root, { Name = "Column", Size = UDim2.fromScale(1, 1), ZIndex = 4 })
+	local buttons = Kit.group(root, { Name = "Buttons", Size = UDim2.fromScale(1, 1), ZIndex = 7 })
+	local function wait()
+		column:ClearAllChildren()
+		buttons:ClearAllChildren()
+		local loading = Kit.group(column, {
+			Name = "Counting",
+			Position = UDim2.fromOffset(RIGHT, 120),
+			Size = UDim2.fromOffset(WIDE, 160),
+		})
+		Kit.loading(loading, { text = "COUNTING REWARDS" })
+	end
+	wait()
+	local main: Kit.Button? = nil
+
+	local function showStats()
+		local window = Kit.window({ title = "BATTLE STATS", size = Vector2.new(620, 392) })
+		local most = 1
+		for _, line in view.stats:side("A") do
+			most = math.max(most, line.damage)
+		end
+		for i, line in view.stats:side("A") do
+			local unit = view.team[i]
+			local item = Kit.panel(window.body, {
+				Name = line.id,
+				tone = "raised",
+				Position = UDim2.fromOffset(0, (i - 1) * 76),
+				Size = UDim2.new(1, 0, 0, 70),
+			})
+			Kit.portrait(
+				item,
+				unit.unitId,
+				{ Position = UDim2.fromOffset(8, 7), Size = UDim2.fromOffset(56, 56) },
+				Kit.skin(unit.skin)
+			)
+			Kit.body(item, Units.byId[unit.unitId].name, {
+				Position = UDim2.fromOffset(76, 6),
+				Size = UDim2.fromOffset(240, 24),
+				fit = true,
+			})
+			local extra = {}
+			if line.kills > 0 then
+				table.insert(extra, `{line.kills} KO`)
+			end
+			if line.healing > 0 then
+				table.insert(extra, `{Text.number(line.healing)} healed`)
+			end
+			Kit.body(item, table.concat(extra, "   "), {
+				Position = UDim2.fromOffset(320, 6),
+				Size = UDim2.fromOffset(248, 24),
+				TextColor3 = Theme.GOOD,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				fit = true,
+			})
+			Kit.bar(item, {
+				Position = UDim2.fromOffset(76, 36),
+				Size = UDim2.fromOffset(492, 24),
+				value = line.damage,
+				max = most,
+				tone = "red",
+				text = `{Text.number(line.damage)} damage`,
+			})
+		end
+	end
+
+	local function setChoices(choices: { Choice })
+		buttons:ClearAllChildren()
+		main = nil
+		local x = 948
+		for i, choice in choices do
+			local width = choice.width or (if choice.main then 270 else 126)
+			x -= width
+			local height = if choice.main then 88 else 60
+			local props: { [string]: any } = {
+				Name = choice.name,
+				Position = UDim2.fromOffset(x, 528 - height),
+				Size = UDim2.fromOffset(width, height),
+				kind = if choice.main then "primary" else "secondary",
+				text = choice.text,
+				textSize = if choice.main then Theme.HEADING else Theme.SMALL,
+				note = choice.note or (if choice.main then "" else nil),
+				icon = choice.icon,
+				onPress = choice.onPress,
+			}
+			local button = if choice.main then Kit.hero(buttons, props) else Kit.button(buttons, props)
+			x -= if choice.main then -14 else 8
+			if i == 1 then
+				Kit.focus(button.root)
+			end
+			if choice.main then
+				main = button
+			end
+		end
+		if #view.team > 0 then
+			Kit.button(buttons, {
+				Name = "Stats",
+				Position = UDim2.fromOffset(12, 468),
+				Size = UDim2.fromOffset(92, 60),
+				kind = "quiet",
+				text = "STATS",
+				textSize = Theme.SMALL,
+				onPress = showStats,
+			})
+		end
+	end
+
+	return {
+		root = root,
+		setChoices = setChoices,
+		wait = wait,
+		fill = function(data, choices, run)
+			column:ClearAllChildren()
+			setChoices(choices)
+			local y = 62
+			if prologue and data.granted then
+				Kit.body(column, "These four are yours to keep.", {
+					Position = UDim2.fromOffset(RIGHT + 8, 58),
+					Size = UDim2.fromOffset(WIDE, 24),
+					TextSize = 20,
+				})
+				starters(column, data)
+				return
+			end
+			if data.starsMet then
+				goals(column, view.stage, data)
+				y = 176
+			end
+			if data.granted then
+				rewards(column, data, y)
+				y += 156
+			end
+			local facts = row(column, y)
+			Kit.pill(facts, {
+				Name = "Combo",
+				icon = "BOLT",
+				text = `BEST COMBO {data.maxCombo}`,
+				textColor = Theme.GOLD,
+				LayoutOrder = 1,
+			})
+			Kit.pill(facts, {
+				Name = "Chases",
+				text = string.upper(Text.plural(data.chases, "chase")),
+				LayoutOrder = 2,
+			})
+			if (data.xpBonus or 0) > 0 then
+				Kit.pill(facts, {
+					Name = "XpBonus",
+					icon = "XP",
+					tone = "green",
+					text = `+{data.xpBonus} BONUS XP`,
+					LayoutOrder = 3,
+				})
+			end
+			y += 36
+			if dummy then
+				local damage = 0
+				for _, line in view.stats:side("A") do
+					damage += line.damage
+				end
+				line(column, "Damage", `Your team did {Text.number(damage)} damage in {data.rounds} rounds.`, y)
+				return
+			end
+			if data.wave then
+				local best = data.won and data.firstClear
+				line(
+					column,
+					"Wave",
+					if best
+						then `New best: wave {data.bestWave}!`
+						elseif data.won then `Your best is wave {data.bestWave}.`
+						else `You reached wave {data.wave}. Your best is wave {data.bestWave}.`,
+					y,
+					if best then Theme.GOLD else nil
+				)
+				y += 46
+			end
+			if run and run.wins > 1 then
+				local parts = {}
+				for _, id in { "GOLD", "UNIT_XP" } do
+					if run.resources[id] then
+						table.insert(parts, `{Text.number(run.resources[id])} {Text.resource(id)}`)
+					end
+				end
+				line(column, "Run", `Repeat run: {run.wins} wins, {table.concat(parts, " and ")}.`, y, Theme.GOOD)
+			end
+		end,
+		trouble = function(text, choices)
+			column:ClearAllChildren()
+			setChoices(choices)
+			local panel = Kit.panel(column, {
+				Name = "Trouble",
+				title = "ONE MOMENT",
+				Position = UDim2.fromOffset(RIGHT, 120),
+				Size = UDim2.fromOffset(WIDE, 130),
+			})
+			Kit.body(panel, text, {
+				Position = UDim2.fromOffset(16, 44),
+				Size = UDim2.new(1, -32, 1, -56),
+				TextSize = 20,
+				TextYAlignment = Enum.TextYAlignment.Top,
+			})
+		end,
+		countdown = function(seconds, done)
+			local button = main
+			if not button then
+				return function() end
+			end
+			local stopped = false
+			task.spawn(function()
+				for left = seconds, 1, -1 do
+					if stopped or not button.root.Parent then
+						return
+					end
+					button:setNote(`Starts in {left}...`)
+					task.wait(1)
+				end
+				if not stopped and button.root.Parent then
+					done()
+				end
+			end)
+			return function()
+				stopped = true
+			end
+		end,
+		tip = function(tip, onPress)
+			local panel = Kit.panel(column, {
+				Name = "Tip",
+				title = "TRY THIS",
+				tone = "raised",
+				edge = Theme.GOLD,
+				Position = UDim2.fromOffset(RIGHT, 300),
+				Size = UDim2.fromOffset(WIDE, 108),
+			})
+			Kit.body(panel, tip.text, {
+				Position = UDim2.fromOffset(16, 38),
+				Size = UDim2.new(1, if tip.button then -176 else -32, 1, -46),
+				fit = true,
+				TextYAlignment = Enum.TextYAlignment.Top,
+			})
+			if tip.button then
+				Kit.button(panel, {
+					Name = "Go",
+					AnchorPoint = Vector2.new(1, 1),
+					Position = UDim2.new(1, -12, 1, -12),
+					Size = UDim2.fromOffset(148, 52),
+					text = tip.button,
+					textSize = Theme.SMALL,
+					kind = "secondary",
+					onPress = onPress,
+				})
+			end
+		end,
+	}
+end
+
+return Results
