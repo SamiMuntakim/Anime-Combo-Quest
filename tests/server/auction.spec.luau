@@ -164,6 +164,20 @@ return function(t)
 			other.close()
 		end)
 
+		t.it("keeps one player from using up everybody's turns", function()
+			local cloud = FakeServer.cloud()
+			seed(cloud, SELLER)
+			seed(cloud, BUYER)
+			local server = start(cloud)
+			local seller, pest = enter(server, SELLER), enter(server, BUYER)
+			for i = 1, 60 do
+				server.skew += 5
+				t.expect(server.request(pest, "Auction.buy", { listingId = `made-up-{i}` }).err).toBe("LISTING_GONE")
+			end
+			t.expect(sell(server, seller, "item-1-1").ok).toBe(true)
+			server.close()
+		end)
+
 		t.it("takes a leftover card off when someone taps it", function()
 			local cloud = FakeServer.cloud()
 			seed(cloud, SELLER)

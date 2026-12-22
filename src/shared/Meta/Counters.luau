@@ -29,6 +29,7 @@ export type CounterId =
 	| "GOLD_SPENT"
 	| "PETS_FOUND" -- different kinds
 	| "ARENA_WON"
+	| "REPEAT_WINS" -- of a stage or wave won before
 	| "RAIDS_WON"
 	| "RAIDS_TOGETHER" -- won with at least one other player
 

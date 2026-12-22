@@ -300,10 +300,10 @@ local function newPlayer(cohort: Cohort, seed: number): ({ Row }, Row)
 				lost[stageId] = Snapshot.teamPower(p, team())
 			end
 			for i, chapter in StageData.chapters do
-				if Stages.chapterWon(p, chapter.id) then
+				if not Stages.nextIn(p, chapter) then
 					reached("chapter " .. i)
 				end
-				if Stages.chapterWon(p, chapter.id, true) then
+				if not Stages.nextIn(p, StageData.hard[i]) then
 					reached("chapter " .. i .. " Hard")
 				end
 			end

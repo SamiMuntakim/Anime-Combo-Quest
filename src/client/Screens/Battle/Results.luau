@@ -176,6 +176,28 @@ local function rewards(parent: Frame, data: any, y: number)
 			tone = "green",
 			text = "FIRST WIN BONUS",
 		})
+	elseif (data.share or 1) < 1 and #entries > 0 then
+		Kit.pill(panel, {
+			Name = "Late",
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -12, 0, 8),
+			text = "SMALLER REWARDS UNTIL TOMORROW",
+		})
+	end
+	if #entries == 0 then
+		Kit.body(
+			panel,
+			"You have all of today's rewards for stages you already won. New stages and new waves still pay!",
+			{
+				Name = "Late",
+				Position = UDim2.fromOffset(20, 44),
+				Size = UDim2.new(1, -40, 1, -54),
+				TextSize = 20,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				TextYAlignment = Enum.TextYAlignment.Center,
+				fit = true,
+			}
+		)
 	end
 	-- Up to five tiles at full size; more are drawn smaller.
 	local pitch = math.min(100, (WIDE - 24) / math.max(#entries, 1))

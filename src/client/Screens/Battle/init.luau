@@ -470,7 +470,8 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				go(tip.screen or "Stages", tip.params)
 			end)
 		end
-		if held and data.won then
+		-- Stops by itself once a stage pays nothing more today; waves may still get to new ones.
+		if held and data.won and (stage.kind == "WAVE" or data.share ~= 0) then
 			local nextId = if stage.kind == "WAVE" then Info.after(stage) else stage.id
 			if nextId then
 				stopCountdown = page.countdown(REPEAT_PAUSE, function()

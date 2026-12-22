@@ -258,6 +258,9 @@ local function ioFor(self: World, session: Session): any
 			self:done(session)
 			return true, record
 		end,
+		mayStart = function()
+			return true
+		end,
 		shelve = function() end,
 		unshelve = function() end,
 		sold = function(record: any)

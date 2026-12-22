@@ -159,7 +159,7 @@ local function open(name: string): Disk
 end
 
 local archive = open("Purchases") -- purchase id -> Receipts.Record, kept forever
-local intents = open("GiftIntents") -- "buyer:sku" -> Receipts.Intent
+local intents = open("GiftIntents") -- "buyer:product" -> Receipts.Intent
 local refunds = open("Refunds") -- user id -> { [purchase id]: true }, written by the refund webhook
 local credits = open("CelebrationCredits") -- user id -> seconds cut off by a closing server
 
@@ -357,8 +357,17 @@ local function sendRefunds(record: Receipts.Record, purchaseId: string): boolean
 	return sent
 end
 
-local function intentKey(buyerId: number, skuId: string): string
-	return `{buyerId}:{skuId}`
+-- Keys may have 50 characters, and some skuIds are too long for that. Products
+-- not made on Roblox yet have no number of their own.
+local function intentKey(buyerId: number, product: ProductDef): string
+	local number = if product.robloxId > 0
+		then tostring(product.robloxId)
+		else `n{table.find(Products.order, product.skuId)}`
+	return `{buyerId}:{number}`
+end
+
+local function closeIntent(key: string)
+	intents.update(key, Receipts.closeIntent)
 end
 
 local function waitForSession(player: Player): boolean
@@ -411,7 +420,7 @@ local function settle(player: Player, product: ProductDef, purchaseId: string, r
 		return if receipt then receipt.at else nil
 	end
 
-	local key = intentKey(player.UserId, product.skuId)
+	local key = intentKey(player.UserId, product)
 	local io: Receipts.Io = {
 		readArchive = function()
 			return archive.read(purchaseId)
@@ -424,7 +433,7 @@ local function settle(player: Player, product: ProductDef, purchaseId: string, r
 			return intents.read(key)
 		end,
 		clearIntent = function()
-			intents.remove(key)
+			closeIntent(key)
 		end,
 		grant = function()
 			return apply("Store.grantPurchase")
@@ -697,14 +706,11 @@ function CommerceService.giftPrompt(player: Player, skuId: string, userId: numbe
 	end
 
 	-- Saved before the prompt, so the payment always finds its friend.
-	local key = intentKey(player.UserId, giftSku)
-	local opened, new = false, false
+	local key = intentKey(player.UserId, product)
+	local opened = false
 	local ok = intents.update(key, function(old)
 		opened = Receipts.canOpenIntent(old, friend.UserId, now())
-		new = old == nil or old.friendId ~= friend.UserId
-		return if opened
-			then { friendId = friend.UserId, fromName = player.DisplayName, at = now() } :: Receipts.Intent
-			else nil
+		return if opened then Receipts.openIntent(old, friend.UserId, player.DisplayName, now()) else nil
 	end)
 	if not ok then
 		return err("TRY_AGAIN")
@@ -712,10 +718,11 @@ function CommerceService.giftPrompt(player: Player, skuId: string, userId: numbe
 		return err("GIFT_PENDING")
 	end
 	remember(player, giftSku, "gift")
-	openedNow[key] = if new then true else nil
+	openedNow[key] = true
 	local prompted = openPrompt(player, product)
-	if not prompted.ok and new then
-		intents.remove(key)
+	if not prompted.ok then
+		openedNow[key] = nil
+		closeIntent(key)
 	end
 	return prompted
 end
@@ -728,11 +735,12 @@ local function onProductPrompt(userId: number, productId: number, purchased: boo
 	if not product or not product.giftOf then
 		return
 	end
-	local key = intentKey(userId, product.skuId)
-	if openedNow[key] and not purchased then
-		intents.remove(key)
-	end
+	local key = intentKey(userId, product)
+	local cancelled = openedNow[key] and not purchased
 	openedNow[key] = nil
+	if cancelled then
+		closeIntent(key)
+	end
 end
 
 ---------------------------------------------------------------------------

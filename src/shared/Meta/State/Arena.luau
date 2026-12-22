@@ -48,6 +48,7 @@ export type State = {
 	tickets: number,
 	defence: { string }, -- unit ids; empty: whatever team is active
 	opponents: { Rival }, -- the three on offer; empty: new ones are needed
+	matched: number, -- power of the team they were picked for
 	battle: Battle?,
 	history: { Record }, -- newest first
 	unseen: number, -- records of defences the player hasn't looked at
@@ -69,6 +70,7 @@ function Arena.new(): State
 		tickets = 0,
 		defence = {},
 		opponents = {},
+		matched = 0,
 		battle = nil,
 		history = {},
 		unseen = 0,

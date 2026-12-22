@@ -33,6 +33,7 @@ export type Io = {
 	read: (listingId: string) -> (boolean, Record?),
 	-- Changes the record in one go; the second value is what it is afterwards.
 	update: (listingId: string, change: (old: Record?) -> Record?) -> (boolean, Record?),
+	mayStart: () -> boolean, -- whether there is budget for one more listing or purchase
 	-- Extras. Nothing depends on them.
 	shelve: (record: Record) -> (), -- shows it to people browsing
 	unshelve: (record: Record) -> (),
@@ -107,6 +108,9 @@ function AuctionFlow.publish(io: Io, listingId: string): Result
 end
 
 function AuctionFlow.sell(io: Io, uid: string, price: number): Result
+	if not io.mayStart() then
+		return err("MARKET_BUSY")
+	end
 	local listed = io.run("Auction.list", { uid = uid, price = price })
 	return if listed.ok then AuctionFlow.publish(io, listed.data.listingId) else listed
 end
@@ -213,6 +217,8 @@ function AuctionFlow.buy(io: Io, listingId: string): Result
 	elseif record.state ~= "ACTIVE" or io.now() >= record.expiresAt then
 		io.unshelve(record)
 		return err("LISTING_GONE")
+	elseif not io.mayStart() then -- after looking, so made-up ids cost nobody a turn
+		return err("MARKET_BUSY")
 	end
 	local reserved = io.run("Auction.reserve", {
 		userId = io.userId,

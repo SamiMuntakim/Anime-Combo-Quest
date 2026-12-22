@@ -179,6 +179,61 @@ return function(t)
 			b.close()
 		end)
 
+		t.it("works for user ids with ten digits, also side by side in different lists", function()
+			local cloud = FakeServer.cloud()
+			local server = start(cloud)
+			for i = 0, 4 do
+				seed(cloud, 7654321098 + i)
+			end
+			for i = 1, 4 do
+				enter(server, 7654321098 + i)
+				server.waitFor("the defence", function()
+					return entryOf(cloud, 7654321098 + i)
+				end)
+			end
+			server.waitFor("the index", function()
+				local cards = 0
+				for _, list in cloud.stores.ArenaIndex or {} do
+					cards += #list
+				end
+				return cards == 4
+			end)
+			local player = enter(server, 7654321098)
+			t.expect(server.request(player, "Arena.find", {}).err).toBe(nil)
+			local people = 0
+			for _, rival in server.sessions.get(player).profile.arena.opponents do
+				people += if rival.userId > 0 then 1 else 0
+			end
+			t.expect(people > 1).toBe(true)
+			t.expect(server.request(player, "Battle.begin", { stageId = "arena-2" }).ok).toBe(true)
+			server.close()
+		end)
+
+		t.it("ends a battle that is started over and over, and refuses rivals for a weaker team", function()
+			local cloud = FakeServer.cloud()
+			seed(cloud, 1)
+			local server = start(cloud)
+			local player = enter(server, 1)
+			local function begin(): any
+				server.skew += 5
+				return server.request(player, "Battle.begin", { stageId = "arena-2" })
+			end
+			local function arena(): any
+				return server.sessions.get(player).profile.arena
+			end
+			server.sessions.get(player).profile.teams.presets[1].slots = { "crimson_crow", "", "", "" }
+			server.request(player, "Arena.find", {})
+			server.sessions.get(player).profile.teams.presets[1].slots = table.clone(Fixtures.TEAM)
+			local matched = arena().matched
+			t.expect(begin().err).toBe("RIVALS_OLD")
+			t.expect(arena().matched > matched).toBe(true) -- new ones are already there
+			t.expect(begin().ok).toBe(true)
+			t.expect(begin().ok).toBe(true)
+			t.expect(begin().err).toBe("BATTLE_SPENT")
+			t.expect(arena().losses).toBe(1)
+			server.close()
+		end)
+
 		t.it("hands the ticket back if the server crashed before saving", function()
 			local cloud = FakeServer.cloud()
 			seed(cloud, 1)
@@ -318,7 +373,7 @@ return function(t)
 			local merged = Board.merge({ { card(1, 5, 1000), card(2, 1) }, { card(1, 9, 1100) } })
 			t.expect(#merged).toBe(2)
 			t.expect(merged[1].rating).toBe(1100)
-			t.expect(table.find(Board.keysAround(3, 1000), Board.key(3, 1000)) ~= nil).toBe(true)
+			t.expect(table.find(Board.keysAround(3, 1000, 9 % Board.PARTS), Board.key(3, 1000, 9)) ~= nil).toBe(true)
 		end)
 	end)
 

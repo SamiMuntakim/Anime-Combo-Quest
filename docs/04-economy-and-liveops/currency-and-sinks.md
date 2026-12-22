@@ -53,6 +53,7 @@ What `tools/economy_sim` measures: 20 battles on day 1, then 12 a day, all quest
 - **Where Gems come from:** prologue 1,000; check-in 100 a day; daily track 50; weekly track 600; Chapter 1 600; Chapter 2 400; every 25th wave 50. A normal week is 1,650.
 - **Shards:** 10 for each weekly quest and 40 for the weekly track. The rest are one-time rewards from Story, chests, waves and achievements. Duplicates give none.
 - **What things cost:** one unit to level 30 is 4,930 Gold and 2,465 XP. Awakening it fully is 175 Shards and 3,500 Gold. One item to +5 is 100 Ore and 500 Gold, to +10 it is 400 Ore and 3,500 Gold.
+- **Repeats:** the first 50 wins a day on something already won pay in full, the next 50 pay half and no gear, and after that nothing until 00:00 UTC. First wins and new waves always pay, and quests go on counting. Without this a script could earn a month of Gold in half an hour. The numbers (`REPEATS_FULL`, `REPEATS_HALF`) are a proposal; a normal day has 12 to 20 battles.
 - **Grades are never needed:** a player whose grades never count clears the same story. Hard Mode's last chapter takes some players longer.
 
 ### 3.3 What Passes Change

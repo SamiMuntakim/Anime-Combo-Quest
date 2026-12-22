@@ -48,7 +48,7 @@ function ProfileModule.new(now: number): Profile
 			showcase = "",
 		},
 		story = { stars = {}, chests = {} },
-		waves = { best = 0, checkpoint = 0, run = 0, revives = 0, lost = 0, claimed = {} },
+		waves = { best = 0, checkpoint = 0, run = 0, revives = 0, lost = 0, tries = 0, claimed = {} },
 		pity = {},
 		counters = {
 			life = Counters.bucket("life"),

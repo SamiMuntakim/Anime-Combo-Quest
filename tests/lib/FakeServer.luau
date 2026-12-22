@@ -120,22 +120,29 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 			wait(0.1)
 			assert(not cloud.failing, "502: API Services rejected request")
 		end
+		local function check(key: string)
+			assert(#key <= 50, `102: Key name exceeds the 50 character limit: {key}`)
+		end
 		local info = {}
 		return {
 			GetAsync = function(_, key: string)
+				check(key)
 				call()
 				return Table.clone(data[key]), info
 			end,
 			SetAsync = function(_, key: string, value: any)
+				check(key)
 				call()
 				checkPlain(value, key)
 				data[key] = Table.clone(value)
 			end,
 			RemoveAsync = function(_, key: string)
+				check(key)
 				call()
 				data[key] = nil
 			end,
 			UpdateAsync = function(_, key: string, transform: (any, any) -> any)
+				check(key)
 				call()
 				local value = transform(Table.clone(data[key]), info)
 				if value == nil then

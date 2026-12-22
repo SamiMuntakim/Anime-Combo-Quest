@@ -134,12 +134,14 @@ export type Profile = {
 	story: { stars: { [string]: number }, chests: { [string]: boolean } },
 	-- `run`: last wave won in the current run, 0 without one. `revives`: used in it.
 	-- `lost`: the wave that ended the last run, until a new one starts
+	-- `tries`: how often the next wave of the run was begun and not finished
 	waves: {
 		best: number,
 		checkpoint: number,
 		run: number,
 		revives: number,
 		lost: number,
+		tries: number,
 		claimed: { [string]: boolean },
 	},
 	pity: { [string]: { epic: number, legendary: number, mythic: number } }, -- per pity family

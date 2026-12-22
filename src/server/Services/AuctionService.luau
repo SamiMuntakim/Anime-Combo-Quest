@@ -27,7 +27,12 @@ local SessionService = require("./SessionService")
 type Result = Types.Result
 type Record = AuctionBook.Record
 type Card = AuctionIndex.Card
-type Trader = { busy: boolean, sweptAt: number, open: boolean } -- open: something is half done
+type Trader = {
+	busy: boolean,
+	sweptAt: number,
+	open: boolean, -- something is half done
+	own: RateLimiter.Limiter,
+}
 
 local IS_STUDIO = RunService:IsStudio()
 local PREFIX = if IS_STUDIO then "Studio" else ""
@@ -39,6 +44,7 @@ local PRICES_FRESH = 300
 local RETRY_EVERY = 60 -- for anything half done
 local LOOK_EVERY = 300 -- at a player's listings that are simply up
 local SYNC_EVERY = 20 -- when they keep opening the screen
+local OWN_STARTS = { rate = 2 / 60, burst = 6 } -- listings and purchases of one player
 local PATIENCE = 8 -- seconds
 local NEWS = 120 -- a sale this many seconds ago is still news
 
@@ -66,7 +72,11 @@ end
 
 -- A listing or a purchase is about five writes from start to end, so only the
 -- start is ever refused: what has begun is always finished.
-local function mayStart(): boolean
+-- Each player has a share of their own, so nobody can use it all up.
+local function mayStart(trader: Trader): boolean
+	if not RateLimiter.take(trader.own, "start", OWN_STARTS, os.clock()) then
+		return false
+	end
 	local rate = (6 + 2 * #Players:GetPlayers()) / 60
 	return RateLimiter.take(budget, "start", { rate = rate, burst = 10 }, os.clock())
 end
@@ -224,7 +234,7 @@ local function sold(record: Record)
 	end, 1)
 end
 
-local function ioFor(player: Player): AuctionFlow.Io
+local function ioFor(player: Player, trader: Trader): AuctionFlow.Io
 	return {
 		userId = player.UserId,
 		name = player.DisplayName,
@@ -246,6 +256,9 @@ local function ioFor(player: Player): AuctionFlow.Io
 		end,
 		update = function(listingId, change)
 			return update(LISTINGS, listingId, change, ATTEMPTS)
+		end,
+		mayStart = function()
+			return mayStart(trader)
 		end,
 		shelve = shelve,
 		unshelve = unshelve,
@@ -272,7 +285,7 @@ local function alone(player: Player, run: (AuctionFlow.Io, Trader) -> Result): R
 		task.wait()
 	end
 	trader.busy = true
-	local ok, result = xpcall(run, debug.traceback, ioFor(player), trader)
+	local ok, result = xpcall(run, debug.traceback, ioFor(player, trader), trader)
 	trader.busy = false
 	if not ok then
 		warn(`[AuctionService] {result}`)
@@ -389,8 +402,6 @@ function AuctionService.sell(player: Player, uid: string, price: number): Result
 	local refused: string? = if p and ctx then Auction.closed(p, ctx) or Auction.keeps(p, ctx, uid) else "NOT_READY"
 	if refused then
 		return err(refused)
-	elseif not mayStart() then
-		return err("MARKET_BUSY")
 	end
 	return alone(player, function(io, trader)
 		local result = AuctionFlow.sell(io, uid, price)
@@ -406,8 +417,6 @@ function AuctionService.buy(player: Player, listingId: string): Result
 	local refused: string? = if p and ctx then Auction.closed(p, ctx) else "NOT_READY"
 	if refused then
 		return err(refused)
-	elseif not mayStart() then
-		return err("MARKET_BUSY")
 	end
 	return alone(player, function(io, trader)
 		local result = AuctionFlow.buy(io, listingId)
@@ -457,7 +466,7 @@ local function welcome(player: Player)
 	if player.Parent ~= Players then
 		return
 	end
-	traders[player] = { busy = false, sweptAt = os.clock(), open = false }
+	traders[player] = { busy = false, sweptAt = os.clock(), open = false, own = RateLimiter.new() }
 	if hasBusiness(player) then
 		sweep(player)
 	end

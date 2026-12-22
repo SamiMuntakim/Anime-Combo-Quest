@@ -43,7 +43,7 @@ local function use(p: Profile, ctx: Ctx): Result
 	p.commerce.revives -= 1
 	p.waves.revives += 1
 	p.waves.run = view.wave - 1
-	p.waves.lost = 0
+	p.waves.lost, p.waves.tries = 0, 0
 	table.insert(ctx.log, { name = "wave_revived", fields = { wave = view.wave, used = p.waves.revives } })
 	return { ok = true, data = { wave = view.wave } }
 end

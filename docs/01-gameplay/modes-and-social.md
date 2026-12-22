@@ -57,7 +57,7 @@ At the recommended power a team wins 86% of the time or more. The best order is 
 Opens after Stage 1-10. A wave is worked out from its number, so there is no last one.
 - **Line-ups:** nine in turn, from both crews. Now and then a playable unit joins as a rival. Every 5th wave is a boss wave; two of its six line-ups have a playable unit as the boss.
 - **Modifiers:** none for waves 1 to 10, then one for each ten waves, the same four as Hard Mode.
-- **Run:** win and go on to the next wave, on Auto Repeat if you like. A loss or leaving on purpose ends the run; a crash doesn't. Start again from wave 1 or after any tenth wave you have beaten.
+- **Run:** win and go on to the next wave, on Auto Repeat if you like. A loss or leaving on purpose ends the run; a crash doesn't, but a wave that breaks off twice counts as lost. Start again from wave 1 or after any tenth wave you have beaten.
 - **Rewards:** 40 Gold and 20 Training XP a wave. A boss wave pays five times that, 20 Forge Ore, 2 Awakening Shards and a piece of gear. First time only: shards, ore and better gear every 10 waves, 50 Gems every 25, and a pet at 20, 40 and 70.
 - **Revive** (shop, flag of its own): goes on from the wave that beat you, up to 3 times a run. It never adds stats.
 
@@ -85,8 +85,8 @@ The layout is in [environments-and-hub.md](../02-visuals-and-audio/environments-
 Flag `ARENA`, off live; opens after Stage 1-10. Numbers are in `Data/Arena.luau`, rules in `Meta/Domains/Arena.luau`; check the balance with `lune run tools/arena_check`.
 - **Fight:** you play against another player's saved defence team, which moves first and is run by the AI. The defender hears about it the next time they play.
 - **Defence team:** the active team until the player picks another. Saved in short form (unit ids, levels, gear, looks), so balance changes apply to it too. "Try it" fights your own defence for free.
-- **Tickets:** 5 a day (UTC), not saved up, not for sale. One is used when a fight starts. After a crash the same fight is offered again once; leaving on purpose is a loss.
-- **Rivals:** three at a time, about 90 rating below, even and 90 above, never more than 1.4 times stronger or weaker, never yourself, and not the one you just fought. Training rivals (named as such) fill every gap, so it works with no other players.
+- **Tickets:** 5 a day (UTC), not saved up, not for sale. One is used when a fight starts. After a crash the same fight is offered again once, then it is a loss; leaving on purpose is one too.
+- **Rivals:** three at a time, about 90 rating below, even and 90 above, never more than 1.4 times stronger or weaker, never yourself, and not the one you just fought. If your team gets more than 5% stronger after they were found, you get new ones. Training rivals (named as such) fill every gap, so it works with no other players.
 - **Rating:** starts at 1,000, never below 900. A win gives 8 to 28, a loss costs 4 to 18. A defence moves it by 4 either way, at most 20 down in a day. A defender never loses items or currency.
 - **Fair play:** normal stats, but if one team is more than 10% stronger the other gets HP and ATK until it isn't. The attacker's units start with a Shield of 30% of their HP to make up for moving second. Pets come along on both sides: with random level 10 pets on both, attackers win 55%; a pet on one side only is worth about 6 points.
 - **Anti-stall:** Sudden Death as in every battle; if nobody wins, the defence held.

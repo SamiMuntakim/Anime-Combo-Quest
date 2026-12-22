@@ -85,6 +85,12 @@ function Stages.waveStarts(p: Profile): { number }
 	return starts
 end
 
+-- True for a wave that is open only because of the current run.
+function Stages.runOnly(p: Profile, wave: number): boolean
+	local start = wave % Economy.WAVE_CHECKPOINT_EVERY == 1 and wave <= p.waves.checkpoint + 1
+	return wave == runWave(p) + 1 and not start
+end
+
 function Stages.unlocked(p: Profile, stage: StageDef): boolean
 	local first = Stages.opensAfter(stage)
 	if first and Stages.stars(p, first) == 0 then
@@ -157,9 +163,17 @@ local function begin(p: Profile, ctx: Ctx, args: any): Result
 	elseif not Stages.unlocked(p, stage) then
 		return { ok = false, err = "STAGE_LOCKED" }
 	end
+	-- Beginning the run's next wave again and again must not dodge a defeat.
+	local risky = stage.kind == "WAVE" and Stages.runOnly(p, stage.index :: number)
+	if risky and p.waves.tries >= Economy.WAVE_TRIES then
+		return { ok = false, err = "WAVE_SPENT" } -- the server runs `forfeit`
+	end
 	local team = if stage.team then Snapshot.team(stage.team) else Snapshot.teamFromProfile(p, Teams.active(p).slots)
 	if #team == 0 then
 		return { ok = false, err = "EMPTY_TEAM" }
+	end
+	if risky then
+		p.waves.tries += 1
 	end
 	return {
 		ok = true,
@@ -191,9 +205,32 @@ end
 
 local SOURCE = { STORY = "story", WAVE = "waves", EVENT = "event" }
 
+-- Winning again what was won before pays in full only so often a day. Returns
+-- the share this win pays.
+local function repeatShare(p: Profile): number
+	Counters.add(p, "REPEAT_WINS")
+	local wins = Counters.get(p, "day", "REPEAT_WINS")
+	return if wins <= Economy.REPEATS_FULL then 1 elseif wins <= Economy.REPEATS_HALF then 0.5 else 0
+end
+
+-- The part of a stage's reward a late repeat pays. Gear can't be halved.
+local function shareOf(reward: Types.Reward, share: number): Types.Reward
+	local resources = {}
+	for id, amount in reward.resources or {} do
+		resources[id] = math.floor(amount * share)
+	end
+	return { resources = resources, eventTokens = math.floor((reward.eventTokens or 0) * share) }
+end
+
 -- Pays every win, plus the first-clear bonus once. Boosts apply to the win's own
--- XP only.
-local function pay(p: Profile, ctx: Ctx, stage: StageDef, first: boolean): any
+-- XP only, and not to a late repeat: that would waste a helper.
+local function pay(p: Profile, ctx: Ctx, stage: StageDef, first: boolean, share: number): any
+	if share < 1 then
+		local reward = Tasks.merge(
+			{ shareOf(stage.reward, share), if first then stage.firstClear :: Types.Reward else nil } :: any
+		)
+		return Ledger.grant(p, ctx, reward, SOURCE[stage.kind]), 0
+	end
 	local reward = Tasks.merge({ stage.reward, if first then stage.firstClear :: Types.Reward else nil } :: any)
 	local resources = reward.resources :: { [string]: number }
 	local base = (stage.reward.resources :: { [string]: number }).UNIT_XP
@@ -269,6 +306,7 @@ local function settle(p: Profile, ctx: Ctx, args: any): Result
 		end
 		p.waves.run = if args.won then n else 0
 		p.waves.lost = if args.won then 0 else n
+		p.waves.tries = 0
 		data.wave = n
 		data.bestWave = p.waves.best
 		data.checkpoint = p.waves.checkpoint
@@ -276,11 +314,12 @@ local function settle(p: Profile, ctx: Ctx, args: any): Result
 
 	if args.won then
 		local first = data.firstClear
+		data.share = if first then 1 else repeatShare(p)
 		if stage.kind == "WAVE" and stage.firstClear then
 			first = not p.waves.claimed[tostring(stage.index)]
 			p.waves.claimed[tostring(stage.index)] = true
 		end
-		data.granted, data.xpBonus = pay(p, ctx, stage, first)
+		data.granted, data.xpBonus = pay(p, ctx, stage, first, data.share)
 	end
 	table.insert(ctx.log, {
 		name = "battle_settled",
@@ -299,7 +338,16 @@ end
 local function leave(p: Profile, ctx: Ctx, args: any): Result
 	local stage = find(p, ctx, args.stageId, true)
 	if stage and stage.kind == "WAVE" then
-		p.waves.run, p.waves.lost, p.waves.revives = 0, 0, 0
+		p.waves.run, p.waves.lost, p.waves.revives, p.waves.tries = 0, 0, 0, 0
+	end
+	return { ok = true, data = {} }
+end
+
+-- The run's next wave broke off too often: that counts as losing it.
+local function forfeit(p: Profile): Result
+	if p.waves.tries >= Economy.WAVE_TRIES then
+		p.waves.lost = runWave(p) + 1
+		p.waves.run, p.waves.tries = 0, 0
 	end
 	return { ok = true, data = {} }
 end
@@ -346,6 +394,7 @@ local function claimChest(p: Profile, ctx: Ctx, args: any): Result
 end
 
 local actions: { [string]: Types.Action } = {
+	forfeit = { args = {}, internal = true, run = forfeit },
 	begin = { args = { stageId = "string", seed = "number" }, internal = true, run = begin },
 	settle = {
 		args = {

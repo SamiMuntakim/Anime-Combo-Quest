@@ -90,6 +90,7 @@ return function(t)
 						p.waves.run = wave - 1
 					end
 					for round = 1, 8 do
+						p.waves.tries = 0
 						local result: any = Meta.run(p, ctx, "Stages.begin", { stageId = stageId, seed = round * 7919 })
 						if not result.ok then
 							-- Only event stages may be closed.

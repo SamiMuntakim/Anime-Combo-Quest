@@ -102,6 +102,41 @@ return function(t)
 		end)
 	end)
 
+	t.describe("A wave that is begun and not finished", function()
+		local function begin(game: any, wave: number): any
+			return game.run("Stages.begin", { stageId = `wave-{wave}`, seed = 1 })
+		end
+
+		t.it("can be taken up again once, then the run is lost and can be revived", function()
+			local p, game = setup(1)
+			p.waves.run, p.waves.checkpoint = 13, 10
+			begin(game, 14)
+			t.expect(begin(game, 14).ok).toBe(true)
+			t.expect(begin(game, 14).err).toBe("WAVE_SPENT")
+			t.expect(game.run("Stages.forfeit", {}, true).err).toBe("UNKNOWN_ACTION")
+			game.run("Stages.forfeit")
+			t.expect(p.waves.run).toBe(0)
+			t.expect(begin(game, 14).err).toBe("STAGE_LOCKED")
+			t.expect(game.use().data.wave).toBe(14)
+			t.expect(begin(game, 14).ok).toBe(true)
+		end)
+
+		t.it("starts counting again with every win, and never for waves that are open anyway", function()
+			local p, game = setup()
+			p.waves.run, p.waves.checkpoint = 11, 10
+			for wave = 12, 15 do
+				begin(game, wave)
+				t.expect(game.fight(wave, true).ok).toBe(true)
+			end
+			p.waves.run = 10
+			for _ = 1, 5 do
+				t.expect(begin(game, 11).ok).toBe(true)
+				t.expect(begin(game, 1).ok).toBe(true)
+			end
+			t.expect(p.waves.tries).toBe(0)
+		end)
+	end)
+
 	t.describe("Leaving a wave", function()
 		t.it("ends the run, and only the server may say so", function()
 			local p, game = setup(1)

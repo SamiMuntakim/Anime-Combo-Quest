@@ -181,11 +181,16 @@ function Arena.bot(rating: number, power: number, roll: () -> number): Rival
 	}
 end
 
+-- What rivals are matched to: the active team, without its pet.
+local function strength(p: Profile): number
+	return ArenaTeam.power(ArenaTeam.pack(p, Teams.active(p).slots))
+end
+
 -- One rival per step (Data.STEPS): the closest player in `cards`, or a training
 -- rival where nobody fits.
 function Arena.pickRivals(p: Profile, userId: number, cards: { Rival }, roll: () -> number): { Rival }
 	local rating = p.arena.rating
-	local power = ArenaTeam.power(ArenaTeam.pack(p, Teams.active(p).slots))
+	local power = strength(p)
 	local tough = 1 + math.max(0, rating - Data.START) * Data.BOT_GROWTH
 	local used: { [any]: boolean } = { [userId] = true }
 	local last = p.arena.history[1]
@@ -224,6 +229,7 @@ local function setOpponents(p: Profile, ctx: Ctx, args: any): Result
 		return no
 	end
 	p.arena.opponents = Arena.pickRivals(p, args.userId, args.cards, ctx.roll)
+	p.arena.matched = strength(p)
 	return { ok = true, data = {} }
 end
 
@@ -322,6 +328,9 @@ local function begin(p: Profile, ctx: Ctx, args: any): Result
 	local arena = p.arena
 	local open = arena.battle
 	if open then
+		if open.tries >= Data.TRIES then
+			return fail("BATTLE_SPENT") -- the server runs `arrive`, which makes it a loss
+		end
 		open.tries += 1
 		return rankedTicket(p, open)
 	end
@@ -333,6 +342,8 @@ local function begin(p: Profile, ctx: Ctx, args: any): Result
 			return fail("NO_REVENGE")
 		end
 		record.revenged = true
+	elseif #arena.opponents > 0 and strength(p) > arena.matched * Data.OUTGROWN then
+		return fail("RIVALS_OLD") -- or a weak team could pick the rivals for a strong one
 	else
 		rival = arena.opponents[tonumber(string.match(args.stageId, "^arena%-(%d)$")) or 0]
 	end
@@ -447,7 +458,8 @@ local function giveUp(p: Profile, ctx: Ctx, args: any): Result
 	return { ok = true, data = {} }
 end
 
--- The player joined. A battle that broke off twice isn't a crash anymore.
+-- The player joined, or started the open battle once too often. One that broke
+-- off twice isn't a crash anymore.
 local function arrive(p: Profile, ctx: Ctx): Result
 	local battle = p.arena.battle
 	if battle and battle.tries >= Data.TRIES then
@@ -554,7 +566,7 @@ local actions: { [string]: Types.Action } = {
 			return { ok = true, data = {} }
 		end,
 	},
-	setOpponents = { args = { userId = "number", cards = "data" }, internal = true, run = setOpponents },
+	setOpponents = { args = { userId = "data", cards = "data" }, internal = true, run = setOpponents },
 	begin = {
 		args = { stageId = "string", battleId = "string", seed = "number", rival = "data?" },
 		internal = true,

@@ -41,11 +41,13 @@ local ATTEMPTS = 3
 local PUBLISH_EVERY = 60 -- seconds between looks at a player's team; so also between writes
 local REPUBLISH = 86400 -- to stay on the list without any change
 local READ_EVERY = 300 -- for a player whose team stays the same
+local ENOUGH = 20 -- players to pick three rivals from
 local FRESH = 120 -- seconds a list of players is used before it is read again
 
 local ArenaService = {}
 
 local visitors: { [Player]: Visitor } = {}
+local random = Random.new()
 local lists: { [string]: { cards: { ArenaBoard.Card }, readAt: number } } = {}
 
 local function err(code: string): Result
@@ -147,11 +149,11 @@ local function publish(player: Player, visitor: Visitor)
 	if saved then
 		visitor.readAt = os.clock()
 		takeIn(player, entry)
-		local key = ArenaBoard.key(Data.season(card.at).number, card.rating)
+		local key = ArenaBoard.key(Data.season(card.at).number, card.rating, player.UserId)
 		saved = update(INDEX, key, function(old)
 			return ArenaBoard.put(old, card)
 		end)
-		local left = before and ArenaBoard.key(Data.season(before.at).number, before.rating)
+		local left = before and ArenaBoard.key(Data.season(before.at).number, before.rating, player.UserId)
 		if left and left ~= key then
 			update(INDEX, left, function(old)
 				return ArenaBoard.drop(old, player.UserId)
@@ -189,8 +191,7 @@ end
 -- Rivals
 ---------------------------------------------------------------------------
 
-local function cardsAround(rating: number): { ArenaBoard.Card }
-	local keys = ArenaBoard.keysAround(Data.season(now()).number, rating)
+local function readLists(keys: { string })
 	local waiting = 0
 	for _, key in keys do
 		local known = lists[key]
@@ -208,14 +209,29 @@ local function cardsAround(rating: number): { ArenaBoard.Card }
 	while waiting > 0 do
 		task.wait()
 	end
-	local found = {}
-	for _, key in keys do
-		local list = lists[key]
-		if list then
-			table.insert(found, list.cards)
+end
+
+-- Reads one part of the lists after the other until there are enough players to
+-- pick from, so a busy Arena costs little and a quiet one still shows everyone.
+local function cardsAround(rating: number): { ArenaBoard.Card }
+	local found: { { ArenaBoard.Card } } = {}
+	local first = random:NextInteger(1, ArenaBoard.PARTS)
+	local cards: { ArenaBoard.Card } = {}
+	for step = 1, ArenaBoard.PARTS do
+		local keys = ArenaBoard.keysAround(Data.season(now()).number, rating, (first + step) % ArenaBoard.PARTS)
+		readLists(keys)
+		for _, key in keys do
+			local list = lists[key]
+			if list then
+				table.insert(found, list.cards)
+			end
+		end
+		cards = ArenaBoard.merge(found)
+		if #cards >= ENOUGH then
+			break
 		end
 	end
-	return ArenaBoard.merge(found)
+	return cards
 end
 
 -- Puts three new rivals in the profile.
@@ -257,6 +273,14 @@ end
 -- Battles
 ---------------------------------------------------------------------------
 
+-- An open battle that already broke off twice becomes a loss.
+local function closeBroken(player: Player)
+	local session = SessionService.get(player)
+	local broken = if session then session.profile.arena.battle else nil
+	SessionService.run(player, "Arena.arrive", {})
+	tellDefender(player, if broken then broken.id else nil)
+end
+
 local function begin(player: Player, stageId: string, battleId: string, seed: number): Result
 	local sparWith = tonumber(string.match(stageId, "^arena%-spar%-(%d+)$"))
 	if sparWith then
@@ -273,12 +297,18 @@ local function begin(player: Player, stageId: string, battleId: string, seed: nu
 		end
 		rival = if entry then entry.card else nil
 	end
-	return SessionService.run(player, "Arena.begin", {
+	local result = SessionService.run(player, "Arena.begin", {
 		stageId = stageId,
 		battleId = battleId,
 		seed = seed,
 		rival = rival,
 	})
+	if not result.ok and result.err == "BATTLE_SPENT" then
+		closeBroken(player)
+	elseif not result.ok and result.err == "RIVALS_OLD" then
+		ArenaService.find(player)
+	end
+	return result
 end
 
 local function settle(player: Player, ticket: any, outcome: any, inputs: { any }): Result
@@ -315,9 +345,7 @@ local function welcome(player: Player)
 	end
 	local visitor: Visitor = { session = session, published = "", publishedAt = 0, readAt = os.clock(), busy = false }
 	visitors[player] = visitor
-	local broken = session.profile.arena.battle
-	SessionService.run(player, "Arena.arrive", {})
-	tellDefender(player, if broken then broken.id else nil)
+	closeBroken(player)
 	if session.profile.arena.season > 0 then
 		check(player, visitor)
 	end

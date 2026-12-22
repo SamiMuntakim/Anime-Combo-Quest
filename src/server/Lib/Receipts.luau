@@ -32,8 +32,10 @@ export type Purchase = {
 	robux: number,
 }
 
--- Who a gift is for, saved just before the Roblox prompt opens.
-export type Intent = { friendId: number, fromName: string, at: number }
+-- Who a gift is for, saved just before the Roblox prompt opens. `count` is how
+-- many of them were started and not paid or cancelled yet: a buyer can send the
+-- same friend the same thing twice before the first receipt arrives.
+export type Intent = { friendId: number, fromName: string, at: number, count: number? }
 
 -- Each step may yield. A failed step returns false (or nil) and is safe to run
 -- again.
@@ -41,7 +43,7 @@ export type Io = {
 	readArchive: () -> (boolean, Record?),
 	updateArchive: (change: (old: Record?) -> Record) -> Record?,
 	readIntent: () -> (boolean, Intent?),
-	clearIntent: () -> (),
+	clearIntent: () -> (), -- this payment used one, see closeIntent
 	grant: () -> number?, -- into the buyer's profile, once; when it was granted
 	recordGift: () -> number?, -- notes in the buyer's profile that they sent it
 	confirmSaved: () -> boolean,
@@ -80,7 +82,7 @@ function Receipts.process(purchase: Purchase, io: Io): (Outcome, string?)
 		if not ok then
 			return "RETRY", "READ_INTENT"
 		end
-		if intent then
+		if intent and (intent.count or 1) > 0 then
 			known = io.updateArchive(function(old)
 				local new = record(purchase, "GIFTING", intent.at, old)
 				new.friendId = intent.friendId
@@ -165,7 +167,23 @@ end
 local INTENT_STALE = 3600
 
 function Receipts.canOpenIntent(old: Intent?, friendId: number, now: number): boolean
-	return old == nil or old.friendId == friendId or now - old.at >= INTENT_STALE
+	return old == nil or (old.count or 1) <= 0 or old.friendId == friendId or now - old.at >= INTENT_STALE
+end
+
+function Receipts.openIntent(old: Intent?, friendId: number, fromName: string, now: number): Intent
+	local open = if old and old.friendId == friendId then old.count or 1 else 0
+	return { friendId = friendId, fromName = fromName, at = now, count = open + 1 }
+end
+
+-- One gift was paid or cancelled. Counting down instead of deleting keeps one
+-- that was started in the same moment.
+function Receipts.closeIntent(old: Intent?): Intent?
+	if not old then
+		return nil
+	end
+	local new = table.clone(old)
+	new.count = math.max(0, (old.count or 1) - 1)
+	return new
 end
 
 -- May someone at `buyer` price level send a gift to `friend`? Otherwise a

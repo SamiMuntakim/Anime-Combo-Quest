@@ -70,6 +70,8 @@ local STAGES: Mode = {
 		local result = SessionService.run(player, "Stages.begin", { stageId = stageId, seed = seed })
 		if result.ok then
 			result.data.battleId = battleId
+		elseif result.err == "WAVE_SPENT" then
+			SessionService.run(player, "Stages.forfeit", {})
 		end
 		return result
 	end,

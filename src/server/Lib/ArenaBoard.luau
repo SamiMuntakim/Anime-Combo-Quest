@@ -3,7 +3,7 @@
 -- attacked. Pure: ArenaService does the DataStore calls.
 --
 --   ArenaPlayers  <user id>          -> Entry   one player's defence, and what happened to it
---   ArenaIndex    <season>:<bucket>  -> { Card } who is around one rating
+--   ArenaIndex    <season>:<bucket>:<part>  -> { Card } who is around one rating
 --
 -- An entry only ever adds up: the player's server compares it with what the
 -- profile already took in (`arena.taken`), so reading it twice is harmless.
@@ -28,6 +28,8 @@ export type Entry = {
 local ArenaBoard = {}
 
 local BUCKET = 100 -- rating points
+-- Everyone starts at the same rating, and one key takes only so many writes.
+ArenaBoard.PARTS = 4
 local BUCKET_SIZE = 50 -- players in one; the newest push out the oldest
 local STALE = 14 * Calendar.DAY
 
@@ -79,16 +81,16 @@ end
 -- Who is around a rating
 ---------------------------------------------------------------------------
 
-function ArenaBoard.key(season: number, rating: number): string
-	return `{season}:{rating // BUCKET}`
+function ArenaBoard.key(season: number, rating: number, userId: number): string
+	return `{season}:{rating // BUCKET}:{userId % ArenaBoard.PARTS}`
 end
 
--- Every bucket a rival could be in.
-function ArenaBoard.keysAround(season: number, rating: number): { string }
+-- One part of every bucket a rival could be in.
+function ArenaBoard.keysAround(season: number, rating: number, part: number): { string }
 	local steps = Data.STEPS
 	local keys = {}
 	for at = (rating + steps[1] - Data.REACH) // BUCKET, (rating + steps[#steps] + Data.REACH) // BUCKET do
-		table.insert(keys, `{season}:{at}`)
+		table.insert(keys, `{season}:{at}:{part}`)
 	end
 	return keys
 end

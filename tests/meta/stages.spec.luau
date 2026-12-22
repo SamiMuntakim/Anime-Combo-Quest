@@ -118,6 +118,35 @@ return function(t)
 			t.expect(p.wallet.GOLD - gold).toBe(Economy.STORY_REPEAT.GOLD)
 		end)
 
+		t.it("pay repeats in full, then half, then nothing until the next day", function()
+			local p, ctx = setup()
+			clearChapter(p, 1)
+			p.commerce.xpHelper = { { purchaseId = "x", winsLeft = 200 } }
+			local function win(stageId: string): any
+				return settle(p, ctx, stageId).data
+			end
+			local gold = Economy.STORY_REPEAT.GOLD
+			for _ = 1, Economy.REPEATS_FULL do
+				t.expect(win("s1-05").granted.resources.GOLD).toBe(gold)
+			end
+			local late = win("s1-05")
+			t.expect(late.granted.resources.GOLD).toBe(gold // 2)
+			t.expect(late.share).toBe(0.5)
+			for _ = Economy.REPEATS_FULL + 2, Economy.REPEATS_HALF do
+				win("s1-05")
+			end
+			local before = p.wallet.GOLD
+			t.expect(win("s1-05").share).toBe(0)
+			t.expect(p.wallet.GOLD).toBe(before)
+			t.expect(p.commerce.xpHelper[1].winsLeft).toBe(200 - Economy.REPEATS_FULL) -- late wins waste none
+			-- Anything new still pays: a wave, a stage of the next chapter.
+			t.expect(win("wave-1").granted.resources.GOLD).toBe(40)
+			t.expect(win("wave-1").granted.resources.GOLD or 0).toBe(0)
+			t.expect(win("s2-01").share).toBe(1)
+			ctx.now += 86400
+			t.expect(win("s1-05").granted.resources.GOLD).toBe(gold)
+		end)
+
 		t.it("keep the best stars and count only new ones", function()
 			local p, ctx = setup()
 			local result = settle(p, ctx, "s1-01", { alliesLost = 1 })

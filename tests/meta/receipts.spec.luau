@@ -55,7 +55,7 @@ return function(t)
 				return ok, if ok then w.intent else nil
 			end,
 			clearIntent = function()
-				w.intent = nil
+				w.intent = Receipts.closeIntent(w.intent)
 			end,
 			grant = function()
 				return add("grant")

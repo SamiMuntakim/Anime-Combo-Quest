@@ -361,6 +361,21 @@ return function(t)
 			server.close()
 		end)
 
+		test("the same gift twice in a row reaches the friend twice", function()
+			local server, buyer, friend = two()
+			t.expect(ask(server, buyer).err).toBe(nil)
+			t.expect(ask(server, buyer).err).toBe(nil) -- before the first receipt
+			t.expect(pay(server, 1, GIFT, "one")).toBe(true)
+			t.expect(pay(server, 1, GIFT, "two")).toBe(true)
+			server.waitFor("both gifts", function()
+				return mail(server, friend) == 2
+			end)
+			t.expect(next(profile(server, buyer).commerce.vouchers)).toBe(nil)
+			pay(server, 1, GIFT, "three") -- nobody asked for this one
+			t.expect(mail(server, friend)).toBe(2)
+			server.close()
+		end)
+
 		test("cancelling the only prompt forgets the friend", function()
 			local server, buyer, friend = two()
 			ask(server, buyer)
@@ -378,7 +393,8 @@ return function(t)
 			local server = start(cloud)
 			local buyer, friend = enter(server, 1), enter(server, 2)
 			server.request(friend, "Session.hello")
-			cloud.stores.GiftIntents = { ["1:GIFT_PASS_VIP"] = { friendId = 2, fromName = "Mika", at = os.time() } }
+			local key = `1:{Products.byId.GIFT_PASS_VIP.robloxId}`
+			cloud.stores.GiftIntents = { [key] = { friendId = 2, fromName = "Mika", at = os.time() } }
 			t.expect(pay(server, 1, "GIFT_PASS_VIP", "g")).toBe(true)
 			server.waitFor("the gift", function()
 				return #profile(server, friend).commerce.inbox == 1

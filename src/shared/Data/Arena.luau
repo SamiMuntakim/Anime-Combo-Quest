@@ -111,6 +111,7 @@ local Arena = {
 	-- What the three rivals should be rated, next to the player.
 	STEPS = { -90, 0, 90 },
 	REACH = 150, -- how far from its step a rival may be
+	OUTGROWN = 1.05, -- a team this much stronger than the one rivals were found for needs new ones
 	POWER_REACH = 1.4, -- never more than this many times stronger or weaker
 	-- Training rivals, next to the player's team; BOT_GROWTH stronger for each
 	-- rating point past START, so a high tier has to be earned against them too.

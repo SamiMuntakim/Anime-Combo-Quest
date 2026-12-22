@@ -98,11 +98,16 @@ local Economy = {
 
 	-- Repeat farming, per win.
 	STORY_REPEAT = { GOLD = 100, UNIT_XP = 50 },
+	-- Wins a day that pay again for something already won: in full, then half,
+	-- then nothing until 00:00 UTC. First wins and new waves always pay.
+	REPEATS_FULL = 50,
+	REPEATS_HALF = 100,
 	WAVE_REPEAT = { GOLD = 40, UNIT_XP = 20 },
 	WAVE_BOSS_EVERY = 5,
 	WAVE_BOSS_MULT = 5,
 	WAVE_BOSS_ORE = 20,
 	WAVE_BOSS_SHARDS = 2,
+	WAVE_TRIES = 2, -- a wave that breaks off can be taken up again once; then it is lost
 	WAVE_CHECKPOINT_EVERY = 10,
 
 	-- Free gems. With the story's bosses, the wave milestones and the Arena, this

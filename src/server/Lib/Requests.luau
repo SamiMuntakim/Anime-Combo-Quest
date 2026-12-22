@@ -27,7 +27,7 @@ local LIMITS: { [string]: RateLimiter.Rule } = {
 	["Auction.sell"] = { rate = 0.5, burst = 3 },
 	["Auction.takeBack"] = { rate = 1, burst = 5 },
 	["Auction.collect"] = { rate = 1, burst = 5 },
-	["Auction.buy"] = { rate = 0.5, burst = 3 },
+	["Auction.buy"] = { rate = 0.2, burst = 4 },
 	["Raid.create"] = { rate = 0.5, burst = 3 },
 	["Raid.join"] = { rate = 1, burst = 4 },
 	["Raid.ready"] = { rate = 2, burst = 6 },
