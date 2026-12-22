@@ -81,18 +81,23 @@ def effects(unit, pictures, art, ratio, source_cell, source_scale):
 
 
 def pack_effects(unit, pictures, art, side, source_cell, source_scale):
+    """`side` None: every effect has its own cell size, and margins aren't kept."""
     groups = []
+    sides = {name: side or frames[0].width for name, frames in pictures.items()}
+    keep = side is not None
     for name, frames in pictures.items():
+        side = sides[name]
         extent = max(abs(p-side//2) for frame in frames for p in frame.getbbox())
         size = min(side, 2*extent+2)
         # Full-frame art with screen-relative anchors must keep the original margins.
-        if size >= side*0.72:
+        if keep and size >= side*0.72:
             size = side
         groups.append((size, name))
     rects = {}
     x = y = row = width = 0
     sheet = Image.new("RGBA",(1024,1024))
     for size, name in sorted(groups,reverse=True):
+        side = sides[name]
         positions = []
         for frame in pictures[name]:
             if x+size > 1024:

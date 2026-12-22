@@ -41,7 +41,7 @@ Every domain (`01-gameplay` through `06-production-and-launch`) **must** referen
 
 *Rules:* Durations tick at the start of the affected unit's turn. An Up and a Down on the same stat can both be active and cancel out. Counterattack triggers at most once per enemy turn, after that turn's action and whole chain resolve, never applies combo states, can't trigger another counter, and doesn't fire while Stunned. Healers can **cleanse** debuffs.
 
-*Special targeting/mitigation tags (not status effects):* `TAUNT` (enemies must target this unit for X turns), `GUARD` (takes a share of damage aimed at a specific ally), `DODGE` (avoids the next enemy move entirely, area moves included, then is used up; 2 turns), `SUPER_ARMOR` (passive keyword, **post-MVP**; can't receive combo states but takes full damage and statuses; Legendary+ only, ≤ ~1 in 10 units; **NEVER combined with `TAUNT`**). Single-state immunity passives (e.g. immune to `KNOCKDOWN`) are the MVP counter-play.
+*Special targeting/mitigation tags (not status effects):* `TAUNT` (enemies must target this unit for X turns), `GUARD` (takes a share of damage aimed at a specific ally), `DODGE` (avoids the next enemy move entirely, area moves included, then is used up; 2 turns), `BRACE` (takes 20% less damage from moves), `SUPER_ARMOR` (passive keyword, **post-MVP**; can't receive combo states but takes full damage and statuses; Legendary+ only, ≤ ~1 in 10 units; **NEVER combined with `TAUNT`**). Single-state immunity passives (e.g. immune to `KNOCKDOWN`) are the MVP counter-play.
 
 ### 1.3 Elements (5)
 | Canonical ID | Strong Against | Weak Against | Advantage Effect | Disadvantage Effect |
@@ -148,6 +148,7 @@ Pure ordered stream emitted by `BattleSim.run(teamA, teamB, seed, options)`:
 - `COUNTERATTACK_TRIGGERED` (unit, attacker — resolves after the enemy's action + chain), `STUN_SKIPPED_TURN`, `CHARM_SKIPPED_TURN`
 - `PASSIVE_TRIGGERED` (unit, passiveId, name — its effects follow as normal events)
 - `PET_TRIGGERED` (side, petId, name — once per pet as the battle starts; its effects follow as normal events, with `petA` or `petB` as their source)
+- `FORM_STARTED` (unit, form, name, turns), `FORM_ENDED` (unit, form — just before its `TURN_END`): a unit takes another form and changes back. Stats, HP, statuses and cooldowns carry over; only moves change
 - `UNIT_DEFEATED`
 - `TURN_END`, `BATTLE_END` (winner, summaryStats)
 

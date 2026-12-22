@@ -31,6 +31,7 @@ local ALL: { StatusId } = {
 	"TAUNT",
 	"GUARD",
 	"DODGE",
+	"BRACE",
 }
 
 -- Cleanse removes the most disruptive debuff first: control, then damage over time.
@@ -39,7 +40,7 @@ local CLEANSE_ORDER: { StatusId } =
 
 -- Dispel strips the most protective buff first.
 local DISPEL_ORDER: { StatusId } =
-	{ "SHIELD", "DODGE", "GUARD", "TAUNT", "COUNTERATTACK", "ATTACK_UP", "DEFENSE_UP", "REGEN" }
+	{ "SHIELD", "DODGE", "BRACE", "GUARD", "TAUNT", "COUNTERATTACK", "ATTACK_UP", "DEFENSE_UP", "REGEN" }
 
 local DEBUFFS: { [StatusId]: boolean } = {
 	BURN = true,

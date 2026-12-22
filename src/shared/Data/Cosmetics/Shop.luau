@@ -246,6 +246,19 @@ skin(
 	{ 190, 220, 255 }
 )
 
+-- Black Wolf: the colors carry over to his wolf form.
+skin("black_wolf", "midnight", "Midnight Wolf", "Navy armor and a deep blue cape.", "RECOLOR", { -30, 2.5, 1.5 })
+skin(
+	"black_wolf",
+	"winter",
+	"Winter Wolf",
+	"White armor and an ash-gray cape. Icy blue glow, pale blue finishing hits.",
+	"EDITION",
+	{ 0, 0.4, 2 },
+	{ 130, 200, 255 },
+	{ 215, 240, 255 }
+)
+
 -- Come with a showpiece skin.
 add({
 	id = "aura_emerald_tempest",

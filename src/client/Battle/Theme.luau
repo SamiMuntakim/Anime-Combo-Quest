@@ -58,11 +58,17 @@ local STATUS: { [string]: StatusInfo } = {
 	REGEN = { label = "Regen", color = Color3.fromRGB(255, 150, 190), buff = true, order = 12 },
 	TAUNT = { label = "Taunt", color = Color3.fromRGB(255, 120, 110), buff = true, order = 13 },
 	GUARD = { label = "Guard", color = Color3.fromRGB(255, 220, 100), buff = true, order = 14 },
+	BRACE = { label = "Brace", color = Color3.fromRGB(205, 214, 235), buff = true, order = 14.5 },
 }
 
 -- Effect colours per unit: templates read these, so one template can look like
 -- different characters' powers.
 export type Style = { main: Color3, dark: Color3, burst: { Color3 } }
+local BLACK_WOLF: Style = {
+	main = Color3.fromRGB(255, 92, 48),
+	dark = Color3.fromRGB(22, 14, 24),
+	burst = { Color3.fromRGB(255, 200, 90), Color3.fromRGB(206, 32, 38), Color3.fromRGB(70, 66, 84) },
+}
 local STYLES: { [string]: Style } = {
 	yellow_flash = {
 		main = Color3.fromRGB(255, 214, 70),
@@ -99,6 +105,8 @@ local STYLES: { [string]: Style } = {
 		dark = Color3.fromRGB(195, 35, 34),
 		burst = { Color3.fromRGB(255, 213, 92), Color3.fromRGB(64, 184, 182), Color3.new(1, 1, 1) },
 	},
+	black_wolf = BLACK_WOLF,
+	awakened_wolf = BLACK_WOLF,
 	jade_empress = {
 		main = Color3.fromRGB(241, 71, 112),
 		dark = Color3.fromRGB(86, 9, 29),

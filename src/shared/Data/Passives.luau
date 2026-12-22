@@ -108,6 +108,14 @@ local list: { PassiveDef } = {
 			oncePerRound = true,
 		},
 	},
+	-- The closer to death, the harder he swings. Counts for both of his forms.
+	{
+		id = "black_wolf_passive",
+		name = "Struggler",
+		text = "Once per battle: survives a lethal turn at 1 HP. +5% damage for every 15% of max HP missing, up to 30%.",
+		damagePerMissingHp = { step = 0.15, bonus = 0.05, max = 0.3 },
+		lastStand = {},
+	},
 }
 
 local Passives: { [string]: PassiveDef } = {}

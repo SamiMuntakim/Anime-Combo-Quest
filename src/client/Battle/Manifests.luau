@@ -65,6 +65,12 @@ function Manifests.hasOwnArt(defId: string): boolean
 	return Manifests.borrowed(defId) == nil
 end
 
+-- Whose art to use for a unit that is in another form (BattleSim TRANSFORM): the
+-- form's, unless the unit itself is drawn in borrowed art.
+function Manifests.formOf(defId: string, formId: string?): string
+	return if formId and Manifests.hasOwnArt(defId) then formId else defId
+end
+
 -- From the live config. True if anything changed.
 function Manifests.setDisabled(ids: { [string]: boolean }): boolean
 	local changed = false

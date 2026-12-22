@@ -42,7 +42,13 @@ export type Sheet = {
 	motionFeet: number,
 	motionScale: number,
 	anchors: { [number]: { number } },
+	wide: { [number]: number }?, -- long poses: cell + 1 -> first of the two sheet cells that hold it
+	revert: Revert?,
+	skin: Skin?, -- whose colours the body has
 }
+
+-- Whole pictures (body and smoke) of a unit leaving this form.
+export type Revert = { cell: number, columns: number, count: number, ms: number, feetY: number }
 
 -- A skin that shifts the palette (Data/Cosmetics Recolor). `key` names it in the cache.
 export type Skin = {
@@ -64,7 +70,7 @@ local function newShelf(room: number): Shelf
 end
 
 -- Bodies, "sheet" or "sheet#skin", and what only battles need: "sheet/white" and
--- "sheet/effects". A big unit is 3.7 MB as a body and up to 7.4 MB of extras.
+-- "sheet/Effects". A big unit is 3.7 MB as a body and up to 7.4 MB of extras.
 local bodies, extras = newShelf(48 * MB), newShelf(48 * MB)
 -- Sheets somebody still draws from, after they left the shelf.
 local alive: { [string]: Sheet } = setmetatable({}, { __mode = "v" }) :: any
@@ -252,6 +258,9 @@ local function load(sheetId: string, module: Instance, skin: Skin?): (Sheet?, nu
 		motionFeet = data.motionFeet or data.feetY,
 		motionScale = data.motionScale or data.displaySize / data.cell,
 		anchors = data.anchors or {},
+		wide = data.wide,
+		revert = data.revert,
+		skin = skin,
 	},
 		bytesOf(body)
 end
@@ -298,14 +307,18 @@ local function getBorrowed(defId: string, manifest: Manifests.Manifest): Sheet?
 	return sheet
 end
 
-local function extra(sheet: Sheet, name: string, white: boolean?): any
-	local key = `{sheet.sheetId}/{name}`
+local function extra(sheet: Sheet, name: string, white: boolean?, skin: Skin?): any
+	local key = `{sheet.sheetId}/{name}` .. (if skin then `#{skin.key}` else "")
 	local known = take(extras, key)
 	if known then
 		return known
 	end
 	local module = moduleOf(sheet.sheetId) :: Instance
-	local data = if white then partOf(module, "Body") or (require :: any)(module) else partOf(module, "Effects")
+	local data = if white then partOf(module, "Body") or (require :: any)(module) else partOf(module, name)
+	if data and skin then
+		data = table.clone(data)
+		data.palette = shifted(data.palette, skin.recolor)
+	end
 	local content = if data then draw(data, white) else nil
 	if content then
 		store(extras, key, content, bytesOf(data))
@@ -319,7 +332,12 @@ function Sprites.white(sheet: Sheet): any
 end
 
 function Sprites.effects(sheet: Sheet): any
-	return extra(sheet, "effects")
+	return extra(sheet, "Effects")
+end
+
+-- The pictures of `sheet.revert`, in the colours of the skin: they show the body.
+function Sprites.revert(sheet: Sheet): any
+	return extra(sheet, "Revert", false, sheet.skin)
 end
 
 -- After a battle: menus need no silhouettes or effects.
@@ -351,13 +369,29 @@ function Sprites.show(label: ImageLabel, index: number, cell: number, columns: n
 	label.ImageRectSize = Vector2.new(cell * look, cell)
 end
 
--- A few extended poses need their origin moved to fit a 128px atlas cell.
+-- A few extended poses need their origin moved to fit a 128px atlas cell, and
+-- the longest take two cells side by side: the label is then twice as wide.
 function Sprites.showBody(label: ImageLabel, index: number, sheet: Sheet, look: number)
 	local shift = sheet.anchors[index + 1]
 	local x = if shift then shift[1] * look else 0
 	local y = if shift then shift[2] else 0
-	label.AnchorPoint = Vector2.new(0.5 + x / sheet.cell, (sheet.feetY + y) / sheet.cell)
-	Sprites.show(label, index, sheet.cell, sheet.columns, look)
+	local cell = sheet.cell
+	local wide = sheet.wide
+	if not wide then
+		label.AnchorPoint = Vector2.new(0.5 + x / cell, (sheet.feetY + y) / cell)
+		Sprites.show(label, index, cell, sheet.columns, look)
+		return
+	end
+	local double = wide[index + 1]
+	local cells = if double then 2 else 1
+	local high = label.Size.Y.Offset
+	label.Size = UDim2.fromOffset(high * cells, high)
+	label.AnchorPoint = Vector2.new(0.5 + x / (cell * cells), (sheet.feetY + y) / cell)
+	Sprites.show(label, double or index, cell, sheet.columns, look)
+	if double then
+		label.ImageRectOffset += Vector2.new(if look > 0 then 0 else cell, 0)
+		label.ImageRectSize = Vector2.new(2 * cell * look, cell)
+	end
 end
 
 -- FX are packed independently of body cells, with a square viewport per clip.

@@ -5,10 +5,12 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Mobs = require(ReplicatedStorage.Shared.Data.Mobs)
+local Units = require(ReplicatedStorage.Shared.Data.Units)
 
 local Clock = require("./Clock")
 local HealthBar = require("./HealthBar")
 local Icons = require("./Icons")
+local Manifests = require("./Manifests")
 local MoveClip = require("./MoveClip")
 local Sprites = require("./Sprites")
 local StatusChips = require("./StatusChips")
@@ -54,6 +56,7 @@ export type Actor = typeof(setmetatable(
 		look: number, -- which way the sprite looks right now (usually = facing)
 		style: Theme.Style,
 		sprite: Sprites.Sheet?,
+		formId: string?, -- the other form it is in
 		image: ImageLabel?,
 		white: ImageLabel?,
 		poseAt: number,
@@ -244,6 +247,14 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		image = layer(sheet.content, 2)
 		white = layer(silhouette, 3);
 		(white :: ImageLabel).Visible = false
+
+		local def = Units.byId[info.defId]
+		local formId = if def and def.form then Manifests.formOf(info.defId, def.form.id) else info.defId
+		local other = if formId ~= info.defId then Sprites.get(formId, info.skin) else nil
+		if other then -- drawn now, so the change doesn't stutter
+			Sprites.white(other)
+			Sprites.revert(other)
+		end
 	end
 
 	local mobIdle = if sheet and Mobs.byId[info.defId] then sheet.poses.IDLE else nil
@@ -254,6 +265,7 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		look = facing,
 		style = Theme.style(info.defId, info.element),
 		sprite = sheet,
+		formId = nil :: string?,
 		image = image,
 		white = white,
 		poseAt = clock.now,
@@ -357,6 +369,29 @@ end
 function Actor.playClip(self: Actor, clip: MoveClip.Clip)
 	self:setPose("MOVE")
 	self.clip = clip
+	self:updateFrame()
+end
+
+-- Takes on the looks of another form, or its own again. The clip that is playing goes
+-- on: the forms of a unit share their timing and the order of their cells.
+function Actor.setForm(self: Actor, formId: string?)
+	local artId = Manifests.formOf(self.info.defId, formId)
+	local sheet = if self.sprite then Sprites.get(artId, self.info.skin) else nil
+	self.formId = formId
+	if not sheet then
+		return -- no room for the picture: it fights on as it looks now
+	end
+	self.sprite = sheet
+	self.style = Theme.style(artId, self.info.element)
+	local silhouette = Sprites.white(sheet)
+	for _, outline in self.outlines do
+		outline.ImageContent = silhouette
+	end
+	local image, white = self.image, self.white
+	if image and white then
+		image.ImageContent = sheet.content
+		white.ImageContent = silhouette
+	end
 	self:updateFrame()
 end
 

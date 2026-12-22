@@ -729,6 +729,73 @@ local list: { MoveDef } = {
 			{ op = "COMBO", state = "LOW_FLOAT" },
 		},
 	},
+
+	---------------------------------------------------------------- Black Wolf
+	{
+		id = "black_wolf_attack",
+		name = "Iron Horizon",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 1,
+		template = "SWORD_SLASHES",
+		effects = {
+			{ op = "DAMAGE", mult = 1.0 },
+		},
+	},
+	-- The same swing in wolf form goes through the whole enemy team.
+	{
+		id = "awakened_wolf_attack",
+		name = "Iron Horizon",
+		slot = "ATTACK",
+		target = "AOE_ENEMY",
+		hits = 1,
+		template = "SWORD_SLASHES",
+		effects = {
+			{ op = "DAMAGE", mult = 1.0, scope = "PRIMARY" },
+			{ op = "DAMAGE", mult = 0.2, scope = "OTHERS" },
+		},
+	},
+	{
+		id = "black_wolf_skill",
+		name = "Break the Sky",
+		slot = "SKILL",
+		target = "SINGLE_ENEMY",
+		hits = 1,
+		template = "SWORD_SLASHES",
+		effects = {
+			{ op = "STATUS", status = "BRACE", duration = 1, scope = "SELF" }, -- until his next turn
+			{ op = "DAMAGE", mult = 1.8 },
+			{ op = "COMBO", state = "HIGH_FLOAT" },
+		},
+	},
+	{
+		id = "black_wolf_ult",
+		name = "Sun Eater",
+		slot = "ULT",
+		target = "AOE_ENEMY",
+		hits = 1,
+		-- The 3 turns as a wolf, then the usual 5: it only starts to recharge once he is himself again.
+		cooldown = 8,
+		template = "GROUND_QUAKE",
+		effects = {
+			{ op = "TRANSFORM", duration = 3, note = "Becomes the wolf for 3 turns: his Attack hits everyone" },
+			{ op = "DAMAGE", mult = 2.2, scope = "PRIMARY" },
+			{ op = "DAMAGE", mult = 1.1, scope = "OTHERS" },
+			{ op = "COMBO", state = "KNOCKDOWN" },
+		},
+	},
+	{
+		id = "black_wolf_chase",
+		name = "Last Argument",
+		slot = "CHASE",
+		hits = 1,
+		triggers = { "HIGH_FLOAT", "LOW_FLOAT" },
+		template = "PROJECTILE_VOLLEY",
+		effects = {
+			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "COMBO", state = "KNOCKBACK" },
+		},
+	},
 }
 
 local Moves: { [string]: MoveDef } = {}

@@ -43,6 +43,8 @@ Every unit has its art. Flame Fist is a test unit, marked `isFixture` in `Units.
 
 Jade Empress (Legendary Healer, Wind) is in the game as a 13th unit, on top of the launch 12. Her rarity, element and stat grades are starting values.
 
+Black Wolf (Mythic DPS, Fire) is the 14th, and the first with a second form. His rarity, element, stat grades and the damage of his Skill, Ult and chase are starting values too; the rest comes from his move cards.
+
 Element balance check (`FIRE`, `WIND`, `WATER`, `LIGHT`, `DARK`):
 - [x] Launch 12: Fire 2, Wind 2, Water 2, Light 3, Dark 3. Add Fire, Wind and Water units first after launch.
 - [ ] Iron Monk is the only Tank. Add a second one early after launch.
@@ -51,9 +53,9 @@ Element balance check (`FIRE`, `WIND`, `WATER`, `LIGHT`, `DARK`):
 
 | State | Who starts it | Who chases it, and what comes next |
 |---|---|---|
-| **High Float** | Gale Ronin, Yellow Flash, Limitless Frost, Shrine Tyrant, Cherry Blossom Medic | Yellow Flash and Crimson Crow → Knockdown · Limitless Frost and Shrine Tyrant → Knockback · Tidebreaker → High Float again |
-| **Low Float** | Orange Fox Ninja, Limitless Frost, Tidebreaker | Gale Ronin and Cherry Blossom Medic → High Float · Crimson Crow → Knockdown |
-| **Knockdown** | Yellow Flash, Lightning Avenger, Limitless Frost, Shrine Tyrant, Cherry Blossom Medic | Iron Monk, Lightning Avenger and Shrine Tyrant → Knockback · Lotus Sage → ends it with a heal |
+| **High Float** | Gale Ronin, Yellow Flash, Limitless Frost, Shrine Tyrant, Cherry Blossom Medic, Black Wolf | Yellow Flash and Crimson Crow → Knockdown · Limitless Frost, Shrine Tyrant and Black Wolf → Knockback · Tidebreaker → High Float again |
+| **Low Float** | Orange Fox Ninja, Limitless Frost, Tidebreaker | Gale Ronin and Cherry Blossom Medic → High Float · Crimson Crow → Knockdown · Black Wolf → Knockback |
+| **Knockdown** | Yellow Flash, Lightning Avenger, Limitless Frost, Shrine Tyrant, Cherry Blossom Medic, Black Wolf | Iron Monk, Lightning Avenger and Shrine Tyrant → Knockback · Lotus Sage → ends it with a heal |
 | **Knockback** | Gale Ronin, Lightning Avenger, Orange Fox Ninja, Tidebreaker | Venom Shade, Orange Fox Ninja and Jade Empress → Low Float |
 
 **The free starter chain is 9 hits:** Gale Ronin's Crosswind (4, Knockback) → Venom Shade (2, Low Float) → Gale Ronin (3, High Float). Nobody on the starter team can knock down, so Iron Monk and Lotus Sage only join in once a summoned unit does. That is on purpose: the first new unit makes the chain visibly longer.
@@ -87,6 +89,7 @@ Source of truth: `src/shared/Data/Moves.luau` and `Passives.luau`. Percentages a
 | **Tidebreaker** | 100%, Knockback | 160%, Defense Up on self, Low Float | Strips 2 buffs, then 280%, Knockback | High Float → 45%, High Float again | **Rising Tide:** every chase takes 1 turn off his Ult |
 | **Cherry Blossom Medic** | 100%, High Float | Heals the lowest-HP ally 260%, removes 1 debuff, Attack Up on self | 150% to all, Regen on allies, Knockdown | Low Float → 45%, High Float | **Overflowing Bloom:** half of her healing past full HP becomes a Shield |
 | **Jade Empress** | 65%, 40% Charm | Removes 1 debuff from all allies (control first), heals each for 18% of her max HP | 60% Charm on each enemy, then a Shield of 20% of her max HP and Attack Up (25%) on all allies | Knockback → 40%, heals the lowest-HP ally 5% of her max HP, Low Float | **Royal Favor:** once per round, Charming an enemy heals the lowest-HP ally for 6% of her max HP |
+| **Black Wolf** | 100%; as a wolf also 20% to the others | Brace on self until his next turn (20% less damage from moves), 180%, High Float | Becomes the wolf for 3 turns, 220%, 110% to the others, Knockdown. Recharges only after he changes back | High or Low Float → 45%, Knockback | **Struggler:** once per battle survives a lethal turn at 1 HP; +5% damage for every 15% of max HP missing, up to 30% |
 
 ### 3.4 Duplicate Unit & Awakening Design
 - [x] Duplicates (PRD D-05): grade +1 each up to +5 for a small stat bonus, then a tradable copy (Legendary/Mythic) or Gold (Rare/Epic). See [CONTRACTS.md](../CONTRACTS.md) §2.1.

@@ -99,6 +99,9 @@ local DESCRIBE: { [string]: (status: StatusChips.Status, actor: Actor.Actor) -> 
 	DODGE = function()
 		return "Completely avoids the next enemy move, then is used up."
 	end,
+	BRACE = function()
+		return `Takes {percent(Config.BRACE_MOD)} less damage from moves.`
+	end,
 	COUNTERATTACK = function()
 		return `When attacked, strikes back with its Attack at {percent(Config.COUNTER_MULT)} damage.`
 	end,

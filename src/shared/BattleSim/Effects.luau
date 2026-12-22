@@ -72,6 +72,30 @@ function Effects.checkDefeat(state: BattleState, unit: Unit)
 	end
 end
 
+-- Takes the unit's other form until the end of its `turns`-th turn after this one.
+function Effects.transform(state: BattleState, unit: Unit, turns: number)
+	local form = unit.form
+	if not form or not unit.alive then
+		return
+	end
+	unit.kit, unit.formId = form.kit, form.id
+	unit.formTurns = turns + 1 -- the turn that is running ends too
+	Log.emit(state, "FORM_STARTED", { unit = unit.id, form = form.id, name = form.name, turns = turns })
+end
+
+-- Counts one of the unit's turns off its other form, and changes it back after the last.
+function Effects.countDownForm(state: BattleState, unit: Unit)
+	local left = unit.formTurns
+	if not left or not unit.alive then
+		return
+	end
+	unit.formTurns = left - 1
+	if left <= 1 then
+		Log.emit(state, "FORM_ENDED", { unit = unit.id, form = unit.formId })
+		unit.kit, unit.formId, unit.formTurns = unit.ownKit, nil, nil
+	end
+end
+
 -- Runs a passive's triggered effects. `other` is who set it off, or the unit itself.
 function Effects.runPassive(state: BattleState, unit: Unit, effects: { Effect }, other: Unit)
 	local passive = unit.passive :: Types.PassiveDef
@@ -242,6 +266,15 @@ function Effects.computeDamage(
 	if lowHp and target.hp / target.maxHp < lowHp.below then
 		damage *= 1 + lowHp.bonus
 	end
+	local missing = if passive then passive.damagePerMissingHp else nil
+	if missing then
+		-- The small extra keeps exactly 15% from counting as a little less.
+		local steps = math.floor((attacker.maxHp - attacker.hp) / (missing.step * attacker.maxHp) + 1e-9)
+		damage *= 1 + math.min(missing.max, missing.bonus * steps)
+	end
+	if target.statuses.BRACE then
+		damage *= 1 - Config.BRACE_MOD
+	end
 	return math.max(Config.MIN_DAMAGE, math.floor(damage)), isCrit, isGlancing
 end
 
@@ -287,6 +320,7 @@ local DEFAULT_SCOPE: { [Types.EffectOp]: Types.Scope } = {
 	GUARD = "LOWEST_HP_ALLY",
 	SKILL_CHARGE = "SELF",
 	ULT_CHARGE = "SELF",
+	TRANSFORM = "SELF",
 }
 
 local function scopeUnits(state: BattleState, caster: Unit, effect: Effect, primary: Unit, targets: { Unit }): { Unit }
@@ -448,6 +482,10 @@ function Effects.executeMove(
 		elseif op == "ULT_CHARGE" then
 			for _, target in recipients do
 				target.cooldowns.ULT = math.max(0, target.cooldowns.ULT - (effect.count or 1))
+			end
+		elseif op == "TRANSFORM" then
+			for _, target in recipients do
+				Effects.transform(state, target, effect.duration or 1)
 			end
 		elseif op == "GUARD" then
 			local ally = recipients[1]

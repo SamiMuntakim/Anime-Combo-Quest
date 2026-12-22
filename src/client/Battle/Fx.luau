@@ -295,6 +295,7 @@ function Fx.attach(
 		end
 		from += (event.delay or 0) / 1000
 
+		local caught: { Vector2 } = {} -- `air`: where each target was hit
 		local labels: { ImageLabel } = {}
 		for i = 1, if under then #under else 1 do
 			local label = Instance.new("ImageLabel")
@@ -361,11 +362,15 @@ function Fx.attach(
 					local unit: any = (under or {})[i]
 					local pos = if onScreen
 						then Vector2.zero
+						elseif unit and placement.air then caught[i] or unit.pos
 						elseif unit then Vector2.new(unit.pos.X, unit.home.Y)
 						else (if placement.at == "START" then start else actor.pos) + Vector2.new(
 							(point[1] - sheet.motionCell / 2) * actor.look,
 							point[2] - sheet.motionFeet
 						) * scale
+					if placement.air then
+						caught[i] = pos
+					end
 					local spread = placement.spread
 					if spread and unit then
 						local apart = (Vector2.new(point[1], point[2]) - spread.center) * scale * spread.amount
@@ -461,6 +466,29 @@ function Fx.once(self: Fx, sheet: Sprites.Sheet, effect: string, pos: Vector2, s
 	self.clock:animate(anim.count * anim.ms / 1000, "linear", function(a)
 		local index = math.min(math.floor(a * anim.count), anim.count - 1)
 		Sprites.showEffect(label, anim, index, 1)
+		if a >= 1 then
+			label:Destroy()
+		end
+	end)
+end
+
+-- Plays the pictures of a unit leaving a form (Sprites.revert), where `body` stands.
+function Fx.revert(self: Fx, sheet: Sprites.Sheet, feet: Vector2, look: number, body: Frame)
+	local pictures = sheet.revert :: Sprites.Revert
+	local size = pictures.cell * sheet.motionScale
+	local label = Instance.new("ImageLabel")
+	label.Name = "Revert"
+	label.AnchorPoint = Vector2.new(0.5, pictures.feetY / pictures.cell)
+	label.BackgroundTransparency = 1
+	label.ImageContent = Sprites.revert(sheet)
+	label.ResampleMode = Enum.ResamplerMode.Pixelated
+	label.Size = UDim2.fromOffset(size, size)
+	label.Position = UDim2.fromOffset(feet.X, feet.Y)
+	label.ZIndex = body.ZIndex
+	label.Parent = body.Parent
+	self.clock:animate(pictures.count * pictures.ms / 1000, "linear", function(a)
+		local index = math.min(math.floor(a * pictures.count), pictures.count - 1)
+		Sprites.show(label, index, pictures.cell, pictures.columns, look)
 		if a >= 1 then
 			label:Destroy()
 		end

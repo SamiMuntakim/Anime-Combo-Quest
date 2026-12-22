@@ -9,6 +9,10 @@ local Types = require("../BattleSim/Types")
 export type Rarity = "RARE" | "EPIC" | "LEGENDARY" | "MYTHIC"
 export type Role = "TANK" | "SUPPORT" | "HEALER" | "DPS"
 
+-- Another shape the unit takes in battle, through a TRANSFORM effect. Moves it leaves
+-- out stay the same. `id` is also its sprite folder.
+export type FormDef = { id: string, name: string, kit: { [Types.KitSlot]: string } }
+
 export type UnitDef = {
 	id: string,
 	name: string,
@@ -19,6 +23,7 @@ export type UnitDef = {
 	budgetException: string?, -- reason, if grades are ±1 off the 12-point budget
 	kit: { ATTACK: string, SKILL: string, ULT: string, CHASE: string },
 	passive: string,
+	form: FormDef?,
 	isFixture: boolean?, -- engine-test unit, never shown to players
 	visualManifestId: string,
 }
@@ -187,6 +192,18 @@ local list: { UnitDef } = {
 		kit = kit("cherry_blossom_medic"),
 		passive = "cherry_blossom_medic_passive",
 		visualManifestId = "cherry_blossom_medic",
+	},
+	{
+		id = "black_wolf",
+		name = "Black Wolf",
+		rarity = "MYTHIC",
+		element = "FIRE",
+		role = "DPS",
+		grades = { hp = "A", atk = "A", def = "C", crit = "C" },
+		kit = kit("black_wolf"),
+		passive = "black_wolf_passive",
+		form = { id = "awakened_wolf", name = "Awakened Wolf", kit = { ATTACK = "awakened_wolf_attack" } },
+		visualManifestId = "black_wolf",
 	},
 }
 

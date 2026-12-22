@@ -203,6 +203,20 @@ ttwwwtT...t
 ....twwtT
 ..ttwtT
 .ttT""",
+    "BRACE": """
+.wwww
+..wwwWK
+....wwWK..y
+.....wwWKo
+.....wwWWKyo
+......wwWKYyy
+......wwWKwwYy
+......wwWKYyy
+.....wwWWKyo
+.....wwWKo
+....wwWK..y
+..wwwWK
+.wwww""",
     "HIGH_FLOAT": """
 ......Y
 .....YwY
@@ -604,6 +618,7 @@ MINIS = {
     "CHARM": "..y.y.y..|..yyyyy..|.........|.mm...mm.|mwwm.mmmm|mwmmmmmmm|.mmmmmmm.|...mmm...|....m....",
     "PROVOKE": ".rr...rr.|rr.....rr|r..rrr..r|...rrr...|...rrr...|...rrr...|r..rrr..r|rr.....rr|.rr...rr.",
     "DODGE": "b...b....|.b...b...|..b...b..|...b...b.|....b...b|...b...b.|..b...b..|.b...b...|b...b....",
+    "BRACE": ".www.....|..wwW....|...wwW.y.|...wwWy..|...wwWyyy|...wwWy..|...wwW.y.|..wwW....|.www.....",
     "ATTACK_UP": "....g....|...ggg...|..ggggg..|.ggggggg.|ggggggggg|...ggg...|...ggg...|...ggg...|...ggg...",
     "ATTACK_DOWN": "...rrr...|...rrr...|...rrr...|...rrr...|rrrrrrrrr|.rrrrrrr.|..rrrrr..|...rrr...|....r....",
     "DEFENSE_UP": "ggggggggg|gggg.gggg|ggg...ggg|gg.....gg|gggg.gggg|.ggg.ggg.|.ggggggg.|..ggggg..|....g....",
@@ -647,6 +662,10 @@ MOVES = {
         "ATTACK": ("jet", 1, None), "SKILL": ("flurry", 3, None), "ULT": ("fist", 2, None),
         "CHASE": ("launch", 1, None), "PASSIVE": ("wake", 3, None),
     },
+    "black_wolf": {
+        "ATTACK": ("sweep", 2, None), "SKILL": ("ascent", 2, None), "ULT": ("eclipse", 2, None),
+        "CHASE": ("shrapnel", 2, None), "PASSIVE": ("maw", 2, None),
+    },
     "jade_empress": {
         "ATTACK": ("heart", 3, None), "SKILL": ("camellia", 4, None), "ULT": ("aegis", 2, None),
         "CHASE": ("silk", 2, None), "PASSIVE": ("charm", 3, None),
@@ -660,6 +679,7 @@ HEADS = {
     "orange_fox_ninja": (67, 67, 17), "crimson_crow": (65, 68, 13),
     "limitless_frost": (64, 66, 13), "shrine_tyrant": (64, 66, 11),
     "tidebreaker": (64, 67, 15), "jade_empress": (64, 64, 10),
+    "black_wolf": (66, 68, 14), "awakened_wolf": (66, 69, 14),
     "redwake_deckhand": (68, 69, 14), "redwake_corsair": (67, 66, 13),
     "redwake_viper": (66, 68, 15), "redwake_marksman": (66, 66, 14),
     "redwake_tempest": (66, 68, 19), "redwake_surgeon": (67, 68, 15),

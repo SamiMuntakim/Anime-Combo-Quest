@@ -76,7 +76,8 @@ export type Player = typeof(setmetatable(
 ))
 
 local BEAT_START = { ACTION_CAST = true, CHASE_TRIGGERED = true, COUNTERATTACK_TRIGGERED = true }
-local BEAT_END = { TURN_START = true, TURN_END = true, CHAIN_END = true, BATTLE_END = true, ROUND_START = true }
+local BEAT_END =
+	{ TURN_START = true, TURN_END = true, CHAIN_END = true, BATTLE_END = true, ROUND_START = true, FORM_ENDED = true }
 
 function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx.Fx, sfx: Sfx.Sfx): Player
 	local self = setmetatable({
@@ -227,6 +228,24 @@ function Player.spawnClone(self: Player, actor: Actor.Actor, pos: Vector2): Acto
 	end
 	table.insert(self.clones, clone)
 	return clone
+end
+
+-- A unit changes back to itself in a cloud of smoke. It has to be home by then.
+function Player.playRevert(self: Player, actor: Actor.Actor)
+	local motion = actor.motion
+	if motion and not motion.cancelled then
+		self.clock:await(motion)
+	end
+	local sheet = actor.sprite
+	if sheet and sheet.revert and not self.skip then
+		actor.root.Visible = false
+		self.sfx:play("dash")
+		self.fx:revert(sheet, actor.pos, actor.look, actor.root)
+		self.clock:wait(sheet.revert.count * sheet.revert.ms / 1000)
+		actor.root.Visible = actor.shown
+	end
+	actor:setForm(nil)
+	self.hud:setForm(actor.info.id, nil)
 end
 
 -- Units that dodge the move vanish as it lands, for `seconds` and a moment more.
@@ -622,6 +641,13 @@ function Player.handle(self: Player, e: Event)
 		if STATUS_LOST[t] then
 			self:callout(actor, STATUS_LOST[t], Color3.fromRGB(220, 235, 255), e.status)
 		end
+	elseif t == "FORM_STARTED" then
+		local actor = self.actors[e.unit]
+		actor:setForm(e.form)
+		self.hud:setForm(e.unit, e.form)
+		self:callout(actor, string.upper(e.name) .. "!", actor.style.main)
+	elseif t == "FORM_ENDED" then
+		self:playRevert(self.actors[e.unit])
 	elseif t == "PASSIVE_TRIGGERED" then
 		self.favored = e.unit
 		self:callout(self.actors[e.unit], string.upper(e.name) .. "!", Theme.GOLD)
