@@ -510,11 +510,11 @@ function Actor.setStatus(self: Actor, status: string, on: boolean, details: Stat
 	end
 end
 
--- The sim counts durations down at the start of the unit's turn (Stun waits for
--- the turn it skips) and only logs the ones that end, so keep count here.
+-- The sim counts durations down at the start of the unit's turn (Stun and Charm wait
+-- for the turn they skip) and only logs the ones that end, so keep count here.
 function Actor.countDownStatuses(self: Actor)
 	for id, status in self.statuses do
-		if id ~= "STUN" then
+		if id ~= "STUN" and id ~= "CHARM" then
 			status.turns = math.max(0, status.turns - 1)
 		end
 	end

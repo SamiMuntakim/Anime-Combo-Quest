@@ -1,6 +1,6 @@
 --!strict
 -- Battle HUD: round and turn order in the middle, skip / speed / auto under them,
--- sound and replay at the top right, combo counter, chain banner and result panel.
+-- sound, replay and the stage picker at the top right, combo counter, chain banner and result panel.
 -- The top left stays free: Roblox puts its own buttons there.
 
 local BattleStats = require("./BattleStats")
@@ -40,6 +40,9 @@ export type Hud = typeof(setmetatable(
 		speedButton: Theme.Button,
 		skipButton: Theme.Button,
 		replayButton: Theme.Button,
+		backButton: Theme.Button, -- previous stage
+		nextButton: Theme.Button, -- next stage
+		stageLabel: TextLabel,
 		autoButton: Theme.Button,
 		soundButton: Theme.Button,
 		againButton: Theme.Button, -- on the result screen
@@ -58,7 +61,7 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 	local root = Theme.frame(parent, { Name = "HudRoot", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 
 	local middle = Theme.frame(root, { Name = "Middle", Size = PLATE_SIZE, BackgroundTransparency = 1 })
-	local corner = Theme.frame(root, { Name = "Corner", Size = UDim2.fromOffset(152, 66), BackgroundTransparency = 1 })
+	local corner = Theme.frame(root, { Name = "Corner", Size = UDim2.fromOffset(152, 106), BackgroundTransparency = 1 })
 
 	local plate = Theme.plaque(middle, { Name = "Plate", Size = PLATE_SIZE }, Theme.SKIN.GOLD)
 	-- A second dark line inside the gold.
@@ -112,6 +115,21 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 	end
 	local soundButton = iconButton("SOUND", "SOUND", 0, Theme.SKIN.ORANGE)
 	local replayButton = iconButton("REPLAY", "REPLAY", 78, Theme.SKIN.RED)
+
+	local backButton = Theme.button(corner, "<", {
+		Position = UDim2.fromOffset(0, 72),
+		Size = UDim2.fromOffset(40, 32),
+	}, Theme.SKIN.PURPLE, 8)
+	local nextButton = Theme.button(corner, ">", {
+		Position = UDim2.fromOffset(112, 72),
+		Size = UDim2.fromOffset(40, 32),
+	}, Theme.SKIN.PURPLE, 8)
+	local stageLabel = Theme.label(corner, {
+		Position = UDim2.fromOffset(42, 80),
+		Size = UDim2.fromOffset(68, 14),
+		Text = "",
+		TextColor3 = Theme.GOLD,
+	})
 
 	local combo = Theme.frame(root, {
 		Name = "Combo",
@@ -197,6 +215,9 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		speedButton = speedButton,
 		skipButton = skipButton,
 		replayButton = replayButton,
+		backButton = backButton,
+		nextButton = nextButton,
+		stageLabel = stageLabel,
 		autoButton = autoButton,
 		soundButton = soundButton,
 		againButton = againButton,

@@ -2,9 +2,11 @@
 -- Content validators: catch broken data before it reaches a battle.
 
 local IconData = require("../../src/client/Battle/IconData")
+local Mobs = require("../../src/shared/Data/Mobs")
 local Moves = require("../../src/shared/Data/Moves")
 local Passives = require("../../src/shared/Data/Passives")
 local Snapshot = require("../../src/shared/Content/Snapshot")
+local Stages = require("../../src/shared/Data/Stages")
 local StatGrades = require("../../src/shared/Data/StatGrades")
 local Units = require("../../src/shared/Data/Units")
 
@@ -79,13 +81,30 @@ return function(t)
 						end
 					end
 				end
+				for _, effect in if passive.onInflict then passive.onInflict.effects else {} do
+					if effect.op == "COMBO" then
+						error(`{id}: passive applies a combo state`)
+					end
+				end
 			end
 		end)
 
 		t.it("every status, launch state and element has an icon, and icon sets are complete", function()
 			local glyphs = IconData.glyphs :: { [string]: number }
 			local needed = { "THEN", "BURN", "POISON", "REGEN", "STUN", "SILENCE", "SHIELD", "COUNTERATTACK" }
-			for _, id in { "ATTACK_DOWN", "DEFENSE_DOWN", "ATTACK_UP", "DEFENSE_UP", "TAUNT", "GUARD", "DODGE" } do
+			for _, id in
+				{
+					"ATTACK_DOWN",
+					"DEFENSE_DOWN",
+					"ATTACK_UP",
+					"DEFENSE_UP",
+					"TAUNT",
+					"GUARD",
+					"DODGE",
+					"CHARM",
+					"PROVOKE",
+				}
+			do
 				table.insert(needed, id)
 			end
 			for state in COMBO_STATES do
@@ -100,6 +119,11 @@ return function(t)
 			for _, id in Units.order do
 				table.insert(needed, Units.byId[id].element)
 			end
+			for _, id in Mobs.order do
+				if not (IconData.portraits :: { [string]: any })[id] then
+					error(`no face for {id}`)
+				end
+			end
 			for _, id in needed do
 				if not glyphs[id] then
 					error(`no icon for {id}`)
@@ -113,6 +137,40 @@ return function(t)
 			for _, slot in { "ATTACK", "SKILL", "ULT", "CHASE", "PASSIVE" } do
 				if not (IconData.moves.columns :: { [string]: number })[slot] then
 					error(`no {slot} icons`)
+				end
+			end
+		end)
+
+		t.it("mobs have an Attack, elites also a Skill, and they build", function()
+			for _, id in Mobs.order do
+				local mob = Mobs.byId[id]
+				if Units.byId[id] then
+					error(`{id}: also a playable unit`)
+				end
+				if (mob.kit.SKILL ~= nil) ~= (mob.tier == "ELITE") then
+					error(`{id}: only elites have a Skill`)
+				end
+				local built = Snapshot.unit(id, { level = 3 })
+				for slot, move in built.kit do
+					if move.slot ~= slot then
+						error(`{id}: {move.id} is a {move.slot}, used as {slot}`)
+					end
+				end
+			end
+		end)
+
+		t.it("every chapter has ten stages of 1 to 4 known mobs, with bosses at 5 and 10", function()
+			for _, chapter in Stages.chapters do
+				t.expect(#chapter.stages).toBe(10)
+				for i, stage in chapter.stages do
+					t.expect(stage.id).toBe(`{chapter.id}-{i}`)
+					t.expect(stage.boss == true).toBe(i == 5 or i == 10)
+					t.expect(#stage.enemies >= 1 and #stage.enemies <= 4).toBeTruthy()
+					for _, id in stage.enemies do
+						if not Mobs.byId[id] then
+							error(`{stage.id}: unknown mob {id}`)
+						end
+					end
 				end
 			end
 		end)

@@ -97,6 +97,17 @@ local list: { PassiveDef } = {
 		text = "Every chase takes a turn off his Ult cooldown.",
 		onChase = { { op = "ULT_CHARGE", count = 1 } },
 	},
+	-- Every admirer strengthens her court.
+	{
+		id = "jade_empress_passive",
+		name = "Royal Favor",
+		text = "Once per round, Charming an enemy heals the weakest ally for 6% of her max HP.",
+		onInflict = {
+			status = "CHARM",
+			effects = { { op = "HEAL", scale = "CASTER_MAX_HP", mult = 0.06, scope = "LOWEST_HP_ALLY" } },
+			oncePerRound = true,
+		},
+	},
 }
 
 local Passives: { [string]: PassiveDef } = {}

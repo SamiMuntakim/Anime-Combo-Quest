@@ -21,7 +21,8 @@ local function canChase(unit: Unit, comboState: Types.ComboState, chased: { [str
 	if not unit.alive or unit.statuses.STUN or chased[unit.id] then
 		return false
 	end
-	local triggers = unit.kit.CHASE.triggers
+	local chase: Types.MoveDef? = unit.kit.CHASE -- mobs have none
+	local triggers = if chase then chase.triggers else nil
 	return triggers ~= nil and table.find(triggers, comboState) ~= nil
 end
 

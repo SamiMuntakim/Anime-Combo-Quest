@@ -4,6 +4,7 @@
 
 local BattleSim = require("../../src/shared/BattleSim")
 local Fixtures = require("../lib/Fixtures")
+local Mobs = require("../../src/shared/Data/Mobs")
 local Snapshot = require("../../src/shared/Content/Snapshot")
 local Units = require("../../src/shared/Data/Units")
 
@@ -12,6 +13,7 @@ local REPLAYS = 50
 
 local function randomTeam(rng, size: number)
 	local pool = table.clone(Units.order)
+	table.move(Mobs.order, 1, #Mobs.order, #pool + 1, pool)
 	local ids = {}
 	for _ = 1, size do
 		local i = BattleSim.Rng.int(rng, 1, #pool)

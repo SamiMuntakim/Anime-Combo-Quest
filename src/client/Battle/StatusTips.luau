@@ -15,6 +15,7 @@ local StatusChips = require("./StatusChips")
 local Theme = require("./Theme")
 
 local Config = require(ReplicatedStorage.Shared.BattleSim.Config)
+local Query = require(ReplicatedStorage.Shared.BattleSim.Query)
 
 local WIDTH = 256
 local TEXT = 15 -- TextSize
@@ -70,20 +71,26 @@ local DESCRIBE: { [string]: (status: StatusChips.Status, actor: Actor.Actor) -> 
 	STUN = function()
 		return "Skips its next turn. Can't chase or counterattack until then."
 	end,
+	CHARM = function()
+		return "Skips its next action. Can still chase."
+	end,
+	PROVOKE = function(status)
+		return `Has to target {status.sourceName or "whoever taunted it"}.`
+	end,
 	SILENCE = function()
 		return "Can't use its Skill or Ult. Attacks and chases still work."
 	end,
-	ATTACK_UP = function()
-		return `Attack is {percent(Config.ATTACK_MOD)} higher.`
+	ATTACK_UP = function(status)
+		return `Attack is {percent(Query.modifier("ATTACK_UP", status.value) or 0)} higher.`
 	end,
-	ATTACK_DOWN = function()
-		return `Attack is {percent(Config.ATTACK_MOD)} lower.`
+	ATTACK_DOWN = function(status)
+		return `Attack is {percent(Query.modifier("ATTACK_DOWN", status.value) or 0)} lower.`
 	end,
-	DEFENSE_UP = function()
-		return `Defense is {percent(Config.DEFENSE_MOD)} higher.`
+	DEFENSE_UP = function(status)
+		return `Defense is {percent(Query.modifier("DEFENSE_UP", status.value) or 0)} higher.`
 	end,
-	DEFENSE_DOWN = function()
-		return `Defense is {percent(Config.DEFENSE_MOD)} lower.`
+	DEFENSE_DOWN = function(status)
+		return `Defense is {percent(Query.modifier("DEFENSE_DOWN", status.value) or 0)} lower.`
 	end,
 	SHIELD = function(_, actor)
 		return `Blocks the next {actor.shield} damage before HP is lost.`
@@ -251,7 +258,9 @@ function StatusTips.show(self: StatusTips, target: Target, status: StatusChips.S
 	self.body.Text = text
 
 	local kind = if info.buff then "Buff" else "Debuff"
-	self.turns.Text = if target.status == "STUN" or status.turns <= 0
+	self.turns.Text = if target.status == "STUN"
+			or target.status == "CHARM"
+			or status.turns <= 0
 		then kind
 		else `{kind}, {status.turns} {if status.turns == 1 then "turn" else "turns"} left`
 

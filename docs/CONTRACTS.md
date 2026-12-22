@@ -29,6 +29,8 @@ Every domain (`01-gameplay` through `06-production-and-launch`) **must** referen
 | `POISON` | Debuff | Damage at start of target's turn, scales off **target max HP** | Stacks up to 3 (4 via passive) | 2 turns |
 | `STUN` | Debuff | Skip next turn, can't chase; grants 1-turn Stun Immunity after it ends | Refresh only | 1 turn |
 | `SILENCE` | Debuff | Attack only (no Skill/Ult); cooldowns still tick; chases still work | Refresh only | `TBD (1 or 2 turns)` |
+| `CHARM` | Debuff | Skip next turn, but chases and counterattacks still work; Stun Immunity blocks it and follows it | Can't be stacked or extended | 1 turn |
+| `PROVOKE` | Debuff | Shown as "Taunted": has to target whoever applied it, until that unit falls | Refresh only | 1 turn |
 | `ATTACK_DOWN` | Debuff | ATK −X% (suggested 30%) | Refresh only | 2 turns |
 | `DEFENSE_DOWN` | Debuff | DEF −X% (suggested 50%) | Refresh only | 2 turns |
 | `SHIELD` | Buff | Absorbs damage up to an amount | Keep the larger shield (no stack) | 2 turns or until broken |
@@ -111,7 +113,7 @@ Exact Luau type definitions will live in [data-models-and-content-pipeline.md](.
 
 ### `MoveDef` (Gameplay ↔ Move/VFX Design ↔ Fight Screen)
 - `id`, `slot` (`ATTACK | SKILL | ULT | CHASE`)
-- `targetMode` (`SINGLE_ENEMY | AOE_ENEMY | SINGLE_ALLY | AOE_ALLY | SELF`)
+- `targetMode` (`SINGLE_ENEMY | SPLASH_ENEMY | AOE_ENEMY | SINGLE_ALLY | AOE_ALLY | SELF`)
 - `cooldown`, `startsOnCooldown`
 - `hitCount` (cosmetic split, e.g., 1..10 hits) + `damageMultiplier`
 - `appliesComboState` (`ComboState?` — primary target only on AoE)
@@ -143,7 +145,7 @@ Pure ordered stream emitted by `BattleSim.run(teamA, teamB, seed, options)`:
 - `COMBO_STATE_APPLIED` (target, state)
 - `CHASE_TRIGGERED` (chaser, triggerState, moveId, resultingState, runningComboCount)
 - `STATUS_APPLIED`, `STATUS_REFRESHED`, `STATUS_CLEANSED`, `STATUS_DISPELLED` (a buff was stripped), `HEAL_APPLIED`, `SHIELD_APPLIED`, `SHIELD_BROKEN`
-- `COUNTERATTACK_TRIGGERED` (unit, attacker — resolves after the enemy's action + chain), `STUN_SKIPPED_TURN`
+- `COUNTERATTACK_TRIGGERED` (unit, attacker — resolves after the enemy's action + chain), `STUN_SKIPPED_TURN`, `CHARM_SKIPPED_TURN`
 - `PASSIVE_TRIGGERED` (unit, passiveId, name — its effects follow as normal events)
 - `UNIT_DEFEATED`
 - `TURN_END`, `BATTLE_END` (winner, summaryStats)

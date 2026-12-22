@@ -504,7 +504,7 @@ local function authored(d: any, beat: any, clip: MoveClip.Clip)
 		d.clock:wait(began + seconds - d.clock.now)
 	end
 	c:playClip(clip)
-	d.fx:attach(c, clip, beat.targets, staging.effects or {}, beat.moveName)
+	d.fx:attach(c, clip, beat.targets, staging.effects or {}, beat.moveName, d:affected(beat))
 	d.fx:clones(c, clip)
 
 	-- Movement runs on the clock beside the hits, so it can happen before,
@@ -575,6 +575,12 @@ local function authored(d: any, beat: any, clip: MoveClip.Clip)
 
 	local hits = d:hitCount(beat)
 	local times = MoveClip.hitTimes(clip, math.max(hits, 1))
+	local reveal = staging.reveal
+	if reveal then
+		waitUntil(MoveClip.frameStart(clip, reveal.frame))
+		d:showDodges(beat)
+		d:reveal(beat, reveal.status)
+	end
 	if #beat.dodges > 0 then
 		-- Gone from the first contact frame (one hit per frame reaches them all) to the last.
 		local first = MoveClip.hitTimes(clip, #clip.frames)[1]

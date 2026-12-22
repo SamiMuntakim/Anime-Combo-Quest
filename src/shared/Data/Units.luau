@@ -172,6 +172,17 @@ local list: { UnitDef } = {
 		visualManifestId = "tidebreaker",
 	},
 	{
+		id = "jade_empress",
+		name = "Jade Empress",
+		rarity = "LEGENDARY",
+		element = "WIND",
+		role = "HEALER",
+		grades = { hp = "A", atk = "C", def = "A", crit = "C" },
+		kit = kit("jade_empress"),
+		passive = "jade_empress_passive",
+		visualManifestId = "jade_empress",
+	},
+	{
 		id = "cherry_blossom_medic",
 		name = "Cherry Blossom Medic",
 		rarity = "EPIC",

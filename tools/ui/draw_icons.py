@@ -161,6 +161,34 @@ oyowwyy..yywwo
 ...royyyyyyo
 ....rooooo
 .....RrrR""",
+    "CHARM": """
+..y...y...y
+..yy.yYy.yy
+..yyyyYyyyy
+..oyyyyyyyo
+.mmmm...mmmm
+mmwwmm.mmmmmM
+mwwmmmmmmmmmM
+mwmmmmmmmmmmM
+mmmmmmmmmmmmM
+.mmmmmmmmmmM
+..mmmmmmmMM
+...mmmmmMM
+.....mMM""",
+    "PROVOKE": """
+....rrrr
+..rrrrrrrr
+.rrooooorrr
+.rooooooorr
+rkkoooookkrR
+rokkoookkorR
+roowkokwoorR
+roowkokwoorR
+rooooooooorR
+.rookkkoorR
+.rokoookorR
+..rrooorrR
+....RRRR""",
     "DODGE": """
 .........tttt
 .......ttwwwt
@@ -561,6 +589,8 @@ MINIS = {
     "COUNTERATTACK": "..o......|.oo......|ooooooo..|.oo....o.|..o....oo|.......oo|......oo.|.ooooo...|.........",
     "TAUNT": "...rrr...|..rrrrr..|..rrrrr..|..rrrrr..|...rrr...|...rrr...|.........|...rrr...|...rrr...",
     "GUARD": "yyy.y.yyy|yyyyyyyyy|yyyoooyyy|yyoyyyoyy|yyoyyyoyy|.yyoooyy.|.yyyyyyy.|..yyyyy..|....y....",
+    "CHARM": "..y.y.y..|..yyyyy..|.........|.mm...mm.|mwwm.mmmm|mwmmmmmmm|.mmmmmmm.|...mmm...|....m....",
+    "PROVOKE": ".rr...rr.|rr.....rr|r..rrr..r|...rrr...|...rrr...|...rrr...|r..rrr..r|rr.....rr|.rr...rr.",
     "DODGE": "b...b....|.b...b...|..b...b..|...b...b.|....b...b|...b...b.|..b...b..|.b...b...|b...b....",
     "ATTACK_UP": "....g....|...ggg...|..ggggg..|.ggggggg.|ggggggggg|...ggg...|...ggg...|...ggg...|...ggg...",
     "ATTACK_DOWN": "...rrr...|...rrr...|...rrr...|...rrr...|rrrrrrrrr|.rrrrrrr.|..rrrrr..|...rrr...|....r....",
@@ -605,12 +635,19 @@ MOVES = {
         "ATTACK": ("jet", 1, None), "SKILL": ("flurry", 3, None), "ULT": ("fist", 2, None),
         "CHASE": ("launch", 1, None), "PASSIVE": ("wake", 3, None),
     },
+    "jade_empress": {
+        "ATTACK": ("heart", 3, None), "SKILL": ("camellia", 4, None), "ULT": ("aegis", 2, None),
+        "CHASE": ("silk", 2, None), "PASSIVE": ("charm", 3, None),
+    },
 }
 PORTRAIT = 26  # sprite pixels
 # Top left of each face, 12 pixels square, for the turn order.
 FACES = {
     "yellow_flash": (56, 62), "lightning_avenger": (58, 62), "orange_fox_ninja": (58, 63), "crimson_crow": (58, 60),
     "limitless_frost": (58, 61), "shrine_tyrant": (57, 57), "tidebreaker": (57, 61),
+    "jade_empress": (57, 58), "redwake_deckhand": (61, 63), "redwake_corsair": (59, 59), "redwake_viper": (61, 64),
+    "redwake_marksman": (60, 63), "redwake_tempest": (61, 63), "redwake_surgeon": (60, 61), "redwake_brute": (61, 54),
+    "redwake_guard": (62, 63), "redwake_headsman": (61, 57), "redwake_captain": (59, 59),
 }
 
 
@@ -764,7 +801,7 @@ def main():
     out += ["\t\trows = {"] + [f"\t\t\t{unit} = {i}," for i, unit in enumerate(MOVES)] + ["\t\t},"]
     out += ["\t\tcolumns = {"] + [f"\t\t\t{slot} = {i}," for i, slot in enumerate(slots)] + ["\t\t},"]
     out += ["\t},", "\t-- Head of each unit in its Body sheet (first idle frame): shoulders up, and the face alone.", "\tportraits = {"]
-    for unit in MOVES:
+    for unit in FACES:
         body = cell_of(read_sheet(SPRITES / unit / "Body.luau"), 0)
         top = body.getbbox()[1]
         x0, _, x1, _ = body.crop((0, top, 128, top + 16)).getbbox()

@@ -4,8 +4,8 @@
 -- TURN_START(unit)
 --   1. Burn / Poison / Regen ticks           (may kill)
 --   2. cooldowns −1
---   3. status durations −1, expire at 0      (STUN excluded)
---   4. Stunned → consume Stun, gain 1-turn Stun immunity, skip turn
+--   3. status durations −1, expire at 0      (STUN and CHARM excluded)
+--   4. Stunned or Charmed → consume it, gain 1-turn immunity to both, skip turn
 --   5. manual side → wait for TurnInput (phase AWAIT_ACTION); else AI picks
 -- ACTION
 --   6. ACTION_CAST, run effects
@@ -41,7 +41,7 @@ local function makeUnit(snapshot: Types.UnitSnapshot, side: Side, slot: number):
 	if passive and passive.maxHpPct then
 		stats.hp = math.floor(stats.hp * (1 + passive.maxHpPct))
 	end
-	local ult = snapshot.kit.ULT
+	local skill, ult = snapshot.kit.SKILL, snapshot.kit.ULT -- mobs may have neither
 	return {
 		id = side .. tostring(slot),
 		side = side,
@@ -57,8 +57,8 @@ local function makeUnit(snapshot: Types.UnitSnapshot, side: Side, slot: number):
 		passive = passive,
 		cooldowns = {
 			ATTACK = 0,
-			SKILL = snapshot.kit.SKILL.initialCooldown or 0,
-			ULT = ult.initialCooldown or Config.ULT_INITIAL_COOLDOWN,
+			SKILL = if skill then skill.initialCooldown or 0 else 0,
+			ULT = if ult then ult.initialCooldown or Config.ULT_INITIAL_COOLDOWN else 0,
 		},
 		statuses = {},
 		comboState = nil,
@@ -243,9 +243,16 @@ local function startTurn(state: BattleState, unit: Unit): boolean
 	unit.cooldowns.ULT = math.max(0, unit.cooldowns.ULT - 1)
 	Statuses.decrementDurations(state, unit)
 
-	if unit.statuses.STUN then
-		unit.statuses.STUN = nil
-		Log.emit(state, "STUN_SKIPPED_TURN", { unit = unit.id })
+	local stunned, charmed = unit.statuses.STUN ~= nil, unit.statuses.CHARM ~= nil
+	if stunned or charmed then
+		-- Both at once still cost only one turn.
+		unit.statuses.STUN, unit.statuses.CHARM = nil, nil
+		if stunned then
+			Log.emit(state, "STUN_SKIPPED_TURN", { unit = unit.id })
+		end
+		if charmed then
+			Log.emit(state, "CHARM_SKIPPED_TURN", { unit = unit.id })
+		end
 		Statuses.apply(state, unit, "STUN_IMMUNE", { duration = 1 })
 		return false
 	end

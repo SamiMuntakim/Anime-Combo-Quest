@@ -21,14 +21,22 @@ export type Fx = typeof(setmetatable(
 		hud: Frame,
 		labels: number,
 		stack: number,
+		screenWidth: () -> number, -- the whole screen, in canvas pixels
 	},
 	Fx
 ))
 
 local MAX_LABELS = 12 -- low-end cap on simultaneous floating numbers
 
-function Fx.new(clock: Clock.Clock, layer: Frame, hud: Frame): Fx
-	return setmetatable({ clock = clock, layer = layer, hud = hud, labels = 0, stack = 0 }, Fx)
+function Fx.new(clock: Clock.Clock, layer: Frame, hud: Frame, screenWidth: () -> number): Fx
+	return setmetatable({
+		clock = clock,
+		layer = layer,
+		hud = hud,
+		labels = 0,
+		stack = 0,
+		screenWidth = screenWidth,
+	}, Fx)
 end
 
 local function fadeOut(clock: Clock.Clock, inst: GuiObject, duration: number, rise: number?)
@@ -247,7 +255,7 @@ end
 
 -- Plays a clip's effect sprites, attached to the unit. Looping effects follow
 -- the hand or blade frame by frame; one-shots stay where they started. Effects
--- placed on TARGETS play on the ground under each target (see MoveStaging for
+-- placed on TARGETS or AFFECTED units play on the ground under each (see MoveStaging for
 -- the other places). Everything stops if the unit's clip is interrupted.
 function Fx.attach(
 	self: Fx,
@@ -255,7 +263,8 @@ function Fx.attach(
 	clip: MoveClip.Clip,
 	targets: { any },
 	placements: { [string]: MoveStaging.EffectPlacement },
-	title: string?
+	title: string?,
+	affected: { [string]: { any } } -- who the move gives each status (or "HEAL") to
 )
 	local sheet: Sprites.Sheet = actor.sprite
 	local scale = sheet.displaySize / sheet.cell
@@ -267,7 +276,15 @@ function Fx.attach(
 		if placement.at == "DODGE" then
 			continue
 		end
-		local onTargets, onScreen = placement.at == "TARGETS", placement.at == "SCREEN"
+		local onScreen = placement.at == "SCREEN"
+		local grow = placement.scale or 1
+		if placement.fill then
+			grow *= math.max(1, self.screenWidth() / Theme.CANVAS.X)
+		end
+		local under: { any }? = if placement.at == "TARGETS"
+			then targets
+			elseif placement.at == "AFFECTED" then affected[placement.by or ""] or {}
+			else nil
 		local stages, track = event.stages, event.track
 		local held = event.pin == "orb" -- drawn behind the body, so the hand stays visible
 		local from = MoveClip.frameStart(clip, event.first)
@@ -279,7 +296,7 @@ function Fx.attach(
 		from += (event.delay or 0) / 1000
 
 		local labels: { ImageLabel } = {}
-		for i = 1, if onTargets then #targets else 1 do
+		for i = 1, if under then #under else 1 do
 			local label = Instance.new("ImageLabel")
 			label.Name = event.effect
 			label.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -341,32 +358,33 @@ function Fx.attach(
 				label.Visible = visible
 				if visible then
 					local look = if onScreen then 1 else actor.look
+					local unit: any = (under or {})[i]
 					local pos = if onScreen
 						then Vector2.zero
-						elseif onTargets then Vector2.new(targets[i].pos.X, targets[i].home.Y)
+						elseif unit then Vector2.new(unit.pos.X, unit.home.Y)
 						else (if placement.at == "START" then start else actor.pos) + Vector2.new(
 							(point[1] - sheet.cell / 2) * actor.look,
 							point[2] - sheet.feetY
 						) * scale
 					local spread = placement.spread
-					if spread and onTargets then
+					if spread and unit then
 						local apart = (Vector2.new(point[1], point[2]) - spread.center) * scale * spread.amount
 						pos += Vector2.new(apart.X * look, apart.Y)
 					end
 					label.Position = UDim2.fromOffset(pos.X + offset.X * look, pos.Y + offset.Y)
 					label.Rotation = angle * look
 					if placement.behind then
-						label.ZIndex = (if onTargets then targets[i] else actor).root.ZIndex - 1
+						label.ZIndex = (unit or actor).root.ZIndex - 1
 					end
 					if held then
 						local size = sheet.displaySize * (frame.orbScale or 1)
 						label.Size = UDim2.fromOffset(size, size)
 						label.ZIndex = if onScreen then 2 else actor.root.ZIndex + (if placement.front then 1 else -1)
 					elseif stages then
-						local size = sheet.displaySize * stages[index + 1].scale * (placement.scale or 1)
+						local size = sheet.displaySize * stages[index + 1].scale * grow
 						label.Size = UDim2.fromOffset(size, size)
 					elseif step then
-						local size = sheet.displaySize * step.scale * (placement.scale or 1)
+						local size = sheet.displaySize * step.scale * grow
 						label.Size = UDim2.fromOffset(size, size)
 						if onScreen then
 							label.ZIndex = 2

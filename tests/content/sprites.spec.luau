@@ -3,6 +3,7 @@
 
 local fs = require("@lune/fs")
 
+local Mobs = require("../../src/shared/Data/Mobs")
 local MoveClip = require("../../src/client/Battle/MoveClip")
 local Moves = require("../../src/shared/Data/Moves")
 local Units = require("../../src/shared/Data/Units")
@@ -51,7 +52,7 @@ return function(t: any)
 				for _, pose in POSES do
 					assert(data.poses[pose], `missing {pose}`)
 				end
-				for slot, moveId in Units.byId[id].kit :: any do
+				for slot, moveId in (Units.byId[id] or Mobs.byId[id]).kit :: any do
 					local clip = data.moves[slot]
 					assert(clip, `missing {slot}`)
 					local hits = math.max(Moves[moveId].hits, 1)
@@ -83,6 +84,12 @@ return function(t: any)
 					end
 				end
 			end)
+		end
+	end)
+
+	t.it("every mob has its own sprites", function()
+		for _, id in Mobs.order do
+			assert(fs.isDir(`{ROOT}/{id}`), `{id} has no sprites`)
 		end
 	end)
 

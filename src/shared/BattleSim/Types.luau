@@ -5,13 +5,16 @@ export type Side = "A" | "B"
 export type ComboState = "HIGH_FLOAT" | "LOW_FLOAT" | "KNOCKDOWN" | "KNOCKBACK"
 export type Element = "FIRE" | "WIND" | "WATER" | "LIGHT" | "DARK"
 
--- The 11 canonical statuses, plus internal tags (TAUNT, GUARD, DODGE, STUN_IMMUNE) that
--- use the same duration machinery.
+-- The 13 canonical statuses, plus internal tags (TAUNT, GUARD, DODGE, STUN_IMMUNE) that
+-- use the same duration machinery. CHARM skips one action and PROVOKE forces attacks
+-- onto whoever applied it.
 export type StatusId =
 	"BURN"
 	| "POISON"
 	| "STUN"
+	| "CHARM"
 	| "SILENCE"
+	| "PROVOKE"
 	| "ATTACK_DOWN"
 	| "DEFENSE_DOWN"
 	| "SHIELD"
@@ -28,14 +31,23 @@ export type KitSlot = "ATTACK" | "SKILL" | "ULT" | "CHASE"
 export type ActionSlot = "ATTACK" | "SKILL" | "ULT"
 
 -- Who an action is aimed at. SINGLE_* rules need a target from the player/AI;
--- the rest pick their primary target automatically.
-export type TargetRule = "SINGLE_ENEMY" | "AOE_ENEMY" | "SINGLE_ALLY" | "AOE_ALLY" | "SELF" | "LOWEST_HP_ALLY"
+-- the rest pick their primary target automatically. SPLASH_ENEMY also hits the slots
+-- next to the primary target.
+export type TargetRule =
+	"SINGLE_ENEMY"
+	| "SPLASH_ENEMY"
+	| "AOE_ENEMY"
+	| "SINGLE_ALLY"
+	| "AOE_ALLY"
+	| "SELF"
+	| "LOWEST_HP_ALLY"
 
 -- Which units one effect lands on.
 --   TARGETS (default): everything the move hits (all enemies for AoE)
 --   PRIMARY: only the primary target
+--   OTHERS: everything the move hits except the primary target
 --   SELF, ALLIES (living allies incl. self), LOWEST_HP_ALLY (by HP %)
-export type Scope = "TARGETS" | "PRIMARY" | "SELF" | "ALLIES" | "LOWEST_HP_ALLY"
+export type Scope = "TARGETS" | "PRIMARY" | "OTHERS" | "SELF" | "ALLIES" | "LOWEST_HP_ALLY"
 
 export type EffectOp =
 	"DAMAGE"
@@ -54,9 +66,11 @@ export type Effect = {
 	op: EffectOp,
 	scope: Scope?,
 	mult: number?, -- DAMAGE / HEAL / SHIELD multiplier
-	scale: ("ATK" | "MAX_HP")?, -- HEAL / SHIELD: caster ATK (default) or recipient max HP
+	-- HEAL / SHIELD: caster ATK (default), recipient max HP or caster max HP
+	scale: ("ATK" | "MAX_HP" | "CASTER_MAX_HP")?,
 	state: ComboState?, -- COMBO
 	status: StatusId?, -- STATUS
+	amount: number?, -- STATUS: strength of an Attack / Defense Up or Down, if not the usual one
 	duration: number?, -- STATUS / TAUNT / GUARD
 	chance: number?, -- STATUS: fixed chance written on the skill (default 1)
 	count: number?, -- CLEANSE / DISPEL: debuffs / buffs removed per target; *_CHARGE: turns off that cooldown (default 1)
@@ -74,6 +88,8 @@ export type MoveDef = {
 	cooldown: number?, -- SKILL / ULT, defaults from Config
 	initialCooldown: number?, -- defaults: SKILL 0 (ready turn 1), ULT Config.ULT_INITIAL_COOLDOWN
 	triggers: { ComboState }?, -- CHASE only
+	-- Which targets the AI prefers. Slots 1 and 3 are the front row, 2 and 4 the back.
+	aim: ("FRONT" | "BACK" | "LOWEST_HP")?,
 	effects: { Effect },
 	template: string?, -- playback move template (client only)
 	vfx: string?,
@@ -103,6 +119,8 @@ export type PassiveDef = {
 	onKill: { Effect }?, -- one of its moves defeated an enemy (once per move)
 	onEachKill: { Effect }?, -- same, but runs once per enemy defeated
 	onChase: { Effect }?, -- it chased
+	-- One of its moves landed `status` on an enemy: once per move, or once per round.
+	onInflict: { status: StatusId, effects: { Effect }, oncePerRound: boolean? }?,
 	onComboBlocked: { Effect }?, -- its immunity stopped a combo state
 	-- Once per battle: survives a lethal blow at 1 HP, can't drop lower that turn, then runs these.
 	lastStand: { Effect }?,
@@ -117,7 +135,8 @@ export type Stats = {
 	critDmg: number, -- multiplier, 1.5 = 150%
 }
 
--- Keyed by KitSlot; every unit always has all four (validated in tests/content).
+-- Keyed by KitSlot. Playable units always have all four (validated in tests/content);
+-- mobs always have an ATTACK and may lack the rest.
 export type Kit = { [KitSlot]: MoveDef }
 
 -- Fully resolved unit going into a battle (level, gear, awakening already applied).
@@ -137,7 +156,7 @@ export type StatusInstance = {
 	id: StatusId,
 	duration: number,
 	stacks: number,
-	value: number, -- BURN: damage per tick; SHIELD: remaining absorb
+	value: number, -- BURN: damage per tick; SHIELD: remaining absorb; Attack / Defense Up or Down: strength, 0 = usual
 	sourceId: string?,
 	allyId: string?, -- GUARD: the ally being guarded
 }
@@ -159,6 +178,7 @@ export type Unit = {
 	statuses: { [StatusId]: StatusInstance },
 	comboState: ComboState?,
 	chasedThisRound: boolean,
+	inflictRound: number?, -- round in which a once-per-round `onInflict` last ran
 	lastStandTurn: number?, -- state.turnCount when `lastStand` was used up
 	lastStandPending: boolean?, -- used, but its effects haven't run yet
 }

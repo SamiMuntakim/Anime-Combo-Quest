@@ -2,8 +2,10 @@
 -- Move definitions. The first five kits are the original example units from
 -- GAME_DESIGN.md §5.10, used to build and test the combat engine. Multipliers
 -- are starting points (Attack 1.0, Skill ~1.8, AoE Ult ~1.6, Chase 0.45;
--- the example units still use Chase 1.0).
+-- the example units still use Chase 1.0). Mob moves are in MobMoves.luau; this
+-- table includes them.
 
+local MobMoves = require("./MobMoves")
 local Types = require("../BattleSim/Types")
 
 type MoveDef = Types.MoveDef
@@ -674,12 +676,66 @@ local list: { MoveDef } = {
 			{ op = "COMBO", state = "HIGH_FLOAT" },
 		},
 	},
+
+	-------------------------------------------------------------- Jade Empress
+	{
+		id = "jade_empress_attack",
+		name = "Heartstring",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 1,
+		template = "PROJECTILE_VOLLEY",
+		effects = {
+			{ op = "DAMAGE", mult = 0.65 },
+			{ op = "STATUS", status = "CHARM", chance = 0.4 },
+		},
+	},
+	{
+		id = "jade_empress_skill",
+		name = "Camellia Grace",
+		slot = "SKILL",
+		target = "AOE_ALLY",
+		hits = 0,
+		template = "SUPPORT_AURA_PULSE",
+		effects = {
+			{ op = "CLEANSE", count = 1 },
+			{ op = "HEAL", scale = "CASTER_MAX_HP", mult = 0.18 },
+		},
+	},
+	{
+		id = "jade_empress_ult",
+		name = "Sovereign Vow",
+		slot = "ULT",
+		target = "AOE_ENEMY",
+		hits = 0,
+		template = "SUPPORT_AURA_PULSE",
+		effects = {
+			{ op = "STATUS", status = "CHARM", chance = 0.6 },
+			{ op = "SHIELD", scale = "CASTER_MAX_HP", mult = 0.2, scope = "ALLIES" },
+			{ op = "STATUS", status = "ATTACK_UP", amount = 0.25, scope = "ALLIES" },
+		},
+	},
+	{
+		id = "jade_empress_chase",
+		name = "Silk Reversal",
+		slot = "CHASE",
+		hits = 1,
+		triggers = { "KNOCKBACK" },
+		template = "AIR_INTERCEPT_JUGGLE",
+		effects = {
+			{ op = "DAMAGE", mult = 0.4 },
+			{ op = "HEAL", scale = "CASTER_MAX_HP", mult = 0.05, scope = "LOWEST_HP_ALLY" },
+			{ op = "COMBO", state = "LOW_FLOAT" },
+		},
+	},
 }
 
 local Moves: { [string]: MoveDef } = {}
-for _, move in list do
-	assert(Moves[move.id] == nil, `duplicate move id {move.id}`)
-	Moves[move.id] = move
+for _, group in { list, MobMoves } do
+	for _, move in group do
+		assert(Moves[move.id] == nil, `duplicate move id {move.id}`)
+		Moves[move.id] = move
+	end
 end
 
 return table.freeze(Moves)

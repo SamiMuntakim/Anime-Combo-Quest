@@ -72,6 +72,15 @@ local LOOKS: { [string]: Look } = {
 			gui.ZIndex = if math.sin(angle) < 0 then 4 else 0 -- behind the head on the far side
 		end,
 	},
+	CHARM = {
+		count = 3,
+		make = mini("CHARM"),
+		place = function(gui, i, n, t, height, lying)
+			local angle = t * 2.5 + i / n * math.pi * 2
+			at(gui, math.cos(angle) * 30, (if lying then 34 else height - 8) + math.sin(angle) * 9)
+			gui.ZIndex = if math.sin(angle) < 0 then 4 else 0
+		end,
+	},
 	SILENCE = {
 		count = 1,
 		make = mini("SILENCE"),
@@ -111,6 +120,7 @@ local TINT: { [string]: Color3 } = {
 	BURN = Color3.fromRGB(255, 150, 110),
 	POISON = Color3.fromRGB(205, 150, 255),
 	STUN = Color3.fromRGB(190, 190, 205),
+	CHARM = Color3.fromRGB(255, 170, 205),
 }
 
 local StatusFx = {}
@@ -165,7 +175,7 @@ end
 
 -- Body colour for the worst status, pulsing; white if there is none.
 function StatusFx.tint(self: StatusFx, t: number): Color3
-	for _, status in { "STUN", "BURN", "POISON" } do
+	for _, status in { "STUN", "CHARM", "BURN", "POISON" } do
 		if self.pieces[status] then
 			return Color3.new(1, 1, 1):Lerp(TINT[status], 0.65 + 0.35 * math.sin(t * 6))
 		end

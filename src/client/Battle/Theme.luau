@@ -43,7 +43,9 @@ local ELEMENT_COLOR: { [string]: Color3 } = {
 export type StatusInfo = { label: string, color: Color3, buff: boolean, order: number }
 local STATUS: { [string]: StatusInfo } = {
 	STUN = { label = "Stun", color = Color3.fromRGB(255, 220, 80), buff = false, order = 1 },
+	CHARM = { label = "Charm", color = Color3.fromRGB(255, 130, 176), buff = false, order = 1.5 },
 	SILENCE = { label = "Silence", color = Color3.fromRGB(235, 235, 250), buff = false, order = 2 },
+	PROVOKE = { label = "Taunted", color = Color3.fromRGB(255, 120, 110), buff = false, order = 2.5 },
 	BURN = { label = "Burn", color = Color3.fromRGB(255, 130, 50), buff = false, order = 3 },
 	POISON = { label = "Poison", color = Color3.fromRGB(200, 120, 250), buff = false, order = 4 },
 	DEFENSE_DOWN = { label = "Defense Down", color = Color3.fromRGB(255, 110, 100), buff = false, order = 5 },
@@ -96,6 +98,11 @@ local STYLES: { [string]: Style } = {
 		main = Color3.fromRGB(64, 184, 182),
 		dark = Color3.fromRGB(195, 35, 34),
 		burst = { Color3.fromRGB(255, 213, 92), Color3.fromRGB(64, 184, 182), Color3.new(1, 1, 1) },
+	},
+	jade_empress = {
+		main = Color3.fromRGB(241, 71, 112),
+		dark = Color3.fromRGB(86, 9, 29),
+		burst = { Color3.fromRGB(255, 143, 169), Color3.fromRGB(244, 185, 41), Color3.new(1, 1, 1) },
 	},
 	cherry_blossom_medic = {
 		main = Color3.fromRGB(255, 130, 170),

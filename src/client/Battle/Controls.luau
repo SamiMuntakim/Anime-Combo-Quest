@@ -29,6 +29,8 @@ local AUTOMATIC = { "CHASE", "PASSIVE" }
 local PLATE = Vector2.new(168, 84) -- the active unit, on the left
 local CARD = Vector2.new(132, 84)
 local GAP = 2
+-- About 10 letters fit beside a card's icon; where to split a word longer than that.
+local SPLITS: { [string]: string } = { Heartstring = "Heart- string" }
 local DOCK_WIDTH = PLATE.X + 4 + 5 * CARD.X + 4 * GAP
 local DOCK_MARGIN = 4 -- under the cards
 local TARGET = Vector2.new(68, 124) -- tap box around a unit
@@ -508,7 +510,7 @@ function Controls.showUnit(self: Controls, unit: any)
 			continue
 		end
 		local move = unit.kit[slot]
-		card.name.Text = move.name
+		card.name.Text = SPLITS[move.name] or move.name
 		local cooldown = if slot == "CHASE" then 0 else unit.cooldowns[slot]
 		local silenced = unit.statuses.SILENCE ~= nil and (slot == "SKILL" or slot == "ULT")
 		card.shade.Visible = cooldown > 0 or silenced

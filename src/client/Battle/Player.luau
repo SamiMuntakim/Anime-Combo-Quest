@@ -59,6 +59,7 @@ export type Player = typeof(setmetatable(
 		skip: boolean,
 		combo: number,
 		lastCaster: Actor.Actor?,
+		favored: string?, -- whose passive just went off in this move, for the healing that follows
 		clones: { Actor.Actor },
 		tallies: { [Actor.Actor]: Fx.Tally }, -- damage totals for the move playing now
 		callouts: Callouts.Callouts,
@@ -84,6 +85,7 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 		skip = false,
 		combo = 0,
 		lastCaster = nil :: Actor.Actor?,
+		favored = nil :: string?,
 		clones = {},
 		tallies = {},
 		callouts = Callouts.new(clock, stage),
@@ -375,6 +377,38 @@ function Player.applyComboState(self: Player, target: Actor.Actor, state: string
 	end
 end
 
+-- Who the move itself heals ("HEAL") or gives each status to; not what passives add afterwards.
+function Player.affected(self: Player, beat: Beat): { [string]: { Actor.Actor } }
+	local out: { [string]: { Actor.Actor } } = {}
+	for _, e in beat.after do
+		if e.type == "PASSIVE_TRIGGERED" then
+			break
+		end
+		local key = if e.type == "HEAL_APPLIED"
+			then "HEAL"
+			elseif e.type == "STATUS_APPLIED" or e.type == "STATUS_REFRESHED" then e.status
+			else nil
+		if key then
+			out[key] = out[key] or {}
+			table.insert(out[key], self.actors[e.target])
+		end
+	end
+	return out
+end
+
+-- Shows one status of a beat (landed or blocked) ahead of its other results.
+function Player.reveal(self: Player, beat: Beat, status: string)
+	local rest = {}
+	for _, e in beat.after do
+		if e.status == status then
+			self:handle(e)
+		else
+			table.insert(rest, e)
+		end
+	end
+	beat.after = rest
+end
+
 -- Applies the non-hit results of a beat in log order (states, statuses, heals, deaths).
 function Player.finish(self: Player, beat: Beat)
 	self:showDodges(beat)
@@ -442,6 +476,7 @@ function Player.handle(self: Player, e: Event)
 		self.hud:setRound(e.round, e.order)
 		self:pause(0.2)
 	elseif t == "TURN_START" then
+		self.favored = nil
 		for id, actor in self.actors do
 			actor:setActive(id == e.unit)
 		end
@@ -487,6 +522,10 @@ function Player.handle(self: Player, e: Event)
 	elseif t == "HEAL_APPLIED" then
 		local actor = self.actors[e.target]
 		actor:setHp(e.hp)
+		local healer = if self.favored == e.source then self.actors[e.source or ""] else nil
+		if healer and healer.sprite and healer.sprite.effects.renew then
+			self.fx:once(healer.sprite, "renew", actor.pos) -- healing from a passive has no move to show it
+		end
 		if e.amount > 0 then
 			self.fx:number(actor.pos - Vector2.new(0, 90), e.amount, "heal")
 			self.sfx:play("heal")
@@ -515,6 +554,7 @@ function Player.handle(self: Player, e: Event)
 			self:callout(actor, STATUS_LOST[t], Color3.fromRGB(220, 235, 255), e.status)
 		end
 	elseif t == "PASSIVE_TRIGGERED" then
+		self.favored = e.unit
 		self:callout(self.actors[e.unit], string.upper(e.name) .. "!", Theme.GOLD)
 		if self.onPassive then
 			self.onPassive(e.unit)
@@ -530,6 +570,11 @@ function Player.handle(self: Player, e: Event)
 		local actor = self.actors[e.unit]
 		self:callout(actor, "STUNNED", Theme.STATUS.STUN.color, "STUN")
 		actor:setStatus("STUN", false)
+		self:pause(0.4)
+	elseif t == "CHARM_SKIPPED_TURN" then
+		local actor = self.actors[e.unit]
+		self:callout(actor, "CHARMED", Theme.STATUS.CHARM.color, "CHARM")
+		actor:setStatus("CHARM", false)
 		self:pause(0.4)
 	elseif t == "UNIT_DEFEATED" then
 		self.actors[e.unit]:kill()
@@ -649,6 +694,7 @@ function Player.playBeat(self: Player, beat: Beat)
 	-- Support moves light everyone; attacks light only the fighters.
 	self:spotlight(if #beat.hits > 0 then beat else nil)
 	self.lastCaster = beat.caster
+	self.favored = nil
 	local move = if beat.moveId then Moves[beat.moveId] else nil
 	if beat.kind == "ACTION_CAST" then
 		if move and move.slot == "ULT" then

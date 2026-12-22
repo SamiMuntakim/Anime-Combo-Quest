@@ -30,7 +30,10 @@ POSES = {
 MOVES = {"ATTACK": "attack", "SKILL": "skill", "CHASE": "chase", "ULT": "ult"}
 # Units whose art is not in assets/characters/<unit_id>/, and frame lengths to
 # change on import: {clip: {frame: ms}}. `tracks` lists effects that follow the
-# pack's `ticks` exactly: {clip: [effect]}. The delivered pack stays as it came.
+# pack's `ticks` exactly: {clip: [effect]}. `cues` gives moves without a hit the
+# frame they take effect on. `rename` gives one use of an effect its own name, so
+# it can be placed differently: {clip: {(effect, frame): name}}. The delivered
+# pack stays as it came.
 PACKS = {
     "lightning_avenger": {
         "folder": "LightningAvenger-Sprites",
@@ -44,6 +47,12 @@ PACKS = {
         "tracks": {"ult": ["altar"]},  # rises out of the ground, tick by tick
     },
     "tidebreaker": {"folder": "Tidebreaker-Sprites"},
+    "jade_empress": {
+        "folder": "Jade-Empress-Sprites",
+        "tracks": {"skill": ["camellia", "renew"], "chase": ["silk", "bloom", "renew"], "ult": ["gaze", "charm", "aegis"]},
+        "cues": {"skill": 9, "ult": 12},  # these moves have no hit: when the team gets its healing or shields
+        "rename": {"ult": {("charm", 7): "omen"}},  # the heart in her own hands, not the ones on enemies
+    },
 }
 PINS = ("hand", "offhand", "tip", "blade", "orb")
 
@@ -167,6 +176,18 @@ def one_per_target(move):
             if spots[entry[0], entry[1]] == 1 or entry[2:4] == move["hits"].get(str(entry[1]))]
 
 
+def one_per_tick(ticks):
+    """The same for `ticks`: of several copies drawn at once, keeps the one nearest the caster."""
+    result = []
+    for layers in ticks:
+        nearest = {}
+        for layer in layers:
+            if layer[1] not in nearest or abs(layer[3]) < abs(nearest[layer[1]][3]):
+                nearest[layer[1]] = layer
+        result.append(list(nearest.values()))
+    return result
+
+
 def stages(move, ticks, tick, effect, scale):
     """Length and size of each stage of a scaled one-shot effect. An effect that
     plays more than once is told apart by its size."""
@@ -184,7 +205,7 @@ def stages(move, ticks, tick, effect, scale):
 
 def tracks(ticks, tick, effects):
     """Follows every effect layer through `ticks`: which cell, where and how big.
-    A layer that jumps in size starts a new event."""
+    A layer that jumps in size, or a one-shot that starts over, is a new event."""
     events, running, frame, frame_start = [], {}, None, 0
     for i, layers in enumerate(ticks):
         now = next(layer[2] for layer in layers if layer[0] == "body")
@@ -199,7 +220,9 @@ def tracks(ticks, tick, effects):
             seen.add(effect)
             step = {"ms": tick, "cell": cell - 1, "x": 64 + dx, "y": 64 + dy, "scale": scale}
             event = running.get(effect)
-            if not event or not 1 / 3 < scale / event["track"][-1]["scale"] < 3:
+            last = event["track"][-1] if event else None
+            again = last and not effects[effect]["loop"] and step["cell"] < last["cell"]
+            if not event or again or not 1 / 3 < scale / last["scale"] < 3:
                 event = {"effect": effect, "first": frame, "pin": [step["x"], step["y"]], "angle": 0, "track": []}
                 if i > frame_start:
                     event["delay"] = (i - frame_start) * tick
@@ -226,8 +249,17 @@ def released(move, ticks):
     return result
 
 
-def from_manifest(manifest, new_ms, tracked):
+def landing(frames, first, ms):
+    """The frame, and the ms into it, that comes `ms` after frame `first` begins."""
+    while ms >= frames[first - 1]["ms"]:
+        ms -= frames[first - 1]["ms"]
+        first += 1
+    return first, ms
+
+
+def from_manifest(manifest, pack):
     """Converts a manifest.json pack to the Timeline.json layout."""
+    new_ms, tracked = pack.get("ms", {}), pack.get("tracks", {})
     tick, loops = manifest["tick_ms"], manifest["loops"]
     assert manifest["cell"][0] == manifest["cell"][1], "cells must be square"
     body, effects = {}, {}
@@ -254,12 +286,18 @@ def from_manifest(manifest, new_ms, tracked):
         frames = data["frames"]
         for frame, point in zip(frames, move["hands"], strict=True):
             frame["hand"] = point
-        for index in move["hits"]:
-            frames[int(index) - 1]["hit"] = True
-        delays = {int(index): ms for index, ms in move.get("hit_delay_ms", {}).items()}
-        for index, ms in delays.items():
-            assert ms < frames[index - 1]["ms"], f"{name}: hit {index} lands after its frame"
-            frames[index - 1]["hitDelay"] = ms
+        # A thrown hit is listed on the frame it is released, and may land on a later one.
+        flights = {int(index): ms for index, ms in move.get("hit_delay_ms", {}).items()}
+        delays = {}
+        for index in map(int, move["hits"]):
+            land, delay = landing(frames, index, flights.get(index, 0))
+            frames[land - 1]["hit"] = True
+            if delay:
+                frames[land - 1]["hitDelay"] = delays[land] = delay
+        cue = pack.get("cues", {}).get(name)
+        if cue:
+            assert not move["hits"], f"{name}: has a hit, so it needs no cue"
+            frames[cue - 1]["hit"] = True
 
         cue_delays = {}
         for cue in cues:
@@ -285,14 +323,19 @@ def from_manifest(manifest, new_ms, tracked):
         if followed:
             assert name not in new_ms, f"{name}: ticks don't match changed frame lengths"
             data["events"] = tracks([[layer for layer in layers if layer[0] == "body" or layer[1] in followed]
-                                     for layers in ticks], tick, effects)
+                                     for layers in one_per_tick(ticks)], tick, effects)
+            for event in data["events"]:
+                alias = pack.get("rename", {}).get(name, {}).get((event["effect"], event["first"]))
+                if alias:
+                    effects[alias] = effects[event["effect"]] | {"alias": True}
+                    event["effect"] = alias
             move["fx"] = [entry for entry in move["fx"] if entry[0] not in followed]
         shots, shot = released(move, ticks), set()
         for effect, first, x, y, *scale in expand_loops(move, ticks, effects):
-            if effects[effect]["loop"] and first in delays:
+            if effects[effect]["loop"] and first in flights:
                 # Thrown: leaves the hand now and reaches the target when the hit lands.
                 event = {"effect": effect, "first": first, "last": first, "pin": [x, y],
-                         "angle": 0, "flight": delays[first]}
+                         "angle": 0, "flight": flights[first]}
                 data["events"].append(event | {"scale": scale[0]} if scale else event)
                 continue
             if effect in shots and first >= shots[effect]:
@@ -343,14 +386,19 @@ def main(unit):
         timeline = json.loads((source / "Timeline.json").read_text(encoding="utf-8"))
     else:
         timeline = from_manifest(json.loads((source / "manifest.json").read_text(encoding="utf-8")),
-                                 pack.get("ms", {}), pack.get("tracks", {}))
+                                 pack)
+    build(unit, timeline, body_art, effect_art, MOVES)
+
+
+def build(unit, timeline, body_art, effect_art, moves):
+    """Writes SpriteData/<unit>/. `moves` maps kit slots to clips."""
     cell, body, effects = timeline["cell"], timeline["body"], timeline["effects"]
     foot_x, foot_y = timeline["feet"]
     assert foot_x * 2 == cell, "feet must be centred, or mirroring shifts the character"
 
-    for name in (*POSES.values(), *MOVES.values()):
+    for name in (*POSES.values(), *moves.values()):
         assert name in body, f"timeline has no '{name}' clip"
-    for name in MOVES.values():
+    for name in moves.values():
         frames = body[name]["frames"]
         assert any(f.get("hit") for f in frames), f"{name} has no contact frame"
         for event in body[name].get("events", []):
@@ -377,7 +425,7 @@ def main(unit):
     ]
     lines += [f"\t\t{pose} = {lua(clip(body[name]))}," for pose, name in POSES.items()]
     lines += ["\t},", "\tmoves = {"]
-    lines += [f"\t\t{slot} = {lua(clip(body[name]))}," for slot, name in MOVES.items()]
+    lines += [f"\t\t{slot} = {lua(clip(body[name]))}," for slot, name in moves.items()]
     lines += ["\t},", "\teffects = {"]
     lines += [f"\t\t{n} = {lua({k: e[k] for k in ('start', 'count', 'ms', 'loop')})}," for n, e in effects.items()]
     lines += ["\t},", "}", ""]

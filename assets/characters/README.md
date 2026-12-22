@@ -31,6 +31,8 @@ flies for 90 ms. The square `prison` picture is replaced by `grasp_back` and `gr
 `PACKS` holds the only changes: Shrine Tyrant's arrow flies for 150 ms instead of 100, and his altar follows `ticks`. If a
 manifest has `hit_events`, every hit and its effect land at the listed time.
 
+`jade_empress` is imported from `Jade-Empress-Sprites`, exactly as delivered. `PACKS` holds her importer options.
+
 After changing any art or timing, rebuild the game data:
 
 ```powershell
@@ -38,6 +40,9 @@ python tools/sprites/import_character.py lightning_avenger
 ```
 
 This writes `src/client/Battle/SpriteData/<unit_id>/`. Do not edit that folder by hand.
+
+Story enemies live in `assets/mobs/`, one folder per crew with a `roster.json`. `tools/sprites/import_mobs.py` imports them.
+
 Travel, camera and screen effects for each move live in `src/client/Battle/MoveStaging.luau`.
 
 The other files in a pack (atlases, previews, `Roblox/`) are for reference; the game does not read them.

@@ -6,13 +6,16 @@
 export type EffectPlacement = {
 	-- Where it plays, if not on the caster:
 	--   TARGETS: on the ground under every target
+	--   AFFECTED: on the ground under everyone the move gives `by` to
 	--   START: where the caster stood when the move began
 	--   SCREEN: at a fixed spot on the canvas (`offset`), behind the fighters and never mirrored
 	--   BEAM: stretched from the hand to the farthest target
 	--   DODGE: not during the move; it plays when the unit dodges something
-	at: ("TARGETS" | "START" | "SCREEN" | "BEAM" | "DODGE")?,
+	at: ("TARGETS" | "AFFECTED" | "START" | "SCREEN" | "BEAM" | "DODGE")?,
+	by: string?, -- AFFECTED: a status, or "HEAL"
 	offset: Vector2?, -- extra canvas pixels
 	scale: number?, -- size multiplier (tracked and staged effects)
+	fill: boolean?, -- grow with screens wider than the canvas (a panel as wide as the canvas)
 	front: boolean?, -- draw a held effect in front of the body instead of behind it
 	behind: boolean?, -- draw it behind the target (TARGETS) or behind the caster
 	spread: { center: Vector2, amount: number }?, -- TARGETS: scatter by where the art puts it, around `center` (in the cell)
@@ -39,6 +42,7 @@ export type Staging = {
 	blinkHome: boolean?, -- teleport home afterwards instead of running
 	distance: number?, -- how far from the target it stops, in canvas pixels
 	dim: number?, -- how dark the arena gets
+	reveal: { frame: number, status: string }?, -- this status shows up when `frame` begins, before the rest
 	effects: { [string]: EffectPlacement }?,
 }
 
@@ -206,6 +210,60 @@ local MoveStaging: { [string]: Staging } = {
 		distance = 180,
 		dim = 0.6,
 		effects = { fist = { front = true }, blast = { scale = 1.4 } },
+	},
+
+	-- Blows a kiss from home; the crowned heart only appears if it charms.
+	jade_empress_attack = {
+		effects = { charm = { at = "AFFECTED", by = "CHARM", offset = Vector2.new(0, -94) } },
+	},
+	jade_empress_skill = {
+		dim = 0.35,
+		effects = { renew = { at = "AFFECTED", by = "HEAL" } },
+	},
+	-- Runs up to the blasted-away target and lifts it with her heel.
+	jade_empress_chase = {
+		travel = { 1, 3 },
+		distance = 80,
+		effects = { renew = { at = "AFFECTED", by = "HEAL" } },
+	},
+	-- Her gaze fills the arena, hearts bloom over whoever falls for it, then the vow shields the team.
+	jade_empress_ult = {
+		dim = 0.7,
+		reveal = { frame = 8, status = "CHARM" },
+		effects = {
+			gaze = { at = "SCREEN", offset = Vector2.new(426, 204), scale = 1.45, fill = true },
+			charm = { at = "AFFECTED", by = "CHARM", offset = Vector2.new(0, -94) },
+			aegis = { at = "AFFECTED", by = "ATTACK_UP", offset = Vector2.new(0, -62) },
+		},
+	},
+
+	-- Redwake Pirates. Most run up and strike with the weapon's reach as the distance.
+	redwake_deckhand_attack = { dashIn = true, distance = 76 },
+	redwake_corsair_attack = { dashIn = true, distance = 92 },
+	redwake_viper_attack = { dashIn = true, distance = 72 },
+	redwake_brute_attack = { dashIn = true, distance = 82 },
+	redwake_guard_attack = { dashIn = true, distance = 66 },
+	redwake_headsman_attack = { dashIn = true, distance = 64 },
+	redwake_captain_attack = { dashIn = true, distance = 78 },
+	redwake_marksman_attack = {
+		effects = { spark = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.5 } },
+	},
+	redwake_tempest_attack = {
+		effects = { pierce = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.75 } },
+	},
+	redwake_surgeon_attack = {
+		effects = { renew = { at = "AFFECTED", by = "HEAL" } },
+	},
+	-- Rushes in with the axe raised; the ground breaks under everyone it hits.
+	redwake_headsman_skill = {
+		travel = { 3, 5 },
+		distance = 60,
+		dim = 0.4,
+		effects = { fault = { at = "TARGETS" } },
+	},
+	redwake_captain_skill = {
+		dim = 0.35,
+		effects = { aegis = { at = "AFFECTED", by = "ATTACK_UP", offset = Vector2.new(0, -66) } },
 	},
 
 	orange_fox_ninja_attack = { dashIn = true, distance = 76 },

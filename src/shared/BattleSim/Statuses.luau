@@ -3,6 +3,7 @@
 
 local Config = require("./Config")
 local Log = require("./Log")
+local Query = require("./Query")
 local Types = require("./Types")
 
 type BattleState = Types.BattleState
@@ -17,8 +18,10 @@ local ALL: { StatusId } = {
 	"POISON",
 	"REGEN",
 	"STUN",
+	"CHARM",
 	"STUN_IMMUNE",
 	"SILENCE",
+	"PROVOKE",
 	"ATTACK_DOWN",
 	"DEFENSE_DOWN",
 	"ATTACK_UP",
@@ -30,8 +33,9 @@ local ALL: { StatusId } = {
 	"DODGE",
 }
 
--- Cleanse removes the most disruptive debuff first.
-local CLEANSE_ORDER: { StatusId } = { "STUN", "SILENCE", "POISON", "BURN", "DEFENSE_DOWN", "ATTACK_DOWN" }
+-- Cleanse removes the most disruptive debuff first: control, then damage over time.
+local CLEANSE_ORDER: { StatusId } =
+	{ "STUN", "CHARM", "SILENCE", "PROVOKE", "POISON", "BURN", "DEFENSE_DOWN", "ATTACK_DOWN" }
 
 -- Dispel strips the most protective buff first.
 local DISPEL_ORDER: { StatusId } =
@@ -41,10 +45,15 @@ local DEBUFFS: { [StatusId]: boolean } = {
 	BURN = true,
 	POISON = true,
 	STUN = true,
+	CHARM = true,
 	SILENCE = true,
+	PROVOKE = true,
 	ATTACK_DOWN = true,
 	DEFENSE_DOWN = true,
 }
+
+-- These last until the turn or action they cost is skipped, not for a number of turns.
+local SKIPS_TURN: { [StatusId]: boolean } = { STUN = true, CHARM = true }
 
 Statuses.ORDER = ALL
 
@@ -65,18 +74,26 @@ function Statuses.apply(state: BattleState, target: Unit, id: StatusId, opts: Ap
 	if not target.alive then
 		return false
 	end
-	if id == "STUN" and target.statuses.STUN_IMMUNE then
+	if SKIPS_TURN[id] and target.statuses.STUN_IMMUNE then
 		Log.emit(state, "STATUS_BLOCKED", { target = target.id, status = id, reason = "STUN_IMMUNE" })
 		return false
 	end
 
-	local duration = opts.duration or (if id == "STUN" then 1 else Config.DEFAULT_STATUS_DURATION)
+	local duration = opts.duration or (if SKIPS_TURN[id] then 1 else Config.DEFAULT_STATUS_DURATION)
 	local value = opts.value or 0
 	local existing = target.statuses[id]
+	if id == "CHARM" and existing then
+		return false -- can't be stacked or extended
+	end
 
 	if id == "SHIELD" and existing and existing.value >= value then
 		-- Shields don't stack: the bigger one is kept.
 		return false
+	end
+	-- Refreshing an Up or Down never makes it weaker.
+	local strength = Query.modifier(id, value)
+	if existing and strength and strength < (Query.modifier(id, existing.value) or 0) then
+		value = existing.value
 	end
 
 	local stacks = 1
@@ -167,11 +184,11 @@ function Statuses.startOfTurnTicks(unit: Unit): { Tick }
 	return ticks
 end
 
--- Counts down every duration except STUN (consumed when the turn is skipped).
+-- Counts down every duration except STUN and CHARM (consumed when the turn is skipped).
 function Statuses.decrementDurations(state: BattleState, unit: Unit)
 	for _, id in ALL do
 		local status = unit.statuses[id]
-		if status and id ~= "STUN" then
+		if status and not SKIPS_TURN[id] then
 			status.duration -= 1
 			if status.duration <= 0 then
 				Statuses.remove(state, unit, id, "STATUS_EXPIRED")
