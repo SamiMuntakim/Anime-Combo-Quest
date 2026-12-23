@@ -40,6 +40,7 @@ local ERRORS: { [string]: string } = {
 	PREMIUM_REQUIRED = "That one comes with the Season Pass.",
 	NO_EVENT = "There is no event right now.",
 	NO_SEASON = "There is no season right now.",
+	SEASON_LOCKED = "Beat Stage 3-2 to open the Season first.",
 	OUT_OF_STOCK = "You already got all of those.",
 	WRONG_STEP = "You already did that.",
 	PROLOGUE_FIRST = "Win your first battle, then try again.",
@@ -102,9 +103,15 @@ local ERRORS: { [string]: string } = {
 	NO_REVIVE = "You don't have a revive.",
 	-- Hero Stories, Combo Trials
 	STORIES_LOCKED = "Hero Stories open after Stage 2-6.",
+	CODEX_LOCKED = "The Codex opens after Stage 3-1.",
 	EPISODE_LOCKED = "Win the episode before this one first.",
 	EPISODE_NEEDS_HERO = "The first episode is for everyone. For the rest, this hero has to be on your team.",
 	TRIAL_LOCKED = "This set of trials opens a little later in the story.",
+	-- The Margins
+	MARGIN_LOCKED = "The Margins open after Stage 4-2.",
+	MARGIN_RUNNING = "You are already on a run. Finish that one first.",
+	MARGIN_STEP = "The run has moved on. Take another look!",
+	MARGIN_SPENT = "That fight broke off too often, so it counts as lost.",
 	-- Raids
 	RAID_LOCKED = "Beat Stage 3-8 to join raids.",
 	RAID_ULTRA_LOCKED = "You can open Ultra raids after Stage 8-5. Joining a friend's works any time!",
@@ -148,6 +155,7 @@ local ERRORS: { [string]: string } = {
 	FRIEND_NEEDS_UNIT = "Your friend doesn't have that unit yet.",
 	FRIEND_OWNS_IT = "Your friend already has that, or part of it.",
 	GIFTS_REFUSED = "This player isn't taking gifts.",
+	FRIEND_NO_SEASON = "Your friend can't open the Season yet. It comes a little later in the story.",
 	GIFT_NEEDS_FRIEND = "Pick who gets this gift first.",
 	GIFT_PENDING = "Finish your other gift first.",
 	GIFT_REGION = "You can't send this gift to that player.",
@@ -182,8 +190,8 @@ end
 
 -- For tight places: 9,999 stays whole, then 12.3K, 4.5M. Never rounds up, so
 -- it can't look like more than the player has.
-function Text.short(value: number): string
-	if math.abs(value) < 10000 then
+function Text.short(value: number, whole: number?): string
+	if math.abs(value) < (whole or 10000) then
 		return Text.number(value)
 	end
 	local size, suffix = 1000, "K"

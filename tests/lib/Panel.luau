@@ -1,7 +1,9 @@
 --!strict
--- A dozen teams a player might really have, from the live roster: what a stage must
+-- Teams a player might really have, from the live roster: what a stage must
 -- be fair to, besides the four starters. Each has a plan, none is a silly one, and
 -- some stand in a mediocre order. Slots 1 and 3 are the front row.
+-- The last three are what the players of tools/economy_sim end up with: the best
+-- rarities they pulled, no tank. Such teams get stuck where the others don't.
 -- `quick` marks the few that the tests play; tools/team_check plays all of them.
 
 export type Team = { name: string, about: string, units: { string }, quick: boolean? }
@@ -70,6 +72,21 @@ local Panel: { Team } = {
 		name = "BadOrder",
 		about = "a fine team, standing the wrong way around",
 		units = { "yellow_flash", "lotus_sage", "gale_ronin", "iron_monk" },
+	},
+	{
+		name = "Lucky",
+		about = "four pulls of the second week",
+		units = { "jade_empress", "yellow_flash", "shrine_tyrant", "lightning_avenger" },
+	},
+	{
+		name = "Dream",
+		about = "two Mythics and two Legendaries of the second month",
+		units = { "shrine_tyrant", "jade_empress", "limitless_frost", "black_wolf" },
+	},
+	{
+		name = "Sprint",
+		about = "fast and frail, two who heal",
+		units = { "jade_empress", "yellow_flash", "orange_fox_ninja", "cherry_blossom_medic" },
 	},
 }
 

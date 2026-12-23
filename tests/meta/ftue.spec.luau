@@ -8,6 +8,7 @@ local Ftue = require("../../src/shared/Meta/Domains/Ftue")
 local Meta = require("../../src/shared/Meta")
 local Profile = require("../../src/shared/Meta/Profile")
 local StageData = require("../../src/shared/Data/Stages")
+local Stages = require("../../src/shared/Meta/Domains/Stages")
 local Table = require("../../src/shared/Meta/Table")
 
 local function fresh(): (any, any)
@@ -146,6 +147,58 @@ return function(t)
 			for i = 3, #order - 1 do
 				t.expect(order[i] - order[i - 1] <= 10).toBe(true)
 			end
+		end)
+
+		t.it("leaves open what an older save had used", function()
+			local USED: { [string]: (p: any) -> () } = {
+				ARENA = function(p)
+					p.arena.season = 3
+				end,
+				PETS = function(p)
+					p.pets.den.since = 0
+				end,
+				RAIDS = function(p)
+					p.counters.life.values.RAIDS_WON = 1
+				end,
+				AUCTION = function(p)
+					p.auction.today.listed = 1
+				end,
+				SEASON = function(p)
+					p.season.premium = true
+				end,
+				HERO_STORIES = function(p)
+					p.heroStories.won.iron_monk = 1
+				end,
+				TRIALS = function(p)
+					p.trials.solved["t1-01"] = true
+				end,
+				TRIALS_3 = function(p)
+					p.trials.solved["t3-02"] = true
+				end,
+				HARD_MODE = function(p)
+					p.story.stars["h1-01"] = 1
+				end,
+			}
+			for id, use in USED do
+				local p = Fixtures.profile(Fixtures.ctx())
+				p.ftue.step = "DONE"
+				p.story.stars = {}
+				clear(p, 10)
+				Profile.upgrade(p, 0)
+				t.expect(p.ftue.seen).toEqual({}) -- a save that used nothing keeps nothing
+				t.expect(Ftue.unlocked(p, id)).toBe(false)
+				use(p)
+				Profile.upgrade(p, 0)
+				t.expect(Ftue.unlocked(p, id)).toBe(true)
+				t.expect(Ftue.teased(p, id)).toBe(false)
+				t.expect(Ftue.unlocked(p, "RAID_ULTRA")).toBe(false)
+			end
+			-- And the stages themselves.
+			local p = Fixtures.profile(Fixtures.ctx())
+			p.story.stars = { ["s1-10"] = 1, ["h1-01"] = 2 }
+			t.expect(Stages.unlocked(p, StageData.get("h1-01") :: any)).toBe(true)
+			t.expect(Stages.unlocked(p, StageData.get("h1-02") :: any)).toBe(true)
+			t.expect(Stages.unlocked(p, StageData.get("h1-03") :: any)).toBe(false)
 		end)
 
 		t.it("remembers what was visited, only once it is open", function()

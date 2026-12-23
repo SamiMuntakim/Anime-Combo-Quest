@@ -168,9 +168,11 @@ local UNLOCKS: { [string]: string } = {
 	HARD_MODE = StageData.HARD_AFTER,
 	HERO_STORIES = "s2-06",
 	PETS = "s2-08",
+	CODEX = "s3-01",
 	SEASON = "s3-02",
 	ARENA = "s3-04",
 	RAIDS = "s3-08",
+	MARGINS = "s4-02",
 	AUCTION = "s4-04",
 	RAID_ULTRA = "s8-05", -- to open one; joining a friend's is always fine
 }
@@ -203,10 +205,12 @@ local NEWS = {
 	"HARD_MODE",
 	"HERO_STORIES",
 	"PETS",
+	"CODEX",
 	"SEASON",
 	"ARENA",
 	"TRIALS_2",
 	"RAIDS",
+	"MARGINS",
 	"AUCTION",
 	"TRIALS_3",
 	"TRIALS_4",
@@ -220,16 +224,18 @@ function Ftue.opensAt(featureId: string): string?
 	return UNLOCKS[featureId]
 end
 
--- False for a feature that doesn't exist. Flags are checked separately.
+-- False for a feature that doesn't exist. Flags are checked separately. What a player
+-- has been to stays open when a later release moves it further back in the story
+-- (`visit` needs it open, and Meta/Profile adds what older saves had used).
 function Ftue.unlocked(p: Profile, featureId: string): boolean
 	local at = UNLOCKS[featureId]
-	return at ~= nil and reached(p, at)
+	return at ~= nil and (reached(p, at) or p.ftue.seen[featureId] == true)
 end
 
 -- Locked features stay hidden until one stage before they open.
 function Ftue.teased(p: Profile, featureId: string): boolean
 	local at = UNLOCKS[featureId]
-	return at ~= nil and not reached(p, at) and before[at] ~= nil and reached(p, before[at])
+	return at ~= nil and not Ftue.unlocked(p, featureId) and before[at] ~= nil and reached(p, before[at])
 end
 
 Ftue.actions = {

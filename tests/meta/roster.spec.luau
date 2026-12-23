@@ -59,16 +59,16 @@ return function(t)
 			local p, ctx = setup(RICH)
 			local before = Table.clone(p)
 			t.expect(Upgrades.levelCap(p)).toBe(30)
-			t.expect({ Upgrades.nextCap(p) }).toEqual({ 2, 5 })
+			t.expect({ Upgrades.nextCap(p) }).toEqual({ 1, 5 })
 			t.expect(p).toEqual(before)
-			p.story.stars["s1-10"], p.story.stars["s2-09"], p.story.stars["h2-10"] = 3, 3, 3
+			p.story.stars["s1-09"], p.story.stars["s2-09"], p.story.stars["h1-10"] = 3, 3, 3
 			t.expect(Upgrades.levelCap(p)).toBe(30)
-			for chapter = 2, 9 do
+			for chapter = 1, 9 do
 				p.story.stars[string.format("s%d-10", chapter)] = 1
-				t.expect(Upgrades.levelCap(p)).toBe(20 + 5 * chapter + 5)
+				t.expect(Upgrades.levelCap(p)).toBe(30 + 5 * chapter)
 			end
-			t.expect(Upgrades.levelCap(p)).toBe(70)
-			t.expect({ Upgrades.nextCap(p) }).toEqual({ 10, 10 })
+			t.expect(Upgrades.levelCap(p)).toBe(75)
+			t.expect({ Upgrades.nextCap(p) }).toEqual({ 10, 5 })
 			p.story.stars["s10-10"] = 1
 			t.expect(Upgrades.levelCap(p)).toBe(80)
 			t.expect((Upgrades.nextCap(p))).toBe(nil)

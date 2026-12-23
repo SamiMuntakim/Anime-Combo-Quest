@@ -29,15 +29,23 @@
 ## 3. Structured Gaps to Fill
 
 ### 3.1 Social Hub Spatial Map & Landmarks — built
-A sunset town street, 3600 canvas pixels (3.75 screens) wide, all painted by script at one art pixel = two canvas pixels. Everyone walks on a lane 60 pixels deep. Positions are one table, `src/shared/Data/Plaza.luau`; the server reads the same one.
+A sunset town street, 4650 canvas pixels (4.8 screens) wide, all painted by script at one art pixel = two canvas pixels. Everyone walks on a lane 60 pixels deep. Positions are one table, `src/shared/Data/Plaza.luau`; the server reads the same one.
 
 ```
-x  330      740    1080    1455    1830     2143     2355    2567    2830    3230
-   Auction  Shop   Quests  Summon  Battle   Best     Best    Story   Dummy   Arena
-                   board   Altar   Gate     Wave     players Stars
-                                    ^ players arrive here (1745)
+x   330   557+693   910  1127+1263  1434   1605+1741   1958    2133    2333
+  Auction  skins   Shop  homes 9,5 Quests  homes 4,3  Summon  Crease  Battle
+                                   board              Altar   (air)   Gate
+                                                         ^ players arrive here (2248)
+x  2576+2712   2897   3109    3321  3506+3642  3763  3884+4020   4277
+   homes 1,2   Best   Best   Story  homes 6,7  Dummy homes 8,10  Arena
+               Wave  players Stars
 ```
 
+- **Yards:** 270 pixels between two stations, with room for two homes. Homes and townsfolk stay inside them, so nothing ever stands in front of a station (`tests/client/town`).
+- **Homes** (`UI/Scenes/Plaza/Homes.luau`): each saved world brings one thing: a boat, bamboo and so on. The next one is a pencil sketch; flowers stand where the later ones will be.
+- **Links:** ten rings hang from the beam of the Battle Gate; as many shine as the team holds in the story.
+- **Townsfolk:** who, when, what they say: [townsfolk](../01-gameplay/townsfolk.md). Only their own player sees them move; the server knows nothing of their place. Name and sign are drawn over the crowd and can be tapped.
+- **Pedestals:** the first two featured skins of the shop, with their names and no price. A tap opens the shop. Without a featured shelf there are flowers.
 - **First sight:** players arrive between the Summon Altar (floating crystal) and the Battle Gate (turning portal), with the Best Wave podium at the edge of the screen.
 - **Stations:** walk close and tap, press E, or tap from afar to walk there and open it. Every station is also a HUD button; walking is never needed. A station exists only while `Screens.canOpen` says so. Without Auction and Arena, small gardens stand there.
 
@@ -51,7 +59,7 @@ x  330      740    1080    1455    1830     2143     2355    2567    2830    323
 | Auction, Arena | Their screens, once they exist | — |
 
 - **Layers, back to front:** sky (`Backdrop` "DUSK"), far mountains (moves at 0.12 of the camera), rooftops (0.35), street, ground, people, petals. Art: `src/client/UI/Scenes/Plaza/`. Scene and people: `src/client/Screens/Home/`.
-- **Not built:** pedestals with featured skins, VIP lounge. VIPs have a crown and a gold name.
+- **Not built:** VIP lounge. VIPs have a crown and a gold name.
 
 ### 3.2 Follower Display Spec in Hub — built
 - A player is their showcase unit in its skin, with name, VIP crown and title above, their aura and trail, and their active pet behind them (`UI/PetFigure`). In a battle they stand still under a small sword sign.
@@ -65,6 +73,7 @@ x  330      740    1080    1455    1830     2143     2355    2567    2830    323
 | Aura and trail | 5, our own included |
 | Animated every frame | The nearest 10; the rest every third frame |
 | New people | One each 0.05 s, so a full server doesn't freeze the first second |
+| Townsfolk | Only those less than 720 pixels away exist; a new pose every second frame |
 
 **Network.** Clients send only where they want to go. The server checks it and walks everyone with the same `Plaza.walk` as the clients, so nobody can jump or be faster. Six times a second it sends the goals that changed, 7 bytes per person and at most 48 people, over an UnreliableRemoteEvent. People more than 1300 pixels away are only sent every two seconds. Joining, leaving, looks, emotes and hits use a RemoteEvent. Looks come from the profile. Someone in a battle or a menu gets no moves, emotes or hits. Rules: `src/server/Lib/HubState.luau`.
 

@@ -64,4 +64,4 @@ What players do after and beside the story: seven raid bosses instead of three, 
 - **Boss waves on deep healing crews are long:** wave 160 takes 18 rounds, 125 takes 15. Look at `DEEP_BOSS_HP`.
 - **Single deep waves still differ:** 70, 74 and 136 are won about 55% at their power, 139 100%. The win rate jumps between two strengths, so the tuner can't meet 80% there.
 - **Small battle seeds roll low first.** `xorshift32` seeded with 1 to 1,000 always makes the first chance come true. Real seeds are random up to a large number; tools and tests should use `seed * 7919`, as `pet_matrix` and `set_matrix` do now.
-- **Story chapters 3 to 10 give no pets yet:** the lead adds `pets` to the stages. Every pet already has a source without them.
+- `arena_check`, `sim_matrix` and the Arena half of `skill_gap` still use the small seeds 1, 2, 3...; the numbers in the docs were measured that way, so change both together.

@@ -210,7 +210,9 @@ return {
 						{
 							icon = "INBOX",
 							title = "ALL CAUGHT UP!",
-							text = "Gifts from friends and rewards that don't fit in your bag show up here.",
+							text = if Store.flag("GIFTS")
+								then "Gifts from friends and rewards that don't fit in your bag show up here."
+								else "Rewards that don't fit in your bag show up here.",
 						}
 					)
 					return

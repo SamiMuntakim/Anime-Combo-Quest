@@ -3,6 +3,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Guide = require("../Codex/Guide")
 local Icons = require("../../Battle/Icons")
 local Kit = require("../../UI")
 local MoveText = require("../../Battle/MoveText")
@@ -89,7 +90,7 @@ function KitTab.draw(view: Parts.View)
 		Kit.body(row, if slot == "PASSIVE" then move.text else MoveText.describe(move), {
 			Name = "Does",
 			Position = UDim2.fromOffset(72, 27),
-			Size = UDim2.new(1, -82, 0, if chase then 24 else 46),
+			Size = UDim2.new(1, if chase then -130 else -82, 0, if chase then 24 else 46),
 			TextSize = 15,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			fit = true,
@@ -98,14 +99,25 @@ function KitTab.draw(view: Parts.View)
 			-- The states it waits for, and the one it leaves.
 			local icons = Kit.chase(row, unitId, { Position = UDim2.fromOffset(72, 51), size = 22 })
 			local left = 80 + icons.Size.X.Offset
-			Kit.body(row, `Jumps in on {string.lower(MoveText.waitsFor(move))}`, {
+			Kit.body(row, `After {string.lower(MoveText.waitsFor(move))}`, {
 				Name = "When",
 				Position = UDim2.fromOffset(left, 51),
-				Size = UDim2.new(1, -10 - left, 0, 22),
+				Size = UDim2.new(1, -58 - left, 0, 22),
 				TextSize = 14,
 				TextColor3 = Theme.MUTED,
 				TextYAlignment = Enum.TextYAlignment.Center,
 				fit = true,
+			})
+			Kit.button(row, {
+				Name = "HowChases",
+				AnchorPoint = Vector2.new(1, 1),
+				Position = UDim2.new(1, -8, 1, -8),
+				Size = UDim2.fromOffset(40, 40),
+				icon = "INFO",
+				kind = "secondary",
+				onPress = function()
+					Guide.window("CHASES")
+				end,
 			})
 		end
 		Press.bind(row, {

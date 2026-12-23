@@ -3,17 +3,20 @@
 
 local ArenaData = require("../../Data/Arena")
 local ChapterCosmetics = require("../../Data/Cosmetics/Chapters")
+local CodexData = require("../../Data/Codex")
 local Cosmetics = require("../../Data/Cosmetics")
 local Events = require("../../Data/Events")
 local Flags = require("../Flags")
 local HeroStories = require("../../Data/HeroStories")
 local LiveOps = require("../LiveOps")
+local Margins = require("../../Data/Margins")
 local Ownership = require("../Ownership")
 local Products = require("../../Data/Products")
 local Quests = require("../../Data/Quests")
 local Raids = require("../../Data/Raids")
 local Seasons = require("../../Data/Seasons")
 local StageData = require("../../Data/Stages")
+local Townsfolk = require("../../Data/Townsfolk")
 local Trials = require("../../Data/Trials")
 local Types = require("../Types")
 
@@ -80,8 +83,17 @@ end
 for _, set in Trials.sets do
 	came(set.all.cosmetics, "flags", "COMBO_TRIALS")
 end
+for _, goal in CodexData.goals do
+	came(goal.reward.cosmetics, "flags", goal.flag or "CODEX")
+end
+for _, milestone in Margins.MILESTONES do
+	came(milestone.reward.cosmetics, "flags", "MARGINS")
+end
 for _, story in HeroStories.byId do
 	came({ story.title.id }, "flags", "HERO_STORIES")
+end
+for _, person in Townsfolk.byId do
+	came({ person.title.id }, "flags", "TOWN")
 end
 local switches = Flags.resolve(true)
 for _, achievement in Quests.achievements do

@@ -28,7 +28,7 @@ export type Item = {
 
 local Unlocks = {}
 
-local REPORT_AFTER = 1 -- seconds
+local RETRY_AFTER = 1 -- seconds
 local REPORT_TRIES = 4
 
 local ITEMS: { [string]: Item } = {
@@ -94,6 +94,15 @@ local ITEMS: { [string]: Item } = {
 		flag = "HERO_STORIES",
 		screen = "HeroStories",
 	},
+	CODEX = {
+		id = "CODEX",
+		name = "Codex",
+		text = "Crease's book. Everybody you meet gets a page!",
+		icon = "CODEX",
+		tone = "teal",
+		flag = "CODEX",
+		screen = "Codex",
+	},
 	PETS = {
 		id = "PETS",
 		name = "Pets",
@@ -132,6 +141,15 @@ local ITEMS: { [string]: Item } = {
 		tone = "red",
 		flag = "RAIDS",
 		screen = "Raid",
+	},
+	MARGINS = {
+		id = "MARGINS",
+		name = "The Margins",
+		text = "One run, ten steps, new tricks every time.",
+		icon = "MARGINS",
+		tone = "pink",
+		flag = "MARGINS",
+		screen = "Margins",
 	},
 	AUCTION = {
 		id = "AUCTION",
@@ -182,7 +200,8 @@ end
 -- a stage can't promise one.
 function Unlocks.at(stageId: string): Item?
 	for _, id in Ftue.NEWS do
-		if id ~= "EVENTS" and Ftue.opensAt(id) == stageId and exists(ITEMS[id]) then
+		local had = Store.ready and Store.profile.ftue.seen[id] -- from before it moved here
+		if id ~= "EVENTS" and Ftue.opensAt(id) == stageId and exists(ITEMS[id]) and not had then
 			return ITEMS[id]
 		end
 	end
@@ -231,8 +250,8 @@ function Unlocks.open(item: Item): boolean
 	return Router.open(item.screen, if item.params then item.params() else nil)
 end
 
--- The player has seen this: no NEW tag any more. The server hears of it a moment
--- later, so that it is never in the way of something the player taps.
+-- The player has seen this: no NEW tag any more. The server hears of it at once, or
+-- somebody who leaves the game right away would see the tag again.
 local asked: { [string]: boolean } = {}
 function Unlocks.visit(id: string)
 	if asked[id] or Store.profile.ftue.seen[id] or not Unlocks.isOpen(id) then
@@ -240,8 +259,10 @@ function Unlocks.visit(id: string)
 	end
 	asked[id] = true
 	task.spawn(function()
-		for _ = 1, REPORT_TRIES do
-			task.wait(REPORT_AFTER)
+		for try = 1, REPORT_TRIES do
+			if try > 1 then
+				task.wait(RETRY_AFTER)
+			end
 			local result = Net.request("Ftue.visit", { feature = id })
 			if result.ok or not (result.err == "BUSY" or result.err == "RATE_LIMITED") then
 				return

@@ -75,10 +75,10 @@ local DESCRIBE: { [string]: (status: StatusChips.Status, actor: Actor.Actor) -> 
 		return "Skips its next turn. Can't chase or counterattack until then."
 	end,
 	CHARM = function()
-		return "Skips its next action. Can still chase."
+		return "Skips its next turn. Can still chase."
 	end,
 	FREEZE = function(status)
-		return `Loses its next turn. The next hit shatters the ice for {percent(
+		return `Loses its next turn, not one it has already started. The next hit shatters the ice for {percent(
 			Query.modifier("FREEZE", status.value) or 0
 		)} more damage.`
 	end,

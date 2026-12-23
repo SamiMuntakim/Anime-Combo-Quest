@@ -13,16 +13,20 @@ local Card = require("./Card")
 local CosmeticFx = require("../../UI/CosmeticFx")
 local Dummy = require("./Dummy")
 local Emotes = require("./Emotes")
+local Errand = require("../Quests/Errand")
+local Folk = require("./Folk")
 local Kit = require("../../UI")
 local Net = require("../../App/Net")
 local Overlay = require("../../UI/Overlay")
+local Pedestal = require("./Pedestal")
 local Plaza = require("../../App/Plaza")
 local Podium = require("./Podium")
 local Router = require("../../App/Router")
 local Screen = require("../../App/Screen")
 local Store = require("../../App/Store")
 local Street = require("./Street")
-local Town = require("../../UI/Scenes/Plaza/Town")
+local Town = require("../../App/Town")
+local TownArt = require("../../UI/Scenes/Plaza/Town")
 local Walker = require("./Walker")
 
 local PlazaData = require(ReplicatedStorage.Shared.Data.Plaza)
@@ -31,6 +35,7 @@ local HALF = 480 -- half the canvas
 local SIGHT = 720 -- from the middle of the screen to where nobody is seen
 local FOLLOW = 5 -- how quickly the camera catches up, per second
 local REACH = 90 -- this close to a station counts as being there
+local TALK = 70 -- and this close to somebody; tapped from further away, we walk up to them
 local COAST = 34 -- a little further after a key is let go, so others see no step back
 local HIT_EVERY = 0.45
 
@@ -95,12 +100,12 @@ function View.new(parent: Frame, scope: Kit.Scope): View
 	local sky = Kit.group(root, { Name = "Sky", Size = UDim2.fromScale(1, 1), ZIndex = 1 })
 	local travel = PlazaData.WIDTH - HALF * 2
 	local layers: { { root: Frame, speed: number } } = {}
-	local function layer(strip: Town.Strip, bottom: number, speed: number, z: number)
+	local function layer(strip: TownArt.Strip, bottom: number, speed: number, z: number)
 		local length = HALF * 2 + 320 + travel * speed
 		table.insert(layers, { root = Street.strip(root, strip, bottom, length, z), speed = speed })
 	end
-	layer(Town.FAR, 306, 0.12, 2)
-	layer(Town.ROOFTOPS, 344, 0.35, 3)
+	layer(TownArt.FAR, 306, 0.12, 2)
+	layer(TownArt.ROOFTOPS, 344, 0.35, 3)
 
 	-- Catches taps on the open ground, also past the canvas on wide screens.
 	local ground = Instance.new("TextButton")
@@ -172,9 +177,48 @@ function View.new(parent: Frame, scope: Kit.Scope): View
 		end
 	end
 
+	-- The townsfolk who are in town and near enough to be drawn.
+	local folk: { [string]: Folk.Folk } = {}
+	local places = Folk.places()
+	local beside: Folk.Folk? = nil -- the one we could talk to
+	local function visit(id: string)
+		Kit.Sound.tap()
+		Town.visit(id, Errand.open)
+	end
+	local function talkTo(place: Folk.Place)
+		local one = folk[place.person]
+		local x = if one then one.x else place.x
+		if math.abs(me.x - x) <= TALK + 20 then
+			visit(place.person)
+		else
+			go(x + (if me.x < x then -TALK else TALK), 34, function()
+				visit(place.person)
+			end)
+		end
+	end
+	local signs: { [string]: Town.Sign } = {}
+	local present: { [string]: boolean } = {}
+	local function meet()
+		table.clear(present)
+		table.clear(signs)
+		for _, neighbor in Town.neighbors() do
+			if neighbor.here then
+				present[neighbor.person.id] = true
+				signs[neighbor.person.id] = Town.sign(neighbor) :: any
+			end
+		end
+		for id, one in folk do
+			if present[id] then
+				one:setSign(signs[id])
+			end
+		end
+	end
+	scope:add(Store.watch({ "story", "hub", "counters", "session" }, meet))
+
 	local built = ""
 	local function drawStreet()
-		local open, key, gardens = {}, "", {}
+		local featured = Pedestal.featured()
+		local open, key, gardens = {}, Street.key() .. Pedestal.key(featured), {}
 		for _, station in PlazaData.STATIONS do
 			if Street.isOpen(station) then
 				table.insert(open, station)
@@ -196,6 +240,17 @@ function View.new(parent: Frame, scope: Kit.Scope): View
 		end
 		local street = Kit.group(world, { Name = "Street", Size = UDim2.fromScale(1, 1), ZIndex = 1 })
 		Street.build(street, gardens)
+		for i, x in PlazaData.PEDESTALS do
+			local it = featured[i]
+			if it then
+				Pedestal.new(street, it, x, Street.BASE, function()
+					Kit.Sound.tap()
+					Router.open("Shop", { skuId = it.skuId, placement = "plaza" })
+				end)
+			else
+				Street.flowers(street, x)
+			end
+		end
 		table.clear(spots)
 		nearest = nil
 		for _, station in open do
@@ -372,7 +427,9 @@ function View.new(parent: Frame, scope: Kit.Scope): View
 		end
 		held[input.KeyCode] = KEYS[input.KeyCode]
 		if USE[input.KeyCode] then
-			if nearest then
+			if beside then
+				visit(beside.id)
+			elseif nearest then
 				for _, station in PlazaData.STATIONS do
 					if station.id == nearest.id then
 						use(station)
@@ -452,6 +509,38 @@ function View.new(parent: Frame, scope: Kit.Scope): View
 		end
 		return true
 	end
+	-- They come and go with the camera, so their sheets don't stay in memory. Their names
+	-- go before those of other players, who may stand anywhere, and above ours.
+	local crowded: { [string]: boolean } = {}
+	local function sortFolk()
+		beside = nil
+		local best = TALK + 20
+		for _, place in places do
+			local id = place.person
+			local one = folk[id]
+			local seen = present[id] and math.abs((if one then one.x else place.x) - camera) < SIGHT
+			if one and not seen then
+				one:destroy()
+				folk[id] = nil
+			elseif not one and seen then
+				one = Folk.new(world, place, Street.FLOOR, function()
+					talkTo(place)
+				end)
+				one:setSign(signs[id])
+				folk[id] = one
+			end
+			if one and seen then
+				crowded[id] = place.up == 0 and not hasRoom(one.x)
+				if place.up == 0 then
+					table.insert(namedAt, one.x)
+				end
+				local far = math.abs(one.x - me.x)
+				if far <= best then
+					best, beside = far, one
+				end
+			end
+		end
+	end
 	local function sortPeople()
 		table.clear(near)
 		table.clear(namedAt)
@@ -463,6 +552,7 @@ function View.new(parent: Frame, scope: Kit.Scope): View
 				table.insert(near, walker)
 			end
 		end
+		sortFolk()
 		table.sort(near, byDistance)
 		local rich = 1
 		for i, walker in near do
@@ -484,6 +574,11 @@ function View.new(parent: Frame, scope: Kit.Scope): View
 			if math.abs(spot.x - me.x) <= REACH then
 				closest = spot
 			end
+		end
+		if beside and closest and math.abs(closest.x - me.x) < math.abs(beside.x - me.x) then
+			beside = nil
+		elseif beside then
+			closest = nil
 		end
 		if closest ~= nearest then
 			if nearest then
@@ -536,6 +631,9 @@ function View.new(parent: Frame, scope: Kit.Scope): View
 		walkers[me]:update(t, Street.FLOOR, true)
 		for i, walker in near do
 			walker:update(t, Street.FLOOR, i <= SMOOTH or (frame + i) % 3 == 0)
+		end
+		for id, one in folk do
+			one:update(t, me.x, one == beside or Overlay.top() ~= nil, crowded[id], (frame + #id) % 2 == 0)
 		end
 		dummy:update(t)
 		for _, bubble in bubbles do

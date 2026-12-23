@@ -2,6 +2,7 @@
 -- The effect interpreter: turns a MoveDef's effect list into state changes and
 -- events. Damage, healing, shields, statuses, combo states, cleanse, taunt, guard.
 
+local Boons = require("./Boons")
 local Config = require("./Config")
 local Log = require("./Log")
 local Query = require("./Query")
@@ -25,6 +26,13 @@ export type Context = {
 	chase: number, -- which chase of the chain this is; 0 for everything else
 	isUlt: boolean?,
 	loose: boolean?, -- hits that belong to no move: of passives, phases and the battlefield
+	gentle: boolean?, -- of a pet: hits that wake nobody up
+	-- For boons:
+	slot: Types.KitSlot?,
+	wanted: Types.ComboState?, -- it would have launched its target, but the hit defeated it
+	missed: boolean?, -- its target dodged
+	elements: { [Types.Element]: boolean }?, -- of everyone in the chain so far
+	leapt: boolean?, -- the chain has jumped to another enemy
 }
 
 function Effects.newContext(): Context
@@ -265,6 +273,9 @@ end
 -- Freeze and Sleep end with the first hit, and a chase uses a Mark up. The log says so
 -- just before the hit.
 local function breakStatuses(state: BattleState, attacker: Unit, target: Unit, ctx: Context)
+	if ctx.gentle then
+		return
+	end
 	for _, id in { "FREEZE", "SLEEP", "MARK" } :: { Types.StatusId } do
 		if target.statuses[id] and (id ~= "MARK" or ctx.chase > 0) then
 			target.statuses[id] = nil
@@ -288,6 +299,20 @@ function Effects.computeDamage(
 	local relation = Query.elementRelation(attacker.element, target.element)
 	local isGlancing = relation < 0
 	local passive = attacker.passive
+	local boons = Boons.of(state, attacker.side)
+	local bonus, moreCrit = 0, 0
+	if #boons > 0 and not ctx.isPassive then
+		local elements = 0
+		for _ in ctx.elements or {} do
+			elements += 1
+		end
+		bonus, moreCrit = Boons.blow(boons, attacker, target, {
+			slot = ctx.slot or "ATTACK",
+			chase = ctx.chase,
+			elements = elements,
+			leapt = ctx.leapt == true,
+		})
+	end
 
 	local isCrit = false
 	if not isGlancing then
@@ -298,6 +323,7 @@ function Effects.computeDamage(
 		if passive and passive.critRateVsComboState and target.comboState then
 			critChance += passive.critRateVsComboState
 		end
+		critChance += moreCrit
 		-- Always exactly one draw per hit target, so the draw order never depends on stats.
 		isCrit = Rng.chance(state.rng, critChance)
 		if effect.sureVs and target.statuses[effect.sureVs] then
@@ -321,14 +347,14 @@ function Effects.computeDamage(
 		damage *= attacker.stats.critDmg
 	end
 	if passive and passive.damageVsStatus then
-		local bonus = 0
+		local more = 0
 		for _, id in Statuses.ORDER do
 			local b = passive.damageVsStatus[id]
 			if b and target.statuses[id] then
-				bonus += b
+				more += b
 			end
 		end
-		damage *= 1 + bonus
+		damage *= 1 + more
 	end
 	local lowHp = if passive then passive.damageVsLowHp else nil
 	if lowHp and target.hp / target.maxHp < lowHp.below then
@@ -341,6 +367,7 @@ function Effects.computeDamage(
 		damage *= 1 + math.min(missing.max, missing.bonus * steps)
 	end
 	damage *= setDamage(state, attacker, target, ctx)
+	damage *= 1 + bonus
 	if target.statuses.BRACE then
 		damage *= 1 - Config.BRACE_MOD
 	end
@@ -450,6 +477,7 @@ function Effects.executeMove(
 	local applied: Types.ComboState? = nil
 	local passive, set = caster.passive, caster.set
 	ctx.isUlt = move.slot == "ULT"
+	ctx.slot, ctx.wanted, ctx.missed = move.slot, nil, nil
 	local kills = 0
 	local blocked = false
 	local inflicted: { [Types.StatusId]: boolean } = {} -- landed on enemies
@@ -461,6 +489,7 @@ function Effects.executeMove(
 			target.statuses.DODGE = nil
 			dodged[target] = true
 			Log.emit(state, "MOVE_DODGED", { target = target.id, attacker = caster.id })
+			ctx.missed = ctx.missed or target == primary
 		end
 	end
 
@@ -568,6 +597,9 @@ function Effects.executeMove(
 			end
 		elseif op == "COMBO" then
 			local comboState = effect.state :: Types.ComboState
+			if not ctx.skipCombo and not primary.alive then
+				ctx.wanted = comboState
+			end
 			if not ctx.skipCombo and primary.alive and not dodged[primary] then
 				if Query.isImmuneToCombo(state, primary, comboState) then
 					Log.emit(state, "COMBO_STATE_BLOCKED", { target = primary.id, state = comboState })

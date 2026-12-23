@@ -225,7 +225,7 @@ function Stage.new(clock: Clock.Clock, host: Host?): Stage
 				self.origin.Y + math.cos(t * 2.3) * self.shakeAmount
 			)
 			self.shakeAmount *= 0.85
-		else
+		elseif self.shakeAmount > 0 then
 			self.shakeAmount = 0
 			self.canvas.Position = UDim2.fromOffset(self.origin.X, self.origin.Y)
 		end

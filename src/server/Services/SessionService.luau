@@ -41,6 +41,7 @@ type Record = {
 	policy: Policy,
 	passesKnown: boolean, -- Roblox answered for every pass
 	greeted: boolean, -- the client said hello and got its full profile
+	syncs: number, -- messages sent to the client
 }
 
 local IS_STUDIO = RunService:IsStudio()
@@ -134,6 +135,8 @@ end
 -- Nothing goes out before hello, so the first message is always the full one.
 local function send(record: Record, message: Protocol.Sync)
 	if record.greeted then
+		record.syncs += 1
+		message.n = record.syncs
 		Remotes.sync:FireClient(record.session.player, message)
 	end
 end
@@ -238,6 +241,7 @@ local function load(player: Player)
 		policy = { ready = false, paidRandomRestricted = true, paidTrading = false, ads = false }, -- denied until known
 		passesKnown = false,
 		greeted = false,
+		syncs = 0,
 	}
 	records[player] = record
 	saved.OnSessionEnd:Connect(function()
@@ -290,6 +294,12 @@ end
 function SessionService.ctx(player: Player): Types.Ctx?
 	local record = records[player]
 	return if record then context(record) else nil
+end
+
+-- The `n` of the last Sync this player was sent.
+function SessionService.syncs(player: Player): number
+	local record = records[player]
+	return if record then record.syncs else 0
 end
 
 -- For server code: may call internal actions.

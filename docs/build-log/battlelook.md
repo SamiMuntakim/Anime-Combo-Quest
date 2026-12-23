@@ -61,7 +61,6 @@ One pass over the battles of all ten chapters: borrowed art moves like its owner
 - **Nobody has checked:** Studio, a real phone, how smooth long fights run there, Hard Mode or teams of other heroes in pictures.
 
 ## Known problems and open questions
-- **The stage's name plate** (`announce` in [Screens/Battle](../../src/client/Screens/Battle/init.luau)) slides over the first move for about 1.6 s. It comes after the opening passives. Suggested fix: show it before `rig.player:play(battle:step(nil))`.
 - **A field pulse on both sides** gives two callouts and a title at once, which is full but readable.
 - **Borrowed art still shows the wrong props** (swords, a pirate's hat). It goes with the real sprites.
 - **Timing was judged in single pictures.** Watch the run-ups of chapter 2 in Studio.

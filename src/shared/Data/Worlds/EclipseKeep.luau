@@ -116,6 +116,7 @@ local moves: { Types.MoveDef } = {
 		name = "Rattle Kick",
 		slot = "ATTACK",
 		target = "SINGLE_ENEMY",
+		aim = "BACK",
 		hits = 1,
 		effects = { { op = "DAMAGE", mult = 0.8 }, { op = "COMBO", state = "KNOCKBACK" } },
 	},

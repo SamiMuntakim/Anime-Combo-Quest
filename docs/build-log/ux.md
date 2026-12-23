@@ -47,7 +47,7 @@ One pass over all menus after the game grew from two chapters to ten and got sev
 - **The chapter page comes before the results,** so its rewards are still the last thing a player taps.
 
 ## Touches
-- **Saved:** `p.ftue.seen[feature] = true`, new and empty in old saves. Its keys are the ids in `NEWS`: never rename them.
+- **Saved:** `p.ftue.seen[feature] = true`. Its keys are the ids in `NEWS`: never rename them. What is in it stays open even if you move its stage later; `keepOpen` in `Meta/Profile` adds what an older save had used ([loosends](./loosends.md)).
 - **Action** `Ftue.visit { feature }`, errors `UNKNOWN_FEATURE`, `STAGE_LOCKED`. **Error** `RAID_ULTRA_LOCKED` from `Raid.create`. **Unlock** `RAID_ULTRA`.
 - **Edits in others' areas:**
   - `Meta/Domains/Stages.luau` (`opensAfter`), `Meta/Types.luau`, `Meta/Profile.luau`, `Data/Stages.luau` (`HARD_AFTER`), `Data/Trials.luau` (`after`), `Services/RaidService.luau` (`tooBig`).
@@ -64,8 +64,6 @@ One pass over all menus after the game grew from two chapters to ten and got sev
 - **Nobody has checked** it in Studio, on a real phone, or with players. The first 15 minutes were kept by the rules of the ladder, not timed.
 
 ## Known problems and open questions
-- **A player who already used the Arena, Raids or the Auction House below the new stage** loses the way in until they get there. Those flags are off live, so only test saves are affected. Trials and Hero Stories are live flags, but nothing is published yet.
-- **Between 6-6 and 10-10** only 8-5 opens a feature. Otherwise it is new worlds, level caps, the fifth awakening and Hard Modes.
-- **`Ftue.visit` is lost** if the player leaves within a second of opening the screen: the NEW tag then shows once more.
+- **Between 6-6 and 10-10** only 8-5 opens a feature. Otherwise it is new worlds, level caps and Hard Modes.
 - **Small type:** the smallest labels are about 11 px on a small phone. Only a real one can tell whether they read well.
 - Open: whether players notice that the world's name is a button, and that SHOW and SORT go on with each tap.

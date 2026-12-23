@@ -2,6 +2,7 @@
 -- The Units screen: levels, awakening, gear, skins, the bag, and units still to
 -- get.
 
+local Economy = require("../../src/shared/Data/Economy")
 local Page = require("../../tools/ui/preview/Page")
 local Snapshot = require("../../src/shared/Content/Snapshot")
 local Units = require("../../src/shared/Data/Units")
@@ -75,7 +76,7 @@ return function(t)
 					state.profile.roster.yellow_flash.awakening = 3
 				end,
 			}, { unitId = "yellow_flash", tab = "awaken" })
-			t.expect(page:has("LEVEL 45")).toBe(true)
+			t.expect(page:has(`LEVEL {Economy.AWAKEN[4].level}`)).toBe(true)
 			t.expect(page:has("Tier4.Face.Gives")).toBe(true)
 			page:click("Tier5")
 			page:step(0.3)

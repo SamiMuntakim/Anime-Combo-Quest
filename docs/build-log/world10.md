@@ -2,7 +2,7 @@
 
 > **Date:** 2026-12-22 · **State:** built headlessly, not checked in Studio · **Design doc:** [worlds/blankpage.md](../worlds/blankpage.md)
 >
-> **Replaced since:** `hp`, `atk` and star goals were tuned again for twelve teams, so the win, star and round numbers below are old. See [balance](./balance.md).
+> **Replaced since:** `hp`, `atk` and star goals were tuned again for many teams, and `power`, enemy levels and repeat rewards were raised, so the numbers for those below are old. See [balance](./balance.md) and, for what counts now, [pacing](./pacing.md).
 
 ## What it is
 The last chapter: ten stages, eight normal enemies, two bosses (Red Pen, and the Editor as the final boss), scenes, a battle backdrop and a map. After the first win of 10-10 a short credits show plays; the story log can play it again.

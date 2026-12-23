@@ -228,6 +228,23 @@ return function(t)
 			end
 		end)
 
+		-- 4-7 begins with three sleeping hunters. Waking them with the pet lost the fight.
+		t.it("no pet's own hits wake a sleeping enemy up", function()
+			for _, petId in { "button_mouse", "star_whale" } do
+				local team = Snapshot.team({ "iron_monk", "lotus_sage" }, { level = 5 })
+				local sleepy = Snapshot.team({ "railway_hunter", "railway_hunter" }, { level = 5 })
+				local state = BattleSim.new(team, sleepy, 3, { pets = { A = Pets.snapshot(petId, 10) } })
+				BattleSim.step(state)
+				local hurt = 0
+				for _, id in state.sides.B do
+					local unit = state.units[id]
+					hurt += if unit.hp < unit.maxHp then 1 else 0
+					t.expect(unit.statuses.SLEEP ~= nil).toBe(true)
+				end
+				t.expect(hurt > 0).toBe(true)
+			end
+		end)
+
 		t.it("Freeze and Sleep from a pet come only some of the time, more often as it grows", function()
 			for _, petId in { "popsicle_penguin", "cloud_sheep" } do
 				local small = Pets.snapshot(petId, 1).start.effects[1].chance :: number

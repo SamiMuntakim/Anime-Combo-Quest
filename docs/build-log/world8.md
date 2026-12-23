@@ -2,7 +2,7 @@
 
 > **Date:** 2026-12-22 · **State:** built headlessly, looked at in renders, never run in Studio · **Design doc:** [cloudpeaktournament.md](../worlds/cloudpeaktournament.md)
 >
-> **Replaced since:** `hp`, `atk` and star goals were tuned again for twelve teams, so the win, star and round numbers below are old. See [balance](./balance.md).
+> **Replaced since:** `hp`, `atk` and star goals were tuned again for many teams, and `power`, enemy levels and repeat rewards were raised, so the numbers for those below are old. See [balance](./balance.md) and, for what counts now, [pacing](./pacing.md).
 
 ## What it is
 Chapter 8 of the story: ten stages in normal and Hard Mode, ten enemies, two bosses that charge up, scenes, a battle backdrop and a map picture. It replaces the placeholder made of chapter 2's enemies.
@@ -71,6 +71,6 @@ On 2026-12-22, while seven others were editing the same folder.
 ## Known problems and open questions
 - **Comet has a sword on screen** while his texts say fists.
 - **`COMBO` goals above 9 hits are out of reach for the starters** here, so only stage 6 uses one (9).
-- **8-4 is close to the limit:** at 75% power it is won 45% of the time, and the test allows 50%. Luck with Sleep decides much of that fight.
-- **Hard 8-7 is steep:** two ladder steps below its power the starters win 17%.
+- **8-4 is still steep:** 4% more or less enemy `atk` moves the weakest team between 58 and 92%. Granny's one big hit and luck with Sleep decide it ([pacing](./pacing.md)).
+- **Hard 8-7** is no cliff any more: the weakest team wins half its battles at 78% of the power, before at 99% ([pacing](./pacing.md)).
 - **The clip timing was seen as single pictures only.** Watch the hits of `cloudpeak_comet_ult` and `cloudpeak_comet_chase` in Studio.

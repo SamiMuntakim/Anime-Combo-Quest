@@ -15,6 +15,17 @@ local LINE = 9
 local GAP = 1
 
 type Run = { letter: string, color: Color3? }
+-- One letter on screen and what it shows. A counter that goes up changes one or two.
+type Letter = {
+	image: ImageLabel,
+	cell: number,
+	x: number,
+	y: number,
+	unit: number,
+	color: Color3?,
+	clear: number,
+	on: boolean,
+}
 
 local PixelText = {}
 
@@ -88,7 +99,7 @@ local function extent(gui: GuiObject, axis: "X" | "Y"): number
 	return extent(parent, axis) * size.Scale + size.Offset
 end
 
-local function draw(label: TextLabel, holder: Frame, plain: boolean)
+local function draw(label: TextLabel, holder: Frame, plain: boolean, letters: { Letter })
 	local scale = scaleOf(label.TextSize)
 	local unit = scale * PIXEL
 	local width, height = extent(label, "X"), extent(label, "Y")
@@ -132,7 +143,7 @@ local function draw(label: TextLabel, holder: Frame, plain: boolean)
 	end
 	y = math.floor(y / PIXEL) * PIXEL
 
-	local images = holder:GetChildren()
+	local ink, clear = label.TextColor3, label.TextTransparency
 	local used = 0
 	for _, line in lines do
 		local long = -GAP
@@ -149,36 +160,61 @@ local function draw(label: TextLabel, holder: Frame, plain: boolean)
 		for _, run in line do
 			if run.letter ~= " " then
 				used += 1
-				local image = images[used] :: ImageLabel
-				if not image then
-					image = Instance.new("ImageLabel")
+				local shown = letters[used]
+				if not shown then
+					local image = Instance.new("ImageLabel")
 					image.BackgroundTransparency = 1
 					image.ResampleMode = Enum.ResamplerMode.Pixelated
 					image.ImageContent = (Sprites.shared(FontData))
 					image.ImageRectSize = Vector2.new(FontData.cellWidth, FontData.cellHeight)
 					image.Parent = holder
+					shown =
+						{ image = image, cell = -1, x = 0, y = 0, unit = 0, color = nil, clear = 0, on = true } :: Letter
+					letters[used] = shown
 				end
+				local image = shown.image
 				local cell = (FontData.letters[run.letter] or FontData.letters["?"])[1]
 				if plain then
 					cell += FontData.count
 				end
-				image.ImageRectOffset = Vector2.new(
-					cell % FontData.columns * FontData.cellWidth,
-					cell // FontData.columns * FontData.cellHeight
-				)
-				-- Cells have a pixel of outline around the letter.
-				image.Position = UDim2.fromOffset(x - unit, y - unit)
-				image.Size = UDim2.fromOffset(FontData.cellWidth * unit, FontData.cellHeight * unit)
-				image.ImageColor3 = run.color or label.TextColor3
-				image.ImageTransparency = label.TextTransparency
-				image.Visible = true
+				if cell ~= shown.cell then
+					shown.cell = cell
+					image.ImageRectOffset = Vector2.new(
+						cell % FontData.columns * FontData.cellWidth,
+						cell // FontData.columns * FontData.cellHeight
+					)
+				end
+				if x ~= shown.x or y ~= shown.y or unit ~= shown.unit then
+					-- Cells have a pixel of outline around the letter.
+					image.Position = UDim2.fromOffset(x - unit, y - unit)
+					if unit ~= shown.unit then
+						image.Size = UDim2.fromOffset(FontData.cellWidth * unit, FontData.cellHeight * unit)
+					end
+					shown.x, shown.y, shown.unit = x, y, unit
+				end
+				local color = run.color or ink
+				if color ~= shown.color then
+					shown.color = color
+					image.ImageColor3 = color
+				end
+				if clear ~= shown.clear then
+					shown.clear = clear
+					image.ImageTransparency = clear
+				end
+				if not shown.on then
+					shown.on = true
+					image.Visible = true
+				end
 			end
 			x += (widthOf(run.letter) + GAP) * unit
 		end
 		y += pitch * unit
 	end
-	for i = used + 1, #images do
-		(images[i] :: ImageLabel).Visible = false
+	for i = used + 1, #letters do
+		if letters[i].on then
+			letters[i].on = false
+			letters[i].image.Visible = false
+		end
 	end
 end
 
@@ -201,6 +237,8 @@ function PixelText.attach(label: TextLabel)
 	holder.Size = UDim2.fromScale(1, 1)
 	holder.Parent = label
 
+	local letters: { Letter } = {}
+
 	-- Several properties often change together, so draw once per frame at most.
 	local waiting = false
 	local function refresh()
@@ -211,7 +249,7 @@ function PixelText.attach(label: TextLabel)
 		task.defer(function()
 			waiting = false
 			if label.Parent then
-				draw(label, holder, plain)
+				draw(label, holder, plain, letters)
 			end
 		end)
 	end
@@ -219,8 +257,12 @@ function PixelText.attach(label: TextLabel)
 		label:GetPropertyChangedSignal(property):Connect(refresh)
 	end
 	label:GetPropertyChangedSignal("TextTransparency"):Connect(function()
-		for _, image in holder:GetChildren() do
-			(image :: ImageLabel).ImageTransparency = label.TextTransparency
+		local clear = label.TextTransparency
+		for _, letter in letters do
+			if letter.on and letter.clear ~= clear then
+				letter.clear = clear
+				letter.image.ImageTransparency = clear
+			end
 		end
 	end)
 	refresh()

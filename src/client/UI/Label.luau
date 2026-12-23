@@ -7,8 +7,10 @@ local Theme = require("./Theme")
 
 local Label = {}
 
--- UIStroke ignores UIScale, so outlines are resized whenever the canvas is.
-local strokes: { [UIStroke]: number } = setmetatable({}, { __mode = "k" }) :: any
+-- UIStroke ignores UIScale, so outlines are resized whenever the canvas is. Each one
+-- keeps its width as an attribute: a weak table would lose strokes that are still on
+-- screen, because Luau forgets an instance that only the game tree holds.
+local WIDTH = "Width"
 local canvasScale = 1
 
 function Label.outline(parent: Instance, color: Color3, thickness: number): UIStroke
@@ -16,15 +18,22 @@ function Label.outline(parent: Instance, color: Color3, thickness: number): UISt
 	stroke.LineJoinMode = Enum.LineJoinMode.Miter
 	stroke.Color = color
 	stroke.Thickness = thickness * canvasScale
+	stroke:SetAttribute(WIDTH, thickness)
 	stroke.Parent = parent
-	strokes[stroke] = thickness
 	return stroke
 end
 
-function Label.setCanvasScale(scale: number)
+-- `gui` is what everything is drawn in.
+function Label.setCanvasScale(scale: number, gui: Instance)
+	if scale == canvasScale then
+		return
+	end
 	canvasScale = scale
-	for stroke, thickness in strokes do
-		stroke.Thickness = thickness * scale
+	for _, stroke in gui:GetDescendants() do
+		local width: any = if stroke:IsA("UIStroke") then stroke:GetAttribute(WIDTH) else nil
+		if width then
+			(stroke :: UIStroke).Thickness = width * scale
+		end
 	end
 end
 

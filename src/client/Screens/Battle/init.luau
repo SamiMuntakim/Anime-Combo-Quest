@@ -12,6 +12,7 @@ local Bar = require("@self/Bar")
 local BattleStats = require("../Battle/BattleStats")
 local ChapterDone = require("@self/ChapterDone")
 local Credits = require("./Stages/Credits")
+local Guide = require("./Codex/Guide")
 local Hint = require("@self/Hint")
 local Info = require("./Stages/Info")
 local Kit = require("../UI")
@@ -46,8 +47,12 @@ local LOST = { TIMEOUT = true, NOT_READY = true, TRY_AGAIN = true, INTERNAL = tr
 local REPEAT_PAUSE = 3 -- seconds to look at the rewards
 local DECIDED_PAUSE = 0.7 -- seconds to take in the hit that decided a mode's battle
 
+local PLATE_SECONDS = 1.2 -- the name of the stage stays
+local PLATE_FAST = 0.8 -- at 2x and 3x
+local PLATE_OUT = 0.2
+
 -- "1-5 THUNDER PASS" sweeps in while the fighters take their places. `note` is
--- a line below it.
+-- a line below it. Yields until it is gone, so that it never covers a move.
 local function announce(parent: Frame, title: string, tone: string, note: string?)
 	local root = Kit.group(parent, {
 		Name = "Announce",
@@ -80,16 +85,16 @@ local function announce(parent: Frame, title: string, tone: string, note: string
 		})
 	end
 	Kit.Motion.slide(root, -700, 0, 0.25)
-	task.delay(1.4, function()
-		if root.Parent then
-			Kit.Motion.slide(root, 0, 0, 0)
-			Kit.Motion.run(root, "position", 0.2, "inQuad", function(a)
-				root.Position = UDim2.fromOffset(480 + 900 * a, 200)
-			end, function()
-				root:Destroy()
-			end)
-		end
-	end)
+	task.wait(if Rig.speed > 1 then PLATE_FAST else PLATE_SECONDS)
+	if root.Parent then
+		Kit.Motion.slide(root, 0, 0, 0)
+		Kit.Motion.run(root, "position", PLATE_OUT, "inQuad", function(a)
+			root.Position = UDim2.fromOffset(480 + 900 * a, 200)
+		end, function()
+			root:Destroy()
+		end)
+		task.wait(PLATE_OUT)
+	end
 end
 
 -- After a replay there is nothing to count: who won, and where to go.
@@ -236,7 +241,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		local chosen: (() -> ())? = nil
 		local window = Kit.window({
 			title = "PAUSED",
-			size = Vector2.new(380, if first or wave or (special and not special.restart) then 220 else 292),
+			size = Vector2.new(380, if first or wave or (special and not special.restart) then 290 else 362),
 			onClose = function()
 				task.defer(chosen or resume)
 			end,
@@ -254,6 +259,14 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			y += 70
 		end
 		add("Resume", if watching then "KEEP WATCHING" else "KEEP FIGHTING", "primary", function()
+			window.close()
+		end)
+		add("Guide", "HOW FIGHTS WORK", "secondary", function()
+			chosen = function()
+				Guide.window(nil, function()
+					task.defer(pauseMenu)
+				end)
+			end
 			window.close()
 		end)
 		if not wave and (not special or special.restart) then
@@ -630,6 +643,12 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		if generation ~= mine then
 			return -- the server drops a ticket when the next one is made
 		end
+		if answer.ok and (stage or special) then
+			Rig.load(rig, answer.data, if special then answer.data.mode.skins else nil)
+			if generation ~= mine then
+				return
+			end
+		end
 		loading:Destroy()
 		watching = tape ~= nil
 		rig.hud.autoButton.hit.Visible = not watching
@@ -713,10 +732,9 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			look(stung == true, stats)
 		end
 
-		rig.player:play(battle:step(nil))
-		if generation ~= mine then
-			return
-		end
+		-- The units first, then the name of the stage, then whatever they open with.
+		local opening = battle:step(nil)
+		rig.player:play({ table.remove(opening, 1) :: any })
 		arrive()
 		rig.controls:setActors(rig.player.actors)
 		-- A repeat run plays itself.
@@ -727,11 +745,21 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			bar.setAuto(false)
 			rig.hud.autoButton.hit.Visible = not (following :: Modes.Follow).alone
 		end
-		if stage then
-			local boss = stage.boss
-			announce(over, title, if boss then "red" else "blue", if boss then "BOSS FIGHT" else nil)
-		else
-			announce(over, title, "violet", (special :: Modes.Mode).note(answer.data))
+		-- Not when skipping, nor each time in a repeat run: the player knows where they are.
+		if not rig.player.skip and not (run and run.wins > 0) then
+			if stage then
+				local boss = stage.boss
+				announce(over, title, if boss then "red" else "blue", if boss then "BOSS FIGHT" else nil)
+			else
+				announce(over, title, "violet", (special :: Modes.Mode).note(answer.data))
+			end
+			if generation ~= mine then
+				return
+			end
+		end
+		rig.player:play(opening)
+		if generation ~= mine then
+			return
 		end
 		if stage and not Info.cleared(stage) and not Store.profile.ftue.skipped then
 			Hint.tip(over, stage.id)
@@ -850,7 +878,7 @@ end
 
 return {
 	title = "BATTLE",
-	backdrop = "QUIET",
+	backdrop = "NONE", -- the arena covers it
 	header = false,
 	build = build,
 } :: Screens.Screen

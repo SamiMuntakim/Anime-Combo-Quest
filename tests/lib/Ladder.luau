@@ -52,6 +52,15 @@ function Ladder.options(step: number): Snapshot.UnitOptions
 	return out
 end
 
+-- The gear of a step by quality and level, for teams kept as text (Content/ArenaTeam).
+function Ladder.gear(step: number): { quality: string, plus: number }?
+	local out = nil
+	for _, stage in STAGES do
+		out = if step >= stage.step then { quality = stage.quality, plus = stage.plus } else out
+	end
+	return out
+end
+
 function Ladder.team(units: { string }, step: number): any
 	return Snapshot.team(units, Ladder.options(step))
 end

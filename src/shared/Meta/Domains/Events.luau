@@ -89,9 +89,10 @@ function Events.markCleared(p: Profile, n: number)
 end
 
 -- The stage behind an id like "event-3", if it can be played right now. With
--- `settling` also one whose event ended while the battle was going on.
+-- `settling` also one whose event ended, or was switched off, while the battle was
+-- going on: raids and trials pay out then too.
 function Events.findStage(p: Profile, ctx: Ctx, stageId: string, settling: boolean?): (Stage?, string?)
-	local def, phase = LiveOps.event(ctx.now, ctx.flags)
+	local def, phase = LiveOps.event(ctx.now, if settling then { EVENTS = true } else ctx.flags)
 	if not def or (phase ~= "ACTIVE" and not settling) then
 		return nil, "NO_EVENT"
 	end

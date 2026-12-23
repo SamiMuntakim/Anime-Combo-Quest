@@ -19,6 +19,7 @@
 -- TURN_END → a unit in another form counts that turn off, and changes back after the last → win check
 
 local AI = require("./AI")
+local Boons = require("./Boons")
 local Chains = require("./Chains")
 local Config = require("./Config")
 local Effects = require("./Effects")
@@ -30,6 +31,7 @@ local Reactions = require("./Reactions")
 local Rng = require("./Rng")
 local Statuses = require("./Statuses")
 local Targeting = require("./Targeting")
+local Triggers = require("./Triggers")
 local Types = require("./Types")
 
 type BattleState = Types.BattleState
@@ -47,7 +49,8 @@ local function makeUnit(
 	side: Side,
 	slot: number,
 	pet: Types.PetSnapshot?,
-	field: Types.FieldDef?
+	field: Types.FieldDef?,
+	boons: { Types.Boon }
 ): Unit
 	local stats = if pet then Pets.boost(snapshot.stats, pet) else table.clone(snapshot.stats)
 	local passive = snapshot.passive
@@ -58,6 +61,17 @@ local function makeUnit(
 		stats = Field.stats(field, stats, side, snapshot.element)
 	end
 	local skill, ult = snapshot.kit.SKILL, snapshot.kit.ULT -- mobs may have neither
+	local hp = snapshot.startHp or stats.hp
+	if snapshot.startShare then
+		hp = math.max(1, math.ceil(stats.hp * snapshot.startShare))
+	end
+	local healing = if pet then pet.team.healing else nil
+	local function ready(turns: number, slot: "SKILL" | "ULT"): number
+		return math.max(0, turns - Boons.sooner(boons, slot))
+	end
+	if #boons > 0 then
+		healing = (healing or 0) + Boons.healing(boons)
+	end
 	return {
 		id = side .. tostring(slot),
 		side = side,
@@ -67,7 +81,7 @@ local function makeUnit(
 		element = snapshot.element,
 		stats = stats,
 		maxHp = stats.hp,
-		hp = math.min(snapshot.startHp or stats.hp, stats.hp),
+		hp = math.min(hp, stats.hp),
 		alive = true,
 		kit = snapshot.kit,
 		passive = passive,
@@ -75,11 +89,11 @@ local function makeUnit(
 		ownKit = snapshot.kit,
 		cooldowns = {
 			ATTACK = 0,
-			SKILL = if skill then skill.initialCooldown or 0 else 0,
-			ULT = if ult then ult.initialCooldown or Config.ULT_INITIAL_COOLDOWN else 0,
+			SKILL = if skill then ready(skill.initialCooldown or 0, "SKILL") else 0,
+			ULT = if ult then ready(ult.initialCooldown or Config.ULT_INITIAL_COOLDOWN, "ULT") else 0,
 		},
 		statuses = {},
-		healing = if pet then pet.team.healing else nil,
+		healing = healing,
 		set = snapshot.set,
 		poisonHp = snapshot.poisonHp,
 		comboState = nil,
@@ -156,7 +170,7 @@ function Turn.new(
 	local field = opts.field
 	for side, team in { A = teamA, B = teamB } :: { [Side]: Types.TeamSnapshot } do
 		for slot, snapshot in team do
-			local unit = makeUnit(snapshot, side, slot, pets[side], field)
+			local unit = makeUnit(snapshot, side, slot, pets[side], field, Boons.of(state, side))
 			state.units[unit.id] = unit
 			state.sides[side][slot] = unit.id
 		end
@@ -218,6 +232,9 @@ function Turn.new(
 			Pets.act(state, side, pet)
 		end
 	end
+	for _, side in { state.opener, Query.other(state.opener) } do
+		Triggers.run(state, side, "START", nil, nil, {})
+	end
 	Reactions.settle(state)
 	checkEnd(state)
 	return state
@@ -264,6 +281,9 @@ local function nextActor(state: BattleState): Unit?
 				if pet and pet.start.round == state.round and #Query.living(state, side) > 0 then
 					Pets.act(state, side, pet)
 				end
+			end
+			for _, side in { state.opener, Query.other(state.opener) } do
+				Triggers.run(state, side, "ROUND", nil, nil, { n = state.round })
 			end
 			Reactions.settle(state)
 			if checkEnd(state) then
@@ -413,27 +433,42 @@ local function performAction(state: BattleState, unit: Unit, input: Types.TurnIn
 
 	local ctx = Effects.newContext()
 	ctx.combo = move.hits
+	if #Boons.of(state, unit.side) > 0 then
+		ctx.elements = { [unit.element] = true }
+	end
 	local applied = Effects.executeMove(state, unit, move, primary, ctx)
+	local target = primary -- of the chain
+	if not applied and not checkEnd(state) then
+		applied, target = Chains.open(state, unit, move, primary, ctx)
+	end
 
 	local chases, last = 0, nil :: Unit?
+	local on = { target }
 	if applied and not checkEnd(state) then
-		chases, last = Chains.resolve(state, unit.side, primary, applied, ctx, function()
+		Triggers.run(state, unit.side, "LAUNCH", unit, target, { state = applied, slot = input.slot })
+		chases, last, on = Chains.resolve(state, unit.side, target, applied, ctx, function()
 			return checkEnd(state)
 		end)
+		target = on[#on]
 		if chases > 0 then
-			Log.emit(state, "CHAIN_END", { target = primary.id, chases = chases, comboCount = ctx.combo })
+			Log.emit(state, "CHAIN_END", { target = target.id, chases = chases, comboCount = ctx.combo })
 		end
 	end
 
 	-- The combo is over: the target gets back up instead of staying launched or down.
-	if primary.alive and primary.comboState then
-		Log.emit(state, "COMBO_STATE_CLEARED", { target = primary.id, state = primary.comboState })
-		primary.comboState = nil
+	for _, launched in on do
+		if launched.alive and launched.comboState then
+			Log.emit(state, "COMBO_STATE_CLEARED", { target = launched.id, state = launched.comboState })
+			launched.comboState = nil
+		end
 	end
 
 	if last then
-		Reactions.chained(state, primary, chases, last)
+		Reactions.chained(state, target, chases, last)
+		Triggers.run(state, unit.side, "CHAIN", last, target, { n = chases })
 	end
+	Triggers.run(state, unit.side, "ACTION", unit, nil, { slot = input.slot })
+	Triggers.falls(state, unit)
 	Reactions.settle(state)
 
 	if not checkEnd(state) then

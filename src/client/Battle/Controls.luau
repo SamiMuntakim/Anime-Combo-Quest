@@ -66,7 +66,8 @@ type Plate = {
 	bar: HealthBar.HealthBar,
 	chips: Frame,
 }
-type TargetBox = { button: TextButton, chain: Frame, tag: TextLabel }
+-- `at` and `zoom` are where the button was put last.
+type TargetBox = { button: TextButton, chain: Frame, tag: TextLabel, at: Vector2?, zoom: number? }
 
 local Controls = {}
 Controls.__index = Controls
@@ -282,7 +283,9 @@ function Controls.new(clock: Clock.Clock, stage: Stage.Stage, sfx: Sfx.Sfx): Con
 			})
 		end
 		card.button.Activated:Connect(function()
-			sfx:play("tap")
+			if automatic or self.thread then
+				sfx:play("tap") -- a tap before the turn does nothing, so it's silent
+			end
 			if automatic then
 				self.inspect = if self.inspect == slot
 						and UserInputService:GetLastInputType() == Enum.UserInputType.Touch
@@ -346,9 +349,12 @@ function Controls.new(clock: Clock.Clock, stage: Stage.Stage, sfx: Sfx.Sfx): Con
 			local actor = self.actors[id]
 			if actor then
 				local at, zoom = stage:toScreen(actor.pos + Vector2.new(0, 4)), stage.view.zoom
-				box.button.Position = UDim2.fromOffset(at.X, at.Y)
-				box.button.Size = UDim2.fromOffset(TARGET.X * zoom, TARGET.Y * zoom)
-				box.button.ZIndex = math.max(1, actor.pos.Y // 8) -- the front row is tapped first
+				if at ~= box.at or zoom ~= box.zoom then
+					box.at, box.zoom = at, zoom
+					box.button.Position = UDim2.fromOffset(at.X, at.Y)
+					box.button.Size = UDim2.fromOffset(TARGET.X * zoom, TARGET.Y * zoom)
+					box.button.ZIndex = math.max(1, actor.pos.Y // 8) -- the front row is tapped first
+				end
 			end
 		end
 		local shown = if self.shownId then self.actors[self.shownId] else nil
@@ -601,7 +607,11 @@ function Controls.refresh(self: Controls)
 		card.plaque.glow.Visible = selected
 		Theme.paint(card.plaque, (if selected then Theme.selectedSkin else Theme.panelSkin)(ACCENTS[slot]))
 		card.button.Position = UDim2.fromOffset(card.button.Position.X.Offset, if selected then -4 else 0)
-		card.name.TextTransparency = if waiting and not legal then 0.35 else 0
+		-- Faded while nobody is asked: the cards are still those of the last unit, and a
+		-- tap that seemed to count would let the next one fire a move nobody chose.
+		local idle = not waiting and not self.auto
+		card.name.TextTransparency = if idle then 0.6 elseif waiting and not legal then 0.35 else 0
+		card.icon.ImageTransparency = if idle then 0.6 else 0
 	end
 	self:refreshInfo()
 

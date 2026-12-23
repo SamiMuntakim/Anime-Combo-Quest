@@ -5,8 +5,10 @@
 -- own replay of the battle (Meta/Replay), never from the client.
 
 local Boosts = require("../Boosts")
+local Codex = require("./Codex")
 local Counters = require("../Counters")
 local Economy = require("../../Data/Economy")
+local Errands = require("../Errands")
 local Events = require("./Events")
 local Ledger = require("../Ledger")
 local Pets = require("./Pets")
@@ -96,8 +98,8 @@ end
 
 function Stages.unlocked(p: Profile, stage: StageDef): boolean
 	local first = Stages.opensAfter(stage)
-	if first and Stages.stars(p, first) == 0 then
-		return false
+	if first and Stages.stars(p, first) == 0 and Stages.stars(p, stage.id) == 0 then
+		return false -- one that was won stays open, even if its place in the order changes
 	end
 	return stage.kind ~= "WAVE" or table.find(Stages.waveStarts(p), stage.index :: number) ~= nil
 end
@@ -261,6 +263,11 @@ local function settle(p: Profile, ctx: Ctx, args: any): Result
 		return { ok = true, data = data }
 	end
 
+	local enemies = {}
+	for i, enemy in stage.enemies do
+		enemies[i] = enemy.unitId
+	end
+	Codex.record(p, enemies, args.won, args.won and stage.kind == "STORY" and Stages.stars(p, stage.id) == 0)
 	Counters.add(p, "CHASES_TRIGGERED", args.chases)
 	Counters.add(p, "MAX_COMBO_REACHED", args.maxCombo)
 	if args.won then
@@ -280,6 +287,14 @@ local function settle(p: Profile, ctx: Ctx, args: any): Result
 				Counters.add(p, id)
 			end
 		end
+		Errands.won(p, {
+			stageId = stage.id,
+			alliesLost = args.alliesLost,
+			rounds = args.rounds,
+			maxCombo = args.maxCombo,
+			team = args.team or {},
+			links = args.links or {},
+		})
 	end
 
 	if stage.kind == "STORY" then
@@ -420,6 +435,8 @@ local actions: { [string]: Types.Action } = {
 			chases = "number",
 			alliesLost = "number",
 			rounds = "number",
+			team = "strings?", -- unit ids; this and `links` are for errands
+			links = "strings?",
 		},
 		internal = true,
 		run = settle,

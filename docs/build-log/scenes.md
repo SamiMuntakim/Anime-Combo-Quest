@@ -58,7 +58,6 @@ Pictures of scenes, the map, the log and Settings were rendered on a desktop and
 **Nobody has checked:** a real device or Studio, a gamepad, how the typing and the songs sound and feel, or the texts with children.
 
 ## Known problems and open questions
-- **A scene comes back after a rejoin.** `Story.saw` is sent 1 s after a scene and tried 4 times. Leaving the game sooner loses it, and the scene plays once more. Look at `report` in `App/Story`.
-- **Preview pictures always show whole lines.** The preview doesn't draw part of a text (`MaxVisibleGraphemes`), so look at the typing in Studio.
-- **The Editor's drawing** is for chapters 5 to 9. Once chapter 10 has a mob for the Editor, use its id as `who` there.
+- **A scene comes back** if the game is left while it still plays. `Story.saw` goes out the moment it ends, and is tried again up to 3 times if the server is busy.
+- **The Editor's drawing** is the voice of chapters 5 to 10; in person, from the end of that chapter on, the Editor is `blank_editor`.
 - **The name plate says "The Editor" from the first line.** If a chapter wants an unknown voice, `Cast.voice` needs another speaker with "???".

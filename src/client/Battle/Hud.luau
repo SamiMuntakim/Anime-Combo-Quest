@@ -77,6 +77,7 @@ export type Hud = typeof(setmetatable(
 function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 	local parent = stage.hud
 	local root = Theme.frame(parent, { Name = "HudRoot", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+	root.ZIndex = 6 -- over the unseen boxes around the units (Controls): zoomed in, they reach SKIP
 
 	local middle = Theme.frame(root, { Name = "Middle", Size = PLATE_SIZE, BackgroundTransparency = 1 })
 	local corner = Theme.frame(root, { Name = "Corner", Size = UDim2.fromOffset(152, 106), BackgroundTransparency = 1 })

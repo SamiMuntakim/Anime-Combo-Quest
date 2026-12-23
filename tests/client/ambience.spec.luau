@@ -92,7 +92,9 @@ return function(t: any)
 			local out = {}
 			local group = page.world.services.SoundService:FindFirstChild("Music")
 			for _, sound in if group then group:GetChildren() else {} do
-				table.insert(out, sound.Name)
+				if sound.IsPlaying then
+					table.insert(out, sound.Name)
+				end
 			end
 			return out
 		end
@@ -248,6 +250,37 @@ return function(t: any)
 			Music.scene("soft")()
 			page:step(10)
 			t.expect(playing(page)).toEqual({ "plaza" })
+			t.expect(#page.world.errors).toBe(0)
+		end)
+
+		t.it("the song a scene cut off goes on where it stopped", function()
+			local page = Page.new({ state = "midgame" })
+			local Music = upload(page)
+			local group = page.world.services.SoundService:FindFirstChild("Music")
+			Music.play("harbor")
+			page:step(1)
+			local before = group:FindFirstChild("harbor")
+			local over = Music.scene("soft")
+			page:step(1)
+			t.expect(before.IsPlaying).toBe(false) -- paused, not gone
+			t.expect(group:FindFirstChild("harbor")).toBe(before)
+			over()
+			t.expect(before.IsPlaying).toBe(true)
+			page:step(1)
+			t.expect(playing(page)).toEqual({ "harbor" })
+			t.expect(group:FindFirstChild("harbor")).toBe(before)
+			t.expect(before.Volume > 0).toBe(true)
+			-- So short that the song never fell silent.
+			Music.scene("tense")()
+			page:step(1)
+			t.expect(group:FindFirstChild("harbor")).toBe(before)
+			-- The game went on to something else meanwhile: that plays, from its start.
+			over = Music.scene("soft")
+			page:step(1)
+			Music.battle("s3-01", false)
+			over()
+			page:step(1)
+			t.expect(playing(page)).toEqual({ "court" })
 			t.expect(#page.world.errors).toBe(0)
 		end)
 

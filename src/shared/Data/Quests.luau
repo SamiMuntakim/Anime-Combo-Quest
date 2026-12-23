@@ -8,6 +8,7 @@
 local Counters = require("../Meta/Counters")
 local Economy = require("./Economy")
 local Types = require("../Meta/Types")
+local Units = require("./Units")
 
 export type TaskDef = {
 	id: string, -- never reuse one; claims are saved by it
@@ -158,6 +159,11 @@ local achievements: { AchievementDef } = {
 			{ target = 6, reward = { resources = { GOLD = 300, UNIT_XP = 150 } } },
 			{ target = 9, reward = { resources = { GOLD = 1000, AWAKEN_MAT = 20 } } },
 			{ target = 12, reward = { resources = { GOLD = 2000, AWAKEN_MAT = 40 } } },
+			-- The rest wait for the units that aren't out yet, see below.
+			{ target = 14, reward = { resources = { GOLD = 2500, AWAKEN_MAT = 40 } } },
+			{ target = 18, reward = { resources = { GOLD = 3000, AWAKEN_MAT = 50 } } },
+			{ target = 22, reward = { resources = { GOLD = 3500, AWAKEN_MAT = 50 } } },
+			{ target = 26, reward = { resources = { GOLD = 4000, AWAKEN_MAT = 60 } } },
 		},
 	},
 	{
@@ -345,6 +351,14 @@ local achievements: { AchievementDef } = {
 		},
 	},
 }
+
+-- Nobody is asked for more units than there are. A tier shows up by itself once enough
+-- of the upcoming ones are out.
+for _, def in achievements do
+	while def.counter == "UNITS_OWNED" and def.tiers[#def.tiers].target > #Units.roster do
+		table.remove(def.tiers)
+	end
+end
 
 return table.freeze({
 	tasks = tasks, -- by id

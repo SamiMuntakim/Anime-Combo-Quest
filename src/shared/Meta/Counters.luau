@@ -34,6 +34,7 @@ export type CounterId =
 	| "RAIDS_TOGETHER" -- won with at least one other player
 	| "TRIALS_SOLVED" -- different Combo Trials
 	| "TRIAL_WINS" -- also of one solved before
+	| "MARGINS_WON" -- runs of The Margins, won to the end
 	| "HERO_STORIES" -- different Hero Stories won to the end
 	-- Story, waves and event stages only:
 	| "FLAWLESS_WINS" -- nobody knocked out

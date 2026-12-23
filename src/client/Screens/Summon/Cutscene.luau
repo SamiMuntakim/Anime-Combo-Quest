@@ -195,6 +195,7 @@ function Cutscene.play(parent: Frame, unitId: string, done: () -> ())
 	zoom.Parent = stage
 	local figure = Kit.figure(stage, {
 		unitId = unitId,
+		whole = true,
 		still = Kit.Motion.reduced,
 		aura = Theme.tone(def.rarity).light,
 		Position = UDim2.fromOffset(FEET.X, FEET.Y),

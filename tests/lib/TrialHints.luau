@@ -1,0 +1,48 @@
+--!strict
+-- The solution each Combo Trial's second hint was read against: its order, then its moves.
+-- The solver may find another one after a balance change; then the hint can be wrong
+-- although the trial still works, and tests/content/trials says so. Read the hint
+-- (Data/Trials), correct it, and copy the new solution here.
+
+return {
+	["t1-01"] = "21",
+	["t1-02"] = "12 SB1",
+	["t1-03"] = "1 AB1SB1",
+	["t1-04"] = "213",
+	["t1-05"] = "123 AB2SB2AB2AB2",
+	["t1-06"] = "2413",
+	["t1-07"] = "312",
+	["t1-08"] = "12 UB1UB1",
+	["t2-01"] = "2314",
+	["t2-02"] = "2314",
+	["t2-03"] = "3421",
+	["t2-04"] = "4132",
+	["t2-05"] = "3124",
+	["t2-06"] = "4231",
+	["t2-07"] = "2341",
+	["t2-08"] = "3214",
+	["t3-01"] = "123 AB1SB1",
+	["t3-02"] = "123 AB1SB1",
+	["t3-03"] = "123 SB1AB2AB2UB2AB1",
+	["t3-04"] = "12 AB1SB1SB1",
+	["t3-05"] = "123 S--SB1",
+	["t3-06"] = "123 AB1SB2SB2SB1",
+	["t3-07"] = "123 SB1SB2",
+	["t3-08"] = "123 AB1SB1",
+	["t4-01"] = "231 AB1AB1SB1",
+	["t4-02"] = "123 AB2SB2SB1UB1",
+	["t4-03"] = "213 AB2AB2",
+	["t4-04"] = "123 AB2AB1AB1SB1SB1",
+	["t4-05"] = "123 SB1AB2SB1UB2UB2",
+	["t4-06"] = "123 AB1SB1AB1AB1AB1UB1",
+	["t4-07"] = "123 AB2AB2AB2UB1UB2",
+	["t4-08"] = "1243 AB2AB1AB2SB2SB2",
+	["t5-01"] = "4231",
+	["t5-02"] = "213 AB1SB1",
+	["t5-03"] = "4213 AB1AB1SB1",
+	["t5-04"] = "12 AB1SB2AB3UB2AB3",
+	["t5-05"] = "123 AB1AB2AB3UB1UB2",
+	["t5-06"] = "132 AB2SB2",
+	["t5-07"] = "123 AB1AB1SB2UB2S--UB2SB1",
+	["t5-08"] = "4123 AB1AB1SB1SB1",
+} :: { [string]: string }

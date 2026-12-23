@@ -10,16 +10,17 @@ local WHITE, INK = Color3.new(1, 1, 1), rgb(88, 54, 70)
 
 -- A sheet with a torn edge: a white rim along the top and a soft shadow above.
 local function sheet(canvas: Paint.Canvas, color: Color3, bottom: number, height: (number) -> number)
+	local shadow, rim, face = pack(color:Lerp(INK, 0.45)), pack(color:Lerp(WHITE, 0.75)), pack(color)
 	for x = 0, Brush.W - 1 do
 		local tear = (x * 7 % 5) // 2 + (x * 3 % 7) // 3
 		local top = bottom - math.floor(height(x)) - tear
 		for i = 1, 5 do
 			if Paint.dither(x, top - i, 0.6 - i * 0.1) then
-				Paint.set(canvas, x, top - i, pack(color:Lerp(INK, 0.45)))
+				Paint.set(canvas, x, top - i, shadow)
 			end
 		end
-		Paint.rect(canvas, x, top, 1, 3, pack(color:Lerp(WHITE, 0.75)))
-		Paint.rect(canvas, x, top + 3, 1, bottom - top - 3, pack(color))
+		Paint.rect(canvas, x, top, 1, 3, rim)
+		Paint.rect(canvas, x, top + 3, 1, bottom - top - 3, face)
 	end
 end
 
@@ -52,12 +53,14 @@ end
 
 return function(canvas: Paint.Canvas)
 	-- The sky is construction paper with a fold in it.
+	local front, back = rgb(156, 218, 222), rgb(142, 206, 214)
+	local plain = { pack(front), pack(back) }
+	local bright = { pack(front:Lerp(WHITE, 0.3)), pack(back:Lerp(WHITE, 0.3)) }
 	for y = 0, Brush.H - 1 do
 		for x = 0, Brush.W - 1 do
 			local grain = (x * 13 + y * 7 + x * y % 11) % 23 == 0
-			local fold = x + y * 0.3 > 420
-			local color = if fold then rgb(142, 206, 214) else rgb(156, 218, 222)
-			Paint.set(canvas, x, y, pack(if grain then color:Lerp(WHITE, 0.3) else color))
+			local side = if x + y * 0.3 > 420 then 2 else 1
+			Paint.set(canvas, x, y, if grain then bright[side] else plain[side])
 		end
 	end
 	-- A pleated sun.

@@ -3,7 +3,9 @@
 
 local BattleSim = require("../../src/shared/BattleSim")
 local F = require("../lib/Fixtures")
+local Passives = require("../../src/shared/Data/Passives")
 local Statuses = require("../../src/shared/BattleSim/Statuses")
+local Units = require("../../src/shared/Data/Units")
 
 local MANUAL = { manual = { A = true, B = true } }
 
@@ -71,6 +73,90 @@ return function(t)
 			t.expect(#F.ofType(events, "CHASE_TRIGGERED")).toBe(0)
 			BattleSim.step(state)
 			t.expect(state.units.A2.statuses.FREEZE ~= nil).toBe(true)
+		end)
+	end)
+
+	-- "Its next turn" is one that hasn't begun (CONTRACTS §1.2).
+	t.describe("Losing the next turn", function()
+		-- B1 answers every debuff by stopping whoever gave it.
+		local function answering(status: string): any
+			return F.unit({
+				passive = {
+					id = "test_answer",
+					name = "Answer",
+					onStatusReceived = { effects = { { op = "STATUS", status = status } } },
+				},
+			})
+		end
+
+		t.it("a unit stopped by an answer to its own turn's start acts, then loses the one after", function()
+			for _, status in { "STUN", "CHARM", "FREEZE", "SLEEP" } do
+				local beat = F.unit({
+					passive = {
+						id = "test_beat",
+						name = "Beat",
+						onTurns = {
+							every = 1,
+							effects = { { op = "STATUS", status = "ATTACK_DOWN", scope = "ENEMIES" } },
+						},
+					},
+				})
+				local state = BattleSim.new({ beat }, { answering(status) }, 1, MANUAL)
+				F.stepUntilAwaiting(state, "A1")
+				t.expect((state.units.A1.statuses :: any)[status] ~= nil).toBe(true)
+				local events = BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+				t.expect(#F.ofType(events, "HIT_LANDED")).toBe(1)
+				F.stepUntilAwaiting(state, "B1")
+				-- B1 has no way to pass and would wake it.
+				local held = (state.units.A1.statuses :: any)[status]
+				BattleSim.step(state, { slot = "ATTACK", targetId = "A1" });
+				(state.units.A1.statuses :: any)[status] = held
+				local lost = F.ofType(BattleSim.step(state), `{status}_SKIPPED_TURN`)
+				t.expect(#lost).toBe(1)
+				t.expect(lost[1].unit).toBe("A1")
+			end
+		end)
+
+		t.it("one stopped while its Burn ticks loses this very turn", function()
+			local state = BattleSim.new({
+				F.unit({
+					stats = { hp = 1000 },
+					passive = {
+						id = "test_burnt",
+						name = "Burnt",
+						phases = {
+							{
+								below = 0.995,
+								name = "Ice Bath",
+								effects = { { op = "STATUS", status = "FREEZE", scope = "SELF" } },
+							},
+						},
+					},
+				}),
+			}, F.dummies(1), 1, MANUAL)
+			give(state, "A1", "BURN", { value = 10 })
+			local events = BattleSim.step(state)
+			t.expect(#F.ofType(events, "FREEZE_SKIPPED_TURN")).toBe(1)
+		end)
+
+		t.it("nothing in the game stops a unit in the middle of its turn yet", function()
+			-- Only enemies do something on a beat, and no hero has an answer that stops them.
+			-- If this fails, look at the fights that hero is in.
+			local stops = { STUN = true, CHARM = true, FREEZE = true, SLEEP = true }
+			for _, id in Units.order do
+				local passive: any = Passives[Units.byId[id].passive]
+				assert(passive and not passive.onTurns, id)
+				for _, hook in { passive.onStatusReceived, passive.onAllyDefeated, passive.onChained } do
+					for _, effect in (hook :: any).effects or hook do
+						assert(not stops[effect.status], id)
+					end
+				end
+				for _, phase in passive.phases or {} do
+					for _, effect in phase.effects or {} do
+						assert(not stops[effect.status], id)
+					end
+				end
+			end
 		end)
 	end)
 

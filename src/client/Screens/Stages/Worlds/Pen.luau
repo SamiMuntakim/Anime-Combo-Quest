@@ -25,8 +25,8 @@ function Pen.sky(canvas: Paint.Canvas, top: number, bottom: number, colors: { Co
 			return pack(colors[i + 1]:Lerp(colors[i + 2], along - i))
 		end
 		local a, b = tone(band), tone(band + 1)
-		for x = 0, canvas.width - 1 do
-			Paint.set(canvas, x, y, if Paint.dither(x, y, mix) then b else a)
+		if y >= 0 and y < canvas.height then
+			Paint.blend(canvas, y, a, b, mix)
 		end
 	end
 end

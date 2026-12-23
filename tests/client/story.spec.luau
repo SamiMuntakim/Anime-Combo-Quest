@@ -86,6 +86,15 @@ return function(t)
 			end
 		end)
 
+		t.it("is reported at once, so leaving right after it doesn't bring it back", function()
+			local page = BattleHost.page({ state = "midgame", edit = player(0) })
+			page:open("Stages")
+			page:click("Scene.Skip")
+			page:step(0.1)
+			t.expect(saws(page)).toEqual({ { scene = "1:intro", skipped = true } })
+			t.expect(page.server.state.profile.story.scene > 0).toBe(true)
+		end)
+
 		t.it("a tap finishes the line before it goes on", function()
 			local page = BattleHost.page({ state = "midgame", edit = player(0) })
 			page:open("Stages")

@@ -12,7 +12,8 @@ local Theme = require("../Theme")
 local Fighters = require(ReplicatedStorage.Shared.Data.Fighters)
 local Scenes = require(ReplicatedStorage.Shared.Data.Scenes)
 
-export type Lead = { unitId: string, skin: string? }
+-- `names`: what somebody is called here instead, by id. They are friends, too.
+export type Lead = { unitId: string, skin: string?, names: { [string]: string }? }
 
 export type Actor = {
 	root: Frame,
@@ -54,7 +55,12 @@ function Cast.voice(who: string, lead: Lead): (string, string, number)
 	for i = 1, #id do
 		sum += string.byte(id, i)
 	end
-	return Fighters.get(id).name, if who == "LEAD" then "gold" else "red", 0.8 + sum % 7 * 0.08
+	local pitch = 0.8 + sum % 7 * 0.08
+	local friend = if lead.names then lead.names[who] else nil
+	if friend then
+		return friend, "violet", pitch
+	end
+	return Fighters.get(id).name, if who == "LEAD" then "gold" else "red", pitch
 end
 
 -- Somebody in a coat with a blank page for a face: { x, y, w, h } from the feet,

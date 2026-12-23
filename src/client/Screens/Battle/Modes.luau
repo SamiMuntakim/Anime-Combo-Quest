@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ArenaMode = require("../Arena/BattleMode")
 local HeroStoryMode = require("../HeroStories/BattleMode")
+local MarginMode = require("../Margins/BattleMode")
 local RaidMode = require("../Raid/BattleMode")
 local Results = require("./Results")
 local TrialMode = require("../Trials/BattleMode")
@@ -66,6 +67,7 @@ export type Tape = { ticket: Protocol.BattleTicket, inputs: { any }, text: strin
 local MODES: { [string]: Mode } = {
 	arena = ArenaMode :: Mode,
 	hero = HeroStoryMode :: Mode,
+	margin = MarginMode :: Mode,
 	raid = RaidMode :: Mode,
 	trial = TrialMode :: Mode,
 }

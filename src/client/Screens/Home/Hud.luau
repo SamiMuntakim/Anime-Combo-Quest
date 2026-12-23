@@ -53,6 +53,7 @@ local WATCH = {
 	"counters",
 	"event",
 	"ftue",
+	"hub",
 	"pets",
 	"raid",
 	"roster",

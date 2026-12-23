@@ -28,15 +28,15 @@ Ids are `cursebound_<key>`.
 | # | Name | Enemies | Rule of the field | Teaches | Third star |
 |---|---|---|---|---|---|
 | 1 | The Wooden Gate | 3 Nodd | | Sleep | 12-hit combo |
-| 2 | Ink on the Stairs | Smudge, Nodd, Smudge | | Poison that jumps | 3 rounds |
-| 3 | Locker Hall | Smudge, Rattle, Nodd | | Who to hit first | 5 rounds |
-| 4 | Closed Classroom | Nodd, Nib, Carbon | Closed Class | The rule in an easy fight; Mark and copy | 11-hit combo |
-| 5 | Prefect Nix | **Nix**, Nib, Carbon | | Change who ends the chain | 4 rounds |
-| 6 | Button E4 (breather) | Clunk, Mop, Nodd | | The damage cap, the revive | 5 rounds |
-| 7 | Gym Class | Huff, Carbon, Huff | Extra Laps: two chases each per round | Long chains, last stand | Chase 4 times |
-| 8 | Pop Quiz (the weird one) | Clunk, Nib, Nodd, Rattle | Pop Quiz: a snack, a nap, Marks for all, and again | Plan by the round | Chase 3 times |
-| 9 | The Name Cellar | Huff, Mop, Smudge, Carbon | | Everything together | 4 rounds |
-| 10 | Headmaster Blot | Smudge, **Blot**, Smudge, Mop | Closed Class | See below | Chase 4 times |
+| 2 | Ink on the Stairs | Smudge, Nodd, Smudge | | Poison that jumps | Chase 3 times |
+| 3 | Locker Hall | Smudge, Rattle, Nodd | | Who to hit first | 3 rounds |
+| 4 | Closed Classroom | Nodd, Nib, Carbon | Closed Class | The rule in an easy fight; Mark and copy | 14-hit combo |
+| 5 | Prefect Nix | **Nix**, Nib, Carbon | | Change who ends the chain | 3 rounds |
+| 6 | Button E4 (breather) | Clunk, Mop, Nodd | | The damage cap, the revive | 4 rounds |
+| 7 | Gym Class | Huff, Carbon, Huff | Extra Laps: two chases each per round | Long chains, last stand | Chase 6 times |
+| 8 | Pop Quiz (the weird one) | Clunk, Nib, Nodd, Rattle | Pop Quiz: a snack, a nap, Marks for all, and again | Plan by the round | Chase 8 times |
+| 9 | The Name Cellar | Huff, Mop, Smudge, Carbon | | Everything together | Chase 4 times |
+| 10 | Headmaster Blot | Smudge, **Blot**, Smudge, Mop | Closed Class | See below | Chase 5 times |
 
 ## Bosses
 **Prefect Nix** keeps rules and punishes repeats. Whoever ends a chain of 2 or more on Nix gets Silence for 2 turns. So let different heroes finish, or one who only needs Attacks.

@@ -348,6 +348,12 @@ kkkkkkkk.]],
 
 -- Bits that fly in auras, trails and poses: a main, b second, w white, d darker.
 CosmeticLooks.BITS = {
+	blot = [[
+.aa..
+awaa.
+aaaa.
+.aa.a
+..b..]],
 	petal = [[
 .bb..
 bbaa.
@@ -490,6 +496,8 @@ CosmeticLooks.FRAMES = {
 	frame_tea_house = { top = "cup", corner = "wood" },
 	frame_constellation = { top = "star", corner = "star", line = "zigzag" },
 	frame_blackboard = { corner = "wood", line = "dash" },
+	frame_torn_page = { top = "pencil", corner = "fold", line = "dash" },
+	frame_open_book = { top = "book", corner = "fold" },
 	frame_boss_mask = { top = "mask", corner = "stud", line = "zigzag" },
 	frame_laurel = { top = "laurel", line = "vine" },
 	-- Story
@@ -529,6 +537,13 @@ CosmeticLooks.PLATES = {
 	title_constellation = { pattern = "stars", emblem = "star" },
 	title_line_leader = { pattern = "stripes" },
 	title_puzzle_master = { pattern = "check", emblem = "star" },
+	title_page_turner = { pattern = "stripes", emblem = "book" },
+	title_nosy_reader = { pattern = "check", emblem = "crane" },
+	title_no_blank_pages = { pattern = "stars", emblem = "pencil" },
+	title_giant_spotter = { pattern = "bricks", emblem = "peak" },
+	title_margin_doodler = { pattern = "stripes", emblem = "pencil" },
+	title_smudge_proof = { pattern = "rain", emblem = "pencil" },
+	title_off_the_page = { pattern = "stars", emblem = "pencil" },
 	title_boss_tamer = { pattern = "bricks", emblem = "mask" },
 	title_arena_legend = { pattern = "stripes", emblem = "laurel" },
 	title_palebell_court = { pattern = "waves", emblem = "bell" },
@@ -630,6 +645,7 @@ CosmeticLooks.TRAILS = {
 	trail_aurora = { style = "bands", extra = Color3.fromRGB(180, 110, 240) },
 	trail_ten_thousand = { style = "zigzag" },
 	trail_chalk_dust = { style = "bits", bit = "wisp" },
+	trail_ink_drops = { style = "steps", bit = "blot" },
 	trail_star_steps = { style = "steps", bit = "star" },
 } :: { [string]: TrailLook }
 

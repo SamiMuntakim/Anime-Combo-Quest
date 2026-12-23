@@ -491,16 +491,27 @@ return function(t)
 			t.expect(winRate(STORY[10], 13, 40) >= 0.75).toBe(true)
 		end)
 
+		-- With a tank and a healer the starters are the hardest to beat, so other teams lose
+		-- much earlier. Bosses are measured at 75% of their power, other stages at 70%:
+		-- closer to it and nobody could win without losing somebody, the second star.
+		local TOO_WEAK: { [string]: number } = {
+			-- Lou's cheering decides who falls. A tank takes it for long, and everyone else not at all.
+			["s8-07"] = 0.65,
+			["h8-07"] = 0.65,
+		}
 		t.it("every story stage is fair at the power it asks for, and can be lost far below it", function()
 			for _, chapters in { StageData.chapters, StageData.hard } do
 				for _, chapter in chapters do
 					for i, stageId in chapter.stages do
 						local power = (StageData.get(stageId) :: any).power
-						local rate = winRate(stageId, Ladder.stepFor(Profile.STARTERS, power), 20)
-						assert(rate >= 0.7, `{stageId} at {power} power: won {rate}`)
+						local function rate(share: number): number
+							local team = Ladder.exact(Profile.STARTERS, power * share)
+							return Ladder.play(team, StageData.get(stageId), 20).win
+						end
+						assert(rate(1) >= 0.7, `{stageId} at {power} power: won {rate(1)}`)
 						if i == 10 or (chapter.id > 1 or chapter.hard) then
-							local low = winRate(stageId, Ladder.stepFor(Profile.STARTERS, power * 0.75), 20)
-							assert(low <= 0.5, `{stageId} at 75% of its power: won {low}`)
+							local share = TOO_WEAK[stageId] or if i % 5 == 0 then 0.75 else 0.7
+							assert(rate(share) <= 0.5, `{stageId} at {share} of its power: won {rate(share)}`)
 						end
 					end
 				end

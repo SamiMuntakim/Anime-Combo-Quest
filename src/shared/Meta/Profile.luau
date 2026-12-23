@@ -3,9 +3,11 @@
 
 local Arena = require("./State/Arena")
 local Auction = require("./State/Auction")
+local Codex = require("./State/Codex")
 local Counters = require("./Counters")
 local HeroStories = require("./State/HeroStories")
 local Hub = require("./State/Hub")
+local Margins = require("./State/Margins")
 local Pets = require("./State/Pets")
 local Raid = require("./State/Raid")
 local Table = require("./Table")
@@ -83,6 +85,8 @@ function ProfileModule.new(now: number): Profile
 		hub = Hub.new(),
 		trials = Trials.new(),
 		heroStories = HeroStories.new(),
+		codex = Codex.new(),
+		margins = Margins.new(),
 		settings = {
 			music = 0.6,
 			sfx = 0.8,
@@ -112,6 +116,39 @@ local function fill(data: any, defaults: any)
 	end
 end
 
+-- Features open at a stage (Domains/Ftue), and a release may move that stage. Whoever has
+-- used one keeps it: it counts as visited, and what was visited stays open.
+local function keepOpen(p: Profile)
+	local auction = p.auction
+	local used: { [string]: boolean } = {
+		ARENA = p.arena.season > 0,
+		PETS = p.pets.den.since >= 0,
+		RAIDS = #p.raid.paid > 0 or (p.counters.life.values.RAIDS_WON or 0) > 0,
+		SEASON = p.season.premium or next(p.season.free) ~= nil or next(p.season.paid) ~= nil,
+		AUCTION = next(auction.escrow) ~= nil
+			or auction.order ~= nil
+			or auction.today.listed + auction.today.bought > 0,
+		HERO_STORIES = next(p.heroStories.won) ~= nil,
+		MARGINS = p.margins.runs > 0,
+		CODEX = next(p.codex.claimed) ~= nil,
+	}
+	for trialId in p.trials.solved do
+		local set = string.match(trialId, "^t(%d+)%-")
+		if set then
+			used.TRIALS = true
+			used[`TRIALS_{set}`] = true
+		end
+	end
+	for stageId in p.story.stars do
+		used.HARD_MODE = used.HARD_MODE or string.sub(stageId, 1, 1) == "h"
+	end
+	for feature, was in used do
+		if was then
+			p.ftue.seen[feature] = true
+		end
+	end
+end
+
 -- Brings loaded data up to date in place. Fails on data from a newer version,
 -- so an old server can't damage it.
 function ProfileModule.upgrade(data: any, now: number): Profile
@@ -127,6 +164,7 @@ function ProfileModule.upgrade(data: any, now: number): Profile
 	for _, unit in data.roster do
 		unit.grade = unit.grade or 0
 	end
+	keepOpen(data)
 	return data
 end
 

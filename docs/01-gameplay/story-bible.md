@@ -101,7 +101,7 @@ All ten Links are joined, every way is open, and nobody cuts the Chain any more.
 
 ## Where it lives
 
-`Data/Story/<World>.luau` holds the ten stages and their `scenes`; enemies and moves are in `Data/Worlds/<World>.luau`; how it all looks is in client `Battle/Worlds`, `Battle/Arenas` and `Screens/Stages/Worlds`.
+`Data/Story/<World>.luau` holds the ten stages and their `scenes`; enemies and moves are in `Data/Worlds/<World>.luau`; how it all looks is in client `Battle/Worlds`, `Battle/Arenas` and `Screens/Stages/Worlds`. Crease's pages about every enemy and world are in `Data/Codex` ([how to add one](../build-log/codex.md#how-to-change-it)).
 
 ### Writing a scene
 

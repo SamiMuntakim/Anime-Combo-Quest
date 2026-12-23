@@ -3,9 +3,11 @@
 -- react to a debuff, bosses enter their next phase. Waiting for the end keeps chains in
 -- one piece, and damage past a phase's line counts in full (unless the phase `holds`).
 
+local Boons = require("./Boons")
 local Effects = require("./Effects")
 local Log = require("./Log")
 local Query = require("./Query")
+local Triggers = require("./Triggers")
 local Types = require("./Types")
 
 type BattleState = Types.BattleState
@@ -59,6 +61,10 @@ function Reactions.settle(state: BattleState)
 							again = true
 						end
 					end
+					if #Boons.of(state, side) > 0 then
+						Triggers.run(state, side, "FALL", nil, nil, {})
+						again = true
+					end
 				end
 				local by = unit.afflictedBy
 				if by then
@@ -88,7 +94,8 @@ function Reactions.chained(state: BattleState, target: Unit, chases: number, las
 	end
 end
 
--- The unit can use this turn: `reviveAlly` first, then `onTurns`.
+-- The unit can use this turn: `reviveAlly` first, then `onTurns`. It is its turn from here
+-- on: whatever freezes it as an answer to these takes the next one (CONTRACTS §1.2).
 function Reactions.turnBegins(state: BattleState, unit: Unit)
 	unit.turnsActed += 1
 	local passive = unit.passive

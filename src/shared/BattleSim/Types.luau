@@ -226,6 +226,7 @@ export type UnitSnapshot = {
 	set: SetBonus?,
 	-- Raid bosses, whose HP belongs to several battles at once.
 	startHp: number?, -- HP it has left; default all of it
+	startShare: number?, -- the same as a share of its max HP in this battle (The Margins)
 	poisonHp: number?, -- Poison takes its share of this instead of max HP
 }
 
@@ -268,6 +269,65 @@ export type FieldDef = {
 	chainLimit: number?, -- chases in one chain at most
 	longChain: { from: number, bonus: number }?, -- the `from`th chase of a chain and later ones hit harder
 	ultFrom: number?, -- no Ults before this round
+}
+
+-- A rule that only one side plays by, for modes where a player collects them (The
+-- Margins). What each field does to a chain is in Boons, what `when` does in Triggers.
+-- docs/01-gameplay/margins.md explains how to put one together.
+export type Boon = {
+	id: string,
+	name: string,
+	-- Chains
+	counts: { [ComboState]: { ComboState } }?, -- a launch also counts as these, for chases
+	-- A chase happens once more, with `mult` of its damage: chase number `link`, every
+	-- `every`th, or the last one of the chain. The repeat is a chase like any other.
+	again: { link: number?, every: number?, last: boolean?, mult: number }?,
+	chases: { slot: number?, more: number }?, -- more chases a round, for one slot or everyone
+	looseLinks: number?, -- times a chain that anybody still allowed to chase does, whatever the launch
+	chainLimit: number?,
+	reverse: boolean?, -- the last slot is asked first
+	awake: boolean?, -- Stun, Freeze and Sleep don't keep anyone from chasing
+	leap: boolean?, -- if the target falls, the chain goes on with the next enemy
+	launch: { slot: ActionSlot, state: ComboState }?, -- for moves of that slot that launch nobody
+	spread: { status: StatusId, count: number }?, -- chases carry it from the target to this many others
+	-- Hits
+	hits: { HitRule }?,
+	-- Things that happen
+	when: { BoonRule }?,
+	-- The start of the battle
+	healing: number?, -- share added to every heal its side gets
+	sooner: { SKILL: number?, ULT: number? }?, -- turns; below zero is later
+}
+
+-- More damage or crit chance for hits that fit everything given. Not for the hits of
+-- passives, pets and boons themselves.
+export type HitRule = {
+	bonus: number?,
+	crit: number?,
+	per: ("LINK" | "ELEMENT" | "DEBUFF")?, -- for each chase before it in the chain, each
+	-- different element among those before it, or each debuff on the target
+	slot: KitSlot?,
+	from: number?, -- chase number
+	state: ComboState?, -- the target is in it
+	row: ("FRONT" | "BACK")?, -- where the attacker stands
+	helpless: boolean?, -- the attacker is Stunned, Frozen or asleep
+	leapt: boolean?, -- the chain has jumped to another enemy
+	vs: StatusId?,
+}
+
+-- LINK: one of the side's chases landed (`at` / `every` / `from`: which one of the chain).
+-- LAUNCH: an action of theirs launched someone. CHAIN: a chain is over (`from` / `at`: how
+-- long it was). ACTION: an action and its chain are over. KILL: an enemy fell in their
+-- action. FALL: one of their own fell. START, ROUND (`every`, `from`): of the battle.
+export type BoonMoment = "LINK" | "LAUNCH" | "CHAIN" | "ACTION" | "KILL" | "FALL" | "START" | "ROUND"
+export type BoonRule = {
+	on: BoonMoment,
+	at: number?,
+	from: number?,
+	every: number?,
+	state: ComboState?,
+	slot: KitSlot?,
+	effects: { Effect }, -- as in a passive; TARGETS is the chain's target, or the hero itself
 }
 
 export type StatusInstance = {
@@ -325,6 +385,7 @@ export type BattleOptions = {
 	secondSideShield: number?, -- share of max HP the non-opening side starts shielded for
 	pets: { [Side]: PetSnapshot }?,
 	field: FieldDef?,
+	boons: { [Side]: { Boon } }?,
 }
 
 export type Phase = "TURN_START" | "AWAIT_ACTION" | "ENDED"

@@ -4,6 +4,7 @@
 
 local BattleHost = require("../lib/BattleHost")
 local EventData = require("../../src/shared/Data/Events")
+local Page = require("../../tools/ui/preview/Page")
 local StageData = require("../../src/shared/Data/Stages")
 
 local STORY: { string } = {}
@@ -14,6 +15,22 @@ for _, chapter in StageData.chapters do
 end
 
 return function(t)
+	t.describe("The guide on the map", function()
+		t.it("keeps Skip tips off the map and the stage's page", function()
+			for _, device in { "desktop", "phone", "tablet" } do
+				local page = Page.new({ state = "at-1-3", device = device })
+				page:open("Stages")
+				page:step(1)
+				local skip = page:find("SkipGuide")
+				local bottom = skip.AbsolutePosition.Y + skip.AbsoluteSize.Y
+				t.expect(bottom <= page:find("Place").AbsolutePosition.Y).toBe(true)
+				t.expect(table.concat(page:problems(), "\n")).toBe("")
+				page:click("SkipGuide")
+				t.expect(page.server.state.profile.ftue.skipped).toBe(true)
+			end
+		end)
+	end)
+
 	local function title(stageId: string): string
 		local stage = StageData.get(stageId) :: any
 		return `{if stage.hard then "Hard " else ""}{stage.chapter}-{stage.index} {stage.name}`
@@ -23,7 +40,7 @@ return function(t)
 		return function(state: any)
 			local p = state.profile
 			p.settings.storyScenes = false -- tests/client/story
-			p.story.stars = {}
+			p.story.stars, p.ftue.seen = {}, {}
 			for i = 1, cleared do
 				p.story.stars[STORY[i]] = 3
 			end

@@ -87,7 +87,7 @@ function Hero.show(unit: any, note: string)
 		if chase then
 			local icons = Kit.chase(row, unitId, { Position = UDim2.fromOffset(72, 45), size = 22 })
 			local left = 80 + icons.Size.X.Offset
-			Kit.body(row, `Jumps in on {string.lower(MoveText.waitsFor(move))}`, {
+			Kit.body(row, `After {string.lower(MoveText.waitsFor(move))}`, {
 				Name = "When",
 				Position = UDim2.fromOffset(left, 45),
 				Size = UDim2.new(1, -10 - left, 0, 22),

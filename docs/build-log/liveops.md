@@ -104,6 +104,4 @@ Small edits outside live content:
   | 60 | 815,000 | 701,000 | 780,000 |
 
   The targets were raised during the same work (day 30 was 130,000 in the docs). If gold feels worthless, lower the `GOLD` in the `stars`, `levels` and `story` achievement tiers first.
-- **Title tiles** on the season track: the lock covers the first letters of two-line names. See `Tiles.cosmetic` in [Tiles.luau](../../src/client/UI/Tiles.luau); move the plate down when locked.
-- **Recolored Black Wolf** shows a few stray green pixels in some skins (`skin_black_wolf_*`). Try another hue in the recolor.
-- **Own units goal** stops at 12, though more units exist. Add tiers to `units` in `Quests.luau`; the test caps it at the roster size.
+- The covered titles, the specks on recolored Black Wolves and the "own units" goal that stopped at 12 are fixed, see [loosends](./loosends.md). The goal now grows by itself when upcoming units come out.

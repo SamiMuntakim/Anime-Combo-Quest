@@ -4,6 +4,7 @@
 -- shares is in server/Lib/RaidRoom; RaidService calls everything `internal`.
 
 local Calendar = require("../Calendar")
+local Codex = require("./Codex")
 local Counters = require("../Counters")
 local Ftue = require("./Ftue")
 local Ledger = require("../Ledger")
@@ -211,6 +212,7 @@ local function settle(p: Profile, ctx: Ctx, args: any): Result
 	if #raid.paid > PAID_KEPT then
 		table.remove(raid.paid, 1)
 	end
+	Codex.record(p, if boss.helper then { boss.id, boss.helper.id } else { boss.id }, args.won)
 	local tier = Raids.TIERS[#Raids.TIERS]
 	for _, def in Raids.TIERS do
 		tier = if def.id == args.tier then def else tier

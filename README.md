@@ -43,3 +43,4 @@ Setup (once): install [Rokit](https://github.com/rojo-rbx/rokit), then `rokit in
 - **Sync to Studio:** `rojo serve`, then click Connect in Studio's Rojo plugin.
 - **Run all checks** (format, lint, types, tests): `bash scripts/check.sh` — CI runs the same script on every push and PR.
 - **Tests only:** `lune run tests/run` (one after another, so it takes minutes; filter by file or name: `lune run tests/run client/shop`, `lune run tests/run rng`).
+- **Play the whole game headlessly:** `lune run tools/playthrough` (5 to 7 minutes; [what it checks](./docs/build-log/playthrough.md)).

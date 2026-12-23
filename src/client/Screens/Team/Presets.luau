@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Act = require("../../App/Act")
 local Draft = require("./Draft")
 local Kit = require("../../UI")
+local Store = require("../../App/Store")
 
 local Economy = require(ReplicatedStorage.Shared.Data.Economy)
 
@@ -16,7 +17,11 @@ local Presets = {}
 
 local function pickName(draft: Draft.Draft)
 	local window = Kit.window({ title = "TEAM NAME", size = Vector2.new(640, 330) })
-	for i, name in Economy.TEAM_NAMES do
+	local names = table.clone(Economy.TEAM_NAMES)
+	if not Store.flag("EVENTS") then
+		table.remove(names, table.find(names, "Event"))
+	end
+	for i, name in names do
 		Kit.button(window.body, {
 			Name = "Name" .. i,
 			Position = UDim2.fromOffset((i - 1) % 4 * 150, (i - 1) // 4 * 58),

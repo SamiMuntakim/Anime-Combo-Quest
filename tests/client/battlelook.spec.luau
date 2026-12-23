@@ -117,6 +117,16 @@ return function(t: any)
 		end)
 	end)
 
+	t.describe("The buttons", function()
+		t.it("lie over the boxes that make units tappable", function()
+			local hud = page:module("Screens/Battle/Rig").mount(page:find("Battle"))
+			local targets, buttons = hud.controls.targetLayer, hud.hud.root
+			t.expect(buttons.Parent).toBe(targets.Parent)
+			t.expect(buttons.ZIndex > targets.ZIndex).toBe(true)
+			t.expect(hud.controls.dock.ZIndex > buttons.ZIndex).toBe(true)
+		end)
+	end)
+
 	t.describe("Preview", function()
 		t.it("says why it can't click", function()
 			page:open("Pets")

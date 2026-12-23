@@ -15,16 +15,16 @@ local Teams = require(ReplicatedStorage.Shared.Meta.Domains.Teams)
 
 local Story = {}
 
-local REPORT_AFTER = 1 -- seconds; the battle's own request goes first
+local RETRY_AFTER = 1 -- seconds
 local REPORT_TRIES = 4
 
--- The furthest scene played on this visit: the save hears of it a moment later,
+-- The furthest scene played on this visit: the save may hear of it a moment later,
 -- or never if the connection is bad.
 local told = 0
 local heard: { [string]: boolean } = {} -- by `Story.once`
 
 -- The first fighter of the team, in the skin they wear.
-local function lead(): { unitId: string, skin: string? }
+function Story.lead(): { unitId: string, skin: string?, names: { [string]: string }? }
 	local profile = Store.profile
 	for _, unitId in Teams.active(profile).slots do
 		local unit = profile.roster[unitId]
@@ -36,9 +36,14 @@ local function lead(): { unitId: string, skin: string? }
 	return { unitId = unitId, skin = skin }
 end
 
+-- At once, or a player who leaves right after a scene would get it again. The server
+-- answers without waiting for anything, so it holds up no battle. It is BUSY itself
+-- while it counts a win.
 local function report(id: string, skipped: boolean)
-	for _ = 1, REPORT_TRIES do
-		task.wait(REPORT_AFTER)
+	for try = 1, REPORT_TRIES do
+		if try > 1 then
+			task.wait(RETRY_AFTER)
+		end
 		local result = Net.request("Story.saw", { scene = id, skipped = skipped })
 		if result.ok or not (result.err == "BUSY" or result.err == "RATE_LIMITED") then
 			return
@@ -56,7 +61,7 @@ function Story.tell(scene: StoryRules.Told?)
 		return
 	end
 	told = scene.mark
-	local finished = Kit.dialogue(scene.lines, lead(), scene.music)
+	local finished = Kit.dialogue(scene.lines, Story.lead(), scene.music)
 	task.spawn(report, scene.id, not finished)
 end
 
@@ -67,12 +72,12 @@ function Story.once(id: string, lines: Scenes.Scene, music: Scenes.Music?)
 		return
 	end
 	heard[id] = true
-	Kit.dialogue(lines, lead(), music)
+	Kit.dialogue(lines, Story.lead(), music)
 end
 
 -- The same again for the story log; nobody counts this. Yields.
 function Story.replay(lines: Scenes.Scene, music: Scenes.Music?)
-	Kit.dialogue(lines, lead(), music)
+	Kit.dialogue(lines, Story.lead(), music)
 end
 
 return Story

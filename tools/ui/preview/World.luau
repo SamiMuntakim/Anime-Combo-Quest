@@ -7,6 +7,7 @@ local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
 
+local Api = require("../../roblox_check_lib")
 local Instances = require("./Instances")
 local Layout = require("./Layout")
 local Signal = require("./Signal")
@@ -50,6 +51,7 @@ export type World = typeof(setmetatable(
 		sizes: { [any]: string }, -- last AbsoluteSize told to listeners
 		layout: () -> (),
 		spawn: (fn: any, ...any) -> (),
+		syncs: number, -- Sync messages so far
 		invoke: (name: string, args: any) -> any,
 		heard: (remote: string, ...any) -> (),
 	},
@@ -218,11 +220,13 @@ local function buildServices(self: World)
 	local host = self :: any
 	local game = Instances.new(host, "DataModel")
 	self.game = game
-	local function service(name: string, methods: { [string]: any }?, class: string?): any
-		local node = Instances.new(host, class or name)
+	local function service(name: string, methods: { [string]: any }?): any
+		local node = Instances.new(host, name)
 		node.Name = name
 		node.Parent = game
 		for key, value in methods or {} do
+			local problem = Api.problem(name, key)
+			assert(not problem, problem) -- the fake may not offer more than Roblox does
 			rawset(node, key, value)
 		end
 		self.services[name] = node
@@ -249,7 +253,10 @@ local function buildServices(self: World)
 	service("SoundService")
 	service("AssetService", {
 		CreateEditableImage = function(_, options: any): any
-			local image = Instances.new(host, "Folder") -- only its pixels matter
+			local size, most = options.Size, Api.LIMITS.image
+			assert(math.min(size.X, size.Y) >= 1 and math.max(size.X, size.Y) <= most, `an image of {size} is too big`)
+			assert(size.X % 1 == 0 and size.Y % 1 == 0, `an image of {size}`)
+			local image = Instances.new(host, "EditableImage")
 			Instances.state(image).pixels = {
 				width = options.Size.X,
 				height = options.Size.Y,
@@ -291,23 +298,23 @@ local function buildServices(self: World)
 		end,
 		PromptGamePassPurchaseFinished = Signal.new(self.spawn),
 		PromptProductPurchaseFinished = Signal.new(self.spawn),
-	}, "Folder")
+	})
 	service("StarterGui", {
 		SetCoreGuiEnabled = function() end,
 		SetCore = function() end,
 	})
-	service("TextService", {}, "Folder")
+	service("TextService")
 	service("TextChatService", {
 		WaitForChild = function(): any
-			return {}
+			return Instances.new(host, "ChatWindowConfiguration")
 		end,
-	}, "Folder")
+	})
 	service("HttpService", {
 		GenerateGUID = function(): string
 			self.timerCount += 1
 			return `guid{self.timerCount}`
 		end,
-	}, "Folder")
+	})
 
 	local players = service("Players")
 	local player = Instances.new(host, "Player", players)
@@ -342,6 +349,7 @@ function World.new(options: Options): World
 		loading = {},
 		environment = {},
 		sizes = {},
+		syncs = 0,
 		layout = function()
 			self:relayout()
 		end,
@@ -349,7 +357,9 @@ function World.new(options: Options): World
 			resume(self, toThread(fn), ...)
 		end,
 		invoke = function(name: string, args: any): any
-			return options.server(self, name, args)
+			local answer = options.server(self, name, args)
+			Api.checkPlain(answer, name)
+			return answer, self.syncs
 		end,
 		heard = function(remote: string, ...: any)
 			if options.heard then
@@ -361,11 +371,15 @@ function World.new(options: Options): World
 	local game = buildServices(self)
 	self.environment = {
 		game = game,
-		workspace = Instances.new(self :: any, "Folder"),
+		workspace = Instances.new(self :: any, "Workspace"),
 		task = taskLibrary(self),
 		Enum = Instances.Enum,
 		Instance = {
 			new = function(class: string, parent: any): any
+				local known = Api.class(class)
+				if not known or not known.creatable then
+					error(`Unable to create an Instance of type "{class}"`, 2)
+				end
 				return Instances.new(self :: any, class, parent)
 			end,
 		},
@@ -441,6 +455,22 @@ function World.new(options: Options): World
 	do
 		self.environment[name] = (roblox :: any)[name]
 	end
+	for _, name in { "ColorSequence", "NumberSequence" } do
+		local real = (roblox :: any)[name]
+		self.environment[name] = {
+			new = function(first: any, ...: any): any
+				if type(first) == "table" then
+					local count = #first
+					assert(count >= 2 and count <= 20, `{name} takes 2 to 20 keypoints, not {count}`)
+					assert(first[1].Time == 0 and first[count].Time == 1, `{name} must run from 0 to 1`)
+					for i = 2, count do
+						assert(first[i].Time >= first[i - 1].Time, `{name} keypoints are out of order`)
+					end
+				end
+				return real.new(first, ...)
+			end,
+		}
+	end
 	return self
 end
 
@@ -457,14 +487,21 @@ function World.boot(self: World)
 	self.spawn(function()
 		run(self, self:client())
 	end)
+	Signal.flush()
 end
 
 function World.sync(self: World, message: any)
+	Api.checkPlain(message, "Sync")
+	self.syncs += 1
+	message.n = self.syncs
 	Instances.fire(self.services.ReplicatedStorage.Net.Sync, "OnClientEvent", message)
 end
 
 -- A message on one of the two plaza events.
 function World.plaza(self: World, remote: string, message: any)
+	if type(message) ~= "buffer" then
+		Api.checkPlain(message, remote)
+	end
 	Instances.fire(self.services.ReplicatedStorage.Net[remote], "OnClientEvent", message)
 end
 
@@ -501,6 +538,7 @@ end
 function World.step(self: World, seconds: number, frame: number?)
 	local dt = frame or 1 / 30
 	local goal = self.clock + seconds
+	Signal.flush() -- what the test did since the last step
 	while self.clock < goal - 1e-9 do
 		self.clock += dt
 		table.sort(self.timers, function(a, b)
@@ -512,13 +550,16 @@ function World.step(self: World, seconds: number, frame: number?)
 		end
 		for _, timer in due do
 			timer.run()
+			Signal.flush()
 		end
 		for _, name in { "PreRender", "RenderStepped", "Heartbeat" } do
 			rawget(self.services.RunService, name):Fire(dt)
+			Signal.flush()
 		end
 		if self.dirty then
 			self:relayout()
 			announceSizes(self)
+			Signal.flush()
 		end
 	end
 end

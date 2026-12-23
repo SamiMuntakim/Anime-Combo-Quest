@@ -181,6 +181,7 @@ local function actor(parent: Frame, unitId: string, rarity: string, scale: numbe
 	local figure = Kit.figure(parent, {
 		unitId = unitId,
 		scale = scale,
+		whole = true,
 		shadow = false,
 		Position = UDim2.fromOffset(CENTER.X, CENTER.Y + 62 * scale),
 		ZIndex = 7,
@@ -467,6 +468,7 @@ function Reveal.play(pulls: { Pull }, options: Options): Handle
 			return
 		end
 		finished = true
+		window.sticky = false -- back closes the result, as it does every other window
 		if skip then
 			skip.root:Destroy()
 		end

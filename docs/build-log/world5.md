@@ -2,7 +2,7 @@
 
 > **Date:** 2026-12-22 · **State:** built headlessly, looked at in rendered pictures, never run in Studio · **Design doc:** [curseboundacademy.md](../worlds/curseboundacademy.md)
 >
-> **Replaced since:** `hp`, `atk` and star goals were tuned again for twelve teams, so the win, star and round numbers below are old. See [balance](./balance.md).
+> **Replaced since:** `hp`, `atk` and star goals were tuned again for many teams, and `power`, enemy levels and repeat rewards were raised, so the numbers for those below are old. See [balance](./balance.md) and, for what counts now, [pacing](./pacing.md).
 
 ## What it is
 Chapter 5, normal and Hard: ten enemies, 17 moves, ten stages with three battlefield rules, two bosses with phases, story scenes on six stages, a battle backdrop and a painted map. The Editor speaks for the first time.

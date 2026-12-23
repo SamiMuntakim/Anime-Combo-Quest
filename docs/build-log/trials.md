@@ -26,7 +26,7 @@ lune run tools/trial_check         # what broke; about 35 s for all, add t3 or t
 lune run tools/trial_check solve   # finds solutions again and saves them
 lune run tests/run trials
 ```
-Then look at `git diff tests/lib/TrialSolutions.luau`. If a solution changed, read that trial's second hint: it describes a solution in words and no test checks that it is still true.
+If a solution changed, the test "have second hints that were read against the solution of today" names the trial: its second hint describes the old one in words. Read it, correct it, and copy the new solution into [TrialHints.luau](../../tests/lib/TrialHints.luau).
 
 How to read a line of the output:
 - `share`: how much of random play solves it (`~` means sampled). Aim for about 10–50% in sets 1 and 2, 2–8% in set 5.
@@ -87,7 +87,6 @@ Don't add a ninth trial to an old set: the set bonus is paid when the last unsol
 
 ## Known problems and open questions
 - **Least slack:** `t2-05`, `t5-07` and `t5-08` break when the team loses more than 10% ATK, `t1-03` and `t5-05` at more than 15%. Look at these first after a nerf. Fix: a little less enemy `hp`.
-- **A second hint can go stale** without a failing test, see above.
 - **A unit taken out of `Units.roster`** makes the content test fail for its trials: swap the unit and solve again.
 - **`t4-08` is too big to try completely**, so its share is a sample.
 - Open: a trial with many `trial_start` and few solved `trial_result` needs a better hint. Nobody has set a limit for that yet.

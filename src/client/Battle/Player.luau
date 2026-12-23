@@ -74,6 +74,7 @@ export type Player = typeof(setmetatable(
 		lastCaster: Actor.Actor?,
 		hitting: Actor.Actor?, -- whom the move playing now is aimed at
 		immuneAt: { [Actor.Actor]: number }, -- when IMMUNE was last said over a unit
+		boonAt: { [string]: number }, -- when a boon's name was last said
 		favored: string?, -- whose passive just went off in this move, for the healing that follows
 		clones: { Actor.Actor },
 		tallies: { [Actor.Actor]: Fx.Tally }, -- damage totals for the move playing now
@@ -116,6 +117,7 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 		lastCaster = nil :: Actor.Actor?,
 		hitting = nil :: Actor.Actor?,
 		immuneAt = {},
+		boonAt = {},
 		favored = nil :: string?,
 		clones = {},
 		tallies = {},
@@ -508,7 +510,7 @@ end
 function Player.affected(self: Player, beat: Beat): { [string]: { Actor.Actor } }
 	local out: { [string]: { Actor.Actor } } = {}
 	for _, e in beat.after do
-		if e.type == "PASSIVE_TRIGGERED" then
+		if e.type == "PASSIVE_TRIGGERED" or e.type == "BOON_TRIGGERED" then
 			break
 		end
 		local key = if e.type == "HEAL_APPLIED"
@@ -572,6 +574,7 @@ function Player.setupUnits(self: Player, units: { Event }, pets: { [string]: Pet
 	self.shot, self.finalHit, self.hitting = nil, nil, nil
 	table.clear(self.actors)
 	table.clear(self.immuneAt)
+	table.clear(self.boonAt)
 	table.clear(self.clones)
 	self.callouts:clear()
 	for _, u in units do
@@ -801,6 +804,13 @@ function Player.handle(self: Player, e: Event)
 		self:callout(self.actors[e.unit], Theme.shout(e.name), Theme.GOLD)
 		if self.onPassive then
 			self.onPassive(e.unit)
+		end
+	elseif t == "BOON_TRIGGERED" then
+		-- Many boons answer to every chase; their name now and then is enough.
+		local said = self.boonAt[e.boon]
+		if not said or self.clock.now - said > 2.5 then
+			self.boonAt[e.boon] = self.clock.now
+			self:callout(self.actors[e.unit], Theme.shout(e.name), Color3.fromRGB(255, 150, 205))
 		end
 	elseif t == "STATUS_BLOCKED" or t == "COMBO_STATE_BLOCKED" or t == "DAMAGE_BLOCKED" then
 		local actor = self.actors[e.target]

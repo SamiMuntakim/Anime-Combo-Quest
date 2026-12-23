@@ -21,7 +21,13 @@
     },
     "StarterGui": {
       "$properties": {
+        "ClipsDescendantsSupportsRotation": "Enabled",
         "ScreenOrientation": "LandscapeSensor"
+      }
+    },
+    "Workspace": {
+      "$properties": {
+        "SignalBehavior": "Deferred"
       }
     },
     "Players": {

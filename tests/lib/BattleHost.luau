@@ -62,6 +62,10 @@ function BattleHost.install(server: any): Host
 		local result: any
 		if not mode then
 			settle.stageId = live.ticket.stageId
+			settle.team, settle.links = {}, replay.links
+			for i, unit in live.ticket.teamA do
+				settle.team[i] = unit.defId
+			end
 			result = server:run(world, "Stages.settle", settle, false)
 		elseif mode.kind == "SPAR" then
 			result = { ok = true, data = { stageId = live.ticket.stageId } }
@@ -71,6 +75,14 @@ function BattleHost.install(server: any): Host
 		elseif mode.kind == "HERO_STORY" then
 			local story = { stageId = live.ticket.stageId, won = replay.won }
 			result = server:run(world, "HeroStories.settle", story, false)
+		elseif mode.kind == "MARGIN" then
+			result = server:run(world, "Margins.settle", {
+				battleId = live.ticket.battleId,
+				won = replay.won,
+				chases = replay.chases,
+				rounds = replay.rounds,
+				hp = replay.hp,
+			}, false)
 		elseif mode.kind == "RAID" then
 			settle.damage = replay.damage
 			result = server.party:settle(world, live.ticket, settle)
@@ -120,6 +132,12 @@ function BattleHost.install(server: any): Host
 					{ stageId = args.stageId, battleId = battleId, seed = host.seed },
 					false
 				)
+				elseif string.find(args.stageId, "^margin%-") then self:run(
+					world,
+					"Margins.begin",
+					{ stageId = args.stageId, battleId = battleId, seed = host.seed },
+					false
+				)
 				else self:run(world, "Stages.begin", { stageId = args.stageId, seed = host.seed }, false)
 			host.seed += 1
 			if result.ok then
@@ -141,6 +159,8 @@ function BattleHost.install(server: any): Host
 			BattleTickets.abandon(tickets, PLAYER, args.battleId)
 			if left and left.ticket.mode and left.ticket.mode.kind == "RAID" then
 				self.party:abandon(world, args.battleId)
+			elseif left and left.ticket.mode and left.ticket.mode.kind == "MARGIN" then
+				self:run(world, "Margins.leave", { battleId = args.battleId }, false)
 			elseif left and left.ticket.mode and not LENT[left.ticket.mode.kind] then
 				self:run(world, "Arena.giveUp", { battleId = args.battleId }, false)
 			elseif left and not left.ticket.mode and not left.settled then

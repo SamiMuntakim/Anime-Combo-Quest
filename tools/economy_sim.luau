@@ -4,14 +4,19 @@
 -- session 1 and of some days, next to the targets in
 -- docs/04-economy-and-liveops/currency-and-sinks.md, and the day each chapter
 -- was won.
---   lune run tools/economy_sim [players=3] [battlesPerDay=12] [days=60] [cohort]
+--   lune run tools/economy_sim [players=3] [battlesPerDay=12] [days=60] [cohort] [trace]
 --
 -- They check in every day, claim what is ready, push the story, collect stars
 -- for chests, climb Infinite Waves, and with nothing new in reach play again
 -- what pays best. No events, seasons, arena or codes.
--- `cohort`: a part of a name below, to run only those. A minute for each player.
+-- `cohort`: a part of a name below, to run only those. `trace` also prints every day
+-- of every player: what they are up to, their power and what was new.
+-- Each player runs in a process of their own, so memory stays small. `AT_ONCE` says
+-- how many run side by side; with 1, twenty players take one to two minutes.
 
 local process = require("@lune/process")
+local serde = require("@lune/serde")
+local task = require("@lune/task")
 
 local Autoplay = require("../tests/lib/Autoplay")
 local Calendar = require("../src/shared/Meta/Calendar")
@@ -20,6 +25,8 @@ local Fixtures = require("../tests/lib/MetaFixtures")
 local Flags = require("../src/shared/Meta/Flags")
 local Gear = require("../src/shared/Data/Gear")
 local Meta = require("../src/shared/Meta")
+local PetData = require("../src/shared/Data/Pets")
+local Pets = require("../src/shared/Meta/Domains/Pets")
 local Profile = require("../src/shared/Meta/Profile")
 local Replay = require("../src/shared/Meta/Replay")
 local Snapshot = require("../src/shared/Content/Snapshot")
@@ -41,22 +48,25 @@ local COHORTS: { Cohort } = {
 	{ name = "VIP", passes = { PASS_VIP = true } },
 	{ name = "VIP + 2X DROPS", passes = { PASS_VIP = true, PASS_DOUBLE_DROPS = true, PASS_GEAR_BAG = true } },
 	{ name = "VIP, RESTRICTED", passes = { PASS_VIP = true }, restricted = true },
-	{ name = "FREE, GRADES NEVER COUNT", passes = {}, noGrades = true },
+	{ name = "GRADES NEVER COUNT", passes = {}, noGrades = true },
 }
 
 local DAYS = tonumber(process.args[3]) or 60
 local ONLY = process.args[4]
+local TRACE = process.args[5] == "trace"
+local STUBBORN = 4 -- defeats at one stage before somebody else gets a chance: two days
+local AT_ONCE = 1 -- up to the number of cores, if nothing else is running
 
 -- Cumulative, for a free player. `day` 0 is the first session.
 local TARGETS = {
 	{ name = "Session 1", day = 0, gems = 1250, gold = 4000, xp = 2200 },
 	{ name = "Day 1", day = 1, gems = 2000, gold = 15000, xp = 7000 },
-	{ name = "Day 7", day = 7, gems = 3900, gold = 95000, xp = 29000 },
-	{ name = "Day 14", day = 14, gems = 5800, gold = 190000, xp = 56000 },
-	{ name = "Day 21", day = 21, gems = 7700, gold = 290000, xp = 83000 },
-	{ name = "Day 30", day = 30, gems = 10000, gold = 410000, xp = 117000 },
-	{ name = "Day 45", day = 45, gems = 14400, gold = 620000, xp = 170000 },
-	{ name = "Day 60", day = 60, gems = 18100, gold = 780000, xp = 217000 },
+	{ name = "Day 7", day = 7, gems = 3900, gold = 90000, xp = 28000 },
+	{ name = "Day 14", day = 14, gems = 5800, gold = 165000, xp = 50000 },
+	{ name = "Day 21", day = 21, gems = 7700, gold = 260000, xp = 76000 },
+	{ name = "Day 30", day = 30, gems = 10000, gold = 365000, xp = 107000 },
+	{ name = "Day 45", day = 45, gems = 14400, gold = 570000, xp = 162000 },
+	{ name = "Day 60", day = 60, gems = 18100, gold = 770000, xp = 215000 },
 }
 -- When each chapter should be won by a free player who comes every day.
 local CHAPTER_DAYS = { "1", "1-3", "5-7", "9-11", "13-15", "18-20", "22-26", "28-32", "33-39", "40-50" }
@@ -77,7 +87,20 @@ local JUNK = { "COMMON", "REFINED" } -- what is salvaged when nobody needs it
 
 type Row = { [string]: number }
 
-local function newPlayer(cohort: Cohort, seed: number): ({ Row }, Row)
+-- One day of one player. `story` and `hard` are stages won for the first time,
+-- `waves` the best wave so far, `next` the story stage they are at.
+type Day = {
+	story: number,
+	hard: number,
+	stars: number,
+	waves: number,
+	power: number,
+	next: string,
+	lost: number,
+	team: string,
+}
+
+local function newPlayer(cohort: Cohort, seed: number): ({ Row }, Row, { Day })
 	local flags = Flags.resolve(true)
 	flags.EVENTS, flags.SEASON_PASS, flags.FEATURED_BANNER = false, false, false
 	local ctx = Fixtures.ctx({
@@ -197,6 +220,49 @@ local function newPlayer(cohort: Cohort, seed: number): ({ Row }, Row)
 			end
 		end
 		return out
+	end
+
+	-- Somebody from the bench for one fight: a tank if there is none, or the strongest.
+	-- They take the gear of the weakest who doesn't heal or guard, until `back`.
+	local standIn: { id: string, instead: string }? = nil
+	local function back()
+		local i = if standIn then table.find(team(), standIn.id) else nil
+		if standIn and i then
+			for _, slot in { "WEAPON", "CHARM" } do
+				run("Gear.unequip", { unitId = standIn.id, slot = slot })
+			end
+			team()[i] = standIn.instead
+		end
+		standIn = nil
+	end
+	local function reserve()
+		local out, tank = 1, false
+		local function strength(id: string): number
+			return Snapshot.unitPower(p, id, { weapon = "-", charm = "-" })
+		end
+		for i, id in team() do
+			tank = tank or Units.byId[id].role == "TANK"
+			if sustains(team()[out]) or (not sustains(id) and strength(id) < strength(team()[out])) then
+				out = i
+			end
+		end
+		local best: string?, most = nil, strength(team()[out]) * 0.6
+		for _, id in Units.roster do
+			if p.roster[id] and not table.find(team(), id) then
+				local worth = strength(id) * (if not tank and Units.byId[id].role == "TANK" then 2 else 1)
+				if worth > most then
+					best, most = id, worth
+				end
+			end
+		end
+		if best then
+			for _, slot in { "WEAPON", "CHARM" } do
+				run("Gear.unequip", { unitId = team()[out], slot = slot })
+			end
+			standIn = { id = best, instead = team()[out] }
+			team()[out] = best
+			run("Gear.equipBest", { unitId = best })
+		end
 	end
 
 	-- Gear the team has no use for becomes ore.
@@ -365,6 +431,29 @@ local function newPlayer(cohort: Cohort, seed: number): ({ Row }, Row)
 		end
 	end
 
+	-- The Den's rarest that can be had, and the best one comes along. Never fused.
+	local function pets()
+		local offers = Pets.den(p, ctx).offers
+		while Pets.canHatch(p, ctx) do
+			for i = #offers, 1, -1 do
+				run("Pets.hatch", { petId = offers[i].petId })
+			end
+			offers = Pets.den(p, ctx).offers
+		end
+		local best: string? = nil
+		for _, uid in Pets.list(p) do
+			local function worth(id: string): number
+				return RANK[PetData.byId[p.pets.owned[id].petId].rarity]
+			end
+			if best == nil or worth(uid) > worth(best) then
+				best = uid
+			end
+		end
+		if best then
+			run("Pets.equip", { uid = best })
+		end
+	end
+
 	local function battle(stageId: string): boolean
 		nextSeed += 1
 		local begun = run("Stages.begin", { stageId = stageId, seed = nextSeed })
@@ -381,29 +470,40 @@ local function newPlayer(cohort: Cohort, seed: number): ({ Row }, Row)
 		})
 		battles += 1
 		losses += if out.won then 0 else 1
+		back()
 		claimAll()
 		upgrade()
 		salvage()
+		if out.won then
+			pets()
+		end
 		return out.won
 	end
 
 	-- What this player would do next.
+	-- A new stage that beat them twice today can wait for tomorrow or for a stronger
+	-- team. Every new go is in another order.
 	local lost: { [string]: number } = {} -- stage -> team power it was too hard for
+	local triedOn: { [string]: number } = {} -- stage -> the last day it was tried
 	local second: { [string]: boolean } = {}
+	local goes: { [string]: number } = {}
 	local tries: { [string]: number } = {} -- goes at the stars that are missing
 	local function nextBattle(turn: number): string
 		local power = Snapshot.teamPower(p, team())
 		local function ready(stageId: string?): boolean
 			return stageId ~= nil and power > (lost[stageId] or 0) * 1.03
 		end
+		local function again(stageId: string?): boolean
+			return ready(stageId) or stageId ~= nil and triedOn[stageId] ~= day
+		end
 		local push = Stages.nextStory(p)
-		if ready(push) then
+		if again(push) then
 			return push :: string
 		end
 		for _, chapter in StageData.hard do
 			local stageId = Stages.nextIn(p, chapter)
 			if stageId and Stages.unlocked(p, StageData.get(stageId) :: StageData.StageDef) then
-				if ready(stageId) and power >= (StageData.get(stageId :: string) :: StageData.StageDef).power * 0.9 then
+				if again(stageId) and power >= (StageData.get(stageId :: string) :: StageData.StageDef).power * 0.9 then
 					return stageId :: string
 				end
 			end
@@ -449,10 +549,19 @@ local function newPlayer(cohort: Cohort, seed: number): ({ Row }, Row)
 			if stage.kind == "STORY" and before > 0 then
 				tries[stageId] = (tries[stageId] or 0) + 1
 			end
+			if stage.kind == "STORY" and before == 0 and goes[stageId] then
+				if goes[stageId] >= STUBBORN and goes[stageId] % 2 == 0 then
+					reserve()
+				end
+				arrange(goes[stageId] // 2 + 1)
+			end
+			triedOn[stageId] = day
 			local won = battle(stageId)
+			if stage.kind == "STORY" and before == 0 and not won then
+				goes[stageId] = (goes[stageId] or 0) + 1
+			end
 			if stage.kind == "STORY" and before == 0 and not won and not second[stageId] then
-				second[stageId] = true -- once more at once, in another order
-				arrange(2)
+				second[stageId] = true -- once more at once
 			elseif not won or (stage.kind == "STORY" and Stages.stars(p, stageId) == before) then
 				lost[stageId], second[stageId] = Snapshot.teamPower(p, team()), nil
 				arrange(1)
@@ -534,6 +643,29 @@ local function newPlayer(cohort: Cohort, seed: number): ({ Row }, Row)
 		upgrade()
 	end
 
+	local diary: { Day } = {}
+	local function write()
+		local entry: Day = {
+			story = 0,
+			hard = 0,
+			stars = 0,
+			waves = p.waves.best,
+			power = Snapshot.teamPower(p, team()),
+			next = Stages.nextStory(p) or "-",
+			lost = losses,
+			team = table.concat(team(), " "),
+		}
+		for stageId, stars in p.story.stars do
+			entry.stars += stars
+			if string.sub(stageId, 1, 1) == "h" then
+				entry.hard += 1
+			else
+				entry.story += 1
+			end
+		end
+		table.insert(diary, entry)
+	end
+
 	local rows: { Row } = {}
 	run("Ftue.finishPrologue", {})
 	startDay()
@@ -545,12 +677,14 @@ local function newPlayer(cohort: Cohort, seed: number): ({ Row }, Row)
 	play(DAY_1_BATTLES - SESSION_BATTLES)
 	endDay()
 	rows[2] = report()
+	write()
 	while day < DAYS do
 		ctx.now += Calendar.DAY
 		day += 1
 		startDay()
 		play(BATTLES_PER_DAY)
 		endDay()
+		write()
 		if table.find(SAMPLED, day) then
 			table.insert(rows, report())
 		end
@@ -558,7 +692,61 @@ local function newPlayer(cohort: Cohort, seed: number): ({ Row }, Row)
 	for what, on in first do
 		rows[#rows]["first " .. what] = on
 	end
-	return rows, sources
+	return rows, sources, diary
+end
+
+-- A child: plays one player and prints everything as JSON.
+if process.args[1] == "player" then
+	local rows, sources, diary =
+		newPlayer(COHORTS[tonumber(process.args[4]) :: number], tonumber(process.args[5]) :: number)
+	print(serde.encode("json", { rows = rows, sources = sources, diary = diary }))
+	process.exit(0)
+end
+
+local function playAll(cohort: number): { any }
+	local out: { any }, started, done = {}, 0, 0
+	local failed: string? = nil
+	for _ = 1, math.min(AT_ONCE, PLAYERS) do
+		task.spawn(function()
+			while started < PLAYERS do
+				started += 1
+				local i = started
+				local args = { "run", "tools/economy_sim", "player", tostring(BATTLES_PER_DAY), tostring(DAYS) }
+				table.insert(args, tostring(cohort))
+				table.insert(args, tostring(i))
+				local ran, result: any = pcall(process.exec, "lune", args)
+				if not ran or not result.ok then
+					failed = if ran then result.stderr else `{result} (is lune on the PATH?)`
+					return
+				end
+				out[i] = serde.decode("json", result.stdout)
+				done += 1
+			end
+		end)
+	end
+	while done < PLAYERS do
+		task.wait(0.05)
+		assert(not failed, failed)
+	end
+	return out
+end
+
+-- The longest row of days in which nothing `of` counts went up, and how many such
+-- days there were in all, until the story was won or the time was over.
+local function wait(diary: { Day }, of: (Day) -> number): (number, number)
+	local longest, streak, all = 0, 0, 0
+	for i = 2, #diary do
+		if diary[i - 1].next == "-" then
+			break
+		elseif of(diary[i]) > of(diary[i - 1]) then
+			streak = 0
+		else
+			streak += 1
+			all += 1
+			longest = math.max(longest, streak)
+		end
+	end
+	return longest, all
 end
 
 local function average(all: { Row }, key: string): number
@@ -570,19 +758,19 @@ local function average(all: { Row }, key: string): number
 end
 
 print(`{PLAYERS} players each, {BATTLES_PER_DAY} battles a day. Averages since the start; targets for free players.`)
-for _, cohort in COHORTS do
+for which, cohort in COHORTS do
 	if ONLY and not string.find(cohort.name, ONLY, 1, true) then
 		continue
 	end
 	local days: { { Row } } = {}
 	local sources: { Row } = {}
-	for i = 1, PLAYERS do
-		local rows, from = newPlayer(cohort, i)
-		for when, row in rows do
+	local played = playAll(which)
+	for i, player in played do
+		for when, row in player.rows do
 			days[when] = days[when] or {}
 			days[when][i] = row
 		end
-		sources[i] = from
+		sources[i] = player.sources
 	end
 	print("")
 	print(`== {cohort.name}`)
@@ -637,15 +825,37 @@ for _, cohort in COHORTS do
 	print(`Days until the first (one number for each player, - for not within {DAYS} days):`)
 	local last = days[#days]
 	local function when(what: string, goal: string?)
-		local words = {}
-		for _, row in last do
+		local words, sorted = {}, {}
+		for i, row in last do
+			sorted[i] = row["first " .. what] or 999
 			table.insert(words, tostring(row["first " .. what] or "-"))
 		end
+		table.sort(sorted)
+		local middle = (sorted[(#sorted + 1) // 2] + sorted[#sorted // 2 + 1]) / 2
+		table.insert(words, if middle < 999 then `| median {middle}` else "| median -")
 		print(string.format("  %-16s %-14s %s", what, table.concat(words, "  "), if goal then `({goal})` else ""))
 	end
 	for id in StageData.chapters do
 		when(`chapter {id}`, CHAPTER_DAYS[id])
 	end
+	print("Until the story is won, longest row of days without (and how many such days in all):")
+	local function waits(what: string, of: (Day) -> number)
+		local words = {}
+		for _, player in played do
+			table.insert(words, string.format("%d (%d)", wait(player.diary, of)))
+		end
+		print(string.format("  %-31s %s", what, table.concat(words, "  ")))
+	end
+	waits("a new story stage", function(day)
+		return day.story
+	end)
+	waits("a new stage, Hard Mode too", function(day)
+		return day.story + day.hard
+	end)
+	waits("anything new: stage, star, wave", function(day)
+		return day.story + day.hard + day.stars + day.waves
+	end)
+	print("When what was won:")
 	for id in StageData.hard do
 		when(`chapter {id} Hard`)
 	end
@@ -668,6 +878,33 @@ for _, cohort in COHORTS do
 		end
 		for _, key in Table.sortedKeys(totals) do
 			print(string.format("  %-28s %7.0f", key, totals[key]))
+		end
+	end
+	if TRACE then
+		for i, player in played do
+			print(`Player {i}:`)
+			for day, d in player.diary do
+				local line =
+					"  day %2d  power %5d  at %-6s (%s)  +%d story, %d hard, wave %d, %d stars, %d lost so far  %s"
+				local stage = StageData.get(d.next)
+				local before = player.diary[day - 1] or { story = 0, hard = 0 }
+				local asks = if stage then tostring(stage.power) else "-"
+				print(
+					string.format(
+						line,
+						day,
+						d.power,
+						d.next,
+						asks,
+						d.story - before.story,
+						d.hard - before.hard,
+						d.waves,
+						d.stars,
+						d.lost,
+						d.team
+					)
+				)
+			end
 		end
 	end
 end

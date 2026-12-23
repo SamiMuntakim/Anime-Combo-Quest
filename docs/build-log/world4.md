@@ -2,7 +2,7 @@
 
 > **Date:** 2026-12-22 · **State:** built headlessly, looked at in rendered pictures, never run in Studio · **Design doc:** [midnightrailway.md](../worlds/midnightrailway.md)
 >
-> **Replaced since:** `hp`, `atk` and star goals were tuned again for twelve teams, so the win, star and round numbers below are old. See [balance](./balance.md).
+> **Replaced since:** `hp`, `atk` and star goals were tuned again for many teams, and `power`, enemy levels and repeat rewards were raised, so the numbers for those below are old. See [balance](./balance.md) and, for what counts now, [pacing](./pacing.md).
 
 ## What it is
 Chapter 4: ten stages with ten enemies of its own, three battlefield rules, two bosses, story scenes, a battle backdrop and a painted map. It replaces the placeholders that [progression](./progression.md) left. Power, levels and rewards are unchanged.
@@ -48,6 +48,6 @@ Chapter 4: ten stages with ten enemies of its own, three battlefield rules, two 
 
 ## Known problems and open questions
 - Offsets come from `Look.at` in [Look.luau](../../src/client/Battle/Worlds/Look.luau), which also works in plain Lune ([battlelook](./battlelook.md)).
-- **Second star.** Without losing anybody the starters on Auto win 0 to 32% of these stages. Better teams and players do better; chapters 1 and 2 look the same.
+- **Second star:** done. The middle team gets it in at least 20% of the ordinary stages' battles ([pacing](./pacing.md)).
 - **Borrowed art** misses the props the names promise. The list is in the design doc.
 - **Vesper is only mentioned by name** in the intro. If chapter 3 renames the judge, change that line.

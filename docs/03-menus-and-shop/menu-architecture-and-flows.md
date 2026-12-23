@@ -24,7 +24,7 @@ Hub ─┬─ PLAY ──────► Stages ─┬─ tab STORY: map ─┬�
      │                       │                  └─ FIGHT ► Battle
      │                       ├─ tab WAVES, tab EVENT (while its stages are open)
      │                       └─ ALL MODES ► Modes
-     ├─ Modes ─────► Events, Infinite Waves, Combo Trials, Hard Mode, Hero Stories, Arena, Raids, and the next locked one
+     ├─ Modes ─────► Events, Infinite Waves, Combo Trials, Hard Mode, Hero Stories, Arena, Raids, The Margins, and the next locked one; the Codex as a row below
      ├─ TEAM, UNITS (► GEAR BAG ► SET), SUMMON, SHOP
      ├─ Quests, Check-in, Inbox, Best, Settings (► Codes)
      ├─ Event, Season, Pets, Auction
@@ -75,6 +75,7 @@ Since Auto handles execution, **Team Builder is where players make meaningful de
 | Another world | `Play` → world's name → world | **3** |
 | Infinite Waves | `Play` → `Waves` → `Fight` | **3** |
 | Combo Trial | `Modes` → `Combo Trials` → `Start` | **3** |
+| Run in The Margins | `Modes` → `The Margins` → `Start` | **3** |
 | Hero Story | `Modes` → `Hero Stories` → `Next: ...` | **3** |
 | Arena | `Modes` → `Arena` → `Fight` | **3** |
 | Raid | `Modes` → `Raids` → `Open` or `Join` | **3** |

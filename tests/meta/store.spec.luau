@@ -534,11 +534,37 @@ return function(t)
 
 		t.it("sells a season's premium only while it runs", function()
 			local p = setup()
+			p.ftue.step, p.story.stars["s3-02"] = "DONE", 1
 			local season = Seasons.list[1]
 			local sku = `{string.upper(season.id)}_PREMIUM`
 			t.expect(err(p, shop({ now = season.startsAt - 1 }), sku)).toBe("NOT_AVAILABLE")
 			t.expect(err(p, shop({ now = season.startsAt }), sku)).toBe(nil)
 			t.expect(err(p, shop({ now = season.endsAt }), sku)).toBe("NOT_AVAILABLE")
+		end)
+
+		t.it("offers a season's premium only to those who can open the Season", function()
+			local p = setup()
+			local season = Seasons.list[1]
+			local sku = `{string.upper(season.id)}_PREMIUM`
+			local ctx = shop({ now = season.startsAt })
+			local function onShelf(): boolean
+				for _, section in Store.shelf(p, ctx, {}) do
+					if section.id == "SEASON" then
+						return true
+					end
+				end
+				return false
+			end
+			p.story.stars = { ["s1-10"] = 3 }
+			t.expect(err(p, ctx, sku)).toBe("SEASON_LOCKED")
+			t.expect(onShelf()).toBe(false)
+			local gift = Products.giftFor[sku]
+			if gift then
+				t.expect(Store.canGift(p, ctx, gift, false).err).toBe("FRIEND_NO_SEASON")
+			end
+			p.ftue.step, p.story.stars["s3-02"] = "DONE", 1
+			t.expect(err(p, ctx, sku)).toBe(nil)
+			t.expect(onShelf()).toBe(true)
 		end)
 
 		t.it("stops at 45 queued celebration minutes", function()

@@ -1,6 +1,8 @@
 # Story balance for every team
 
 > **Date:** 2026-12-22 · **State:** built headlessly, measured on Auto, never played in Studio · **Design doc:** [modes-and-social.md](../01-gameplay/modes-and-social.md) §3.1, [currency-and-sinks.md](../04-economy-and-liveops/currency-and-sinks.md) §3.2
+>
+> **Replaced since:** `power`, `level`, `hp`, `atk` and star goals of chapters 3 to 10, the levels for awakening 4 and 5, the level cap of chapters 1 and 10, three more teams, the days and the income. The costs and the way to work still count. Current numbers: [pacing](./pacing.md).
 
 ## What it is
 Chapters 1 to 10, normal and Hard, had been tuned with the four starters only, and other sensible teams lost up to every battle at the power asked. All 200 stages are now tuned against twelve teams. Late levels and awakenings cost more, because easier stages would have sent players through the story too fast.
@@ -90,11 +92,10 @@ All on Auto unless it says otherwise.
 - **Nobody has checked:** real players, Studio, or whether the new star goals are fun.
 
 ## Known problems and open questions
-- **Chapters 3 to 8 still come early:** chapter 3 on day 2 to 4 (goal 5 to 7), chapter 5 on day 6 to 16 (goal 13 to 15), chapter 7 around day 17 (goal 22 to 26). A summoned team needs far less than an ordinary one, and pulls differ. More cost mostly hits the unlucky. The clean fix is more `power` in chapters 3 to 7, then tuning again.
-- **Awakening 5 and level 60 are out of reach within 60 days** at 12 battles a day. If that is too slow, lower the fifth tier in `AWAKEN`.
-- **Heavy players** (45 battles a day) finish chapter 10 on day 10 to 20. `REPEATS_FULL` and `REPEATS_HALF` are the brake.
-- **One of the ten simulated players didn't finish chapter 10 in 60 days.**
+- **Chapters 3 to 8 came early:** fixed with more `power` and a more lifelike simulated player ([pacing](./pacing.md)).
+- **Awakening 5 was out of reach within 60 days:** tiers 4 and 5 now ask for level 40 and 50 ([pacing](./pacing.md)).
+- **Heavy players** (45 battles a day) finish chapter 10 on day 14 to 23. `REPEATS_FULL` and `REPEATS_HALF` are the brake.
 - **Foxtide is the weakest team** (Tidebreaker, Orange Fox Ninja, Yellow Flash, Jade Empress; no tank, many small hits): 80 to 94% per chapter. High DEF hurts it most. By hand it gains little in 4-10 and 5-7.
 - **Playing Headline (7-5) by "thinking ahead" is worse than Auto for the starters.** Either the search is too short or Auto suits her; not looked into.
-- **Second star:** at the bosses 11 to 87% for the median team, except normal 4-10 (9%). 40 ordinary stages are at 10% or less, 23 of them at 0%, on Auto; not worked on. `team_check` prints the rate; lower `atk` there first, but watch the starters' limit at 75% power.
+- **Second star:** done, at least 20% at ordinary stages and 10% at bosses for the median team ([pacing](./pacing.md)).
 - **A little above the power asked a team can do worse:** the lists of who is hit first shift. Seen in h8-10, where Mythics fell to 18% at 107% power; 8-7 Embers 53% at 103%.

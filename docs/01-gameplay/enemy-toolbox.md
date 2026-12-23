@@ -103,12 +103,13 @@ Three are new. The others are in [CONTRACTS.md §1.2](../CONTRACTS.md).
 | Status | Does | Lasts |
 |---|---|---|
 | `FREEZE` | Loses its next turn, can't chase or counterattack. The next move that hurts it does **+50%** and breaks the ice | 1 turn, always |
-| `SLEEP` | Loses its turns, can't chase or counterattack. **Any** hit wakes it, with no bonus. Burn and Poison don't | 2 turns, or `duration` |
+| `SLEEP` | Loses its turns, can't chase or counterattack. **Any** hit wakes it, with no bonus. Burn, Poison and a pet's own hits don't | 2 turns, or `duration` |
 | `MARK` | The next **chase** that hits it does **+40%** and uses the Mark up | 2 turns, or `duration` |
 
 - `amount` changes the bonus: `{ op = "STATUS", status = "MARK", amount = 0.6 }`.
 - After losing a turn to Stun, Charm, Freeze or Sleep, a unit is immune to all four for 1 turn. Nobody can be locked out of the whole fight.
 - Freeze and Sleep can't be stacked or made longer.
+- They take the *next* turn. A unit that is stopped by something its own `onTurns` or `reviveAlly` set off (an answering `onStatusReceived`, a phase) still acts, and loses the turn after. Nothing in the game does that today.
 - **Put `DAMAGE` before `FREEZE` or `SLEEP`** in a move. The other way round, the move breaks its own ice.
 - Cleanse takes off, in this order: Stun, Freeze, Sleep, Charm, Silence, Provoke, Poison, Burn, Mark, Defense Down, Attack Down.
 - Auto leaves sleepers alone, breaks ice with Skills and Ults, and chases into Marks.

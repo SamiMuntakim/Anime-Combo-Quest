@@ -88,6 +88,24 @@ end
 
 type Portrait = { x: number, y: number, size: number, faceX: number, faceY: number, faceSize: number? }
 
+-- One small picture that holds both the portrait and the face, and its corner in the sheet.
+local function headOf(defId: string, skin: Sprites.Skin?): (any, number, number)
+	local at = (IconData.portraits :: { [string]: Portrait })[Manifests.sheetOf(defId)]
+	if not at then
+		return nil, 0, 0
+	end
+	local faceSize = at.faceSize or FACE
+	local left, top = math.min(at.x, at.faceX), math.min(at.y, at.faceY)
+	local right = math.max(at.x + at.size, at.faceX + faceSize)
+	local bottom = math.max(at.y + at.size, at.faceY + faceSize)
+	return Sprites.head(defId, skin, left, top, right - left, bottom - top), left, top
+end
+
+-- Draws a unit's head before it is needed.
+function Icons.load(defId: string)
+	headOf(defId)
+end
+
 local function setHead(
 	label: ImageLabel,
 	defId: string,
@@ -97,16 +115,16 @@ local function setHead(
 	skin: Sprites.Skin?
 )
 	local at = (IconData.portraits :: { [string]: Portrait })[Manifests.sheetOf(defId)]
-	local sheet = if at then Sprites.get(defId, skin) else nil
-	if not at or not sheet then
+	local content, left, top = headOf(defId, skin)
+	if not content then
 		Icons.setGlyph(label, element)
 		return
 	end
 	local crop: Crop = if close
-		then { x = at.faceX, y = at.faceY, size = at.faceSize or FACE }
-		else { x = at.x, y = at.y, size = at.size }
+		then { x = at.faceX - left, y = at.faceY - top, size = at.faceSize or FACE }
+		else { x = at.x - left, y = at.y - top, size = at.size }
 	label.Visible = true
-	setCrop(label, sheet.content, crop)
+	setCrop(label, content, crop)
 	if look < 0 then
 		label.ImageRectOffset += Vector2.new(crop.size, 0)
 		label.ImageRectSize = Vector2.new(-crop.size, crop.size)

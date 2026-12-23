@@ -2,7 +2,7 @@
 
 > **Date:** 2026-12-22 · **State:** built headlessly, looked at in renders, never run in Studio · **Design doc:** [lastrampart.md](../worlds/lastrampart.md)
 >
-> **Replaced since:** `hp`, `atk` and star goals were tuned again for twelve teams, so the win, star and round numbers below are old. See [balance](./balance.md).
+> **Replaced since:** `hp`, `atk` and star goals were tuned again for many teams, and `power`, enemy levels and repeat rewards were raised, so the numbers for those below are old. See [balance](./balance.md) and, for what counts now, [pacing](./pacing.md).
 
 ## What it is
 The sixth story world: ten stages (and the same in Hard Mode), eight mobs, two bosses, scenes, a battle backdrop and a map. It has the first enemies outside raids that are drawn giant.
@@ -56,6 +56,6 @@ Nobody has checked: Studio, a real phone, texts with children.
 
 ## Known problems and open questions
 - **6-8 was a wall for one team** (Tidebreaker, Orange Fox Ninja, Yellow Flash, Jade Empress). Fixed: Wally has 100 DEF and takes 30% for his friends ([balance](./balance.md)).
-- **Second star:** the starters rarely keep everyone standing in 6-3 and 6-5 (3–5%), and in Hard Mode in 6-1 and 6-7.
+- **Second star:** done for the middle team ([pacing](./pacing.md)).
 - **Tiny still has horns and an axe** from the raid art, against his character. Waits for real sprites.
 - **Giants with friends** need a change in `Stage.home`: without the extra step outwards (`GIANT_STEP`) a giant in slot 3 should clear PAUSE. Not tried.

@@ -2,7 +2,7 @@
 
 > **Date:** 2026-12-22 · **State:** built headlessly, looked at in desktop renders, never run in Studio · **Design doc:** [progression-gear-pets.md](../01-gameplay/progression-gear-pets.md), [currency-and-sinks.md](../04-economy-and-liveops/currency-and-sinks.md)
 >
-> **Replaced since:** late level costs start at level 22, awakening costs 25/100/250/350/450 Shards, and the stages have other `hp` and `atk`. The days, Gold and levels measured below are from before that; the current ones are in [balance](./balance.md).
+> **Replaced since:** late level costs start at level 22, awakening costs 25/100/250/350/450 Shards, and the stages have other `hp` and `atk`. The days, Gold and levels measured below are from before that; the same goes for the level cap (every chapter gives 5 now) and the level for awakening 4 and 5 (now 40 and 50). The current numbers are in [pacing](./pacing.md).
 
 ## What it is
 The power curve that carries the story from 2 to 10 chapters over about 40 to 50 days. The story raises the level cap from 30 to 80, units awaken up to 5 times, gear has a fourth quality (`ASTRAL`), raids a fourth difficulty (`ULTRA`), and Infinite Waves stay winnable past 60. Chapters 3 to 10 have their real power, enemy levels and rewards, but placeholder enemies and texts.
@@ -104,8 +104,7 @@ The rise over the old game is the eight new chapters: first wins, chests, and re
 ## Known problems and open questions
 - **The pace varies a lot between players.** Chapter 5 fell between day 7 and day 28, chapter 10 between day 37 and 55, depending on the units pulled. Chapters 7 and 8 come only a day apart. Look at the steps in `power` from chapter 6 to 8. Tune after the real enemies are in.
 - **Heavy players run through the story.** With 45 battles a day chapter 10 falls on day 13 to 19, and the team is at level 80 around day 30, with 1.1 million Gold earned. `REPEATS_FULL` and `REPEATS_HALF` in `Economy` are the brake; lower them if that is too fast.
-- **Ordinary players don't reach level 80 in 60 days** (about 73), so the last ten levels serve waves and Hard Mode.
-- **Chapters 3–10 are placeholders:** enemies come from chapter 2 and texts say "Not written yet." Their `hp` and `atk` fit those enemies only and must be tuned again for the real ones.
+- **Ordinary players don't reach level 80 in 60 days** (about 54 now), so the last ten levels serve waves and Hard Mode.
 - **Free Gems are near the top of the range.** Any new Gem source needs a cut elsewhere; `tests/content/liveops` guards the budget.
 - **Ultra pays no Gems** and is out of reach before about chapter 9 (15–45% for a month-three team). The card shows the power it asks for.
-- **`stage_check waves` prints waves 1–70 only.** For later waves, use the tests in `meta/stages` or extend the loop.
+- `stage_check waves` prints all 200 waves by now.

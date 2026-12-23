@@ -29,22 +29,22 @@
 
 ### 3.1 Unit Leveling & Grades
 
-- [x] **The level cap grows with the story:** 30 at the start, +5 for beating the boss of each of chapters 2 to 9, +10 for chapter 10. So 70 when chapter 10 opens and 80 at the end. Nothing saves it: `Upgrades.levelCap` works it out from the story stars and is the only place that knows it (`Economy.LEVEL_CAP_START`, `LEVEL_CAP_GAIN`). A unit at the top is told which boss raises it.
+- [x] **The level cap grows with the story:** 30 at the start, +5 for beating the boss of each chapter. So 75 when chapter 10 opens and 80 at the end. Nothing saves it: `Upgrades.levelCap` works it out from the story stars and is the only place that knows it (`Economy.LEVEL_CAP_START`, `LEVEL_CAP_GAIN`). A unit at the top is told which boss raises it.
 - [x] From level L to L+1: `10 + 5L` Training XP and `20 + 10L` Gold. From level 22 on, `450 + 45(L-22)` XP and `1,300 + 135(L-22)` Gold come on top: 570 XP and 1,540 Gold at 22, 970 and 2,700 at 30, 2,920 and 8,355 at 69. Level 1 to 30 costs 7,325 XP and 19,110 Gold. The higher cap is a goal for weeks, not for one evening.
 - [x] Level +1 / +5 / Max, with the new stats shown first.
 - [x] **Grades (PRD D-05):** getting a unit again raises its grade, up to 5. Each grade gives +2% HP, ATK and DEF. The Units screen shows them as five gems, with what the next one gives and how many spare copies there are. All content is balanced for grade 0.
 
 ### 3.2 Awakening System
 
-Five tiers, paid with shards and Gold. Never with duplicates. The last two also ask for a level, so they belong to chapters 5 and 8.
+Five tiers, paid with shards and Gold. Never with duplicates. The last two also ask for a level, so they belong to the second month: a free player reaches them around day 38 and from day 46 on.
 
 | Tier | Cost | What it does |
 |---|---|---|
 | 1 | 25 Shards, 500 Gold | The passive gets 20% stronger. A passive without numbers gets a small extra instead (`Content/Awakening.luau`). |
 | 2 | 100 Shards, 1,000 Gold | The Ult's damage, healing and shields +10% |
 | 3 | 250 Shards, 2,000 Gold | +5% HP, ATK and DEF |
-| 4 | 350 Shards, 5,000 Gold, level 45 | The Skill's damage, healing and shields +10%. A Skill without numbers gets a small Shield instead. |
-| 5 | 450 Shards, 12,000 Gold, level 60 | +5% HP, ATK and DEF again |
+| 4 | 350 Shards, 5,000 Gold, level 40 | The Skill's damage, healing and shields +10%. A Skill without numbers gets a small Shield instead. |
+| 5 | 450 Shards, 12,000 Gold, level 50 | +5% HP, ATK and DEF again |
 
 - [x] The Units screen says for every unit what tier 1 really changes. Stars on the card show the tier.
 - [ ] A special card frame or Hub aura at tier 5.
@@ -65,7 +65,7 @@ Five tiers, paid with shards and Gold. Never with duplicates. The last two also 
 | Drum Roll | Ults do 12% more | Lady Lullaby | +5.5 |
 
   For comparison, 3% more HP and ATK is worth +6.5 and 6% is worth +14.3. Sets come from Extreme and Ultra raids and from every tenth wave from 70 on. In the auction all set pieces of one slot and quality share a shelf.
-- [x] **Upgrading:** +0 to +10, always works, nothing random. +5 costs 100 Ore and 500 Gold in all, +10 costs 400 Ore and 3,500 Gold. A main team (8 items) reaches +5 in the first week, +10 in the third, and all Astral +10 around day 40. No reforging.
+- [x] **Upgrading:** +0 to +10, always works, nothing random. +5 costs 100 Ore and 500 Gold in all, +10 costs 400 Ore and 3,500 Gold. A main team (8 items) reaches +5 in the first week, +10 around day 21, and all Astral +10 around day 49. No reforging.
 - [x] **Salvage:** 5, 10, 20 or 40 Ore by quality. Worn, favorite and upgraded items are safe. The bag holds 150, or 400 with the pass.
 
 ### 3.4 Pets System *(Update 1, flag `PETS`)*
@@ -126,17 +126,17 @@ Built, not yet run in Studio: `Data/Pets.luau` (the pets), `Meta/Domains/Pets.lu
 | Chapter | Level cap | Story power | Won on day | Hard Mode power | Won on day |
 |---|---:|---:|---:|---:|---:|
 | 1 | 30 | 950–1,850 | 1 | 2,800–3,750 | 4 |
-| 2 | 30 | 1,900–2,750 | 1 | 3,500–4,050 | 6 |
-| 3 | 35 | 2,900–4,100 | 2 | 4,500–5,200 | 11 |
-| 4 | 40 | 4,250–4,950 | 5–6 | 5,300–5,900 | 13–14 |
-| 5 | 45 | 5,050–5,650 | 11–12 | 6,000–6,600 | 16–17 |
-| 6 | 50 | 5,750–6,250 | 12–13 | 6,700–7,400 | 21 |
-| 7 | 55 | 6,400–7,100 | 17 | 7,500–8,300 | 32 |
-| 8 | 60 | 7,150–7,750 | 20–21 | 8,500–9,500 | 41 |
-| 9 | 65 | 7,950–9,150 | 37 | 9,700–10,600 | 53 |
-| 10 | 70 | 9,300–10,400 | 41 | 10,800–11,800 | after 60 |
+| 2 | 35 | 1,900–2,750 | 1 | 3,500–4,050 | 6 |
+| 3 | 40 | 3,150–5,150 | 5 | 5,250–5,800 | 17 |
+| 4 | 45 | 5,200–5,700 | 9–10 | 5,850–6,450 | 19–20 |
+| 5 | 50 | 5,750–6,300 | 14 | 6,500–7,150 | 24–25 |
+| 6 | 55 | 6,500–7,200 | 16–17 | 7,300–8,100 | 31 |
+| 7 | 60 | 7,400–8,350 | 25 | 8,450–9,250 | 41–42 |
+| 8 | 65 | 8,400–9,050 | 29 | 9,400–10,100 | 48 |
+| 9 | 70 | 9,150–9,950 | 35 | 10,150–10,750 | 52–53 |
+| 10 | 75 | 10,050–10,650 | 42 | 10,800–11,800 | about 60 or later |
 
-- [ ] **Chapters 3 to 8 come earlier than planned** (goals: chapter 3 day 5–7, 5 day 13–15, 7 day 22–26, 8 day 28–32, 10 day 40–50). Ten simulated players won chapter 5 between day 6 and 16 and chapter 10 between day 30 and later than 60. Why it wasn't slowed further: [build-log/balance.md](../build-log/balance.md).
+- [x] **The first weeks last.** Twenty simulated players won chapter 3 between day 3 and 10, chapter 5 between day 6 and 20 and chapter 10 between day 29 and 50. Between two new stages, Hard Mode included, lie at most 4 days for 19 of them and 6 for one; a new star or wave comes nearly every day. Chapter 6 still falls two days early. How it was tuned: [build-log/pacing.md](../build-log/pacing.md).
 - [x] The strength of an ordinary free player is one number, a step, in `tests/lib/Ladder.luau`: levels, gear and awakenings, starter units, no duplicates. Up to 40 a step is as it always was; past 40 the level is the step less ten.
 - [x] No chapter asks more than the starters can have at the level cap it is played with, and every stage is won at its power and lost at 75% of it (`tests/meta/stages.spec.luau`).
 - [x] **Waves** ask 1,650 + 40 a wave, without an end. Past wave 60 the enemies' levels climb slower, so that waves up to 200 stay fair for the teams of the later chapters: wave 100 asks 5,650, wave 200 9,650.

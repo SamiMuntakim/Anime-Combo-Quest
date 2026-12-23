@@ -182,6 +182,7 @@ local moves: { Types.MoveDef } = {
 		name = "Practice Kick",
 		slot = "ATTACK",
 		target = "SINGLE_ENEMY",
+		aim = "BACK",
 		hits = 1,
 		effects = { { op = "DAMAGE", mult = 0.7 } },
 	},
@@ -190,8 +191,9 @@ local moves: { Types.MoveDef } = {
 		name = "Golden Kick",
 		slot = "ATTACK",
 		target = "SINGLE_ENEMY",
+		aim = "FRONT",
 		hits = 2,
-		effects = { { op = "DAMAGE", mult = 1.1 }, { op = "COMBO", state = "KNOCKBACK" } },
+		effects = { { op = "DAMAGE", mult = 0.85 }, { op = "COMBO", state = "KNOCKBACK" } },
 	},
 
 	-- Comet. The Chase picks up whoever Bump or a Quick Jab pushes away.

@@ -9,8 +9,10 @@
 
 local Arena = require("./State/Arena")
 local Auction = require("./State/Auction")
+local Codex = require("./State/Codex")
 local HeroStories = require("./State/HeroStories")
 local Hub = require("./State/Hub")
+local Margins = require("./State/Margins")
 local Pets = require("./State/Pets")
 local Raid = require("./State/Raid")
 local Trials = require("./State/Trials")
@@ -174,6 +176,8 @@ export type Profile = {
 	hub: Hub.State,
 	trials: Trials.State,
 	heroStories: HeroStories.State,
+	codex: Codex.State,
+	margins: Margins.State,
 	settings: Settings,
 	-- `seen`: features (Domains/Ftue) the player has visited since they opened.
 	ftue: { step: string, skipped: boolean, seen: { [string]: boolean } },

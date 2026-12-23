@@ -79,7 +79,7 @@ function Screen.mount(): Mounted
 		local center = origin + room / 2
 		scaler.Scale = scale
 		canvas.Position = UDim2.fromOffset(math.round(center.X), math.round(center.Y))
-		Label.setCanvasScale(scale)
+		Label.setCanvasScale(scale, gui)
 
 		-- Where Roblox's buttons end, if the canvas reaches up to them.
 		local left, top = center.X - Theme.CANVAS.X / 2 * scale, center.Y - Theme.CANVAS.Y / 2 * scale

@@ -282,7 +282,8 @@ local function closeBroken(player: Player)
 end
 
 local function begin(player: Player, stageId: string, battleId: string, seed: number): Result
-	local sparWith = tonumber(string.match(stageId, "^arena%-spar%-(%d+)$"))
+	-- Test players in Studio have negative ids.
+	local sparWith = tonumber(string.match(stageId, "^arena%-spar%-(%-?%d+)$"))
 	if sparWith then
 		return sparTicket(player, sparWith, battleId, seed)
 	end

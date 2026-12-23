@@ -517,7 +517,7 @@ local KIND_NAME: { [string]: string } = {
 Tiles.KIND_NAME = KIND_NAME
 
 -- A cosmetic: skins show the unit wearing them. Options: cosmeticId, done, dim,
--- selected, ready, onPress(tile).
+-- selected, ready, locked (a small lock in the corner), onPress(tile).
 function Tiles.cosmetic(parent: Instance, props: Props.Props): Tile
 	local def = Cosmetics.byId[props.cosmeticId]
 	local isSkin = def.kind == "SKIN" and def.unitId ~= nil
@@ -526,7 +526,8 @@ function Tiles.cosmetic(parent: Instance, props: Props.Props): Tile
 		elseif def.tier == "EDITION" then "EPIC"
 		elseif isSkin then "RARE"
 		else "teal"
-	local tile = square("Cosmetic", parent, props, { "cosmeticId", "done", "dim", "selected", "ready", "onPress" }, {
+	local options = { "cosmeticId", "done", "dim", "selected", "ready", "locked", "onPress" }
+	local tile = square("Cosmetic", parent, props, options, {
 		tone = tone,
 		icon = if isSkin then nil else KIND_ICON[def.kind],
 		text = KIND_NAME[def.kind],
@@ -551,7 +552,8 @@ function Tiles.cosmetic(parent: Instance, props: Props.Props): Tile
 	elseif def.kind == "TITLE" then
 		CosmeticArt.nameplate(tile.root, def.id, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, 0, 0, 36),
+			-- Below the lock, or it would cover the first letters.
+			Position = UDim2.new(0.5, 0, 0, if props.locked then 44 else 36),
 			width = 88,
 			height = 28,
 		})
@@ -566,6 +568,14 @@ function Tiles.cosmetic(parent: Instance, props: Props.Props): Tile
 			swatch.Size = UDim2.fromOffset(10, 10)
 			swatch.Parent = tile.root
 		end
+	end
+	if props.locked then
+		Icon.new(tile.root, "LOCK", {
+			Name = "Locked",
+			Position = UDim2.fromOffset(4, 4),
+			Size = UDim2.fromOffset(24, 24),
+			ZIndex = 6,
+		})
 	end
 	return tile
 end
@@ -650,7 +660,8 @@ function Tiles.grantedEntries(granted: any, gear: { [string]: any }): { RewardEn
 	return out
 end
 
--- A 92×92 tile for any entry. Options: entry, done, dim, ready, onPress(tile).
+-- A 92×92 tile for any entry. Options: entry, done, dim, ready, onPress(tile), and
+-- locked for a cosmetic.
 function Tiles.reward(parent: Instance, props: Props.Props): Tile
 	local entry: RewardEntry = props.entry
 	local rest: Props.Props = table.clone(props)

@@ -24,10 +24,7 @@ function Brush.sky(canvas: Paint.Canvas, top: number, bottom: number, colors: { 
 		local level = (y - top) / (bottom - top) * last
 		local index = math.floor(level)
 		local mix = math.max(0, (level - index - 0.6) / 0.4)
-		for x = 0, W - 1 do
-			local pick = if mix > 0 and Paint.dither(x, y, mix) then index + 1 else index
-			buffer.writeu32(canvas.data, (y * W + x) * 4, steps[math.min(pick, last)])
-		end
+		Paint.blend(canvas, y, steps[math.min(index, last)], steps[math.min(index + 1, last)], mix)
 	end
 end
 

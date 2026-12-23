@@ -64,6 +64,11 @@ export type Actor = typeof(setmetatable(
 		shownCell: number, -- what the labels show now
 		shownLook: number,
 		shownSheet: Sprites.Sheet?,
+		shownSize: Vector2?, -- the size of the piece it shows: only a turn or a long pose changes it
+		shownAnchor: Vector2?,
+		painted: number, -- lit and active, as in the colours the labels have now; -1 to paint again
+		paintedFade: number,
+		tinted: boolean,
 		idleSpeed: number?,
 		idleOffset: number,
 		clip: MoveClip.Clip?, -- set while pose is "MOVE"
@@ -280,6 +285,11 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		shownCell = -1,
 		shownLook = 0,
 		shownSheet = nil :: Sprites.Sheet?,
+		shownSize = nil :: Vector2?,
+		shownAnchor = nil :: Vector2?,
+		painted = -1,
+		paintedFade = 0,
+		tinted = false,
 		idleSpeed = if mobIdle then idleRandom:NextNumber(0.36, 0.5) else nil,
 		idleOffset = if mobIdle then idleRandom:NextNumber() * MoveClip.duration(mobIdle) else 0,
 		clip = nil :: MoveClip.Clip?,
@@ -320,6 +330,32 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 	self:setHp(info.hp)
 	self:showTrick()
 	return self
+end
+
+-- Draws every sheet `new` will ask for, and calls `rest` after each: a big one takes a
+-- phone several frames, so the battle screen spreads them out behind its loading text.
+function Actor.load(defId: string, skin: Sprites.Skin?, rest: () -> ())
+	local sheet = Sprites.get(defId, skin)
+	rest()
+	if not sheet then
+		return
+	end
+	Sprites.white(sheet)
+	rest()
+	Sprites.effects(sheet)
+	rest()
+	local def = Units.byId[defId]
+	local formId = if def and def.form then Manifests.formOf(defId, def.form.id) else defId
+	local other = if formId ~= defId then Sprites.get(formId, skin) else nil
+	if other then
+		rest()
+		Sprites.white(other)
+		rest()
+		Sprites.revert(other)
+		rest()
+		Sprites.effects(other)
+		rest()
+	end
 end
 
 -- An enemy with a passive keeps a chip that explains it (StatusTips).
@@ -503,16 +539,26 @@ function Actor.updateFrame(self: Actor)
 	if not sheet then
 		return
 	end
-	if self.image and self.alive then
-		local shade = if self.spotlit then 1 else 0.38
-		self.image.ImageColor3 = Color3.new():Lerp(self.statusFx:tint(self.clock.now), shade)
+	local image = self.image :: ImageLabel
+	if self.alive then
+		-- Most frames change none of this, so ask nothing of Roblox then.
+		local painted = (if self.spotlit then 1 else 0) + (if self.active then 2 else 0)
+		local fresh = painted ~= self.painted
+		local tinted = next(self.statusFx.pieces) ~= nil
+		if fresh or tinted or self.tinted then
+			local shade = if self.spotlit then 1 else 0.38
+			image.ImageColor3 = Color3.new():Lerp(self.statusFx:tint(self.clock.now), shade)
+		end
 		-- Half there while a dodge is ready.
 		local faded = if self.statuses.DODGE then 0.25 + 0.12 * math.sin(self.clock.now * 5) else 0
-		self.image.ImageTransparency = faded
-		for _, outline in self.outlines do
-			outline.ImageColor3 = if self.active and self.spotlit then Theme.AURA else Theme.OUTLINE
-			outline.ImageTransparency = faded
+		if fresh or faded ~= self.paintedFade then
+			image.ImageTransparency = faded
+			for _, outline in self.outlines do
+				outline.ImageColor3 = if self.active and self.spotlit then Theme.AURA else Theme.OUTLINE
+				outline.ImageTransparency = faded
+			end
 		end
+		self.painted, self.paintedFade, self.tinted = painted, faded, tinted
 	end
 	local clip = self.clip or sheet.poses[self.pose] or sheet.poses.IDLE
 	local elapsed = self.clock.now - self.poseAt
@@ -528,11 +574,20 @@ function Actor.updateFrame(self: Actor)
 	if cellIndex == self.shownCell and self.look == self.shownLook and sheet == self.shownSheet then
 		return
 	end
-	self.shownCell, self.shownLook, self.shownSheet = cellIndex, self.look, sheet
-	Sprites.showBody(self.image :: ImageLabel, cellIndex, sheet, self.look)
-	Sprites.showBody(self.white :: ImageLabel, cellIndex, sheet, self.look)
+	local offset, size, anchor, shape = Sprites.bodyCell(cellIndex, sheet, self.look, sheet.displaySize)
+	local reshaped = sheet ~= self.shownSheet or size ~= self.shownSize or anchor ~= self.shownAnchor
+	self.shownCell, self.shownLook, self.shownSheet, self.shownSize = cellIndex, self.look, sheet, size
+	self.shownAnchor = anchor
+	local function show(label: ImageLabel)
+		label.ImageRectOffset = offset
+		if reshaped then
+			label.ImageRectSize, label.AnchorPoint, label.Size = size, anchor, shape
+		end
+	end
+	show(image)
+	show(self.white :: ImageLabel)
 	for _, outline in self.outlines do
-		Sprites.showBody(outline, cellIndex, sheet, self.look)
+		show(outline)
 	end
 end
 
@@ -652,6 +707,7 @@ end
 
 function Actor.kill(self: Actor)
 	self.alive = false
+	self.painted = -1 -- it fades from here on, and has to come back if it is revived
 	for _, outline in self.outlines do
 		outline.ImageColor3 = Theme.OUTLINE
 	end

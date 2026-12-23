@@ -36,7 +36,4 @@ Auction prices (DataStore `AuctionPrices`, same keys as before). No saved profil
 
 ## Known problems and open questions
 - **Copied files, removed:** seven `* 2.luau` sprite copies (about 800 KB in every download) and one copied doc, made by macOS file syncing. `.gitignore` now skips `* 2.*`. If a new one shows up, compare it with its original before deleting it.
-- **Features that open later than before** (Domains/Ftue, `UNLOCKS`): someone who already had Arena, Pets, Raids, the Season or the Auction House can lose them until they get further. If anyone has played before the release, let an old save keep what it had.
-- **Season Premium** can be bought in the shop before the Season screen opens. It is off (`SEASON_PASS`); before turning it on, let `Store.canBuy` ask `Ftue.unlocked(p, "SEASON")`.
-- (Read, not tried) An event battle in progress when `EVENTS` is switched off ends with `NO_EVENT` and pays nothing. Older than this release. Trials, Hero Stories and raids do pay out.
-- (Read, not tried) A unit frozen by a reaction at the start of its own turn still acts in that turn (BattleSim/Reactions). The same everywhere, so it is a rules question, not a mismatch.
+- Four more were closed in [loosends](./loosends.md): features that moved back in the story stay open for who used them, Season Premium waits for the Season screen, an event battle pays although `EVENTS` was switched off meanwhile, and a unit frozen in its own turn finishing that turn is now a written rule.

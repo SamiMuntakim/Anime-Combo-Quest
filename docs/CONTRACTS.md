@@ -31,7 +31,7 @@ Every domain (`01-gameplay` through `06-production-and-launch`) **must** referen
 | `SILENCE` | Debuff | Attack only (no Skill/Ult); cooldowns still tick; chases still work | Refresh only | `TBD (1 or 2 turns)` |
 | `CHARM` | Debuff | Skip next turn, but chases and counterattacks still work; Stun Immunity blocks it and follows it | Can't be stacked or extended | 1 turn |
 | `FREEZE` | Debuff | Skip next turn, can't chase or counterattack; the next move that damages it does +50% and ends it | Can't be stacked or extended | 1 turn |
-| `SLEEP` | Debuff | Skip turns, can't chase or counterattack; any hit ends it (Burn and Poison don't) | Can't be stacked or extended | 2 turns |
+| `SLEEP` | Debuff | Skip turns, can't chase or counterattack; any hit ends it (Burn, Poison and what a pet does as the battle starts don't) | Can't be stacked or extended | 2 turns |
 | `MARK` | Debuff | The next chase that hits it does +40% and uses it up | Refresh only | 2 turns |
 | `PROVOKE` | Debuff | Shown as "Taunted": has to target whoever applied it, until that unit falls | Refresh only | 1 turn |
 | `ATTACK_DOWN` | Debuff | ATK −X% (suggested 30%) | Refresh only | 2 turns |
@@ -42,7 +42,7 @@ Every domain (`01-gameplay` through `06-production-and-launch`) **must** referen
 | `REGEN` | Buff | Heals % of own **max HP** at start of turn (suggested 10%) | Refresh only | 2 turns |
 | `COUNTERATTACK` | Buff | Strikes back with basic Attack (suggested 75% dmg) when hit by an enemy action | Refresh only | 2 turns |
 
-*Rules:* Durations tick at the start of the affected unit's turn. An Up and a Down on the same stat can both be active and cancel out. Counterattack triggers at most once per enemy turn, after that turn's action and whole chain resolve, never applies combo states, can't trigger another counter, and doesn't fire while Stunned, Frozen or asleep. Losing a turn to Stun, Charm, Freeze or Sleep grants 1-turn Stun Immunity, which blocks all four. Healers can **cleanse** debuffs.
+*Rules:* Durations tick at the start of the affected unit's turn. An Up and a Down on the same stat can both be active and cancel out. Counterattack triggers at most once per enemy turn, after that turn's action and whole chain resolve, never applies combo states, can't trigger another counter, and doesn't fire while Stunned, Frozen or asleep. Losing a turn to Stun, Charm, Freeze or Sleep grants 1-turn Stun Immunity, which blocks all four. "Next turn" means one that hasn't begun: once a unit is free to act, so from its own `reviveAlly` and `onTurns` on, a new Stun, Charm, Freeze or Sleep lets it finish and takes the turn after. One that lands before that, during its Burn, Poison or Regen, still takes this turn. Healers can **cleanse** debuffs.
 
 *Special targeting/mitigation tags (not status effects):* `TAUNT` (enemies must target this unit for X turns), `GUARD` (takes a share of damage aimed at a specific ally), `DODGE` (avoids the next enemy move entirely, area moves included, then is used up; 2 turns), `BRACE` (takes 20% less damage from moves), `SUPER_ARMOR` (passive keyword, **post-MVP**; can't receive combo states but takes full damage and statuses; Legendary+ only, ≤ ~1 in 10 units; **NEVER combined with `TAUNT`**). Single-state immunity passives (e.g. immune to `KNOCKDOWN`) are the MVP counter-play.
 
@@ -153,6 +153,7 @@ Pure ordered stream emitted by `BattleSim.run(teamA, teamB, seed, options)`:
 - `PHASE_STARTED` (unit, phase, name), `UNIT_REVIVED` (unit, by, hp), `DAMAGE_BLOCKED` (target, attacker, by — the ally that keeps it safe): enemy tricks, see [enemy-toolbox.md](./01-gameplay/enemy-toolbox.md)
 - `FIELD_TRIGGERED` (field, name, targets — its effects follow as normal events, with `field` as their source); `BATTLE_START` carries `field` (id, name, text) if the stage has one
 - `PASSIVE_TRIGGERED` (unit, passiveId, name — its effects follow as normal events)
+- `BOON_TRIGGERED` (boon, name, unit): a boon of [The Margins](./01-gameplay/margins.md) acts; its effects follow as normal events. Only with `options.boons`.
 - `PET_TRIGGERED` (side, petId, name — once per pet as the battle starts; its effects follow as normal events, with `petA` or `petB` as their source)
 - `FORM_STARTED` (unit, form, name, turns), `FORM_ENDED` (unit, form — just before its `TURN_END`): a unit takes another form and changes back. Stats, HP, statuses and cooldowns carry over; only moves change
 - `UNIT_DEFEATED`

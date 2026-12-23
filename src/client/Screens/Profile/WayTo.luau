@@ -23,6 +23,8 @@ local PLACES: { [string]: Way } = {
 	Code = { screen = "Codes" },
 	["Combo Trials"] = { screen = "Trials" },
 	["Hero Stories"] = { screen = "HeroStories" },
+	Codex = { screen = "Codex", params = { tab = "goals" } },
+	["The Margins"] = { screen = "Margins" },
 	["Hard raids"] = { screen = "Raid" },
 	["Extreme raids"] = { screen = "Raid" },
 }

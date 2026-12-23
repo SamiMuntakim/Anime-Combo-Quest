@@ -2,7 +2,7 @@
 
 > **Date:** 2026-12-22 · **State:** built headlessly, looked at in renders, never run in Studio · **Design doc:** [worlds/palebellcourt.md](../worlds/palebellcourt.md)
 >
-> **Replaced since:** `hp`, `atk` and star goals were tuned again for twelve teams, so the win, star and round numbers below are old. See [balance](./balance.md).
+> **Replaced since:** `hp`, `atk` and star goals were tuned again for many teams, and `power`, enemy levels and repeat rewards were raised, so the numbers for those below are old. See [balance](./balance.md) and, for what counts now, [pacing](./pacing.md).
 
 ## What it is
 Chapter 3 with its ten stages, ten enemies, scenes, battle backdrop and map. It is the first chapter with battlefield rules, Marks and boss phases. Who does what and why is in the design doc; this page says where things are and how to change them.
@@ -65,7 +65,6 @@ Nobody has checked: Roblox Studio, a real phone, real players, sound.
 
 ## Known problems and open questions
 - **The art is borrowed.** Rook's hood shows a pirate's skull, Moth carries an axe instead of a stamp. The list to redraw is in the design doc.
-- **The stage page hides a stage's `text` where there is a battlefield rule** (3-3, 3-6, 3-8, 3-10): it shows the rule instead. That is how `Screens/Stages/Detail` works; the tip in battle says what matters.
 - **Third stars outside 40 to 90%** at the power asked: 3-6 98% (the breather, on purpose).
 - **Other teams were only sampled** (30 battles, before the last small changes). Jade Empress, Gale Ronin, Shrine Tyrant and Crimson Crow won 46 to 99% per stage; Black Wolf, Lightning Avenger, Yellow Flash and Tidebreaker, who have no healer, 46 to 99% in 3-3 to 3-10. Weak spots were 3-3 and 3-8 for the first, 3-6 for the second.
 - The Duskveil mobs run up now, and the toolbox's example names have lost their "!": see [battlelook](./battlelook.md).

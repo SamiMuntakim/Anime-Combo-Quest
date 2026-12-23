@@ -301,6 +301,11 @@ return function(t)
 			t.expect(snapshot()).toEqual(before)
 			server.leave(other)
 			t.expect(server.request(player, "Battle.begin", invited.data).err).toBe("PLAYER_NOT_HERE")
+			-- Studio's test players have negative ids.
+			seed(cloud, -1)
+			enter(server, -1)
+			invited = server.request(player, "Arena.spar", { userId = -1 })
+			t.expect(server.request(player, "Battle.begin", invited.data).data.mode.kind).toBe("SPAR")
 			server.close()
 		end)
 

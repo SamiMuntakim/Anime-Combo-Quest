@@ -1,7 +1,8 @@
 --!strict
 -- Sends the economy log, the first-session funnel and custom events to Roblox
 -- analytics. Calls wait in a queue: nothing here yields or throws, and the
--- server stays inside Roblox's budget of 120 + 20 per player calls a minute.
+-- server stays inside its part of Roblox's budget: 20 calls a minute per player,
+-- plus 120 for the whole game, which nobody counts on.
 
 local Players = game:GetService("Players")
 local RobloxAnalytics = game:GetService("AnalyticsService")
@@ -72,7 +73,7 @@ local function drain()
 	end
 	draining = true
 	while #queue > 0 do
-		local rate = (120 + 20 * #Players:GetPlayers()) / 60
+		local rate = 20 * math.max(1, #Players:GetPlayers()) / 60
 		if RateLimiter.take(budget, "calls", { rate = rate, burst = 60 }, os.clock()) then
 			sendNext()
 		else

@@ -70,8 +70,7 @@ On 2026-12-22, while others were editing the same folder:
 Nobody has checked: Roblox Studio, a real phone, how the sounds sound, the revive animation (no picture).
 
 ## Known problems and open questions
-- **`client/battle`, "hundreds of battles come out the same on the server"** fails at line 138: no event stage could be begun. Its clock is `MetaFixtures.NOW`, 2027-01-02 ([MetaFixtures.luau](../../tests/lib/MetaFixtures.luau)), but the first event in [Data/Events.luau](../../src/shared/Data/Events.luau) now starts 2027-03-03. The replays all match. Suggested fix: set that test's clock inside an event.
-- **`client/stages`, "event stages show only while an event runs"** fails at line 141: it looks for "SNOW LANTERN FESTIVAL", which isn't the event on at that clock any more. Suggested fix: take the name from the data.
+- **Stopped in the middle of a turn:** a unit frozen, put to sleep, stunned or charmed as an answer to its own `onTurns` or `reviveAlly` finishes that turn and loses the next ([CONTRACTS §1.2](../CONTRACTS.md)). No fight can do that today; `battlesim/control` fails if a hero gets such an answer.
 - **Numbers come from one stage.** The design doc's table is stage 2-10 with the starter team on Auto. Measure each new boss with `tools/stage_check`.
 - **`onChained` with 3 chases almost never happened** against the starter team. Ask for 2.
 - **Sounds are stand-ins** until their ids are filled in `SoundIds.luau`.

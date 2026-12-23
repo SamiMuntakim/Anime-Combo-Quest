@@ -12,6 +12,7 @@ local ArenaDomain = require("@self/Domains/Arena")
 local AuctionDomain = require("@self/Domains/Auction")
 local Counters = require("@self/Counters")
 local LiveOps = require("@self/LiveOps")
+local MarginsDomain = require("@self/Domains/Margins")
 local PetsDomain = require("@self/Domains/Pets")
 local QuestsDomain = require("@self/Domains/Quests")
 local RaidDomain = require("@self/Domains/Raid")
@@ -38,11 +39,14 @@ local DOMAINS: { [string]: Types.Domain } = {
 	Raid = RaidDomain,
 	Trials = require("@self/Domains/Trials"),
 	HeroStories = require("@self/Domains/HeroStories"),
+	Codex = require("@self/Domains/Codex"),
+	Margins = MarginsDomain,
 	Auction = AuctionDomain,
 	Events = require("@self/Domains/Events"),
 	Season = SeasonDomain,
 	Store = StoreDomain,
 	Story = require("@self/Domains/Story"),
+	Town = require("@self/Domains/Town"),
 	Revive = require("@self/Domains/Revive"),
 	Loadout = require("@self/Domains/Loadout"),
 	Ftue = require("@self/Domains/Ftue"),
@@ -67,6 +71,7 @@ local ROLLERS: { (p: Profile, ctx: Ctx) -> () } = {
 	PetsDomain.refresh,
 	ArenaDomain.refresh,
 	RaidDomain.refresh,
+	MarginsDomain.refresh,
 	AuctionDomain.refresh,
 }
 

@@ -193,6 +193,12 @@ local HANDLERS: { [string]: (self: Server, world: any, args: any) -> Types.Resul
 			self.battle = if result.ok then result.data else nil
 			return result
 		end
+		if string.find(args.stageId, "^margin%-") then
+			local with = { stageId = args.stageId, battleId = "preview-battle", seed = 7 }
+			local result = self:run(world, "Margins.begin", with, false)
+			self.battle = if result.ok then result.data else nil
+			return result
+		end
 		if string.find(args.stageId, "^hero%-") then
 			local with = { stageId = args.stageId, battleId = "preview-battle", seed = 7 }
 			local result = self:run(world, "HeroStories.begin", with, false)
@@ -219,6 +225,10 @@ local HANDLERS: { [string]: (self: Server, world: any, args: any) -> Types.Resul
 		args.stageId = self.battle.stageId
 		local mode, result = self.battle.mode, nil :: any
 		if not mode then
+			args.team = {}
+			for i, unit in self.battle.teamA do
+				args.team[i] = unit.defId
+			end
 			result = self:run(world, "Stages.settle", args, false)
 		elseif mode.kind == "RAID" then
 			args.damage = mode.hp // 3
@@ -227,6 +237,14 @@ local HANDLERS: { [string]: (self: Server, world: any, args: any) -> Types.Resul
 			result = { ok = true, data = { stageId = self.battle.stageId } }
 		elseif mode.kind == "HERO_STORY" then
 			result = self:run(world, "HeroStories.settle", { stageId = self.battle.stageId, won = true }, false)
+		elseif mode.kind == "MARGIN" then
+			result = self:run(world, "Margins.settle", {
+				battleId = self.battle.battleId,
+				won = true,
+				chases = outcome.chases,
+				rounds = outcome.rounds,
+				hp = { 0.8, 0.55, 0.2, 0 },
+			}, false)
 		elseif mode.kind == "TRIAL" then
 			-- Judged for real: solved only if the inputs do it.
 			result = self:run(world, "Trials.settle", { stageId = self.battle.stageId, inputs = inputs }, false)

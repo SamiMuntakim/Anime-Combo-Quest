@@ -1,6 +1,7 @@
 --!strict
 -- Every way to play besides the story, on one page: a card for each with what is
--- waiting there, and one for the next that opens. The hub and Stages lead here.
+-- waiting there, and one for the next that opens. Below them the way to the Codex,
+-- which isn't a mode. The hub and Stages lead here.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -15,9 +16,12 @@ local Text = require("../App/Text")
 local Unlocks = require("../App/Unlocks")
 
 local Arena = require(ReplicatedStorage.Shared.Meta.Domains.Arena)
+local Codex = require(ReplicatedStorage.Shared.Meta.Domains.Codex)
+local CodexData = require(ReplicatedStorage.Shared.Data.Codex)
 local Events = require(ReplicatedStorage.Shared.Meta.Domains.Events)
 local HeroStories = require(ReplicatedStorage.Shared.Meta.Domains.HeroStories)
 local HeroStoryData = require(ReplicatedStorage.Shared.Data.HeroStories)
+local Margins = require(ReplicatedStorage.Shared.Meta.Domains.Margins)
 local Raids = require(ReplicatedStorage.Shared.Data.Raids)
 local StageData = require(ReplicatedStorage.Shared.Data.Stages)
 local Stages = require(ReplicatedStorage.Shared.Meta.Domains.Stages)
@@ -27,8 +31,9 @@ local Trials = require(ReplicatedStorage.Shared.Meta.Domains.Trials)
 local Theme = Kit.Theme
 
 -- An event is over soon, so it comes first; the rest in the order they open.
-local ORDER = { "EVENTS", "WAVES", "TRIALS", "HARD_MODE", "HERO_STORIES", "ARENA", "RAIDS" }
-local CARD = Vector2.new(222, 224)
+local ORDER = { "EVENTS", "WAVES", "TRIALS", "HARD_MODE", "HERO_STORIES", "ARENA", "RAIDS", "MARGINS" }
+local CARD = Vector2.new(222, 196)
+local STRIP = 48 -- the Codex below the cards
 local GAP = 12
 local COLUMNS = 4
 
@@ -60,6 +65,12 @@ local STATUS: { [string]: () -> string } = {
 	RAIDS = function()
 		return `This week: {Raids.boss(Store.now()).name}`
 	end,
+	MARGINS = function()
+		local run = Store.profile.margins.run
+		return if run
+			then `On step {math.max(1, run.row)} of {#run.map}`
+			else `{Margins.pagesLeft(Store.profile, Store.ctx())} pages left this week`
+	end,
 }
 
 local function ready(item: Unlocks.Item): boolean
@@ -77,25 +88,25 @@ local function card(parent: Frame, item: Unlocks.Item, opens: StageData.StageDef
 	local sky = Kit.slant(root, {
 		tone = tone,
 		width = CARD.X - 30,
-		height = 92,
+		height = 74,
 		halftone = true,
 		lip = 2,
-	}, { Name = "Sky", Position = UDim2.fromOffset(15, 14), ZIndex = 1 })
+	}, { Name = "Sky", Position = UDim2.fromOffset(15, 12), ZIndex = 1 })
 	Kit.icon(sky, if opens then "LOCK" else item.icon, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0.5, -2),
-		Size = UDim2.fromOffset(64, 64),
+		Size = UDim2.fromOffset(56, 56),
 	})
 	Kit.heading(root, string.upper(item.name), {
 		Name = "ModeName",
-		Position = UDim2.fromOffset(10, 112),
+		Position = UDim2.fromOffset(10, 90),
 		Size = UDim2.new(1, -20, 0, 26),
 		fit = true,
 		ZIndex = 2,
 	})
 	Kit.body(root, item.text, {
 		Name = "About",
-		Position = UDim2.fromOffset(12, 140),
+		Position = UDim2.fromOffset(12, 117),
 		Size = UDim2.new(1, -24, 0, 40),
 		TextSize = Theme.NOTE,
 		TextColor3 = Theme.MUTED,
@@ -106,7 +117,7 @@ local function card(parent: Frame, item: Unlocks.Item, opens: StageData.StageDef
 	})
 	Kit.body(root, if opens then `Opens after {Info.title(opens)}` else STATUS[item.id](), {
 		Name = "Status",
-		Position = UDim2.fromOffset(10, 184),
+		Position = UDim2.fromOffset(10, 160),
 		Size = UDim2.new(1, -20, 0, 26),
 		TextColor3 = if opens then Theme.TEXT else Theme.GOLD,
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -144,6 +155,35 @@ local function card(parent: Frame, item: Unlocks.Item, opens: StageData.StageDef
 	return root
 end
 
+-- A book isn't a mode, so it gets a slim row and no card.
+local function codex(parent: Frame, y: number, width: number)
+	local item = Unlocks.get("CODEX")
+	local button = Kit.button(parent, {
+		Name = "CODEX",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, y),
+		Size = UDim2.fromOffset(math.min(width, 456), STRIP),
+		text = `CODEX  {Codex.found(Store.profile)} OF {CodexData.total} PAGES`,
+		icon = item.icon,
+		kind = "secondary",
+		onPress = function()
+			Unlocks.open(item)
+		end,
+	})
+	local news = Unlocks.news()
+	if news and news.id == item.id then
+		Kit.pill(button.root, {
+			Name = "New",
+			tone = "pink",
+			text = "NEW",
+			Position = UDim2.fromOffset(-6, -4),
+			ZIndex = 6,
+		})
+	elseif ready(item) then
+		Kit.dot(button.root, { Position = UDim2.new(1, -4, 0, 4) })
+	end
+end
+
 local function build(ctx: Screens.Ctx): Screens.Built
 	local root = Kit.group(nil :: any, { Name = "Modes", Size = UDim2.fromScale(1, 1) })
 	local function draw()
@@ -163,7 +203,9 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			end
 		end
 		local rows = math.ceil(#shown / COLUMNS)
-		local top = math.max(6, (ctx.size.Y - rows * (CARD.Y + GAP) + GAP) / 2 - 6)
+		local book = Unlocks.isOpen("CODEX")
+		local height = rows * (CARD.Y + GAP) - GAP + (if book then GAP + STRIP else 0)
+		local top = math.max(6, (ctx.size.Y - height) / 2 - 6)
 		for i, it in shown do
 			local row = (i - 1) // COLUMNS
 			local inRow = math.min(COLUMNS, #shown - row * COLUMNS)
@@ -177,10 +219,23 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				Kit.focus(tile)
 			end
 		end
+		if book then
+			codex(root, math.floor(top) + rows * (CARD.Y + GAP), ctx.size.X)
+		end
 	end
-	ctx.scope:add(
-		Store.watch({ "story", "ftue", "waves", "trials", "heroStories", "arena", "raid", "event", "session" }, draw)
-	)
+	ctx.scope:add(Store.watch({
+		"story",
+		"ftue",
+		"waves",
+		"trials",
+		"heroStories",
+		"arena",
+		"raid",
+		"margins",
+		"event",
+		"codex",
+		"session",
+	}, draw))
 	return {
 		root = root,
 		destroy = function()

@@ -64,9 +64,9 @@ local function now(): number
 end
 
 ---------------------------------------------------------------------------
--- Budget. Roblox allows each server 60 + 10 per player DataStore writes a
--- minute, saves included, and the whole game 1,000 + 100 per player MemoryStore
--- units, where every listing read is one.
+-- Budget. Roblox allows each server 60 + 40 per player DataStore writes a minute
+-- and the whole game 300 + 20 per player, saves included, and the whole game
+-- 1,000 + 120 per player MemoryStore units, where every listing read is one.
 ---------------------------------------------------------------------------
 
 -- A listing or a purchase is about five writes from start to end, so only the

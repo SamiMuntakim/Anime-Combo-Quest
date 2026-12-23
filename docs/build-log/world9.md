@@ -2,7 +2,7 @@
 
 > **Date:** 2026-12-22 · **State:** built headlessly, not checked in Studio · **Design doc:** [eclipsekeep.md](../worlds/eclipsekeep.md)
 >
-> **Replaced since:** `hp`, `atk` and star goals were tuned again for twelve teams, so the win, star and round numbers below are old. See [balance](./balance.md).
+> **Replaced since:** `hp`, `atk` and star goals were tuned again for many teams, and `power`, enemy levels and repeat rewards were raised, so the numbers for those below are old. See [balance](./balance.md) and, for what counts now, [pacing](./pacing.md).
 
 ## What it is
 Chapter 9: ten stages in a ruined castle under a black sun, ten new enemies with one trick each, two bosses with phases, two battlefield rules, an intro and eight scenes on six stages, a battle backdrop and a painted map. Crease reads the letter it is folded from and leaves until chapter 10.
@@ -55,6 +55,6 @@ Looked at: the map on desktop and phone, fights 9-1, 9-5, 9-6, 9-8 and 9-10 on d
 **Nobody has checked:** Studio, a real phone, sound, manual play, a gamepad.
 
 ## Known problems and open questions
-- **The second star of 9-9 is hard for the starters on Auto** (about 1%): torch arrows burn the healer in the back row. Other teams get it. To ease it, lower `atk` of stage 9 first.
+- **The second star of 9-9:** done for the middle team ([pacing](./pacing.md)).
 - **Clank and Drafty don't look like their parts yet** (a bearded diver in grey, a pale fighter). See "When real sprites come" in the design page.
 - The Duskveil mobs of chapter 2 run up like the Eclipse mobs that borrow their sheets, since [battlelook](./battlelook.md).

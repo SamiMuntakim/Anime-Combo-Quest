@@ -60,20 +60,20 @@ python tools/sound/check_sounds.py
 - Reads stage ids (`s3-07`, `h3-07`, `arena-`, `raid-`, `event-`) and the `music` setting. No saved fields, no new flags.
 - File names, `SongIds` / `SoundIds` keys and script names must stay the same word.
 
-**Cues, as of this entry.** Search for the name in `src/client` to see whether that has changed.
+**Cues**, checked again on 2026-12-23.
 
 | Cue | Where it belongs | State |
 |---|---|---|
 | `talk` | [Dialogue](../../src/client/UI/Dialogue/init.luau), every few letters (made with the story scenes) | wired |
-| `phase`, `field`, `revive` | [Player.luau](../../src/client/Battle/Player.luau): `PHASE_STARTED`, `FIELD_TRIGGERED`, `UNIT_REVIVED` | being wired with the mechanics work |
-| `shatter` | `Player.luau`: `STATUS_BROKEN` of `FREEZE` | being wired with the mechanics work |
-| `freeze`, `mark`, `sleep` | `Player.luau`: `STATUS_APPLIED` of that status | being wired with the mechanics work |
-| `awaken` | [AwakenTab.luau](../../src/client/Screens/Units/AwakenTab.luau), now `view.cheer()` = `levelup` | unwired |
-| `levelcap` | [LevelTab.luau](../../src/client/Screens/Units/LevelTab.luau), when a level cap goes up | unwired |
-| `breakthrough` | [Bag.luau](../../src/client/Screens/Units/Bag.luau), when gear passes its limit | unwired |
-| `chapter` | [Results.luau](../../src/client/Screens/Battle/Results.luau), first win of a chapter's stage 10 | unwired |
-| `scene`, `page` | `Dialogue`: a scene opens, the next line | unwired |
-| `Kit.Music.scene("soft" or "tense")` | `Dialogue`: call it at the start, call what it returns at the end | unwired |
+| `phase`, `field`, `revive` | [Player.luau](../../src/client/Battle/Player.luau): `PHASE_STARTED`, `FIELD_TRIGGERED`, `UNIT_REVIVED` | wired |
+| `shatter` | `Player.luau`: `STATUS_BROKEN` of `FREEZE` | wired |
+| `freeze`, `mark`, `sleep` | `Player.luau`: `STATUS_APPLIED` of that status | wired |
+| `awaken` | [AwakenTab.luau](../../src/client/Screens/Units/AwakenTab.luau) | wired |
+| `levelcap` | [LevelTab.luau](../../src/client/Screens/Units/LevelTab.luau), when a unit reaches its cap | wired |
+| `breakthrough` | [Bag.luau](../../src/client/Screens/Units/Bag.luau), when gear is full | wired |
+| `chapter` | [ChapterDone.luau](../../src/client/Screens/Battle/ChapterDone.luau), first win of a chapter's last stage | wired |
+| `scene`, `page` | `Dialogue`: a scene opens, the next line | wired |
+| `Music.scene("soft" or "tense")` | `Dialogue.play` calls it and hands the end to its window's scope | wired |
 
 ## Checked
 - `check_sounds.py`: nothing broken. Songs are at −15.5 to −15.8 LUFS with peaks at −1.3 dB or lower; no silent gaps; 45 to 84% of the energy between 300 Hz and 5 kHz; at most 4 dB lost on a speaker without bass; loops have 88 to 100% of strong beats on the chord; world songs last 53 to 71 s.
@@ -97,5 +97,4 @@ python tools/sound/check_sounds.py
 - **An uploaded song is silent:** the experience has no permission for the asset, or the id is in the wrong row.
 - **"not made from today's notes"** from the check: the notes changed the song's length and the OGG is old. Make it again. It can't see a change that keeps the length.
 - **"begins like something in …"**: two songs share their first eight steps. Change one; only `plaza` and `festival` may match.
-- **Story scenes keep the battle or town song:** `Music.scene` is unwired, see the table.
-- A song starts from its beginning after a scene; it doesn't pick up where it stopped.
+- The song a scene cuts off pauses and goes on from there. Whether the fade back sounds right, only ears can tell.

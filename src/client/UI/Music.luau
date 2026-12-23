@@ -46,7 +46,15 @@ local STING_FADE = 0.2 -- before the short ones after a battle
 local DUCKED = 0.2 -- of the usual volume
 local DUCK_FADE = 0.4
 
-type Track = { sound: Sound, level: number, full: number, speed: number, leaving: boolean }
+type Track = {
+	name: string,
+	sound: Sound,
+	level: number,
+	full: number,
+	speed: number,
+	leaving: boolean,
+	kept: boolean?, -- a scene cut in: it pauses, and goes on from there afterwards
+}
 
 local group: SoundGroup? = nil
 local tracks: { Track } = {} -- the current one last; the others are fading out
@@ -66,8 +74,12 @@ local function step(home: SoundGroup, dt: number)
 		track.level = math.clamp(track.level + (if track.leaving then -move else move), 0, 1)
 		track.sound.Volume = track.full * track.level
 		if track.leaving and track.level == 0 then
-			track.sound:Destroy()
-			table.remove(tracks, i)
+			if not track.kept then
+				track.sound:Destroy()
+				table.remove(tracks, i)
+			elseif track.sound.IsPlaying then
+				track.sound:Pause()
+			end
 		end
 	end
 end
@@ -87,10 +99,29 @@ local function start(): SoundGroup
 end
 
 local function change(name: string, seconds: number)
-	current = name
 	local home = group or start()
+	local back: Track? = nil
 	for _, track in tracks do
+		if #scenes == 0 then
+			if track.kept and track.name == name then
+				back = track
+			end
+			track.kept = nil -- the scenes are over: what else was cut off is gone
+		elseif not track.leaving then
+			-- Not a scene's own song, nor a short one.
+			track.kept = track.name == waiting and track.sound.Looped
+		end
 		track.leaving, track.speed = true, 1 / seconds
+	end
+	current = name
+	if back then
+		table.remove(tracks, table.find(tracks, back) :: number)
+		table.insert(tracks, back)
+		back.leaving = false
+		if not back.sound.IsPlaying then
+			back.sound:Resume()
+		end
+		return
 	end
 	local song = SongIds[name]
 	if song.id == 0 then
@@ -106,7 +137,14 @@ local function change(name: string, seconds: number)
 	sound:Play()
 	-- A sting starts at once; its first note must be heard.
 	local level = if song.once then 1 else 0
-	table.insert(tracks, { sound = sound, level = level, full = song.volume, speed = 1 / seconds, leaving = false })
+	table.insert(tracks, {
+		name = name,
+		sound = sound,
+		level = level,
+		full = song.volume,
+		speed = 1 / seconds,
+		leaving = false,
+	})
 end
 
 -- The song itself, or the first of its stand-ins that is uploaded. The last one
@@ -202,8 +240,9 @@ function Music.duck(): () -> ()
 end
 
 -- The song of a story scene: "soft" or "tense". Call the result when the scene is
--- over; what the game asked for last plays on then. Until the scene's song is
--- uploaded, the one that is on goes quiet instead.
+-- over; what the game asked for last plays on then, from where it stopped if it is the
+-- song the scene cut off. Until the scene's song is uploaded, the one that is on goes
+-- quiet instead.
 function Music.scene(kind: "soft" | "tense"): () -> ()
 	local song = Music.SCENES[kind]
 	if SongIds[song].id == 0 then

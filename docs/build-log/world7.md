@@ -2,7 +2,7 @@
 
 > **Date:** 2026-12-22 · **State:** built headlessly, looked at in renders, never run in Studio · **Design doc:** [worlds/capelinecity.md](../worlds/capelinecity.md)
 >
-> **Replaced since:** `hp`, `atk` and star goals were tuned again for twelve teams, so the win, star and round numbers below are old. See [balance](./balance.md).
+> **Replaced since:** `hp`, `atk` and star goals were tuned again for many teams, and `power`, enemy levels and repeat rewards were raised, so the numbers for those below are old. See [balance](./balance.md) and, for what counts now, [pacing](./pacing.md).
 
 ## What it is
 Chapter 7: ten stages, ten enemies (`capeline_*`), two bosses, scenes, a battle backdrop and a map. The enemies have small powers that help each other, so each stage asks whom to beat first. All data: no new engine code, no new sprites.
@@ -58,7 +58,7 @@ Pictures looked at: the backdrop next to Harbor and Village; the Stages screen o
 
 ## Known problems and open questions
 - **COMBO goals don't work here.** The starters on Auto always reach 9 hits and almost never 10, so the chapter only uses ROUNDS and CHASES.
-- **Second star in Hard Mode:** nobody falls in only 5% of the starters' wins at 7-2 and 21% at 7-1. Lower `atk` there if that turns out too harsh.
+- **Second star in Hard Mode:** done for the middle team ([pacing](./pacing.md)).
 - **Number One holds a sword** and Headline a sabre. They come with the borrowed sheets.
 - **Headline's three Skills, her chase and Number One's Ult** play templates in poses cut from their borrowed sheets, until they have their own art ([battlelook](./battlelook.md)).
 - Balance was measured with the starter team on Auto only; now with twelve teams ([balance](./balance.md)).

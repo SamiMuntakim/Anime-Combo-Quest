@@ -5,15 +5,18 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CosmeticFx = require("../../UI/CosmeticFx")
+local Homes = require("../../UI/Scenes/Plaza/Homes")
 local Kit = require("../../UI")
 local Landmarks = require("../../UI/Scenes/Plaza/Landmarks")
 local Paint = require("../../UI/Paint")
 local Pen = require("../../UI/Scenes/Plaza/Pen")
 local Ready = require("../../App/Ready")
 local Screens = require("../../Screens")
-local Town = require("../../UI/Scenes/Plaza/Town")
+local Store = require("../../App/Store")
+local TownArt = require("../../UI/Scenes/Plaza/Town")
 
 local PlazaData = require(ReplicatedStorage.Shared.Data.Plaza)
+local Town = require(ReplicatedStorage.Shared.Meta.Domains.Town)
 
 local Theme = Kit.Theme
 
@@ -31,21 +34,22 @@ type Prop = { art: string, x: number, base: number?, z: number? }
 -- Around the stations, always there.
 local PROPS: { Prop } = {
 	{ art = "tree", x = 60, z = 2 },
-	{ art = "tree", x = 552, z = 2 },
-	{ art = "lamp", x = 536 },
-	{ art = "planter", x = 934 },
-	{ art = "lamp", x = 934, z = 2 },
-	{ art = "lamp", x = 1230 },
-	{ art = "tree", x = 1632, z = 2 },
-	{ art = "tree", x = 2030, z = 2 },
-	{ art = "lamp", x = 1630 },
-	{ art = "lamp", x = 2028 },
-	{ art = "bench", x = 2726 },
-	{ art = "lamp", x = 2690, z = 2 },
-	{ art = "tree", x = 2960, z = 2 },
-	{ art = "lamp", x = 2996 },
-	{ art = "lamp", x = 3450 },
-	{ art = "tree", x = 3536, z = 2 },
+	{ art = "tree", x = 625, z = 2 },
+	{ art = "lamp", x = 625 },
+	{ art = "tree", x = 1195, z = 2 },
+	{ art = "lamp", x = 1195, z = 2 },
+	{ art = "tree", x = 1673, z = 2 },
+	{ art = "lamp", x = 1673, z = 2 },
+	{ art = "tree", x = 2135, z = 2 },
+	{ art = "lamp", x = 2133 },
+	{ art = "tree", x = 2644, z = 2 },
+	{ art = "lamp", x = 2530, z = 2 },
+	{ art = "tree", x = 3574, z = 2 },
+	{ art = "lamp", x = 3574, z = 2 },
+	{ art = "tree", x = 3952, z = 2 },
+	{ art = "lamp", x = 3952, z = 2 },
+	{ art = "lamp", x = 4497 },
+	{ art = "tree", x = 4583, z = 2 },
 }
 -- What grows where a station isn't open.
 local GARDEN: { Prop } = {
@@ -55,7 +59,7 @@ local GARDEN: { Prop } = {
 	{ art = "bench", x = 118 },
 	{ art = "tree", x = 130, z = 2 },
 }
-local LANTERNS = { { 536, 934 }, { 1230, 1630 }, { 2690, 2996 }, { 2996, 3450 } }
+local LANTERNS = { { 625, 1195 }, { 1195, 1673 }, { 1673, 2133 }, { 3574, 3952 }, { 3952, 4497 } }
 
 type StationLook = { art: string, sign: number, tone: string } -- `sign`: over the base
 local LOOKS: { [string]: StationLook } = {
@@ -85,11 +89,11 @@ local function picture(parent: Instance, content: Paint.Picture, props: { [strin
 end
 
 -- `length` canvas pixels of a strip, ending at height `bottom`.
-function Street.strip(parent: Instance, strip: Town.Strip, bottom: number, length: number, z: number): Frame
+function Street.strip(parent: Instance, strip: TownArt.Strip, bottom: number, length: number, z: number): Frame
 	local root = Kit.group(parent, { Name = strip.key, Size = UDim2.fromOffset(2, 2), ZIndex = z })
-	local wide = Town.WIDTH * 2
+	local wide = TownArt.WIDTH * 2
 	for i = 0, math.ceil(length / wide) - 1 do
-		picture(root, Town.picture(strip), {
+		picture(root, TownArt.picture(strip), {
 			Name = "Part" .. i,
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.fromOffset(i * wide - EDGE, bottom),
@@ -242,6 +246,13 @@ local function alive(root: Frame, id: string)
 				spark.BackgroundTransparency = life
 			end
 		end)
+		-- The Links the team holds hang from the beam.
+		picture(root, Homes.links(if Store.flag("TOWN") then Town.links(Store.profile) else 0), {
+			Name = "Links",
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.fromOffset(0, -188),
+			ZIndex = 3,
+		})
 	elseif id == "Altar" then
 		local light = CosmeticFx.glow(root, 230, Color3.fromRGB(255, 170, 236), Color3.fromRGB(190, 80, 230))
 		if light then
@@ -303,11 +314,43 @@ function Street.station(world: Frame, station: PlazaData.Station, onTap: () -> (
 	return { id = station.id, x = station.x, lane = station.lane, near = near, refresh = refresh }
 end
 
+-- What stands in the yards: everything the saved worlds brought, the next one as a
+-- pencil sketch, and flowers where nothing has come yet.
+local function homes(world: Frame)
+	local open = Store.flag("TOWN")
+	local before = true -- every chapter up to here is saved
+	for chapter, home in PlazaData.HOMES do
+		local saved = open and Town.saved(Store.profile, chapter)
+		if saved or (open and before) then
+			picture(world, if saved then Homes.picture(chapter) else Homes.sketch(chapter), {
+				Name = if saved then "Home" .. chapter else "Sketch" .. chapter,
+				AnchorPoint = Vector2.new(0.5, 1),
+				ImageTransparency = if saved then 0 else 0.35,
+				Position = UDim2.fromOffset(home.x, Street.BASE + 2),
+				ZIndex = 4,
+			})
+		else
+			prop(world, { art = "planter", x = home.x }, home.x)
+		end
+		before = before and saved
+	end
+end
+
+function Street.flowers(world: Frame, x: number)
+	prop(world, { art = "planter", x = x }, x)
+end
+
+-- What `build` and the gate draw from the profile. A new one means a new street.
+function Street.key(): string
+	return if Store.flag("TOWN") then `town{Town.links(Store.profile)}:{Town.count(Store.profile)}` else "plain"
+end
+
 -- Everything but the stations. `gardens` are the x of places without one.
 function Street.build(world: Frame, gardens: { number })
+	homes(world)
 	local length = PlazaData.WIDTH + EDGE * 2
-	Street.strip(world, Town.STREET, Street.KERB + 4, length, 1)
-	local ground = Street.strip(world, Town.GROUND, Street.KERB + Town.GROUND.height * 2, length, 2)
+	Street.strip(world, TownArt.STREET, Street.KERB + 4, length, 1)
+	local ground = Street.strip(world, TownArt.GROUND, Street.KERB + TownArt.GROUND.height * 2, length, 2)
 	ground.Name = "Ground"
 	for _, it in PROPS do
 		prop(world, it, it.x)

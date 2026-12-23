@@ -9,6 +9,7 @@ local Store = require("./Store")
 local Auction = require(ReplicatedStorage.Shared.Meta.Domains.Auction)
 local Banners = require(ReplicatedStorage.Shared.Data.Banners)
 local CheckIn = require(ReplicatedStorage.Shared.Meta.Domains.CheckIn)
+local Codex = require(ReplicatedStorage.Shared.Meta.Domains.Codex)
 local Events = require(ReplicatedStorage.Shared.Meta.Domains.Events)
 local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
 local Pets = require(ReplicatedStorage.Shared.Meta.Domains.Pets)
@@ -17,12 +18,13 @@ local Season = require(ReplicatedStorage.Shared.Meta.Domains.Season)
 local StageData = require(ReplicatedStorage.Shared.Data.Stages)
 local Stages = require(ReplicatedStorage.Shared.Meta.Domains.Stages)
 local Teams = require(ReplicatedStorage.Shared.Meta.Domains.Teams)
+local Town = require(ReplicatedStorage.Shared.Meta.Domains.Town)
 local Upgrades = require(ReplicatedStorage.Shared.Meta.Upgrades)
 
 local Ready = {}
 
 -- What the hub's Modes button stands for, so it wears their dots.
-local MODES = { "Event", "Arena", "Raid" }
+local MODES = { "Event", "Arena", "Raid", "Codex" }
 
 local function any(tasks: { any }): boolean
 	for _, view in tasks do
@@ -41,6 +43,7 @@ local CHECKS: { [string]: (p: any, ctx: any) -> boolean } = {
 			or any(view.achievements)
 			or view.daily.track.ready
 			or view.weekly.track.ready
+			or Town.ready(p, ctx)
 	end,
 	CheckIn = function(p, ctx)
 		local view = CheckIn.view(p, ctx)
@@ -64,6 +67,7 @@ local CHECKS: { [string]: (p: any, ctx: any) -> boolean } = {
 	Arena = function(p)
 		return p.arena.unseen > 0 -- someone fought the defence team
 	end,
+	Codex = Codex.ready,
 	Raid = function(_, ctx)
 		local room = Store.raid.room
 		if not room then

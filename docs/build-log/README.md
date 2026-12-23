@@ -30,6 +30,14 @@ One file per piece of work, so anyone can see what changed, why, and how to fix 
 | [balance](./balance.md) | All 200 story stages against 12 teams, level and awakening costs, pacing | Simulated only |
 | [battlelook](./battlelook.md) | Staging, layout and colours of every world's battles, photo tool | Seen in rendered pictures only |
 | [ux](./ux.md) | Unlock ladder, MODES page, world picker, chapter finish, phone layouts | Seen in rendered pictures only |
+| [loosends](./loosends.md) | Known problems closed: name plate, Season gate, music after scenes, SKIP and more | Built headlessly |
+| [robloxcheck](./robloxcheck.md) | All code against Roblox's API; stricter fake Roblox; `tools/roblox_check` | Checked against the API dump, not in Studio |
+| [performance](./performance.md) | Less drawing and memory, budgets, `tools/perf_report` | Never measured on a device |
+| [codex](./codex.md) | The Codex: enemies, worlds, combat guide, reading goals | Built headlessly |
+| [gauntlet](./gauntlet.md) | The Margins: runs with boons, events and bosses | Built headlessly |
+| [plaza](./plaza.md) | Townsfolk, 41 errands, a street that grows with the story | Built headlessly, borrowed art |
+| [pacing](./pacing.md) | Slower early chapters, second stars within reach | Simulated only |
+| [playthrough](./playthrough.md) | A bot that plays the whole game; the bugs it found | Headless |
 
 ## Template
 

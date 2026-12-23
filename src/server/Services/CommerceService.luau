@@ -39,8 +39,17 @@ local PROMPT_OPEN = 10 * 60 -- a gift prompt we never heard back from is closed 
 local XP_MULT = 1.5
 local SMALLEST_CREDIT = 30 -- seconds of celebration worth carrying over
 -- Where the game may say a prompt came from. Anything else counts as "other".
-local PLACEMENTS =
-	{ shop = true, summon = true, units = true, gear = true, pets = true, season = true, profile = true, waves = true }
+local PLACEMENTS = {
+	plaza = true,
+	shop = true,
+	summon = true,
+	units = true,
+	gear = true,
+	pets = true,
+	season = true,
+	profile = true,
+	waves = true,
+}
 
 local CommerceService = {}
 

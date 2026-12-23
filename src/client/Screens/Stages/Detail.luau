@@ -194,14 +194,14 @@ local function pay(parent: Frame, title: string, reward: any, y: number, taken: 
 		shown[icon] += entry.amount
 	end
 	local tight = #order > 3
-	local pitch, size = if tight then 240 // #order else 72, if tight then 20 else 24
+	local pitch, size = if tight then 240 // #order else 72, if tight then 18 else 24
 	for i, icon in order do
 		local x = (if tight then 98 else 108) + (i - 1) * pitch
 		Kit.icon(row, icon, { Position = UDim2.fromOffset(x, 15 - size / 2), Size = UDim2.fromOffset(size, size) })
-		Kit.heading(row, Text.short(shown[icon]), {
+		Kit.heading(row, Text.short(shown[icon], if tight then 1000 else nil), {
 			Name = "Amount" .. i,
 			Position = UDim2.fromOffset(x + size + 1, 5),
-			Size = UDim2.fromOffset(pitch - size - 2, 20),
+			Size = UDim2.fromOffset(pitch - size - 1, 20),
 			TextSize = Theme.SMALL,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			fit = true,
@@ -385,15 +385,17 @@ function Detail.draw(parent: Frame, stage: Info.StageDef)
 			then `{stage.field.name}: {stage.field.text}`
 			else "Win to go one wave deeper. You can stop any time."
 		elseif stage.modifier then `{stage.modifier.name}! {stage.modifier.text}`
+		elseif stage.text ~= "" then stage.text -- its battlefield has a chip below
 		elseif stage.field then `{stage.field.name}: {stage.field.text}`
-		elseif stage.text ~= "" then stage.text
 		else "A special fight for this event."
 	Kit.body(card, about, {
 		Name = "About",
 		Position = UDim2.fromOffset(14, 44),
 		Size = UDim2.fromOffset(WIDE - 28, 40),
 		TextSize = Theme.NOTE,
-		TextColor3 = if stage.hard or stage.field then Theme.GOLD else Theme.MUTED,
+		TextColor3 = if stage.modifier or (stage.field and (stage.kind == "WAVE" or stage.text == ""))
+			then Theme.GOLD
+			else Theme.MUTED,
 		TextYAlignment = Enum.TextYAlignment.Center,
 		fit = true,
 	})
@@ -445,7 +447,9 @@ function Detail.draw(parent: Frame, stage: Info.StageDef)
 			Kit.toast(locked or "", "info")
 		end,
 	})
-	Kit.anchor("Home.Stages", fight.root) -- the guide goes on from the hub's PLAY button
+	-- The guide goes on from the hub's PLAY button. Its "Skip tips" would cover the map
+	-- here, so it goes in the empty middle of the title row.
+	Kit.anchor("Home.Stages", fight.root, Vector2.new(330, 10))
 	if cleared and #team > 0 then
 		Kit.button(parent, {
 			Name = "Repeat",

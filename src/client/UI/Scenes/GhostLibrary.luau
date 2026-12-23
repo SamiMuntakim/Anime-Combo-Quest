@@ -167,16 +167,18 @@ return function(canvas: Paint.Canvas)
 	shelf(canvas, 590, 18, 96, FLOOR + 16, 0, 9)
 
 	-- The floor: checkered, with a long carpet.
+	local pale, dim = pack(rgb(48, 58, 82)), pack(rgb(34, 42, 66))
+	local trim, carpet = pack(rgb(226, 176, 90)), pack(rgb(132, 44, 66))
 	for y = FLOOR, Brush.H - 1 do
 		local depth = 1 + (y - FLOOR) / 26
 		for x = 0, Brush.W - 1 do
 			local column = math.floor((x - cx) / (17 * depth))
 			local row = math.floor(math.log(depth) * 8)
-			local color = if (column + row) % 2 == 0 then rgb(48, 58, 82) else rgb(34, 42, 66)
+			local color = if (column + row) % 2 == 0 then pale else dim
 			if math.abs(x - cx) < 44 * depth then
-				color = if math.abs(x - cx) > 38 * depth then rgb(226, 176, 90) else rgb(132, 44, 66)
+				color = if math.abs(x - cx) > 38 * depth then trim else carpet
 			end
-			Paint.set(canvas, x, y, pack(color))
+			Paint.set(canvas, x, y, color)
 		end
 	end
 	Paint.rect(canvas, 0, FLOOR, Brush.W, 2, pack(rgb(98, 120, 134)))

@@ -56,6 +56,20 @@ return function(t)
 			t.expect(Meta.run(p, ctx, "Stages.begin", { stageId = "event-1", seed = 1 }).err).toBe("NO_EVENT")
 		end)
 
+		t.it("pays a battle that was going on when events were switched off", function()
+			local p, ctx = start()
+			local won = { stageId = "event-1", won = true, maxCombo = 0, chases = 0, alliesLost = 0, rounds = 5 }
+			t.expect(Meta.run(p, ctx, "Stages.begin", { stageId = "event-1", seed = 1 }).ok).toBe(true)
+			ctx.flags = table.clone(ctx.flags)
+			ctx.flags.EVENTS = false
+			local result = Meta.run(p, ctx, "Stages.settle", won)
+			t.expect(result.err).toBe(nil)
+			t.expect(result.data.firstClear).toBe(true)
+			t.expect(p.event.id).toBe(EVENT.id)
+			t.expect(p.event.tokens > 0).toBe(true)
+			t.expect(Meta.run(p, ctx, "Stages.begin", { stageId = "event-1", seed = 1 }).err).toBe("NO_EVENT")
+		end)
+
 		t.it("sells a fixed stock and takes only tokens", function()
 			local p, ctx = start()
 			t.expect(buy(p, ctx, "pack_gold", 1).err).toBe("NOT_ENOUGH_TOKENS")

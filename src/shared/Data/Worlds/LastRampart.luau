@@ -158,6 +158,7 @@ local moves: { Types.MoveDef } = {
 		name = "Warm Steam",
 		slot = "ATTACK",
 		target = "SINGLE_ENEMY",
+		aim = "BACK",
 		hits = 1,
 		template = "PROJECTILE_VOLLEY",
 		effects = { { op = "DAMAGE", mult = 0.75 }, { op = "STATUS", status = "SLEEP", chance = 0.5 } },

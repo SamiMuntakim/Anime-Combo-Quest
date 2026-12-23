@@ -156,6 +156,36 @@ return function(t)
 			t.expect(host.tickets[2].stageId).toBe("s1-06")
 		end)
 
+		t.it("names the stage before anybody moves", function()
+			for _, stageId in { "s1-02", "s1-05" } do
+				local page = start({
+					state = "midgame",
+					edit = function(state: any)
+						state.profile.settings.autoBattle = true
+						state.profile.settings.storyScenes = false
+					end,
+				}, stageId)
+				local rig = page:module("Screens/Battle/Rig").mount(page:find("Battle"))
+				local seen, moved = false, false
+				local playBeat = rig.player.playBeat
+				rig.player.playBeat = function(...)
+					moved = true
+					assert(not page:has("Announce"), "a move under the name of the stage")
+					return playBeat(...)
+				end
+				for _ = 1, 120 do
+					page:step(1 / 30)
+					if page:has("Announce") then
+						seen = true
+						t.expect(next(rig.player.actors) ~= nil).toBe(true) -- they stand there already
+					end
+				end
+				t.expect(seen).toBe(true)
+				t.expect(moved).toBe(true)
+				t.expect(page.world.errors).toEqual({})
+			end
+		end)
+
 		t.it("fast play is never told it was too fast", function()
 			local page = start({ state = "rich" }, "s1-01")
 			finish(page)
@@ -439,8 +469,12 @@ return function(t)
 				end,
 			}, "s1-01")
 			page:step(2)
+			local controls = page:module("Screens/Battle/Rig").mount(page:find("Battle")).controls
+			local icon = controls.cards.ATTACK.icon
+			t.expect(icon.ImageTransparency).toBe(0)
 			page:click("Dock.ATTACK")
 			page:click("Targets.B2")
+			t.expect(icon.ImageTransparency > 0).toBe(true) -- not this player's turn any more
 			finish(page, true)
 			t.expect(sent(page, "Battle.finish")[1].args.inputs[1]).toEqual({ slot = "ATTACK", targetId = "B2" })
 			t.expect(host.replays[1].ok).toBe(true)

@@ -963,6 +963,70 @@ kkk.yYYyo.kkk.
 ....yyyyo.....
 ....yYYyo.....
 ....ooooo.....""",
+    # The Margins: a page with a red line, a star doodled beside it
+    "MARGINS": """
+.wwwwwwwwwwww.
+wwrwwwwwwwwwww
+wwrwbbbbbbbbww
+wwrwwwwwwwwwww
+wwrwbbbyybbbww
+wwrwwwwyywwwww
+wwrwyyyYYyyyww
+wwrwwyYYYYywww
+wwrwwwyYYywwww
+wwrwwyyyyyywww
+wwrwwyywwyywww
+wwrwwwwwwwwwWW
+wwrwbbbbwwwWKK
+.wwwwwwwwwWKk.""",
+    # On a map: something odd
+    "MYSTERY": """
+...pppppp...
+..pwwwwwwp..
+.pwwwppwwwp.
+.pwwp..pwwp.
+.pppp..pwwp.
+......pwwwp.
+.....pwwwp..
+....pwwwp...
+....pwwp....
+....pppp....
+............
+....pppp....
+....pwwp....
+....pppp....""",
+    # On a map: a mug of cocoa
+    "REST": """
+...w...w......
+....w...w.....
+...w...w......
+..............
+rrrrrrrrrr....
+rnnnnnnnnrrrr.
+rrrrrrrrrr..rr
+rwwrrrrrRr...r
+rwrrrrrrRr...r
+rrrrrrrrRr..rr
+rrrrrrrrRrrrr.
+rrrrrrrRRr....
+.rrrrRRRr.....
+..RRRRRR......""",
+    # The Codex: a thick closed book with somebody on the cover
+    "CODEX": """
+.gggggggggggg.
+gGGGGGGGGGGGGg
+gGgggggggggggG
+gGggyyyyyyyggG
+gGgyyYYYYYyygG
+gGgyYYYYYYYygG
+gGgyYaYYYaYygG
+gGgyYYYYYYYygG
+gGgyYaYYYaYygG
+gGgyyYaaaYyygG
+gGggyyyyyyyggG
+gGgggggggggggG
+gwWwwwwwwwwwwG
+.GGGGGGGGGGGG.""",
 }
 
 

@@ -40,35 +40,36 @@ Ten worlds of 10 stages, mid-boss at 5 and boss at 10. Each world is one file in
 - **Stars:** one for winning, one for losing nobody, one for the goal on the stage (a combo, some chases, or a number of rounds). The best result counts. Chests at 10, 20 and 27 stars.
 - **Rewards:** every win pays the same Gold and Training XP; a first win pays extra. The four bosses pay 1,000 Gems in all. Awakening Shards come from bosses, some stages and chests: enough for the first awakening by 1-8.
 - **Scenes:** short talks before and after some fights, which can be skipped, switched off and watched again. How to write them: [story-bible.md](./story-bible.md).
-- **Hard Mode** (flag `HARD_MODE`): once a chapter is done (chapter 1: once Stage 2-4 is won, so it doesn't open on top of everything else) its stages open again at level 25 to 45, with one modifier each (more HP, more ATK, a Shield or more DEF), their own stars and chests, and one-time rewards. Repeats also pay Forge Ore and Awakening Shards. Saved like any stage, as `h1-01`.
+- **Hard Mode** (flag `HARD_MODE`): once a chapter is done (chapter 1: once Stage 2-4 is won, so it doesn't open on top of everything else) its stages open again at a higher level, with one modifier each (more HP, more ATK, a Shield or more DEF), their own stars and chests, and one-time rewards. Repeats also pay Forge Ore and Awakening Shards. Saved like any stage, as `h1-01`.
 
-**How hard it is.** The targets, on Auto at exactly the recommended power, for the twelve teams of `tests/lib/Panel.luau` (starters, no healer, all damage, all Mythics, a cheap team, a badly ordered one and so on):
+**How hard it is.** The targets, on Auto at exactly the recommended power, for the fifteen teams of `tests/lib/Panel.luau` (starters, no healer, all damage, all Mythics, a cheap team, a badly ordered one and so on):
 
-| | Median team wins | Weakest team wins | Third star, median team |
-|---|---:|---:|---:|
-| Normal | 85% or more | 55% or more | 35 to 95% |
-| Hard | 75% or more | 45% or more | 35 to 95% |
+| | Median team wins | Weakest team wins | Second star, median team | Third star, median team |
+|---|---:|---:|---:|---:|
+| Normal | 85% or more | 55% or more | 20% or more, bosses 10% | 35 to 95% |
+| Hard | 75% or more | 45% or more | 20% or more, bosses 10% | 35 to 95% |
 
-Chapter 1's stars may be easier. What `lune run tools/team_check [story|hard] 100` measures now:
+Chapter 1's stars may be easier. 3-1 is the one ordinary stage just under 20% (18%). What `lune run tools/team_check [story|hard] 100` measures now:
 
 | Chapter | Power | Starters' level | Hardest stage, weakest team | All teams | Hard: power | Starters' level | Hardest stage, weakest team | All teams |
 |---|---|---|---:|---:|---|---|---:|---:|
-| 1 | 950–1,850 | 1–12 | 67% (1-10) | 98% | 2,800–3,750 | 17–27 | 59% (1-5) | 95% |
-| 2 | 1,900–2,750 | 9–17 | 61% (2-7) | 97% | 3,500–4,050 | 26–30 | 49% (2-7) | 94% |
-| 3 | 2,900–4,100 | 19–30 | 58% (3-1) | 96% | 4,500–5,200 | 30–34 | 46% (3-1) | 94% |
-| 4 | 4,250–4,950 | 30 | 61% (4-10) | 96% | 5,300–5,900 | 33–35 | 58% (4-5) | 95% |
-| 5 | 5,050–5,650 | 30–37 | 60% (5-8) | 95% | 6,000–6,600 | 37–46 | 61% (5-2) | 96% |
-| 6 | 5,750–6,250 | 36–45 | 58% (6-8) | 97% | 6,700–7,400 | 44–54 | 49% (6-8) | 96% |
-| 7 | 6,400–7,100 | 42–47 | 68% (7-8) | 97% | 7,500–8,300 | 49–55 | 45% (7-7) | 95% |
-| 8 | 7,150–7,750 | 45–54 | 58% (8-7) | 96% | 8,500–9,500 | 58–65 | 49% (8-8) | 93% |
-| 9 | 7,950–9,150 | 48–56 | 55% (9-7) | 96% | 9,700–10,600 | 59–65 | 53% (9-8) | 94% |
-| 10 | 9,300–10,400 | 60–55 | 56% (10-7) | 97% | 10,800–11,800 | 65–67 | 50% (10-9) | 96% |
+| 1 | 950–1,850 | 1–12 | 65% (1-5) | 98% | 2,800–3,750 | 15–27 | 59% (1-5) | 96% |
+| 2 | 1,900–2,750 | 8–17 | 68% (2-10) | 98% | 3,500–4,050 | 22–30 | 54% (2-2) | 98% |
+| 3 | 3,150–5,150 | 19–32 | 69% (3-3) | 98% | 5,250–5,800 | 30–35 | 60% (3-8) | 98% |
+| 4 | 5,200–5,700 | 30–33 | 64% (4-1) | 99% | 5,850–6,450 | 35–40 | 74% (4-10) | 99% |
+| 5 | 5,750–6,300 | 31–42 | 76% (5-7) | 99% | 6,500–7,150 | 38–44 | 64% (5-4) | 98% |
+| 6 | 6,500–7,200 | 37–44 | 67% (6-6) | 99% | 7,300–8,100 | 43–50 | 63% (6-8) | 99% |
+| 7 | 7,400–8,350 | 47–53 | 75% (7-2) | 99% | 8,450–9,250 | 53–56 | 70% (7-2) | 99% |
+| 8 | 8,400–9,050 | 51–54 | 70% (8-4) | 98% | 9,400–10,100 | 55–59 | 57% (8-2) | 97% |
+| 9 | 9,150–9,950 | 52–59 | 69% (9-3) | 99% | 10,150–10,750 | 59–62 | 59% (9-10) | 99% |
+| 10 | 10,050–10,650 | 60–60 | 55% (10-7) | 98% | 10,800–11,800 | 62–65 | 64% (10-7) | 98% |
 
-- **Starters' level** is where the four starters with ordinary gear win the first and the last stage 3 times in 4, that is with 77 to 93% of the power asked. Gear and awakenings go on growing at level 30.
-- The starters must also win at least 70% at the power asked and at most 50% at 75% of it (`tests/meta/stages`).
-- Playing by hand is worth more than Auto, most of all to a weak team: at 80% of the power, `lune run tools/skill_gap stage 30 0.8 s8-10` went from 0 to 97% for the starters.
-- The best order is worth 8 to 10% of stats for the starters, and about 19% for a team with summoned units (`lune run tools/skill_gap order`).
-- How to change a stage: [build-log/balance.md](../build-log/balance.md).
+- **Starters' level** is where the four starters with ordinary gear win the first and the last stage 3 times in 4. After chapter 1 that is with 71 to 96% of the power asked. Gear and awakenings go on growing at level 30.
+- The starters must also win at least 70% at the power asked (`tests/meta/stages`). At 75% of it they may win at most half the time at a mid-boss or boss and 70% at an ordinary stage; 8-7 may reach 65%.
+- **How far below its power a stage can be won** by each of the fifteen teams: `lune run tools/need_check [story|hard]`. A big gap between the teams is a stage where one unlucky detail decides.
+- Playing by hand is worth more than Auto, most of all to a weak team: at 80% of the power, `lune run tools/skill_gap stage 20 0.8 s7-05` went from 55 to 100% for a summoned team.
+- The best order is worth 7 to 10% of stats for the starters, and 17 to 19% for a team with summoned units (`lune run tools/skill_gap order`).
+- How to change a stage: [build-log/pacing.md](../build-log/pacing.md).
 
 ### 3.2 Infinite Waves — built
 Opens after Stage 1-10. A wave is worked out from its number, so there is no last one.
@@ -90,7 +91,7 @@ Opens after Stage 1-10. A wave is worked out from its number, so there is no las
 | Level 30 | 41 |
 | Level 30, all awakenings, masterwork gear | 55 (best 61) |
 
-A checkpoint and a better team go further. A free player who plays every day is at about wave 78 after a month (`tools/economy_sim`).
+A checkpoint and a better team go further. A free player who plays every day is at about wave 75 after a month (`tools/economy_sim`).
 
 ### 3.3 Social Hub Loop ("Owned & Seen") — built
 The layout is in [environments-and-hub.md](../02-visuals-and-audio/environments-and-hub.md) §3.1. The flag is `HUB`; without it the hub is an empty street with the same buttons.
@@ -180,7 +181,20 @@ Flag `HERO_STORIES`, on live; opens after Stage 2-6. Every hero in `Units.roster
 - **Ways in:** the Modes page (from the hub or from Stages), and the book on a hero's card in Units.
 - **Telemetry:** `hero_story_start` (hero, episode) and `hero_story_result` (hero, episode, won).
 
-### 3.8 Post-MVP Modes *(High-Level Hooks Only)*
+### 3.8 The Codex — built
+Flag `CODEX`, on live; opens after Stage 3-1. Crease's book of everybody the player met: 99 enemies of the ten worlds, and 8 of the raids once `RAIDS` is on. Four tabs: People, Worlds, Fights, Goals.
+- **A page** has a picture, Crease's lines, how to win and what each move does. The rest opens with wins: the numbers after 2 (raids 1), Crease's secret after 5, elites 3, raids 2. A page nobody has met is a silhouette and the stage to look in.
+- **Never stale:** moves, tips and numbers are written from the enemy's own data by `Screens/Codex/Explain.luau`. Only `text` and `secret` are written by hand.
+- **What counts:** the server's result of story, Hard Mode, waves, events and raids. Losing opens the page, too. Trials and Hero Stories count for nothing, as everywhere.
+- **Worlds:** the story so far (three parts, by progress), the scenes to watch again, secrets found, battlefield rules seen.
+- **Fights:** launches, chases, turns, elements, statuses, battlefield rules, with an example played by the player's own heroes. The same guide opens from a paused battle, the CHASE part of a unit card and an empty chain on Team, also before the book is open.
+- **Goals:** each world pays Gold for all its pages (250 to 700) and all its secrets (600 to 1500). 40 pages, all pages, 30 secrets and all secrets give a title or a frame; the raids a title and 1000 Gold. No Gems.
+- **How to add a page:** [build log](../build-log/codex.md#how-to-change-it).
+
+### 3.9 The Margins — built
+Flag `MARGINS`, on live; opens after Stage 4-2. A run of ten steps where every fight won offers a boon that changes how chains work, with odd events, rests and one of six bosses at the end. HP carries over, and ten smudges make it harder. It pays Gold and materials for 30 pages a week, titles, a trail and a frame. No Gems, and nothing in it is sold. Rules, numbers and how to add things: [margins.md](./margins.md).
+
+### 3.10 Post-MVP Modes *(High-Level Hooks Only)*
 - [ ] **Real-Time Draft PvP (Update 2+):** Pick/ban draft, 15s turn timer, coin flip for draft vs. opener, identical `BattleSim` rules.
 
 ---

@@ -61,7 +61,7 @@ return function(canvas: Paint.Canvas)
 	-- face that starts at the crest and widens on the way down.
 	local function dune(bottom: number, light: Color3, dark: Color3, height: (number) -> number)
 		local crest = pack(light:Lerp(rgb(255, 250, 220), 0.5))
-		local ripple = light:Lerp(dark, 0.6)
+		local ripple, front, shade = pack(light:Lerp(dark, 0.6)), pack(light), pack(dark)
 		for x = 0, Brush.W - 1 do
 			local h = height(x)
 			local top = bottom - math.floor(h)
@@ -71,7 +71,7 @@ return function(canvas: Paint.Canvas)
 				local face = falling and height(back + 3) < height(back)
 				local ridge = math.floor(math.sin(x / 8 + y / 40) * 2)
 				local lined = (y - top + ridge) % 9 == 7
-				Paint.set(canvas, x, y, if lined then pack(ripple) elseif face then pack(dark) else pack(light))
+				Paint.set(canvas, x, y, if lined then ripple elseif face then shade else front)
 			end
 			Paint.rect(canvas, x, top, 1, 2, crest)
 		end

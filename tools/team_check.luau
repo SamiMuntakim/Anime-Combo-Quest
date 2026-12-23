@@ -1,12 +1,13 @@
 --!strict
 -- Is the story fair to teams other than the starters? Plays every stage on Auto at
--- exactly the power it asks for, with the dozen teams of tests/lib/Panel.
+-- exactly the power it asks for, with the teams of tests/lib/Panel.
 --   lune run tools/team_check [story|hard] [battles=60] [chapter] [s6-08.hp=1.2 ...]
 --
 -- Per stage: wins of the worst and the median team, the gap between best and worst,
 -- how many teams reach the second and third star (the median of all battles played),
 -- rounds, then each team's wins. Per team, at the end: its average in each chapter.
 --   !   below the target, `?` near it. The targets are in docs/01-gameplay/modes-and-social.md
+--   *   after the second star: fewer than one battle in five ends with everyone standing
 --
 -- To try numbers without touching the files: `s6-08.hp=1.2 s6-08.atk=0.9` multiplies
 -- what the stage has.
@@ -22,6 +23,8 @@ local TARGET = {
 	story = { median = 0.85, worst = 0.55 },
 	hard = { median = 0.75, worst = 0.45 },
 }
+
+local FLAWLESS = 0.2
 
 local hard = process.args[1] == "hard"
 local battles = tonumber(process.args[2]) or 60
@@ -94,7 +97,7 @@ for id, chapter in if hard then StageData.hard else StageData.chapters do
 			else " "
 		print(
 			string.format(
-				"%s %s %5d   %3d%%   %3d%% %3d | %3d%%    %3d%%  %4.1f | %s  %s",
+				"%s %s %5d   %3d%%   %3d%% %3d | %3d%%%s   %3d%%  %4.1f | %s  %s",
 				mark,
 				stageId,
 				stage.power,
@@ -102,6 +105,7 @@ for id, chapter in if hard then StageData.hard else StageData.chapters do
 				middle * 100 + 0.5,
 				(math.max(table.unpack(wins)) - worst) * 100 + 0.5,
 				median(flawless) * 100 + 0.5,
+				if median(flawless) < FLAWLESS then "*" else " ",
 				median(goals) * 100 + 0.5,
 				rounds,
 				table.concat(cells),

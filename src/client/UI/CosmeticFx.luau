@@ -82,7 +82,25 @@ local function bit(
 	return label
 end
 
+-- What `place` and `fade` gave each thing last. They run for every light in every frame,
+-- and most lights are still on the same art pixel then: that costs Roblox nothing.
+local places: { [GuiObject]: number } = setmetatable({}, { __mode = "k" }) :: any -- only a cache
+local fades: { [GuiObject]: number } = setmetatable({}, { __mode = "k" }) :: any -- only a cache
+
+-- `x` and `y` from the middle of its parent.
+local function place(node: GuiObject, x: number, y: number)
+	local spot = x * 8192 + y
+	if places[node] ~= spot then
+		places[node] = spot
+		node.Position = UDim2.new(0.5, x, 0.5, y)
+	end
+end
+
 local function fade(node: GuiObject, transparency: number)
+	if fades[node] == transparency then
+		return
+	end
+	fades[node] = transparency
 	if node:IsA("ImageLabel") then
 		node.ImageTransparency = transparency
 	else
@@ -108,10 +126,15 @@ local function curtain(parent: Instance, main: Color3, second: Color3, scale: nu
 			NumberSequenceKeypoint.new(1, 0.8),
 		})
 		shade.Parent = bar
+		local tall = 0
 		Motion.loop(bar, function(t)
 			local wave = math.sin(t * 1.1 + i * 0.9)
-			bar.Position = UDim2.new(0.5, snap((i - 5) * 15 * scale), 0.5, snap((-14 + wave * 8) * scale))
-			bar.Size = UDim2.fromOffset(snap(13 * scale), snap((112 + math.sin(t * 0.8 + i * 1.7) * 22) * scale))
+			place(bar, snap((i - 5) * 15 * scale), snap((-14 + wave * 8) * scale))
+			local high = snap((112 + math.sin(t * 0.8 + i * 1.7) * 22) * scale)
+			if high ~= tall then
+				tall = high
+				bar.Size = UDim2.fromOffset(snap(13 * scale), high)
+			end
 		end)
 	end
 end
@@ -248,7 +271,7 @@ local function strikes(parent: Instance, color: Color3, scale: number, shift: nu
 			local strike = math.floor(beat)
 			bolt.Visible = beat - strike < 0.2 or t == 0
 			local x = math.sin(strike * 7 + i * 2.1 + shift) * 48
-			bolt.Position = UDim2.new(0.5, snap(x * scale), 0.5, snap((-44 - i * 16) * scale))
+			place(bolt, snap(x * scale), snap((-44 - i * 16) * scale))
 		end)
 	end
 end
@@ -293,7 +316,7 @@ function CosmeticFx.aura(parent: Instance, cosmeticId: string, scale: number)
 		end
 		for i, mote in motes do
 			local x, y, solid = move(t, i)
-			mote.Position = UDim2.new(0.5, snap(x * scale), 0.5, snap(-y * scale))
+			place(mote, snap(x * scale), snap(-y * scale))
 			fade(mote, 1 - math.clamp(solid, 0, 1))
 		end
 	end)
@@ -343,12 +366,14 @@ local function ribbon(
 			end
 			local x = away * (8 + part.i * 7 * look.reach)
 			local thick = look.thick * (1 - far * (if together then 0.5 else 0.8))
-			part.frame.Position = UDim2.new(0.5, snap(x * scale), 0.5, snap((-look.base + wave) * scale))
-			part.frame.Size = UDim2.fromOffset(part.frame.Size.X.Offset, math.max(2, snap(thick * scale)))
-			part.frame.BackgroundTransparency = far * 0.75
-			if part.core then
-				part.core.BackgroundTransparency = far * 0.8
+			place(part.frame, snap(x * scale), snap((-look.base + wave) * scale))
+			if fades[part.frame] == nil then -- these stay as they are
+				part.frame.Size = UDim2.fromOffset(part.frame.Size.X.Offset, math.max(2, snap(thick * scale)))
+				if part.core then
+					part.core.BackgroundTransparency = far * 0.8
+				end
 			end
+			fade(part.frame, far * 0.75)
 		end
 	end)
 end
@@ -375,6 +400,7 @@ local function litter(
 			left = bit(parent, "Trail", shape, 6, color, other, 0, true),
 		}
 	end
+	local turned: number? = nil
 	Motion.loop(parent, function(t)
 		local look = side()
 		for i, pair in bits do
@@ -388,11 +414,17 @@ local function litter(
 				solid = math.min(1, (1 - life) * 1.6)
 			end
 			for way, node in pair :: { [string]: any } do
-				node.Visible = (way == "right") == (look >= 0)
-				node.Position = UDim2.new(0.5, snap(-look * x * scale), 0.5, snap(-y * scale))
-				fade(node, 1 - solid)
+				local on = (way == "right") == (look >= 0)
+				if turned ~= look then
+					node.Visible = on
+				end
+				if on then
+					place(node, snap(-look * x * scale), snap(-y * scale))
+					fade(node, 1 - solid)
+				end
 			end
 		end
+		turned = look
 	end)
 end
 
@@ -415,13 +447,13 @@ local function rails(parent: Instance, scale: number, side: Side, main: Color3, 
 		local away = -side()
 		for i, tie in ties do
 			local life = (t * 0.7 + i / #ties) % 1
-			tie.Position = UDim2.new(0.5, snap(away * (8 + life * 92) * scale), 0.5, snap(-3 * scale))
+			place(tie, snap(away * (8 + life * 92) * scale), snap(-3 * scale))
 			tie.BackgroundTransparency = life * life
 		end
 		for _, line in lines do
 			local x, y = away * (line.i * 16) * scale, (if line.row == 1 then -7 else 1) * scale
-			line.frame.Position = UDim2.new(0.5, snap(x), 0.5, snap(y))
-			line.frame.BackgroundTransparency = (line.i - 1) / 6
+			place(line.frame, snap(x), snap(y))
+			fade(line.frame, (line.i - 1) / 6)
 		end
 	end)
 end
@@ -558,6 +590,7 @@ function CosmeticFx.fireworks(parent: Instance, size: Vector2, count: number)
 			dots[i] = square(parent, "Firework", if i <= SPOKES then 10 else 8, colors[if i <= SPOKES then 1 else 2], 1)
 		end
 		local rocket = square(parent, "Rocket", 6, WHITE, 1)
+		local lit: boolean? = nil
 		Motion.loop(parent, function(t)
 			-- 0.6 s up, 1.2 s open, then a short wait. Starts opened, so a still
 			-- picture shows them too.
@@ -570,8 +603,14 @@ function CosmeticFx.fireworks(parent: Instance, size: Vector2, count: number)
 			rocket.Position = UDim2.fromOffset(snap(x), snap(y + (0.6 - at) / 0.6 * 160))
 			local open = math.clamp((at - 0.6) / 1.2, 0, 1)
 			local reach = 1 - (1 - open) ^ 3
+			local seen = open > 0 and open < 1
+			if not seen and lit == seen then
+				return -- on its way up
+			end
 			for i, dot in dots do
-				dot.Visible = open > 0 and open < 1
+				if lit ~= seen then
+					dot.Visible = seen
+				end
 				local inner = i > SPOKES
 				local angle = (i + (if inner then 0.5 else 0)) / SPOKES * math.pi * 2
 				local far = (if inner then 38 else 68) * reach
@@ -581,6 +620,7 @@ function CosmeticFx.fireworks(parent: Instance, size: Vector2, count: number)
 				)
 				dot.BackgroundTransparency = math.max(0, open * 1.8 - 0.8)
 			end
+			lit = seen
 		end)
 	end
 end

@@ -1,10 +1,12 @@
 --!strict
--- Stand-in Roblox instances for running client code in Lune. Property names,
--- types and defaults are checked against Roblox's own class list, so code that
--- would fail in Studio fails here too.
+-- Stand-in Roblox instances for running client code in Lune. Every member is
+-- checked against Roblox's API (tools/roblox_check_lib): unknown, read-only, locked
+-- and deprecated ones are errors, and so is a value of the wrong type. Defaults come
+-- from Lune's class list.
 
 local roblox = require("@lune/roblox")
 
+local Api = require("../../roblox_check_lib")
 local Signal = require("./Signal")
 
 -- World supplies these; see World.luau.
@@ -114,46 +116,6 @@ local COMPUTED: { [string]: (Box) -> any } = {
 		return (b.textW or 0) <= b.w + 0.5 and (b.textH or 0) <= b.h + 0.5
 	end,
 }
-local EVENTS: { [string]: boolean } = {}
-for _, name in
-	{
-		"Activated",
-		"MouseButton1Click",
-		"MouseButton1Down",
-		"MouseButton1Up",
-		"MouseEnter",
-		"MouseLeave",
-		"MouseMoved",
-		"InputBegan",
-		"InputChanged",
-		"InputEnded",
-		"SelectionGained",
-		"SelectionLost",
-		"FocusLost",
-		"Focused",
-		"Changed",
-		"ChildAdded",
-		"ChildRemoved",
-		"DescendantAdded",
-		"DescendantRemoving",
-		"AncestryChanged",
-		"Destroying",
-		"OnClientEvent",
-		"Ended",
-		"TouchTap",
-		"PlayerAdded",
-		"PlayerRemoving",
-		"RenderStepped",
-		"Heartbeat",
-		"PreRender",
-		"PostSimulation",
-		"LastInputTypeChanged",
-		"Event",
-	}
-do
-	EVENTS[name] = true
-end
-
 local function template(class: string): any
 	if templates[class] == nil then
 		local ok, made = pcall(roblox.Instance.new, class :: any)
@@ -161,6 +123,10 @@ local function template(class: string): any
 	end
 	return templates[class]
 end
+
+-- For what Lune's class list doesn't know.
+local PLAIN: { [string]: any } =
+	{ bool = false, int = 0, int64 = 0, float = 0, double = 0, string = "", ContentId = "" }
 
 -- The default of a property, NIL for "nil by default", or nil if there is no such member.
 local function defaultOf(class: string, key: string): any
@@ -176,6 +142,11 @@ local function defaultOf(class: string, key: string): any
 	end
 	local value: any = MISSING
 	local real = template(class)
+	local member = Api.member(class, key)
+	if not member or member.kind ~= "property" then
+		known[key] = MISSING
+		return nil
+	end
 	if real then
 		local ok, result = pcall(function()
 			return real[key]
@@ -184,6 +155,12 @@ local function defaultOf(class: string, key: string): any
 			value = if result == nil then NIL elseif typeof(result) == "EnumItem" then sameEnum(result) else result
 		elseif EXTRA[key] and string.find(tostring(result), "malformed") then
 			value = EXTRA[key]
+		end
+	end
+	if value == MISSING then
+		value = PLAIN[member.type]
+		if value == nil then
+			value = NIL
 		end
 	end
 	known[key] = value
@@ -286,13 +263,16 @@ local function assign(node: any, key: string, value: any)
 		setParent(node, value)
 		return
 	end
-	if COMPUTED[key] then
-		error(`{key} is read only`, 3)
+	local member = Api.member(s.class, key)
+	if member and member.kind == "callback" then
+		s.props[key] = value
+		return
+	elseif not member or member.locked or member.hidden or member.deprecated then
+		error(`{Api.problem(s.class, key)} ("{Instances.path(node)}")`, 3)
+	elseif member.readOnly or member.kind ~= "property" then
+		error(`{key} of {s.class} "{Instances.path(node)}" is read only`, 3)
 	end
 	local default = defaultOf(s.class, key)
-	if default == nil then
-		error(`{key} is not a valid member of {s.class} "{Instances.path(node)}"`, 3)
-	end
 	local want = if default == NIL then "Instance" else typeof(default)
 	local got = if Instances.is(value) then "Instance" else typeof(value)
 	if want == "string" and got == "number" then
@@ -323,10 +303,13 @@ local function assign(node: any, key: string, value: any)
 end
 
 function meta.__index(node: any, key: string): any
-	if methods[key] then
-		return methods[key]
-	end
 	local s: State = rawget(node, "_")
+	local member = Api.member(s.class, key)
+	if member and (member.locked or member.hidden or member.deprecated) then
+		error(`{Api.problem(s.class, key)} ("{Instances.path(node)}")`, 2)
+	elseif member and member.kind == "method" then
+		return methods[key] or error(`the preview has no {s.class}:{key} yet; add it to Instances.luau`, 2)
+	end
 	if key == "Parent" then
 		return s.parent
 	elseif key == "ClassName" then
@@ -350,7 +333,7 @@ function meta.__index(node: any, key: string): any
 	if default ~= nil then
 		return if default == NIL then nil else default
 	end
-	if EVENTS[key] then
+	if member and member.kind == "event" then
 		return signal(node, "signals", key)
 	end
 	for _, child in s.children do
@@ -365,9 +348,7 @@ meta.__newindex = assign
 meta.__tostring = nameOf
 
 function methods.IsA(node: any, class: string): boolean
-	local s = state(node)
-	local real = template(s.class)
-	return s.class == class or (real and real:IsA(class)) or false
+	return Api.isA(state(node).class, class)
 end
 
 function methods.GetChildren(node: any): { any }
@@ -469,10 +450,8 @@ function methods.GetFullName(node: any): string
 end
 
 function methods.GetPropertyChangedSignal(node: any, key: string): any
-	assert(
-		COMPUTED[key] or key == "Parent" or rawget(node, key) ~= nil or defaultOf(state(node).class, key) ~= nil,
-		`{key} is not a property of {state(node).class}`
-	)
+	local member = Api.member(state(node).class, key)
+	assert(member and member.kind == "property", `{key} is not a property of {state(node).class}`)
 	return signal(node, "changed", key)
 end
 
@@ -521,12 +500,21 @@ function methods.Clone(node: any): any
 	return copy
 end
 
--- Sound, TextBox, remotes, EditableImage. Harmless on other classes.
+-- Sound, TextBox, remotes, EditableImage.
 function methods.Play(node: any)
 	local played = rawget(node, "played") or 0
 	rawset(node, "played", played + 1)
+	state(node).props.IsPlaying = true
 end
-function methods.Stop() end
+function methods.Pause(node: any)
+	state(node).props.IsPlaying = false
+end
+function methods.Resume(node: any)
+	state(node).props.IsPlaying = true
+end
+function methods.Stop(node: any)
+	state(node).props.IsPlaying = false
+end
 function methods.CaptureFocus(node: any)
 	Instances.fire(node, "Focused")
 end
@@ -537,9 +525,13 @@ function methods.IsFocused(): boolean
 	return false
 end
 function methods.InvokeServer(node: any, name: string, args: any): any
+	Api.checkPlain(args, name)
 	return hostOf(node).invoke(name, args)
 end
 function methods.FireServer(node: any, ...: any)
+	for i, value in { ... } do
+		Api.checkPlain(value, `argument {i} of {nameOf(node)}`)
+	end
 	hostOf(node).heard(nameOf(node), ...)
 end
 function methods.WritePixelsBuffer(node: any, at: any, size: any, data: buffer)
@@ -550,8 +542,8 @@ end
 
 local nextId = 0
 function Instances.new(host: Host, class: string, parent: any): any
-	if template(class) == false then
-		error(`Unable to create an Instance of type "{class}"`, 3)
+	if not Api.class(class) then
+		error(`no class {class} in tools/roblox_check_api: run "lune run tools/roblox_check update"`, 3)
 	end
 	nextId += 1
 	local s: State = {

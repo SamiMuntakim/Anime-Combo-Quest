@@ -58,6 +58,8 @@ function Pets.act(state: BattleState, side: Side, pet: PetSnapshot)
 	ctx.hitBy = nil
 	ctx.isPassive = true
 	ctx.skipCombo = true
+	-- Or a small pet would ruin a fight that begins with sleeping enemies.
+	ctx.gentle = true
 	for _, target in targets(state, side, start.on) do
 		Effects.executeMove(state, caster, {
 			id = pet.id,

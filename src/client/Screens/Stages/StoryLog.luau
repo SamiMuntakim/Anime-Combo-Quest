@@ -103,4 +103,7 @@ function StoryLog.button(map: Frame, chapter: StageData.Chapter)
 	})
 end
 
+-- Also from the page of a world in the Codex.
+StoryLog.open = open
+
 return StoryLog

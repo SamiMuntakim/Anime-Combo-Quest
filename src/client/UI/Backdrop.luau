@@ -36,10 +36,7 @@ local function bands(canvas: Paint.Canvas, top: number, bottom: number, colors: 
 		local rest = level - index
 		-- Only the end of each band is dithered: clean stripes, soft seams.
 		local mix = math.max(0, (rest - 0.6) / 0.4)
-		for x = 0, W - 1 do
-			local pick = if mix > 0 and Paint.dither(x, y, mix) then index + 1 else index
-			buffer.writeu32(canvas.data, (y * W + x) * 4, steps[math.min(pick, last)])
-		end
+		Paint.blend(canvas, y, steps[math.min(index, last)], steps[math.min(index + 1, last)], mix)
 	end
 end
 
@@ -198,10 +195,15 @@ local function plaza(canvas: Paint.Canvas)
 	-- Darker towards the bottom corners, in dots.
 	local dark = pack(rgb(40, 24, 62))
 	for row = floor + 30, H - 1 do
+		-- Paint.halftone with cells of 6, written out.
+		local shift = row // 6 % 2 * 3
+		local down = (row % 6 - 3 + 0.5) ^ 2
+		local low = (row - floor) / 260 - 0.3
 		for x = 0, W - 1 do
-			local side = math.abs(x - W / 2) / (W / 2)
-			if Paint.halftone(x, row, side * 0.9 - 0.3 + (row - floor) / 260, 6) then
-				Paint.set(canvas, x, row, dark)
+			local side = (x + shift) % 6 - 3 + 0.5
+			local reach = (math.abs(x - W / 2) / (W / 2) * 0.9 + low) * 4.44
+			if side * side + down < reach * reach then
+				buffer.writeu32(canvas.data, (row * W + x) * 4, dark)
 			end
 		end
 	end
@@ -225,32 +227,28 @@ local function slashed(canvas: Paint.Canvas, look: Look)
 	local band, bright, thin = pack(base), pack(base:Lerp(glow, 0.45)), pack(base:Lerp(glow, 0.75))
 	-- One wide slash with dotted edges, a bright one inside it and a few speed
 	-- lines, all leaning the way every plate in the kit leans.
+	local data = canvas.data
 	for y = 0, H - 1 do
 		local lean = (H - y) // 2
 		local from, to = 250 + lean, 470 + lean
-		for x = 0, W - 1 do
-			local color = nil
-			if x >= from and x < to then
-				color = band
-				local stripe = x >= from + 150 and x < from + 186
-				if x >= from + 192 and x < from + 196 then
-					color = thin
-				elseif stripe or Paint.halftone(x, y, (x - from) / 220 * 0.75 - 0.1, 8) then
-					color = bright
+		-- Paint.halftone with cells of 8, written out: this runs for 160,000 pixels.
+		local shift = y // 8 % 2 * 4
+		local down = (y % 8 - 4 + 0.5) ^ 2
+		local function dots(first: number, last: number, color: number, start: number, step: number)
+			for x = math.max(first, 0), math.min(last, W) - 1 do
+				local side = (x + shift) % 8 - 4 + 0.5
+				local reach = (start + (x - first) * step) * 5.92
+				if side * side + down < reach * reach then
+					buffer.writeu32(data, (y * W + x) * 4, color)
 				end
-			elseif x < from and x >= from - 120 then
-				if Paint.halftone(x, y, (x - from + 120) / 120 * 0.95, 8) then
-					color = band
-				end
-			elseif x >= to and x < to + 110 then
-				if Paint.halftone(x, y, 1 - (x - to) / 110, 8) then
-					color = band
-				end
-			end
-			if color then
-				buffer.writeu32(canvas.data, (y * W + x) * 4, color)
 			end
 		end
+		dots(from - 120, from, band, 0, 0.95 / 120)
+		Paint.rect(canvas, from, y, to - from, 1, band)
+		dots(from, to, bright, -0.1, 0.75 / 220)
+		Paint.rect(canvas, from + 150, y, 36, 1, bright)
+		Paint.rect(canvas, from + 192, y, 4, 1, thin)
+		dots(to, to + 110, band, 1, -1 / 110)
 	end
 	for _, line in { { 60, 210, 90 }, { 92, 60, 130 }, { 552, 250, 90 }, { 590, 120, 150 }, { 20, 330, 60 } } do
 		for i = 0, line[3] do

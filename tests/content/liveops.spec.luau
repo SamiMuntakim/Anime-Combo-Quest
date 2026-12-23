@@ -7,6 +7,7 @@ local Calendar = require("../../src/shared/Meta/Calendar")
 local Chapters = require("../../src/shared/Data/Cosmetics/Chapters")
 local CheckIn = require("../../src/shared/Data/CheckIn")
 local Codes = require("../../src/server/DataPrivate/Codes")
+local Codex = require("../../src/shared/Data/Codex")
 local Cosmetics = require("../../src/shared/Data/Cosmetics")
 local Earned = require("../../src/shared/Data/Cosmetics/Earned")
 local Economy = require("../../src/shared/Data/Economy")
@@ -22,6 +23,8 @@ local Quests = require("../../src/shared/Data/Quests")
 local Raids = require("../../src/shared/Data/Raids")
 local Seasons = require("../../src/shared/Data/Seasons")
 local Stages = require("../../src/shared/Data/Stages")
+local TownTitles = require("../../src/shared/Data/Cosmetics/TownTitles")
+local Townsfolk = require("../../src/shared/Data/Townsfolk")
 local Trials = require("../../src/shared/Data/Trials")
 local Units = require("../../src/shared/Data/Units")
 
@@ -98,6 +101,12 @@ local function rewards(): { { where: string, reward: any } }
 	end
 	for _, set in Trials.sets do
 		add(`trials {set.name}`, set.all)
+	end
+	for _, goal in Codex.goals do
+		add(`codex {goal.id}`, goal.reward)
+	end
+	for id, errand in Townsfolk.errands do
+		add(`errand {id}`, errand.reward)
 	end
 	for _, hero in HeroStories.order do
 		for i, episode in HeroStories.byId[hero].episodes do
@@ -215,7 +224,9 @@ return function(t)
 					assert(def.tiers[i].target > def.tiers[i - 1].target, def.id)
 				end
 				if def.counter == "UNITS_OWNED" then
-					assert(def.tiers[#def.tiers].target <= #Units.roster, "more units than exist")
+					local last = def.tiers[#def.tiers].target
+					assert(last <= #Units.roster, "more units than exist")
+					assert(last > #Units.roster - 4, "a goal is missing for the newest units")
 				elseif def.counter == "HERO_STORIES" then
 					assert(def.tiers[#def.tiers].target <= #HeroStories.order, "more stories than exist")
 				end
@@ -240,6 +251,7 @@ return function(t)
 			local all = table.clone(Earned)
 			table.move(Festivals, 1, #Festivals, #all + 1, all)
 			table.move(HeroTitles, 1, #HeroTitles, #all + 1, all)
+			table.move(TownTitles, 1, #TownTitles, #all + 1, all)
 			for _, def in all do
 				assert(given[def.id], `{def.id} can't be earned anywhere`)
 				assert(#def.name <= 24 and #def.text > 0, def.id)

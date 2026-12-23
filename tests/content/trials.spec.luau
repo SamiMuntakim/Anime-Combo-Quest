@@ -6,6 +6,7 @@ local serde = require("@lune/serde")
 
 local BattleSim = require("../../src/shared/BattleSim")
 local Cosmetics = require("../../src/shared/Data/Cosmetics")
+local Hints = require("../lib/TrialHints")
 local Mobs = require("../../src/shared/Data/Mobs")
 local Solutions = require("../lib/TrialSolutions")
 local StageData = require("../../src/shared/Data/Stages")
@@ -75,6 +76,19 @@ return function(t)
 				error(
 					`No longer solved: {table.concat(broken, ", ")}. Look for new solutions with "lune run tools/trial_check solve", or change the trial.`
 				)
+			end
+		end)
+
+		t.it("have second hints that were read against the solution of today", function()
+			local stale = {}
+			for _, id in Trials.order do
+				local solution = Solutions[id]
+				if Hints[id] ~= string.gsub(`{solution.order} {solution.line}`, " $", "") then
+					table.insert(stale, id)
+				end
+			end
+			if #stale > 0 then
+				error(`Read the second hint of {table.concat(stale, ", ")} again, then update tests/lib/TrialHints.`)
 			end
 		end)
 

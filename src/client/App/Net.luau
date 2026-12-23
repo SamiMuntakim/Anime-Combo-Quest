@@ -25,10 +25,14 @@ local LONG: { [string]: number } = {
 	["Auction.takeBack"] = 20,
 }
 
+local SYNC_WAIT = 3 -- seconds an answer is held back for the Sync it belongs to
+
 local request: RemoteFunction? = nil
+local applied = 0 -- `n` of the newest Sync
 
 -- Asks the server and yields for its answer. Never errors: a lost connection or
--- no answer in time is { ok = false, err = "TIMEOUT" }.
+-- no answer in time is { ok = false, err = "TIMEOUT" }. App/Store is up to date with
+-- the answer by then, though it comes in a message of its own.
 function Net.request(name: string, args: { [string]: any }?): Result
 	local remote = request
 	if not remote then
@@ -43,10 +47,14 @@ function Net.request(name: string, args: { [string]: any }?): Result
 		end
 	end
 	task.defer(function()
-		local ok, result = pcall(function(): any
+		local ok, result, newest = pcall(function(): (any, number?)
 			return remote:InvokeServer(name, args or {})
 		end)
 		if ok and type(result) == "table" then
+			local deadline = os.clock() + SYNC_WAIT
+			while newest and applied < newest and os.clock() < deadline do
+				task.wait()
+			end
 			settle(result)
 		else
 			settle({ ok = false, err = "TIMEOUT" })
@@ -64,6 +72,7 @@ function Net.start(failed: (attempt: number) -> ())
 	local sync = folder:WaitForChild(Protocol.SYNC) :: RemoteEvent
 	sync.OnClientEvent:Connect(function(message: Protocol.Sync)
 		Store.apply(message)
+		applied = message.n or applied
 		if message.notice then
 			Net.notice:fire(message.notice)
 		end

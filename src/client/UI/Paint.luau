@@ -37,11 +37,27 @@ function Paint.get(canvas: Canvas, x: number, y: number): number
 	return 0
 end
 
+-- Repeats the first `done` pixels at `at` until `count` are filled. Much faster than
+-- writing each one: a backdrop has 230,000 and is painted while the player waits.
+local function spread(data: buffer, at: number, done: number, count: number)
+	while done < count do
+		local more = math.min(done, count - done)
+		buffer.copy(data, at + done * 4, data, at, more * 4)
+		done += more
+	end
+end
+
 function Paint.rect(canvas: Canvas, x: number, y: number, w: number, h: number, color: number)
 	local x0, x1 = math.max(x, 0), math.min(x + w, canvas.width)
+	local data = canvas.data
 	for row = math.max(y, 0), math.min(y + h, canvas.height) - 1 do
-		for column = x0, x1 - 1 do
-			buffer.writeu32(canvas.data, (row * canvas.width + column) * 4, color)
+		local at = row * canvas.width
+		local close = math.min(x0 + 8, x1)
+		for column = x0, close - 1 do
+			buffer.writeu32(data, (at + column) * 4, color)
+		end
+		if close < x1 then
+			spread(data, (at + x0) * 4, close - x0, x1 - x0)
 		end
 	end
 end
@@ -59,6 +75,15 @@ end
 local BAYER = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 }
 function Paint.dither(x: number, y: number, value: number): boolean
 	return value * 16 > BAYER[y % 4 * 4 + x % 4 + 1] + 0.5
+end
+
+-- A whole row of one colour, with as much of a second one dithered in as `mix` says.
+function Paint.blend(canvas: Canvas, y: number, color: number, second: number, mix: number)
+	local at = y * canvas.width * 4
+	for x = 0, math.min(4, canvas.width) - 1 do -- the pattern repeats every four pixels
+		buffer.writeu32(canvas.data, at + x * 4, if Paint.dither(x, y, mix) then second else color)
+	end
+	spread(canvas.data, at, 4, canvas.width)
 end
 
 -- Runs `draw` the first time `key` is asked for.

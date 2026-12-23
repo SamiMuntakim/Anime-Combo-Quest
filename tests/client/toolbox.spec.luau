@@ -7,6 +7,7 @@ local BattleSim = require("../../src/shared/BattleSim")
 local Mobs = require("../../src/shared/Data/Mobs")
 local Page = require("../../tools/ui/preview/Page")
 local Snapshot = require("../../src/shared/Content/Snapshot")
+local StageData = require("../../src/shared/Data/Stages")
 local Toolbox = require("../lib/Toolbox")
 local Units = require("../../src/shared/Data/Units")
 
@@ -189,7 +190,10 @@ return function(t)
 				end
 				page:open("Stages", { stageId = stageId })
 				t.expect(page:has("Thin Ice")).toBe(true)
-				t.expect(page:has(`Thin Ice: {FIELD.text}`)).toBe(stageId == "s1-02")
+				-- The chip has the rule, so the stage keeps its own words.
+				t.expect(page:has(`Thin Ice: {FIELD.text}`)).toBe(false)
+				local text = StageData.get(stageId).text
+				t.expect(page:has(text)).toBe(stageId == "s1-02") -- Hard Mode says its modifier
 				t.expect(table.concat(page:problems(), "\n")).toBe("")
 				page:click("Field")
 				t.expect(page:has(FIELD.text)).toBe(true)
