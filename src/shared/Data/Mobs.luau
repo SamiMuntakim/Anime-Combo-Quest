@@ -1,6 +1,7 @@
 --!strict
 -- Story enemies. Simpler than playable units: an Attack, a Skill for elites, a
--- Chase for a few of those, and no Ult or Passive. Stats are for level 1 and grow
+-- Chase for a few of those. Bosses of later worlds also have an Ult and a passive
+-- (docs/01-gameplay/enemy-toolbox.md). Stats are for level 1 and grow
 -- like everyone else's; with only one move to use, a mob carries more ATK than a
 -- unit does. Check them with `lune run tools/stage_check`. Art comes from
 -- tools/sprites/import_mobs.py.

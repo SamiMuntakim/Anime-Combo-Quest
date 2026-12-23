@@ -53,10 +53,10 @@ The flags and their milestones are in `src/shared/Meta/Flags.luau`. Events and s
 
 ## Upload the sounds and music
 
-Everything is made by script and **nobody has listened to it yet**. Do that first, on a phone speaker and on headphones. What sounds wrong is changed in `tools/sound/make_sounds.py` or `tools/sound/songs.py` and made again.
+Everything is made by script and **nobody has listened to it yet**. Do that first, on a phone speaker and on headphones. What sounds wrong is changed in `tools/sound/make_sounds.py`, `tools/sound/songs.py` or `tools/sound/worlds.py` and made again.
 
-1. Listen to all 36 files in `assets/sounds/*.wav` and the 7 in `assets/sounds/music/*.ogg`. Let each loop run round twice: the seam should be inaudible.
-2. Upload them on the [Creator Dashboard](https://create.roblox.com/dashboard/creations) (*Development Items → Audio*) as the account or group that owns the game. Uploads are moderated, and there is a monthly limit; do the music and the four finishers first.
+1. Listen to all 50 files in `assets/sounds/*.wav` and the 24 in `assets/sounds/music/*.ogg`. Let each loop run round twice: the seam should be inaudible. If a tune reminds you of a song you know, say which: it gets changed before it is uploaded.
+2. Upload them on the [Creator Dashboard](https://create.roblox.com/dashboard/creations) (*Development Items → Audio*) as the account or group that owns the game. Uploads are moderated, and there is a monthly limit; do the four finishers and these songs first: `plaza`, `battle`, `boss`, `pvp`, `summon`, `victory`, `defeat`. The others are played by one of those until they have an id, so they can follow in any order, the early worlds first.
 3. Give the experience permission to use each one (*Permissions* on the asset), or it stays silent in the live game.
 4. Paste the ids. The key is the file name without its ending:
 
@@ -65,6 +65,6 @@ Everything is made by script and **nobody has listened to it yet**. Do that firs
 | `assets/sounds/*.wav` | `id` in `src/client/Battle/SoundIds.luau` |
 | `assets/sounds/music/*.ogg` | `id` in `src/client/UI/SongIds.luau` |
 
-5. Play and check: town, summon (song goes quiet in the Mythic cutscene), a normal fight, a boss, the Arena, a win and a loss. The Music slider is now in Settings.
+5. Play and check: town, summon (song goes quiet in the Mythic cutscene), a fight in each world, a boss, the Arena, a raid, a story scene, a win and a loss. The Music slider is now in Settings.
 
-An id of 0 is safe to ship: a sound uses its Roblox stand-in and a song is silent. The exception is a finisher on sale, which a test refuses.
+An id of 0 is safe to ship: a sound uses its Roblox stand-in, and a song is played by its `standIn` or is silent. The exception is a finisher on sale, which a test refuses.

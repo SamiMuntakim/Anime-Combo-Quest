@@ -24,7 +24,8 @@ local Theme = Kit.Theme
 
 local Goods = {}
 
-local QUALITY_TONE: { [string]: string } = { COMMON = "quiet", REFINED = "RARE", MASTERWORK = "LEGENDARY" }
+local QUALITY_TONE: { [string]: string } =
+	{ COMMON = "quiet", REFINED = "RARE", MASTERWORK = "LEGENDARY", ASTRAL = "MYTHIC" }
 
 function Goods.tone(item: Item): string
 	return if item.kind == "COPY" then Units.byId[item.id].rarity else QUALITY_TONE[GearData.byId[item.id].quality]

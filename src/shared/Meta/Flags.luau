@@ -33,6 +33,7 @@ local LIST: { [string]: Flag } = {
 	FEATURED_BANNER = { live = false, studio = true, milestone = "M4", note = "Needs 16+ units and 2+ Mythics" },
 	HUB = { live = true, studio = true, milestone = "M3", note = "The plaza with other players in it" },
 	HARD_MODE = { live = true, studio = true, milestone = "M3", note = "Harder story stages after a chapter" },
+	COMBO_TRIALS = { live = true, studio = true, milestone = "M3", note = "Puzzle fights with borrowed units" },
 	ARENA = { live = false, studio = true, milestone = "M4", note = "Async PvP with weekly seasons" },
 	PETS = { live = false, studio = true, milestone = "M4", note = "Update 1" },
 	RAIDS = { live = false, studio = true, milestone = "M6", note = "Co-op bosses" },

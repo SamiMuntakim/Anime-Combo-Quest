@@ -19,6 +19,8 @@ local Query = require(ReplicatedStorage.Shared.BattleSim.Query)
 
 local WIDTH = 256
 local TEXT = 15 -- TextSize
+local Mobs = require(ReplicatedStorage.Shared.Data.Mobs)
+
 local GAP = 6 -- between the icon and the card
 -- How far outside an icon still counts: fingers need more room than a mouse.
 local MOUSE_SLACK, TOUCH_SLACK = 2, 10
@@ -74,6 +76,21 @@ local DESCRIBE: { [string]: (status: StatusChips.Status, actor: Actor.Actor) -> 
 	end,
 	CHARM = function()
 		return "Skips its next action. Can still chase."
+	end,
+	FREEZE = function(status)
+		return `Loses its next turn. The next hit shatters the ice for {percent(
+			Query.modifier("FREEZE", status.value) or 0
+		)} more damage.`
+	end,
+	SLEEP = function()
+		return "Can't act, chase or strike back. Any hit wakes it up, so let it sleep!"
+	end,
+	MARK = function(status)
+		return `The next chase on it deals {percent(Query.modifier("MARK", status.value) or 0)} more damage.`
+	end,
+	TRICK = function(_, actor)
+		local mob = Mobs.byId[actor.info.defId]
+		return (mob and mob.passive and mob.passive.text) or ""
 	end,
 	PROVOKE = function(status)
 		return `Has to target {status.sourceName or "whoever taunted it"}.`
@@ -257,13 +274,18 @@ function StatusTips.show(self: StatusTips, target: Target, status: StatusChips.S
 	Theme.paint(self.plaque, Theme.panelSkin(info.color))
 	self.iconBox.BackgroundColor3 = if info.buff then Theme.BUFF else Theme.DEBUFF
 	Icons.setGlyph(self.icon, target.status)
-	self.title.Text = if status.stacks > 1 then `{info.label} x{status.stacks}` else info.label
+	local mob = if target.status == "TRICK" then Mobs.byId[actor.info.defId] else nil
+	self.title.Text = if mob and mob.passive
+		then mob.passive.name
+		elseif status.stacks > 1 then `{info.label} x{status.stacks}`
+		else info.label
 	self.title.TextColor3 = info.color
 	self.body.Text = text
 
-	local kind = if info.buff then "Buff" else "Debuff"
+	local kind = if mob then "Its trick" elseif info.buff then "Buff" else "Debuff"
 	self.turns.Text = if target.status == "STUN"
 			or target.status == "CHARM"
+			or target.status == "FREEZE"
 			or status.turns <= 0
 		then kind
 		else `{kind}, {status.turns} {if status.turns == 1 then "turn" else "turns"} left`

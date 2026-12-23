@@ -1,6 +1,6 @@
 --!strict
 -- A chapter as a road through its world: ten stages, the way to the other
--- chapters and to Hard Mode, and the star chests below.
+-- chapters and to Hard Mode, the story so far, and the star chests below.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -11,6 +11,7 @@ local Lead = require("../../App/Lead")
 local Press = require("../../UI/Press")
 local Shapes = require("../../UI/Shapes")
 local Store = require("../../App/Store")
+local StoryLog = require("./StoryLog")
 local Text = require("../../App/Text")
 
 local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
@@ -321,6 +322,7 @@ function Map.draw(parent: Frame, chapter: StageData.Chapter, chosen: string, onC
 			onChoose(stageId)
 		end)
 	end
+	StoryLog.button(parent, chapter)
 	-- The player's own fighter waits beside the road.
 	local unitId, skin = Lead.get()
 	Kit.figure(parent, {

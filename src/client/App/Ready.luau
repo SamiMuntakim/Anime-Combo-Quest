@@ -99,8 +99,7 @@ local CHECKS: { [string]: (p: any, ctx: any) -> boolean } = {
 			return false
 		end
 		for unitId in p.roster do
-			local cost = Upgrades.awakenCost(p.roster[unitId].awakening)
-			if cost and Upgrades.shortOf(p, cost) == nil then
+			if Upgrades.canAwaken(p, unitId) then
 				return true
 			end
 		end

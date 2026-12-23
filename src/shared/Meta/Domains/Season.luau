@@ -21,6 +21,7 @@ export type View = {
 	name: string,
 	blurb: string,
 	tint: { number },
+	focusText: string, -- the quests that pay more this season
 	endsAt: number,
 	tier: number, -- tiers reached, 0..10
 	tierXp: number, -- XP into the next tier; full at the last one
@@ -100,6 +101,7 @@ function Season.view(p: Profile, ctx: Ctx): View?
 		name = def.name,
 		blurb = def.blurb,
 		tint = def.tint,
+		focusText = def.focusText,
 		endsAt = def.endsAt,
 		tier = reached,
 		tierXp = if reached == Data.TIERS then Data.TIER_XP else xp - reached * Data.TIER_XP,

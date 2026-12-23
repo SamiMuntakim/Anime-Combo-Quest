@@ -601,6 +601,78 @@ bbbtttttttbbb
 ....BbtbB
 .....BbB
 ......B""",
+    "FREEZE": """
+......b
+..b..bwb..b
+..bb..w..bb
+.bbwb.w.bwbb
+....wbwbw
+.b...www...b
+bwwwwwwwwwwwb
+.b...www...b
+....wbwbw
+.bbwb.w.bwbb
+..bb..w..bb
+..b..bwb..b
+......b""",
+    "SLEEP": """
+.......wwwwww
+.......ppppww
+.........ww
+........ww
+.......wwpppp
+.......wwwwww
+.wwwww
+.pppww
+...ww
+..ww
+.wwppp....www
+.wwwww.....w
+..........www""",
+    "MARK": """
+......r
+......r
+...rrrrrrr
+..rr..r..rr
+.rr.......rr
+.r...yyy...r
+.r...ywy...r
+rrrr.ywy.rrrr
+.r...yyy...r
+.r.........r
+.rr.......rr
+..rr..r..rr
+...rrrrrrr
+......r""",
+    "TRICK": """
+.....yyy
+....yYYYy
+....yYwYy
+....yYwYy
+....yYwYy
+....yoYoy
+.....yYy
+.....yoy
+......y
+
+.....yyy
+....yYwYy
+....yoYoy
+.....yyy""",
+    "FIELD": """
+.oo
+.onoyyyyy
+.onoYYYYYyyy
+.onoYYYYYYYYy
+.onoyyyYYYyy
+.ono...yyy
+.ono
+.ono
+.ono....g
+ggnGg..glg.g
+glgGlgglllglg
+GlllllllllllG
+.GGGGGGGGGGG""",
 }
 
 # Small versions (at most 9 x 9, outline not added) for status rows and move cards.
@@ -628,6 +700,11 @@ MINIS = {
     "KNOCKDOWN": "...ooo...|...ooo...|...ooo...|.ooooooo.|..ooooo..|...ooo...|....o....|.........|ooooooooo",
     "KNOCKBACK": "y...y....|yy..yy...|.yy..yy..|..yy..yy.|...yy..yy|..yy..yy.|.yy..yy..|yy..yy...|y...y....",
     "THEN": ".........|....w....|....ww...|wwwwwww..|wwwwwwww.|wwwwwww..|....ww...|....w....|.........",
+    "FREEZE": "....b....|.b..w..b.|..w.w.w..|...www...|bwwwwwwwb|...www...|..w.w.w..|.b..w..b.|....b....",
+    "SLEEP": "...wwwwww|......ww.|.....ww..|....ww...|...wwwwww|.........|www......|.w.......|www......",
+    "MARK": "...rrr...|.rr...rr.|.r.....r.|r...y...r|r..yyy..r|r...y...r|.r.....r.|.rr...rr.|...rrr...",
+    "TRICK": "...yyy...|...yyy...|...yyy...|...yyy...|...yyy...|....y....|.........|...yyy...|...yyy...",
+    "FIELD": "oo.......|ooyyyyy..|ooyyyyyyy|ooyyyyy..|oo.......|oo.......|oo...g...|ggg.ggg.g|ggggggggg",
 }
 SMALL = 16  # move icons on the cards
 

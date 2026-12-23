@@ -47,11 +47,20 @@ function Targeting.validTargets(state: BattleState, unit: Unit, move: MoveDef): 
 	return ids
 end
 
+-- Some battlefields allow no Ults in the first rounds.
+function Targeting.ultsOpen(state: BattleState): boolean
+	local field = state.options.field
+	return field == nil or field.ultFrom == nil or state.round >= field.ultFrom
+end
+
 function Targeting.legalActions(state: BattleState, unit: Unit): { Types.LegalAction }
 	local out = {}
 	for _, slot in ACTION_SLOTS do
 		if slot ~= "ATTACK" then
 			if unit.statuses.SILENCE or unit.cooldowns[slot] > 0 then
+				continue
+			end
+			if slot == "ULT" and not Targeting.ultsOpen(state) then
 				continue
 			end
 		end

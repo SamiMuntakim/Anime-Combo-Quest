@@ -24,7 +24,8 @@ end
 function Pay.extras(payout: Raid.Payout): { { icon: string, text: string } }
 	local out = {}
 	for _, item in payout.total.gear or {} do
-		table.insert(out, { icon = Gear.byId[item.defId].slot, text = "Masterwork gear" })
+		local def = Gear.byId[item.defId]
+		table.insert(out, { icon = def.slot, text = `{Gear.QUALITY[def.quality].name} gear` })
 	end
 	for _, id in payout.total.cosmetics or {} do
 		if not Store.profile.cosmetics[id] then

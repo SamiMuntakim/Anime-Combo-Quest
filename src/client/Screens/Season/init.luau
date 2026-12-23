@@ -108,7 +108,7 @@ local function drawProgress(parent: Frame, view: Season.View, tone: string)
 		fit = true,
 	})
 	Kit.icon(card, "SEASON", { Position = UDim2.fromOffset(18, 104) })
-	Kit.body(card, "Finish quests to earn Season XP. Anything you forget to collect goes to your inbox.", {
+	Kit.body(card, `{view.focusText} pay extra Season XP. Anything you forget to collect goes to your inbox.`, {
 		Name = "How",
 		Position = UDim2.fromOffset(60, 98),
 		Size = UDim2.new(1, -76, 0, 44),

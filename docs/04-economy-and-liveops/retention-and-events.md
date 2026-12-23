@@ -35,7 +35,7 @@
 | Day 6 | `50` Forge Ore |
 | **Day 7** | **Guaranteed Legendary Selector** (any Legendary; the ones they don't have come first) |
 
-- **Veteran Cycle (Post-Day 7):** Repeating **28-active-day** cumulative cycle (never resets on missed days!) keeping the steady `100` Gems/active-day check-in plus escalating cosmetic milestones every 7th active day.
+- **Veteran Cycle (Post-Day 7):** Repeating **28-active-day** cumulative cycle (never resets on missed days!) keeping the steady `100` Gems/active-day check-in plus a cosmetic every 7th active day. Three cycles have looks of their own (`VETERAN` in `Data/CheckIn.luau`); after that the third repeats and pays gold, XP, ore and shards instead.
 
 ---
 
@@ -45,7 +45,7 @@
   - **Weekly (Internal/Light):** Balancing tweaks, bugfixes, telemetry review.
   - **Biweekly Public Update:** Genuine content drop (new skin, challenge stage, Combo Trial, or QoL) paired with 1 honest Roblox Update Event invitation. Maintain **1 complete update in reserve**!
   - **Every 4 Weeks (Post-Expansion):** 1 new original/vetted character (increase pace ONLY after real art throughput proves faster!).
-- **Reusable Seasonal Event Blueprint (`M4–M5`):** 1 recolored arena backdrop + 5 modified stages + 1 fixed event store + 1 earnable costume. **`EVENT_TOKEN`** is **earn-only**, strictly isolated from core currencies, expires cleanly **7 days after event end** with clear notice, and has **NO Gold conversion**.
+- **Reusable Seasonal Event Blueprint (`M4–M5`):** 1 backdrop of its own + 5 stages + 1 fixed event store + 1 earnable costume. **`EVENT_TOKEN`** is **earn-only**, strictly isolated from core currencies, expires cleanly **7 days after event end** with clear notice, and has **NO Gold conversion**.
 - **Something to push for** (what we aim for; check it against real players):
   - *First day:* chapter 1, then the new world, Hard Mode and waves open at once.
   - *First two weeks:* chapter 2, wave 20 to 30, the first Hard stages.

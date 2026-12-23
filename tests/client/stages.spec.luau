@@ -3,6 +3,7 @@
 -- event stages.
 
 local BattleHost = require("../lib/BattleHost")
+local EventData = require("../../src/shared/Data/Events")
 local StageData = require("../../src/shared/Data/Stages")
 
 local STORY = StageData.chapters[1].stages
@@ -16,6 +17,7 @@ return function(t)
 	local function player(cleared: number): (any) -> ()
 		return function(state: any)
 			local p = state.profile
+			p.settings.storyScenes = false -- tests/client/story
 			p.story.stars = {}
 			for i = 1, cleared do
 				p.story.stars[STORY[i]] = 3
@@ -135,14 +137,16 @@ return function(t)
 		end)
 
 		t.it("event stages show only while an event runs, and can be fought", function()
-			local page, host = BattleHost.page({ state = "everything" })
+			local event = EventData.list[1]
+			local page, host = BattleHost.page({ state = "everything", now = event.startsAt })
 			page:open("Stages", { stageId = "event-1" })
-			t.expect(page:has("SNOW LANTERN FESTIVAL")).toBe(true)
+			t.expect(page:has(string.upper(event.name))).toBe(true)
 			page:click("Fight")
 			page:step(1)
 			t.expect(host.tickets[1].stageId).toBe("event-1")
 			page = BattleHost.page({
 				state = "everything",
+				now = event.startsAt,
 				edit = function(state: any)
 					table.clear(state.flags)
 				end,

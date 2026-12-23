@@ -14,7 +14,7 @@ export type Chain = { hits: number, chases: number, starter: string }
 local BattleStats = {}
 
 -- Everything damage can come from, in display order.
-BattleStats.SOURCES = { "ATTACK", "SKILL", "ULT", "CHASE", "COUNTER", "BURN", "POISON" }
+BattleStats.SOURCES = { "ATTACK", "SKILL", "ULT", "CHASE", "COUNTER", "BURN", "POISON", "PASSIVE" }
 
 BattleStats.__index = BattleStats
 
@@ -76,9 +76,10 @@ function BattleStats.add(self: BattleStats, e: any)
 	elseif t == "COUNTERATTACK_TRIGGERED" then
 		self.acting, self.with = e.unit, "COUNTER"
 	elseif t == "HIT_LANDED" then
-		credit(self, e.attacker, self.with, e.target, e)
+		-- Loose hits come from a passive, a boss phase or the battlefield.
+		credit(self, e.attacker, if e.loose then "PASSIVE" else self.with, e.target, e)
 	elseif t == "GUARD_REDIRECT" then
-		credit(self, self.acting, self.with, e.guardian, e)
+		credit(self, if e.loose then nil else self.acting, self.with, e.guardian, e)
 	elseif t == "STATUS_TICK" then
 		credit(self, self.inflictors[e.target][e.status], e.status, e.target, e)
 	elseif t == "STATUS_APPLIED" or t == "STATUS_REFRESHED" then
@@ -89,6 +90,8 @@ function BattleStats.add(self: BattleStats, e: any)
 		if line then
 			line.healing += e.amount
 		end
+	elseif t == "UNIT_REVIVED" then
+		self.hp[e.unit] = e.hp
 	elseif t == "UNIT_DEFEATED" then
 		local by = self.lastHitBy[e.unit]
 		if by then

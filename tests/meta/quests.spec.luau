@@ -9,6 +9,7 @@ local Fixtures = require("../lib/MetaFixtures")
 local Meta = require("../../src/shared/Meta")
 local Profile = require("../../src/shared/Meta/Profile")
 local Quests = require("../../src/shared/Meta/Domains/Quests")
+local Seasons = require("../../src/shared/Data/Seasons")
 local StageData = require("../../src/shared/Data/Stages")
 local Table = require("../../src/shared/Meta/Table")
 
@@ -20,7 +21,7 @@ end
 
 -- A day whose set is the design doc's example: wins, chases, upgrade, test, waves.
 local function firstSetDay(): number
-	local day = Calendar.day(Fixtures.NOW)
+	local day = Calendar.day(Seasons.list[1].startsAt)
 	while day % #Data.DAILY_SETS ~= 0 do
 		day += 1
 	end
@@ -96,7 +97,7 @@ return function(t)
 			Counters.add(p, "BATTLES_WON", 3)
 			Meta.run(p, ctx, "Quests.claim", { questId = "d_win_3" }, true)
 			local before = Table.clone(p)
-			ctx.now += 5 * Calendar.DAY -- same set again
+			ctx.now += #Data.DAILY_SETS * Calendar.DAY -- same set again
 			local task = Quests.view(p, ctx).daily.tasks[1]
 			t.expect(task.id).toBe("d_win_3")
 			t.expect(task.progress).toBe(0)

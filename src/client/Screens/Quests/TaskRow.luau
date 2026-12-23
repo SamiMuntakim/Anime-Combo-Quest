@@ -37,6 +37,12 @@ local PLACES: { [string]: Place } = {
 	NON_CHAIN_WINS = { screen = "Team", icon = "SWORD" },
 	DAYS_PLAYED = { screen = "CheckIn", icon = "CALENDAR" },
 	GOLD_SPENT = { screen = "Units", icon = "GOLD" },
+	FLAWLESS_WINS = { screen = "Stages", icon = "TEAM" },
+	QUICK_WINS = { screen = "Stages", icon = "BOLT" },
+	BIG_COMBO_WINS = { screen = "Stages", icon = "FIST" },
+	BOSS_WINS = { screen = "Stages", icon = "SWORD" },
+	EVENT_WINS = { screen = "Event", icon = "PLAY" },
+	REPEAT_WINS = { screen = "Stages", icon = "PLAY" },
 }
 
 local CHIP = 46

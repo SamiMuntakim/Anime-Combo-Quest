@@ -20,6 +20,9 @@ local CELL, CELL_PITCH = 32, 34
 local COLOR_ALLY = Theme.HP
 local COLOR_ENEMY = Theme.HP_ENEMY
 
+local FIELD_WIDTH = 256 -- the card with the battlefield's rule
+local FIELD_SECONDS, TITLE_SECONDS = 6, 1.4
+
 local PLATE_SIZE = UDim2.fromOffset(PLATE.X, PLATE.Y)
 
 local Hud = {}
@@ -38,6 +41,13 @@ export type Hud = typeof(setmetatable(
 		comboWord: TextLabel,
 		comboValue: number,
 		banner: TextLabel,
+		title: TextLabel, -- a boss phase, or the battlefield at work
+		titleScale: UIScale,
+		titles: number, -- shown so far
+		field: Theme.Button, -- the battlefield's rule
+		fieldCard: Frame,
+		fieldText: TextLabel,
+		fieldPeeks: number,
 		speedButton: Theme.Button,
 		skipButton: Theme.Button,
 		replayButton: Theme.Button,
@@ -134,6 +144,31 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		TextColor3 = Theme.GOLD,
 	})
 
+	-- The battlefield's own rule: a chip under PAUSE, and a card with what it does.
+	local fieldChip = Theme.button(corner, "", {
+		Name = "Field",
+		Position = UDim2.fromOffset(0, 72),
+		Size = UDim2.fromOffset(152, 32),
+		Visible = false,
+	}, Theme.panelSkin(Theme.MINT), 8)
+	fieldChip.label.TextXAlignment = Enum.TextXAlignment.Left
+	fieldChip.label.Position = UDim2.fromOffset(32, 0)
+	Icons.mini(fieldChip.plaque.root, "FIELD", { Position = UDim2.fromOffset(9, 7) })
+	local fieldCard = Theme.plaque(root, {
+		Name = "FieldCard",
+		AnchorPoint = Vector2.new(1, 0),
+		Size = UDim2.fromOffset(FIELD_WIDTH, 60),
+		Visible = false,
+		ZIndex = 45,
+	}, Theme.panelSkin(Theme.MINT)).root
+	local fieldText = Theme.label(fieldCard, {
+		Position = UDim2.fromOffset(12, 11),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		TextWrapped = true,
+		Text = "",
+	})
+
 	local combo = Theme.frame(root, {
 		Name = "Combo",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -167,6 +202,17 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		TextColor3 = Theme.GOLD,
 	})
 
+	local title = Theme.label(root, {
+		Name = "Title",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(640, 28),
+		Visible = false,
+		Text = "",
+		TextSize = 30,
+	})
+	local titleScale = Instance.new("UIScale")
+	titleScale.Parent = title
+
 	stage:whenFit(function()
 		local safe, center = stage.safe, Theme.CANVAS.X / 2
 		local top = math.floor(safe.Min.Y / 2) * 2 + MARGIN
@@ -174,6 +220,8 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		corner.Position = UDim2.fromOffset(math.floor(safe.Max.X / 2) * 2 - MARGIN - 152, top)
 		banner.Position = UDim2.fromOffset(center, top + 126)
 		combo.Position = UDim2.fromOffset(center, top + 172)
+		title.Position = UDim2.fromOffset(center, top + 136)
+		fieldCard.Position = UDim2.fromOffset(math.floor(safe.Max.X / 2) * 2 - MARGIN, top + 110)
 	end)
 
 	-- Beside the HUD rather than in it, so it also covers the move bar.
@@ -203,7 +251,7 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		Size = UDim2.fromOffset(180, 40),
 	}, Theme.SKIN.RED)
 
-	return setmetatable({
+	local self = setmetatable({
 		clock = clock,
 		root = root,
 		roundLabel = roundLabel,
@@ -215,6 +263,13 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		comboWord = comboWord,
 		comboValue = 0,
 		banner = banner,
+		title = title,
+		titleScale = titleScale,
+		titles = 0,
+		field = fieldChip,
+		fieldCard = fieldCard,
+		fieldText = fieldText,
+		fieldPeeks = 0,
 		speedButton = speedButton,
 		skipButton = skipButton,
 		replayButton = replayButton,
@@ -238,6 +293,68 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		forms = {},
 		onResult = nil :: ((string, BattleStats.BattleStats) -> ())?,
 	}, Hud)
+	fieldChip.hit.Activated:Connect(function()
+		if fieldCard.Visible then
+			self:peekField(0)
+		else
+			self:peekField(FIELD_SECONDS)
+		end
+	end)
+	return self
+end
+
+-- Shows the rule of the battlefield: its name on the chip, and what it does for a while.
+function Hud.setField(self: Hud, field: { name: string, text: string }?)
+	self.field.hit.Visible = field ~= nil
+	self.field.label.Text = if field then field.name else ""
+	if field then
+		local lines = PixelText.wrap(field.text, 15, FIELD_WIDTH - 24)
+		local height = PixelText.height(#lines, 15)
+		self.fieldText.Text = field.text
+		self.fieldText.Size = UDim2.fromOffset(FIELD_WIDTH - 24, height)
+		self.fieldCard.Size = UDim2.fromOffset(FIELD_WIDTH, height + 26)
+	end
+	self:peekField(if field then FIELD_SECONDS else 0)
+end
+
+-- Opens the card for some seconds of battle time; 0 closes it.
+function Hud.peekField(self: Hud, seconds: number)
+	self.fieldPeeks += 1
+	local mine = self.fieldPeeks
+	self.fieldCard.Visible = seconds > 0
+	self.field.plaque.glow.Visible = seconds > 0
+	if seconds > 0 then
+		self.clock:animate(seconds, "linear", function(a)
+			if a >= 1 and mine == self.fieldPeeks then
+				self:peekField(0)
+			end
+		end)
+	end
+end
+
+-- Lights the chip up while the battlefield is at work.
+function Hud.flashField(self: Hud)
+	local glow = self.field.plaque.glow
+	self.clock:animate(TITLE_SECONDS, "linear", function(a)
+		glow.Visible = a < 1 or self.fieldCard.Visible
+	end)
+end
+
+-- Big words under the turn order, in place of the banner.
+function Hud.setTitle(self: Hud, text: string, color: Color3)
+	self:setBanner("")
+	self.titles += 1
+	local mine = self.titles
+	self.title.Text, self.title.TextColor3 = text, color
+	self.title.Visible = true
+	self.clock:animate(0.15, "outQuad", function(a)
+		self.titleScale.Scale = 1.6 - 0.6 * a
+	end)
+	self.clock:animate(TITLE_SECONDS, "linear", function(a)
+		if a >= 1 and mine == self.titles then
+			self.title.Visible = false
+		end
+	end)
 end
 
 function Hud.setUnits(self: Hud, units: { UnitInfo })
@@ -319,6 +436,17 @@ function Hud.markDead(self: Hud, id: string)
 	end
 end
 
+function Hud.markAlive(self: Hud, id: string)
+	self.dead[id] = nil
+	local cell, unit = self.cells[id], self.units[id]
+	if cell then
+		cell.fill.BackgroundColor3 = Icons.backdrop(unit.defId, unit.element)
+		cell.picture.ImageColor3 = Color3.new(1, 1, 1)
+		cell.color = if string.sub(id, 1, 1) == "A" then COLOR_ALLY else COLOR_ENEMY
+		cell.edge.BackgroundColor3 = cell.color
+	end
+end
+
 -- Combo counter: hidden below 2 hits, turns orange at 10 and gold at 20.
 function Hud.setCombo(self: Hud, value: number)
 	local previous = self.comboValue
@@ -362,6 +490,7 @@ local SOURCE: { [string]: { name: string, color: Color3 } } = {
 	COUNTER = { name = "Counter", color = Color3.fromRGB(240, 120, 170) },
 	BURN = { name = "Burn", color = Color3.fromRGB(255, 110, 45) },
 	POISON = { name = "Poison", color = Color3.fromRGB(185, 100, 240) },
+	PASSIVE = { name = "Trick", color = Color3.fromRGB(199, 155, 255) },
 }
 type Part = { text: string, color: Color3 }
 
@@ -532,6 +661,8 @@ end
 
 function Hud.reset(self: Hud)
 	self.result.Visible = false
+	self.title.Visible = false
+	self:setField(nil)
 	self:hideCombo()
 	self:setActive(nil)
 end

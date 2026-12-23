@@ -39,6 +39,7 @@ Two worlds of 10 stages, mid-boss at 5 and boss at 10. Each world is one file in
 
 - **Stars:** one for winning, one for losing nobody, one for the goal on the stage (a combo, some chases, or a number of rounds). The best result counts. Chests at 10, 20 and 27 stars.
 - **Rewards:** every win pays the same Gold and Training XP; a first win pays extra. The four bosses pay 1,000 Gems in all. Awakening Shards come from bosses, some stages and chests: enough for the first awakening by 1-8.
+- **Scenes:** short talks before and after some fights, which can be skipped, switched off and watched again. How to write them: [story-bible.md](./story-bible.md).
 - **Hard Mode** (flag `HARD_MODE`): once a chapter is done its stages open again at level 25 to 45, with one modifier each (more HP, more ATK, a Shield or more DEF), their own stars and chests, and one-time rewards. Repeats also pay Forge Ore and Awakening Shards. Saved like any stage, as `h1-01`.
 
 **How hard it is.** Numbers are for the four starters with nothing from Summon, on Auto, at the level a normal player has.
@@ -58,7 +59,7 @@ Opens after Stage 1-10. A wave is worked out from its number, so there is no las
 - **Line-ups:** nine in turn, from both crews. Now and then a playable unit joins as a rival. Every 5th wave is a boss wave; two of its six line-ups have a playable unit as the boss.
 - **Modifiers:** none for waves 1 to 10, then one for each ten waves, the same four as Hard Mode.
 - **Run:** win and go on to the next wave, on Auto Repeat if you like. A loss or leaving on purpose ends the run; a crash doesn't, but a wave that breaks off twice counts as lost. Start again from wave 1 or after any tenth wave you have beaten.
-- **Rewards:** 40 Gold and 20 Training XP a wave. A boss wave pays five times that, 20 Forge Ore, 2 Awakening Shards and a piece of gear. First time only: shards, ore and better gear every 10 waves, 50 Gems every 25, and a pet at 20, 40 and 70.
+- **Rewards:** 40 Gold and 20 Training XP a wave. A boss wave pays five times that, 20 Forge Ore, 2 Awakening Shards and a piece of gear. First time only: shards, ore and better gear every 10 waves, 50 Gems every 25, and a pet at 20, 40 and 70. Past wave 60 every ten waves pay a quarter more Gold and XP, up to five times as much, and from 110 the gear is Astral.
 - **Revive** (shop, flag of its own): goes on from the wave that beat you, up to 3 times a run. It never adds stats.
 
 **How far a team gets** in one go from wave 1, starters on Auto, no duplicates:
@@ -112,20 +113,40 @@ Flag `RAIDS`, off live; opens after Stage 2-10. Numbers are in `Data/Raids.luau`
 
 - **Rewards:** 3 raids a day pay (UTC, not saved up); after that you can still help. Nothing about raids is sold.
 
-| | Normal | Hard | Extreme |
-|---|---:|---:|---:|
-| Team power | 2,200 | 3,200 | 4,000 |
-| Taking part: Gold / Forge Ore / Awakening Shards | 200 / 12 / 2 | 300 / 16 / 3 | 400 / 24 / 4 |
-| Boss down, on top | 150 / 8 / 1 | 200 / 14 / 2 | 300 / 16 / 3 |
-| First win of the week, Gems | 20 | 30 | 50 |
-| Also | | Title "Giant Toppler" | Molten Crown frame; the first win of the day pays the boss's Masterwork gear |
+| | Normal | Hard | Extreme | Ultra |
+|---|---:|---:|---:|---:|
+| Team power | 2,200 | 3,200 | 4,000 | 8,000 |
+| Taking part: Gold / Forge Ore / Awakening Shards | 200 / 12 / 2 | 300 / 16 / 3 | 400 / 24 / 4 | 550 / 36 / 5 |
+| Boss down, on top | 150 / 8 / 1 | 200 / 14 / 2 | 300 / 16 / 3 | 400 / 24 / 4 |
+| First win of the week | 20 Gems | 30 Gems | 50 Gems | 60 Ore, 20 Shards |
+| Also | | Title "Giant Toppler" | Molten Crown frame; the first win of the day pays the boss's Masterwork gear | The same gear as Astral |
 
 - **Shares:** the reward for taking part is paid in full from 80% of an equal part of the damage, 85% of it from 40%, and 70% for anyone who fought. The reward for the boss is the same for everyone.
 - **Nothing is lost:** a battle cut off by a crash goes on from its first turn. Someone who left is paid by a message in their save. A raid uses up a daily reward only when it pays, so if the server closes in the middle, it never happened and pays nothing. Paying is one action keyed by the raid's id.
-- **Balance:** share of a four-player boss that four month-one players (level 25 to 30, no duplicates) deal on Auto with two teams each: Normal 232 to 269%, Hard 139 to 164%, Extreme 62 to 85%. Month-three players reach 127 to 151% on Extreme.
+- **Balance:** share of a four-player boss that four month-one players (level 25 to 30, no duplicates) deal on Auto with two teams each: Normal 232 to 269%, Hard 139 to 164%, Extreme 62 to 85%. Month-three players reach 127 to 151% on Extreme. On Ultra four chapter-nine players with three teams reach about 100%.
 - **Telemetry:** `raid_start` (boss, difficulty, party) and `raid_result` (difficulty, won, party).
 
-### 3.6 Post-MVP Modes *(High-Level Hooks Only)*
+### 3.6 Combo Trials — built
+Flag `COMBO_TRIALS`, on live; opens after Stage 1-5. Puzzle fights that teach chains: a fixed team against fixed enemies and one goal ("Land a 16-hit chain", "Win without a single chase"). The heroes are lent, so players try units they don't have. The 40 trials are in `Data/Trials.luau`, the battle and its judge in `Content/TrialFight.luau`, the rules in `Meta/Domains/Trials.luau`.
+- **What the player picks:** the order (the team then fights by itself), the moves, or both. Tapping two units swaps them, on the trial's page and right on the result of a miss.
+- **No luck:** everyone is level 10, nobody crits unless a move promises it, and effects with a chance happen only when something makes them sure. The same play always gives the same result.
+- **Sets:** all eight trials of an open set can be played in any order, so nobody gets stuck.
+
+| Set | Opens after | Random play that solves one | Each trial pays | Whole set, on top |
+|---|---|---:|---|---|
+| 1 First Links | 1-5 | 11–50% | 200 Gold, 100 XP | 30 Gems |
+| 2 Mind the Order | 1-10 | 13–46% | 300 Gold, 150 XP | 45 Gems, title Line Leader |
+| 3 Pick Your Moment | 2-5 | 8–38% | 400 Gold, 15 Ore | 60 Gems, trail Chalk Dust |
+| 4 Tricky Company | 2-10 | 4–26% | 500 Gold, 5 Shards | 75 Gems, frame Blackboard |
+| 5 Master Links | 3-5 | 2–8% | 600 Gold, 8 Shards, 20 Ore | 90 Gems, title Puzzle Master |
+
+- **Pays once** per trial, 300 Gems in all. Trials count for nothing else (no wins, chases or combo records), because the heroes are lent and a trial can be repeated in seconds. Quests can use `TRIALS_SOLVED` and `TRIAL_WINS`.
+- **Fair:** the server makes the ticket, replays the moves and judges with the same code. When only the order is the player's, the moves must be Auto's. The order travels in the stage id: `trial-t2-05-3124`.
+- **Short:** a battle ends as soon as it is decided. After a miss RETRY is there at once, with two free hints.
+- **After a balance change:** `lune run tools/trial_check` shows what every trial is like and which broke, `lune run tools/trial_check solve` looks for new solutions and saves them in `tests/lib/TrialSolutions.luau`. The tests replay those and make sure that Auto in the starting order fails from set 2 on.
+- **Telemetry:** `trial_start` (trial) and `trial_result` (trial, solved, first). A trial with many starts and few solves needs a better hint.
+
+### 3.7 Post-MVP Modes *(High-Level Hooks Only)*
 - [ ] **Real-Time Draft PvP (Update 2+):** Pick/ban draft, 15s turn timer, coin flip for draft vs. opener, identical `BattleSim` rules.
 
 ---

@@ -308,7 +308,16 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 	self:setPose("IDLE")
 	self:setPos(home)
 	self:setHp(info.hp)
+	self:showTrick()
 	return self
+end
+
+-- An enemy with a passive keeps a chip that explains it (StatusTips).
+function Actor.showTrick(self: Actor)
+	local mob = Mobs.byId[self.info.defId]
+	if mob and mob.passive then
+		self:setStatus("TRICK", true)
+	end
 end
 
 -- Standing height on the canvas.
@@ -470,6 +479,9 @@ function Actor.updateFrame(self: Actor)
 		-- Keep each mob's rhythm across pose changes, even when a whole group recovers together.
 		elapsed = self.clock.now * self.idleSpeed + self.idleOffset
 	end
+	if self.pose == "IDLE" and self.statuses.FREEZE then
+		elapsed = 0 -- frozen stiff
+	end
 	local cellIndex = clip.start + MoveClip.frameAt(clip, elapsed) - 1
 	for _, label in { self.image, self.white } :: { ImageLabel } do
 		Sprites.showBody(label, cellIndex, sheet, self.look)
@@ -569,11 +581,14 @@ function Actor.setStatus(self: Actor, status: string, on: boolean, details: Stat
 	end
 end
 
--- The sim counts durations down at the start of the unit's turn (Stun and Charm wait
--- for the turn they skip) and only logs the ones that end, so keep count here.
+-- These wait for the turns they cost instead of counting down.
+local WAITS: { [string]: boolean } = { STUN = true, CHARM = true, FREEZE = true, SLEEP = true }
+
+-- The sim counts durations down at the start of the unit's turn and only logs the
+-- ones that end, so keep count here.
 function Actor.countDownStatuses(self: Actor)
 	for id, status in self.statuses do
-		if id ~= "STUN" and id ~= "CHARM" then
+		if not WAITS[id] then
 			status.turns = math.max(0, status.turns - 1)
 		end
 	end
@@ -606,6 +621,9 @@ function Actor.kill(self: Actor)
 	self:refreshOverlay()
 	local body, head, image = self.body, self.head, self.image
 	self.clock:animate(0.4, "linear", function(a)
+		if self.alive then
+			return -- already back on its feet
+		end
 		body.BackgroundTransparency = a * 0.6
 		head.BackgroundTransparency = a * 0.6
 		if image then
@@ -616,6 +634,19 @@ function Actor.kill(self: Actor)
 		end
 	end)
 	self.shadow.Visible = false
+end
+
+-- Gets up again with `hp`.
+function Actor.revive(self: Actor, hp: number)
+	self.alive = true
+	self.body.BackgroundTransparency, self.head.BackgroundTransparency = 0, 0
+	self.shadow.Visible = true
+	self:setPose("IDLE")
+	self:teleport(self.home)
+	self:setShield(0)
+	self:setHp(hp)
+	self:showTrick()
+	self:refreshOverlay()
 end
 
 return Actor

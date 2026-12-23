@@ -14,6 +14,7 @@ local Replay = require("../../src/shared/Meta/Replay")
 local StageData = require("../../src/shared/Data/Stages")
 local Stages = require("../../src/shared/Meta/Domains/Stages")
 local Table = require("../../src/shared/Meta/Table")
+local Upgrades = require("../../src/shared/Meta/Upgrades")
 
 local STORY = StageData.chapters[1].stages
 
@@ -45,6 +46,32 @@ return function(t)
 				local result: any = Meta.run(p, ctx, action, { stageId = "s1-01", seed = 1 }, true)
 				t.expect(result.err).toBe("UNKNOWN_ACTION")
 			end
+		end)
+
+		t.it("count what kind of win it was, in the fights quests ask about", function()
+			local p, ctx = setup()
+			local kinds = { "FLAWLESS_WINS", "QUICK_WINS", "BIG_COMBO_WINS", "BOSS_WINS", "EVENT_WINS" }
+			local function counted(): { number }
+				local out = {}
+				for _, id in kinds do
+					table.insert(out, Counters.get(p, "day", id :: any))
+				end
+				return out
+			end
+			settle(p, ctx, "s1-01", { alliesLost = 1, rounds = Counters.QUICK_ROUNDS + 1, maxCombo = 9 })
+			t.expect(counted()).toEqual({ 0, 0, 0, 0, 0 })
+			settle(p, ctx, "s1-01", { rounds = Counters.QUICK_ROUNDS, maxCombo = Counters.BIG_COMBO })
+			t.expect(counted()).toEqual({ 1, 1, 1, 0, 0 })
+			settle(p, ctx, "s1-01", { won = false })
+			t.expect(counted()).toEqual({ 1, 1, 1, 0, 0 })
+			clearChapter(p, 1)
+			settle(p, ctx, "s1-10", { alliesLost = 2 })
+			t.expect(counted()).toEqual({ 1, 1, 1, 1, 0 })
+			ctx.now = EventData.list[1].startsAt
+			ctx.flags.EVENTS = true
+			Meta.refresh(p, ctx)
+			settle(p, ctx, "event-1", { alliesLost = 2 })
+			t.expect(counted()).toEqual({ 0, 0, 0, 0, 1 })
 		end)
 
 		t.it("open one after another, then the next chapter and the waves", function()
@@ -486,7 +513,37 @@ return function(t)
 				total += rate
 			end
 			t.expect(total / 60 >= 0.7).toBe(true)
-			t.expect(winRate("wave-75", Ladder.TOP, 20) <= 0.1).toBe(true) -- further needs grades
+			t.expect(winRate("wave-75", 40, 20) <= 0.1).toBe(true) -- further needs a higher level cap
+		end)
+
+		t.it("waves 61 to 200 stay fair for the teams of the later chapters", function()
+			local total, count = 0, 0
+			for n = 61, 200, 3 do
+				local step = Ladder.stepFor(Profile.STARTERS, StageData.wave(n).power)
+				t.expect(step < Ladder.TOP).toBe(true)
+				total += winRate(`wave-{n}`, step, 6)
+				count += 1
+				t.expect(StageData.wave(n + 1).enemies[1].level >= StageData.wave(n).enemies[1].level).toBe(true)
+			end
+			t.expect(total / count >= 0.6).toBe(true)
+		end)
+
+		t.it("power rises from chapter to chapter, and never past what the level cap allows", function()
+			local p = setup()
+			local last = 0
+			for id, chapter in StageData.chapters do
+				for i, stageId in chapter.stages do
+					local power = (StageData.get(stageId) :: any).power
+					assert(power > last, `{stageId} asks {power}, the stage before it {last}`)
+					assert((StageData.get(StageData.hard[id].stages[i]) :: any).power > power, `h{id}-{i}`)
+					last = power
+				end
+				-- A step past 40 is ten more than the level (tests/lib/Ladder).
+				local step = Upgrades.levelCap(p) + 10
+				t.expect(Ladder.options(step).level).toBe(Upgrades.levelCap(p))
+				assert(Ladder.power(Profile.STARTERS, step) >= last, `chapter {id} asks more than its level cap gives`)
+				clearChapter(p, id)
+			end
 		end)
 
 		t.it("the prologue is always won and shows the whole team in one chain", function()

@@ -62,6 +62,12 @@ local GATES: { [string]: Gate } = {
 			return Store.flag("ARENA")
 		end,
 	},
+	Trials = {
+		feature = "TRIALS",
+		open = function()
+			return Store.flag("COMBO_TRIALS")
+		end,
+	},
 	Raid = {
 		feature = "RAIDS",
 		open = function()

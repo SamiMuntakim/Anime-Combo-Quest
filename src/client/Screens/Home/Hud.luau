@@ -37,6 +37,7 @@ local LEFT: { Destination } = {
 local RIGHT: { Destination } = {
 	{ id = "Event", text = "Event", icon = "EVENT" },
 	{ id = "Season", text = "Season", icon = "SEASON" },
+	{ id = "Trials", text = "Trials", icon = "TRIALS" },
 	{ id = "Arena", text = "Arena", icon = "ARENA" },
 	{ id = "Raid", text = "Raid", icon = "RAID" },
 	{ id = "Pets", text = "Pets", icon = "PETS" },

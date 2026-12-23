@@ -2,6 +2,7 @@
 -- Starts the app: the canvas and its layers, the connection to the server, and
 -- the first screen.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local TextChatService = game:GetService("TextChatService")
 local UserInputService = game:GetService("UserInputService")
@@ -19,6 +20,8 @@ local Router = require("./Router")
 local Screen = require("./Screen")
 local Store = require("./Store")
 local Tiles = require("../UI/Tiles")
+
+local LiveOps = require(ReplicatedStorage.Shared.Meta.LiveOps)
 
 local Shell = {}
 
@@ -109,6 +112,11 @@ function Shell.start()
 			Router.back()
 		end
 	end)
+	-- The town is decorated, and sounds like it, while an event's stages are open.
+	Kit.Music.festive = function(): boolean
+		local _, phase = LiveOps.event(Store.now(), Store.session.flags)
+		return phase == "ACTIVE"
+	end
 	Router.changed:connect(Kit.Music.screen)
 	firstScreen()
 	splash:Destroy()

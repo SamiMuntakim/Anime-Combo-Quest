@@ -29,30 +29,32 @@
 
 ### 3.1 Unit Leveling & Grades
 
-- [x] Level cap 30 for now; later caps are a number in `Data/Economy.luau`.
-- [x] From level L to L+1: `10 + 5L` Training XP and `20 + 10L` Gold. Level 1 to 30 costs 2,465 XP and 4,930 Gold.
+- [x] **The level cap grows with the story:** 30 at the start, +5 for beating the boss of each of chapters 2 to 9, +10 for chapter 10. So 70 when chapter 10 opens and 80 at the end. Nothing saves it: `Upgrades.levelCap` works it out from the story stars and is the only place that knows it (`Economy.LEVEL_CAP_START`, `LEVEL_CAP_GAIN`). A unit at the top is told which boss raises it.
+- [x] From level L to L+1: `10 + 5L` Training XP and `20 + 10L` Gold. Level 1 to 30 costs 2,465 XP and 4,930 Gold. From level 30 on, `430 + 14(L-30)` XP and `1,050 + 40(L-30)` Gold come on top: 590 XP and 1,370 Gold at 30, 1,331 XP and 3,320 Gold at 69. The higher cap is a goal for weeks, not for one evening.
 - [x] Level +1 / +5 / Max, with the new stats shown first.
 - [x] **Grades (PRD D-05):** getting a unit again raises its grade, up to 5. Each grade gives +2% HP, ATK and DEF. The Units screen shows them as five gems, with what the next one gives and how many spare copies there are. All content is balanced for grade 0.
 
 ### 3.2 Awakening System
 
-Three tiers, paid with shards and Gold. Never with duplicates.
+Five tiers, paid with shards and Gold. Never with duplicates. The last two also ask for a level, so they belong to chapters 5 and 8.
 
 | Tier | Cost | What it does |
 |---|---|---|
 | 1 | 25 Shards, 500 Gold | The passive gets 20% stronger. A passive without numbers gets a small extra instead (`Content/Awakening.luau`). |
 | 2 | 50 Shards, 1,000 Gold | The Ult's damage, healing and shields +10% |
 | 3 | 100 Shards, 2,000 Gold | +5% HP, ATK and DEF |
+| 4 | 200 Shards, 5,000 Gold, level 45 | The Skill's damage, healing and shields +10%. A Skill without numbers gets a small Shield instead. |
+| 5 | 300 Shards, 12,000 Gold, level 60 | +5% HP, ATK and DEF again |
 
 - [x] The Units screen says for every unit what tier 1 really changes. Stars on the card show the tier.
-- [ ] A special card frame or Hub aura at tier 3.
+- [ ] A special card frame or Hub aura at tier 5.
 
 ### 3.3 Gear System (MVP Basic → Full) *(TBD)*
 - [x] **Slot Count per Unit:** 2 slots (PRD D-07), e.g. Weapon + Charm/Relic.
-- [x] **Quality and stats:** Common, Refined, Masterwork. One main stat (ATK, HP or DEF) and one secondary. The same item always has the same numbers. Each + adds 10% of the item's own bonus, so +10 doubles it.
+- [x] **Quality and stats:** Common, Refined, Masterwork, Astral. Astral is 40% better than Masterwork, costs twice as much to upgrade, and comes from chapter 5 on: story bosses, waves from 110, and the Ultra raid. One main stat (ATK, HP or DEF) and one secondary. The same item always has the same numbers. Each + adds 10% of the item's own bonus, so +10 doubles it.
 - [ ] **Set bonuses (optional):** none yet.
-- [x] **Upgrading:** +0 to +10, always works, nothing random. +5 costs 100 Ore and 500 Gold in all, +10 costs 400 Ore and 3,500 Gold. A main team (8 items) reaches +5 in the first week and +10 after about a month. No reforging.
-- [x] **Salvage:** 5, 10 or 20 Ore by quality. Worn, favorite and upgraded items are safe. The bag holds 150, or 400 with the pass.
+- [x] **Upgrading:** +0 to +10, always works, nothing random. +5 costs 100 Ore and 500 Gold in all, +10 costs 400 Ore and 3,500 Gold. A main team (8 items) reaches +5 in the first week, +10 in the third, and all Astral +10 around day 40. No reforging.
+- [x] **Salvage:** 5, 10, 20 or 40 Ore by quality. Worn, favorite and upgraded items are safe. The bag holds 150, or 400 with the pass.
 
 ### 3.4 Pets System *(Update 1, flag `PETS`)*
 Built, not yet run in Studio: `Data/Pets.luau` (the pets), `Meta/Domains/Pets.luau` (rules), `BattleSim/Pets.luau` (battle), `Data/Economy.luau` (prices). Opens after stage 2-5.
@@ -81,7 +83,7 @@ Built, not yet run in Studio: `Data/Pets.luau` (the pets), `Meta/Domains/Pets.lu
 | Hard Mode boss, first clear | 1-10 Paper Crane, 2-10 Moon Rabbit |
 | Infinite Waves, first clear | 20 Pebble Turtle, 40 Spore Cap, 70 Ink Octopus |
 | Achievement "Find different pets" | 6 Lantern Moth, 9 Star Whale |
-| Event shops | Snow Lanterns: Lantern Moth. Noodle War: Ember Chick. Upside-Down: Ink Octopus |
+| Event shops | One in most events, listed in `Data/Events.luau` |
 | Pet Den | All of them, three a week |
 
 - [x] **Pet Den:** every battle won leaves a track, and tracks never expire. Each week shows one Rare (20 tracks), one Epic (45) and one Legendary (100) or Mythic (200). The player picks what to hatch, each one once a week. The rarest stays for two weeks. Next week's are shown too.
@@ -91,8 +93,25 @@ Built, not yet run in Studio: `Data/Pets.luau` (the pets), `Meta/Domains/Pets.lu
 - [x] The pet comes along to story, waves, events and the Arena (both sides), and follows its player on the plaza.
 - [x] Raids carry the active pet too (`Domains/Raid`).
 
-### 3.5 Power Curve & Stage Difficulty Alignment *(TBD)*
-- [ ] Target Team Power bands for Story Chapters 1–3, Infinite Wave milestones (Wave 10, 25, 50, 100), and Async PvP tiers.
+### 3.5 Power Curve & Stage Difficulty Alignment
+- [x] **What each chapter asks** (`power` in `Data/Story`), and the median day a free player with 12 battles a day beats it (`lune run tools/economy_sim`):
+
+| Chapter | Level cap | Story power | Won on day | Hard Mode power | Won on day |
+|---|---:|---:|---:|---:|---:|
+| 1 | 30 | 950–1,850 | 1 | 2,800–3,750 | 5 |
+| 2 | 30 | 1,900–2,750 | 3 | 3,500–4,050 | 7 |
+| 3 | 35 | 2,900–4,100 | 5 | 4,500–5,200 | 12 |
+| 4 | 40 | 4,250–4,950 | 8 | 5,300–5,900 | 16 |
+| 5 | 45 | 5,050–5,650 | 13 | 6,000–6,600 | 19 |
+| 6 | 50 | 5,750–6,250 | 17 | 6,700–7,400 | 22 |
+| 7 | 55 | 6,400–7,100 | 25 | 7,500–8,300 | 31 |
+| 8 | 60 | 7,150–7,750 | 26 | 8,500–9,500 | 34 |
+| 9 | 65 | 7,950–9,150 | 32 | 9,700–10,600 | 40 |
+| 10 | 70 | 9,300–10,400 | 40 | 10,800–11,800 | 45 |
+
+- [x] The strength of an ordinary free player is one number, a step, in `tests/lib/Ladder.luau`: levels, gear and awakenings, starter units, no duplicates. Up to 40 a step is as it always was; past 40 the level is the step less ten.
+- [x] No chapter asks more than the starters can have at the level cap it is played with, and every stage is won at its power and lost at 75% of it (`tests/meta/stages.spec.luau`).
+- [x] **Waves** ask 1,650 + 40 a wave, without an end. Past wave 60 the enemies' levels climb slower, so that waves up to 200 stay fair for the teams of the later chapters: wave 100 asks 5,650, wave 200 9,650.
 - [ ] Confirm that **good chase-chain team-building beats ~15–25% raw stat deficit** so strategy matters more than mindless grinding!
 
 ---

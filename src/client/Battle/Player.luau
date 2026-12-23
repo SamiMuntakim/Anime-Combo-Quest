@@ -40,6 +40,8 @@ export type Beat = {
 	hits: { Event },
 	after: { Event },
 	dodges: { Event },
+	broken: { Event }, -- statuses the first hit ends
+	hp: { [string]: number }, -- of everyone it touched, once it is over
 }
 
 type Shot = { a: Actor.Actor, b: Actor.Actor?, zoom: number }
@@ -62,6 +64,7 @@ export type Player = typeof(setmetatable(
 		skip: boolean,
 		combo: number,
 		lastCaster: Actor.Actor?,
+		immuneAt: { [Actor.Actor]: number }, -- when IMMUNE was last said over a unit
 		favored: string?, -- whose passive just went off in this move, for the healing that follows
 		clones: { Actor.Actor },
 		tallies: { [Actor.Actor]: Fx.Tally }, -- damage totals for the move playing now
@@ -76,8 +79,16 @@ export type Player = typeof(setmetatable(
 ))
 
 local BEAT_START = { ACTION_CAST = true, CHASE_TRIGGERED = true, COUNTERATTACK_TRIGGERED = true }
-local BEAT_END =
-	{ TURN_START = true, TURN_END = true, CHAIN_END = true, BATTLE_END = true, ROUND_START = true, FORM_ENDED = true }
+local BEAT_END = {
+	TURN_START = true,
+	TURN_END = true,
+	CHAIN_END = true,
+	BATTLE_END = true,
+	ROUND_START = true,
+	FORM_ENDED = true,
+	PHASE_STARTED = true,
+	FIELD_TRIGGERED = true,
+}
 
 function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx.Fx, sfx: Sfx.Sfx): Player
 	local self = setmetatable({
@@ -94,6 +105,7 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 		skip = false,
 		combo = 0,
 		lastCaster = nil :: Actor.Actor?,
+		immuneAt = {},
 		favored = nil :: string?,
 		clones = {},
 		tallies = {},
@@ -270,10 +282,19 @@ function Player.showDodges(self: Player, beat: Beat, seconds: number?)
 	table.clear(beat.dodges)
 end
 
+-- What the first hit of a move does to Freeze, Sleep and Mark. Runs once per beat.
+function Player.showBroken(self: Player, beat: Beat)
+	for _, e in beat.broken do
+		self:handle(e)
+	end
+	table.clear(beat.broken)
+end
+
 -- Plays every hit with this hitIndex (several targets for AoE moves). Only the
 -- heavy hit of a move freezes the screen; light hits stay quick.
 function Player.playHits(self: Player, beat: Beat, index: number, heavy: boolean?)
 	local crit, final = false, false
+	self:showBroken(beat)
 	for _, e in beat.hits do
 		if (e.hitIndex or 1) == index then
 			self:applyHit(beat, e)
@@ -332,6 +353,9 @@ function Player.applyHit(self: Player, beat: Beat?, e: Event)
 	if e.type == "GUARD_REDIRECT" then
 		local guardian = self.actors[e.guardian]
 		guardian:setHp(e.hp)
+		if (e.shieldAbsorbed or 0) > 0 then
+			guardian:setShield(math.max(0, guardian.shield - e.shieldAbsorbed))
+		end
 		guardian:flash()
 		self:tally(guardian):add(guardian.pos - Vector2.new(0, 110), e.damage, "glance")
 		return
@@ -354,6 +378,9 @@ function Player.applyHit(self: Player, beat: Beat?, e: Event)
 			e.damage,
 			if e.isCrit then "crit" elseif e.isGlancing then "glance" else "damage"
 		)
+	if e.capped then
+		self:callout(target, "TOO TOUGH!", Theme.GLANCE)
+	end
 	if target.pose == "IDLE" then
 		target:setPose("HURT")
 		self.clock:animate(0.12, "linear", function(a)
@@ -372,6 +399,24 @@ function Player.applyHit(self: Player, beat: Beat?, e: Event)
 	if self.onHit then
 		self.onHit(beat.caster, target, e, self.combo)
 	end
+end
+
+-- A hit that belongs to no move: of a passive, a boss phase or the battlefield.
+function Player.looseHit(self: Player, e: Event)
+	local actor = self.actors[e.target or e.guardian]
+	actor:setHp(e.hp)
+	if (e.shieldAbsorbed or 0) > 0 then
+		actor:setShield(math.max(0, actor.shield - e.shieldAbsorbed))
+	end
+	actor:flash()
+	local middle = actor.pos - Vector2.new(0, 55)
+	self.fx:spark(middle, Color3.new(1, 1, 1), 24)
+	self.fx:number(middle - Vector2.new(0, 30), e.damage, "damage")
+	self.sfx:play("hit")
+	if e == self.finalHit then
+		self:finalBlow(actor)
+	end
+	self:pause(0.12)
 end
 
 -- Lands all hits, spaced `spacing` seconds apart.
@@ -466,6 +511,10 @@ function Player.finish(self: Player, beat: Beat)
 			self:handle(e)
 		end
 	end
+	-- A heal between two hits was shown after both.
+	for id, hp in beat.hp do
+		self.actors[id]:setHp(hp)
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -484,6 +533,7 @@ function Player.setupUnits(self: Player, units: { Event }, pets: { [string]: Pet
 	self.stage:clearWorld()
 	self.shot, self.finalHit = nil, nil
 	table.clear(self.actors)
+	table.clear(self.immuneAt)
 	table.clear(self.clones)
 	self.callouts:clear()
 	for _, u in units do
@@ -549,12 +599,17 @@ end
 
 local STATUS_ON = { STATUS_APPLIED = true, STATUS_REFRESHED = true }
 local STATUS_OFF = { STATUS_EXPIRED = true, STATUS_CLEANSED = true, STATUS_DISPELLED = true, SHIELD_BROKEN = true }
+-- How each of these ends when a hit lands.
+local STATUS_BROKEN: { [string]: string } = { FREEZE = "SHATTER!", SLEEP = "WOKE UP!", MARK = "MARK HIT!" }
+-- Statuses that are heard as they land.
+local STATUS_SOUND: { [string]: string } = { FREEZE = "freeze", SLEEP = "sleep", MARK = "mark" }
 local STATUS_LOST = { STATUS_CLEANSED = "CLEANSED", STATUS_DISPELLED = "STRIPPED", SHIELD_BROKEN = "SHIELD BROKEN" }
 
 function Player.handle(self: Player, e: Event)
 	local t = e.type
 	if t == "BATTLE_START" then
 		self:setupUnits(e.units, e.pets or {})
+		self.hud:setField(e.field)
 	elseif t == "ROUND_START" then
 		self.hud:setRound(e.round, e.order)
 		self:pause(0.2)
@@ -632,6 +687,9 @@ function Player.handle(self: Player, e: Event)
 			self.sfx:play("shield")
 		end
 		local info = Theme.STATUS[e.status]
+		if t == "STATUS_APPLIED" and STATUS_SOUND[e.status] then
+			self.sfx:play(STATUS_SOUND[e.status])
+		end
 		if info and t == "STATUS_APPLIED" then
 			self:callout(actor, string.upper(info.label), info.color, e.status)
 		end
@@ -648,15 +706,77 @@ function Player.handle(self: Player, e: Event)
 		self:callout(actor, string.upper(e.name) .. "!", actor.style.main)
 	elseif t == "FORM_ENDED" then
 		self:playRevert(self.actors[e.unit])
+	elseif t == "HIT_LANDED" or t == "GUARD_REDIRECT" then
+		self:looseHit(e)
+	elseif t == "FIELD_TRIGGERED" then
+		self.hud:setTitle(string.upper(e.name) .. "!", Theme.MINT)
+		self.hud:flashField()
+		self.sfx:play("field")
+		self.fx:screenFlash(Theme.MINT, 0.2, 0.4)
+		for _, id in e.targets do
+			local actor = self.actors[id]
+			self.fx:ring(actor.pos, Theme.MINT, 44, 0.35)
+		end
+		self:pause(0.7)
+	elseif t == "PHASE_STARTED" then
+		local actor = self.actors[e.unit]
+		self.shot = { a = actor, b = nil, zoom = 1.35 }
+		self.hud:hideCombo()
+		self.hud:setTitle(string.upper(e.name) .. "!", Theme.HP_ENEMY:Lerp(Theme.GOLD, 0.35))
+		self.sfx:play("phase")
+		self.stage:shake(8)
+		self.fx:screenFlash(actor.style.main, 0.3, 0.35)
+		self.fx:ring(actor.pos - Vector2.new(0, 50), actor.style.main, 120, 0.5)
+		self.fx:burst(actor.pos - Vector2.new(0, 50), actor.style.burst, {
+			count = 24,
+			speed = 320,
+			life = 0.6,
+			size = 10,
+		})
+		self:pause(1)
+		self.shot = nil
+	elseif t == "UNIT_REVIVED" then
+		local actor, by = self.actors[e.unit], self.actors[e.by]
+		self.fx:trail(by.pos - Vector2.new(0, 60), actor.pos - Vector2.new(0, 40), Theme.HEAL, 10, 0.4)
+		actor:revive(e.hp)
+		self.hud:markAlive(e.unit)
+		self:callout(actor, "BACK UP!", Theme.HEAL, "REGEN")
+		self.sfx:play("revive")
+		self.fx:ring(actor.pos, Theme.HEAL, 70, 0.4)
+		self:pause(0.5)
+	elseif t == "STATUS_BROKEN" then
+		local actor, info = self.actors[e.target], Theme.STATUS[e.status]
+		actor:setStatus(e.status, false)
+		self:callout(actor, STATUS_BROKEN[e.status], info.color, e.status)
+		if e.status ~= "SLEEP" then
+			self.sfx:play(if e.status == "FREEZE" then "shatter" else "crit")
+			self.fx:burst(actor.pos - Vector2.new(0, 50), { info.color, Color3.new(1, 1, 1) }, {
+				count = if e.status == "FREEZE" then 26 else 12,
+				speed = 340,
+				life = 0.5,
+				size = 10,
+				gravity = 700,
+			})
+		end
 	elseif t == "PASSIVE_TRIGGERED" then
 		self.favored = e.unit
 		self:callout(self.actors[e.unit], string.upper(e.name) .. "!", Theme.GOLD)
 		if self.onPassive then
 			self.onPassive(e.unit)
 		end
-	elseif t == "STATUS_BLOCKED" or t == "COMBO_STATE_BLOCKED" then
+	elseif t == "STATUS_BLOCKED" or t == "COMBO_STATE_BLOCKED" or t == "DAMAGE_BLOCKED" then
 		local actor = self.actors[e.target]
-		self:callout(actor, "IMMUNE", Color3.fromRGB(180, 220, 255), e.status or e.state)
+		local guard = if t == "DAMAGE_BLOCKED" then self.actors[e.by] else nil
+		if guard then
+			self.fx:trail(guard.pos - Vector2.new(0, 60), actor.pos - Vector2.new(0, 60), Theme.SHIELD, 8, 0.5)
+			self:callout(guard, "PROTECTS!", Theme.SHIELD, "SHIELD")
+		end
+		-- One move can be stopped in three ways; saying so once is enough.
+		local said = self.immuneAt[actor]
+		if not said or self.clock.now - said > 0.4 then
+			self:callout(actor, "IMMUNE", Color3.fromRGB(180, 220, 255), e.status or e.state or "SHIELD")
+		end
+		self.immuneAt[actor] = if t == "DAMAGE_BLOCKED" then self.clock.now else said
 		local sheet = actor.sprite
 		if t == "COMBO_STATE_BLOCKED" and sheet and sheet.effects.ripple then
 			self.fx:once(actor, "ripple", actor.pos - Vector2.new(0, 56), 3) -- the barrier shows itself
@@ -670,6 +790,22 @@ function Player.handle(self: Player, e: Event)
 		local actor = self.actors[e.unit]
 		self:callout(actor, "CHARMED", Theme.STATUS.CHARM.color, "CHARM")
 		actor:setStatus("CHARM", false)
+		self:pause(0.4)
+	elseif t == "FREEZE_SKIPPED_TURN" then
+		local actor = self.actors[e.unit]
+		self:callout(actor, "FROZEN", Theme.STATUS.FREEZE.color, "FREEZE")
+		actor:setStatus("FREEZE", false)
+		self:pause(0.4)
+	elseif t == "SLEEP_SKIPPED_TURN" then
+		local actor = self.actors[e.unit]
+		self:callout(actor, "ASLEEP", Theme.STATUS.SLEEP.color, "SLEEP")
+		local status = actor.statuses.SLEEP
+		if e.turns and status then
+			status.turns = e.turns
+			actor:drawStatuses()
+		else
+			actor:setStatus("SLEEP", false)
+		end
 		self:pause(0.4)
 	elseif t == "UNIT_DEFEATED" then
 		self.actors[e.unit]:kill()
@@ -745,13 +881,32 @@ function Player.buildBeat(self: Player, start: Event, rest: { Event }): Beat
 		hits = {},
 		after = {},
 		dodges = {},
+		broken = {},
+		hp = {},
 	}
 	for _, id in start.targets or { primaryId } do
 		table.insert(beat.targets, self.actors[id])
 	end
+	-- A shield that goes up between two hits (a last stand) shows after both, so it
+	-- has to show what the later ones left of it.
+	local shields: { [string]: Event } = {}
 	for _, e in rest do
-		if e.type == "HIT_LANDED" or e.type == "GUARD_REDIRECT" then
+		local touched, hp: number? = e.target or e.guardian, e.hp
+		if touched and hp then
+			beat.hp[touched] = hp
+		end
+		if (e.type == "HIT_LANDED" or e.type == "GUARD_REDIRECT") and not e.loose then
 			table.insert(beat.hits, e)
+			local shield = shields[e.target or e.guardian]
+			if shield then
+				shield.value = math.max(0, shield.value - (e.shieldAbsorbed or 0))
+			end
+		elseif STATUS_ON[e.type] and e.status == "SHIELD" then
+			local shield = table.clone(e)
+			shields[e.target] = shield
+			table.insert(beat.after, shield)
+		elseif e.type == "STATUS_BROKEN" and not e.loose then
+			table.insert(beat.broken, e)
 		elseif e.type == "MOVE_DODGED" then
 			table.insert(beat.dodges, e)
 		else

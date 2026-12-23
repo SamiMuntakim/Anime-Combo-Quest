@@ -2,10 +2,10 @@
 -- The Units screen: levels, awakening, gear, skins, the bag, and units still to
 -- get.
 
-local Economy = require("../../src/shared/Data/Economy")
 local Page = require("../../tools/ui/preview/Page")
 local Snapshot = require("../../src/shared/Content/Snapshot")
 local Units = require("../../src/shared/Data/Units")
+local Upgrades = require("../../src/shared/Meta/Upgrades")
 
 return function(t)
 	local function open(options: any, params: any?): Page.Page
@@ -38,15 +38,21 @@ return function(t)
 				state = "rich",
 				edit = function(state: any)
 					state.profile.roster.crimson_crow.level = 27
+					state.profile.story.stars["s2-10"] = nil
+					state.profile.story.stars["s3-10"] = nil
 				end,
 			}, { unitId = "crimson_crow", tab = "level" })
+			local cap = Upgrades.levelCap(profile(page))
+			t.expect(cap < 80).toBe(true)
 			page:click("Amount_FIVE")
-			t.expect(page:find("NewLevel").Text).toBe(tostring(Economy.LEVEL_CAP))
+			t.expect(page:find("NewLevel").Text).toBe("32")
 			page:click("Amount_MAX")
 			page:click("LevelUp")
 			page:step(1.5)
-			t.expect(profile(page).roster.crimson_crow.level).toBe(Economy.LEVEL_CAP)
+			t.expect(profile(page).roster.crimson_crow.level).toBe(cap)
 			t.expect(page:has("TOP LEVEL!")).toBe(true)
+			local what = table.concat(page:texts(), " ")
+			t.expect(string.find(what, "Chapter 2, Duskveil Village", 1, true) ~= nil).toBe(true) -- what raises it
 		end)
 
 		t.it("when something is short it says how to earn it, never the shop", function()
@@ -62,11 +68,39 @@ return function(t)
 			t.expect(page:module("App/Router").current()).toBe("Units")
 		end)
 
-		t.it("awakens a tier", function()
+		t.it("shows any tier that is tapped, and a level that is still missing", function()
+			local page = open({
+				state = "rich",
+				edit = function(state: any)
+					state.profile.roster.yellow_flash.awakening = 3
+				end,
+			}, { unitId = "yellow_flash", tab = "awaken" })
+			t.expect(page:has("LEVEL 45")).toBe(true)
+			t.expect(page:has("Tier4.Face.Gives")).toBe(true)
+			page:click("Tier5")
+			page:step(0.3)
+			t.expect(page:has("Tier5.Face.Gives")).toBe(true)
+			t.expect(page:has("Tier4.Face.Gives")).toBe(false)
+			clean(page)
+		end)
+
+		t.it("awakens a tier, and says when all are done", function()
 			local page = open({ state = "rich" }, { unitId = "yellow_flash", tab = "awaken" })
 			page:click("Awaken")
 			page:step(1.5)
 			t.expect(profile(page).roster.yellow_flash.awakening).toBe(3)
+			clean(page)
+
+			page = open({
+				state = "rich",
+				edit = function(state: any)
+					local unit = state.profile.roster.yellow_flash
+					unit.awakening, unit.level = 4, 60
+				end,
+			}, { unitId = "yellow_flash", tab = "awaken" })
+			page:click("Awaken")
+			page:step(1.5)
+			t.expect(profile(page).roster.yellow_flash.awakening).toBe(5)
 			t.expect(page:has("FULLY AWAKENED!")).toBe(true)
 			clean(page)
 		end)

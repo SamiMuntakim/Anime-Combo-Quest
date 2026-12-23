@@ -10,6 +10,7 @@ local MetaTypes = require("../Meta/Types")
 local Mobs = require("../Data/Mobs")
 local Moves = require("../Data/Moves")
 local Passives = require("../Data/Passives")
+local Phases = require("../BattleSim/Phases")
 local Stages = require("../Data/Stages")
 local StatGrades = require("../Data/StatGrades")
 local Types = require("../BattleSim/Types")
@@ -21,7 +22,7 @@ local Snapshot = {}
 
 export type UnitOptions = {
 	level: number?,
-	awakening: number?, -- 0..3
+	awakening: number?, -- 0..5
 	grade: number?, -- 0..5, from duplicates
 	gear: { [MetaTypes.StatId]: number }?, -- summed bonuses (Data/Gear.bonuses)
 }
@@ -44,8 +45,9 @@ function Snapshot.stats(unitId: string, level: number?, opts: UnitOptions?): Typ
 	local gear: { [MetaTypes.StatId]: number } = options.gear or {}
 	local v = StatGrades.VALUES
 	local rarity = StatGrades.RARITY_MULT[def.rarity]
-	if (options.awakening or 0) >= 3 then
-		growth *= 1 + Economy.AWAKEN_STATS
+	local awakening = options.awakening or 0
+	if awakening >= 3 then
+		growth *= 1 + Economy.AWAKEN_STATS + (if awakening >= 5 then Economy.AWAKEN_TOP_STATS else 0)
 	end
 	growth *= 1 + Economy.GRADE_STATS * (options.grade or 0)
 	return {
@@ -78,15 +80,15 @@ function Snapshot.unit(unitId: string, opts: UnitOptions?): Types.UnitSnapshot
 			element = mob.element,
 			stats = Snapshot.stats(unitId, options.level),
 			kit = kit,
-			passive = mob.passive,
+			passive = Phases.resolve(mob.passive, Moves),
 		}
 	end
 	local def = Units.byId[unitId]
 	assert(def, `unknown unit {unitId}`)
-	local ult, passive = move(def.kit.ULT), Passives[def.passive]
+	local skill, ult, passive = move(def.kit.SKILL), move(def.kit.ULT), Passives[def.passive]
 	local kit: Types.Kit = {
 		ATTACK = move(def.kit.ATTACK),
-		SKILL = move(def.kit.SKILL),
+		SKILL = if awakening >= 4 then Awakening.skill(skill) else skill,
 		ULT = if awakening >= 2 then Awakening.ult(ult) else ult,
 		CHASE = move(def.kit.CHASE),
 	}

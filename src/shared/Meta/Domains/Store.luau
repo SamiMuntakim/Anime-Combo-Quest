@@ -599,7 +599,7 @@ local SECTIONS: { { id: string, title: string, categories: { string } } } = {
 	{ id = "PASSES", title = "Passes", categories = { "VIP", "BOOST", "SLOTS" } },
 	{ id = "SKINS", title = "Skins", categories = { "SKIN" } },
 	{ id = "UNITS", title = "Units", categories = { "DIRECT_UNLOCK" } },
-	{ id = "STYLE", title = "Sounds and auras", categories = { "COSMETIC" } },
+	{ id = "STYLE", title = "Sounds, auras and trails", categories = { "COSMETIC" } },
 	{ id = "HELPERS", title = "Helpers", categories = { "HELPER", "SERVER_TREAT" } },
 	{ id = "SEASON", title = "This season", categories = { "SEASON" } },
 }

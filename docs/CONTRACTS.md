@@ -19,7 +19,7 @@ Every domain (`01-gameplay` through `06-production-and-launch`) **must** referen
 
 *Rule:* Physical states only; trigger chases; never resisted by stats; cleared at start of affected unit's own turn; blocked only by `Super Armor` or explicit state-immunity passive.
 
-### 1.2 Status Effects (11 — Keep Short)
+### 1.2 Status Effects (16 — Keep Short)
 
 *Source: [GAME_DESIGN.md](../GAME_DESIGN.md) §5.7 (v0.8). There is **no** status chance / status resist stat: a debuff lands exactly as the skill text says — always, or with a fixed chance written on the skill (e.g. "50% chance to Stun"). No stat rolls.*
 
@@ -30,6 +30,9 @@ Every domain (`01-gameplay` through `06-production-and-launch`) **must** referen
 | `STUN` | Debuff | Skip next turn, can't chase; grants 1-turn Stun Immunity after it ends | Refresh only | 1 turn |
 | `SILENCE` | Debuff | Attack only (no Skill/Ult); cooldowns still tick; chases still work | Refresh only | `TBD (1 or 2 turns)` |
 | `CHARM` | Debuff | Skip next turn, but chases and counterattacks still work; Stun Immunity blocks it and follows it | Can't be stacked or extended | 1 turn |
+| `FREEZE` | Debuff | Skip next turn, can't chase or counterattack; the next move that damages it does +50% and ends it | Can't be stacked or extended | 1 turn |
+| `SLEEP` | Debuff | Skip turns, can't chase or counterattack; any hit ends it (Burn and Poison don't) | Can't be stacked or extended | 2 turns |
+| `MARK` | Debuff | The next chase that hits it does +40% and uses it up | Refresh only | 2 turns |
 | `PROVOKE` | Debuff | Shown as "Taunted": has to target whoever applied it, until that unit falls | Refresh only | 1 turn |
 | `ATTACK_DOWN` | Debuff | ATK −X% (suggested 30%) | Refresh only | 2 turns |
 | `DEFENSE_DOWN` | Debuff | DEF −X% (suggested 50%) | Refresh only | 2 turns |
@@ -39,7 +42,7 @@ Every domain (`01-gameplay` through `06-production-and-launch`) **must** referen
 | `REGEN` | Buff | Heals % of own **max HP** at start of turn (suggested 10%) | Refresh only | 2 turns |
 | `COUNTERATTACK` | Buff | Strikes back with basic Attack (suggested 75% dmg) when hit by an enemy action | Refresh only | 2 turns |
 
-*Rules:* Durations tick at the start of the affected unit's turn. An Up and a Down on the same stat can both be active and cancel out. Counterattack triggers at most once per enemy turn, after that turn's action and whole chain resolve, never applies combo states, can't trigger another counter, and doesn't fire while Stunned. Healers can **cleanse** debuffs.
+*Rules:* Durations tick at the start of the affected unit's turn. An Up and a Down on the same stat can both be active and cancel out. Counterattack triggers at most once per enemy turn, after that turn's action and whole chain resolve, never applies combo states, can't trigger another counter, and doesn't fire while Stunned, Frozen or asleep. Losing a turn to Stun, Charm, Freeze or Sleep grants 1-turn Stun Immunity, which blocks all four. Healers can **cleanse** debuffs.
 
 *Special targeting/mitigation tags (not status effects):* `TAUNT` (enemies must target this unit for X turns), `GUARD` (takes a share of damage aimed at a specific ally), `DODGE` (avoids the next enemy move entirely, area moves included, then is used up; 2 turns), `BRACE` (takes 20% less damage from moves), `SUPER_ARMOR` (passive keyword, **post-MVP**; can't receive combo states but takes full damage and statuses; Legendary+ only, ≤ ~1 in 10 units; **NEVER combined with `TAUNT`**). Single-state immunity passives (e.g. immune to `KNOCKDOWN`) are the MVP counter-play.
 
@@ -145,7 +148,10 @@ Pure ordered stream emitted by `BattleSim.run(teamA, teamB, seed, options)`:
 - `COMBO_STATE_APPLIED` (target, state)
 - `CHASE_TRIGGERED` (chaser, triggerState, moveId, resultingState, runningComboCount)
 - `STATUS_APPLIED`, `STATUS_REFRESHED`, `STATUS_CLEANSED`, `STATUS_DISPELLED` (a buff was stripped), `HEAL_APPLIED`, `SHIELD_APPLIED`, `SHIELD_BROKEN`
-- `COUNTERATTACK_TRIGGERED` (unit, attacker — resolves after the enemy's action + chain), `STUN_SKIPPED_TURN`, `CHARM_SKIPPED_TURN`
+- `COUNTERATTACK_TRIGGERED` (unit, attacker — resolves after the enemy's action + chain), `STUN_SKIPPED_TURN`, `CHARM_SKIPPED_TURN`, `FREEZE_SKIPPED_TURN`, `SLEEP_SKIPPED_TURN` (unit, turns — still to lose, if any)
+- `STATUS_BROKEN` (target, status, by): a hit ended Freeze or Sleep, or a chase used a Mark up; comes just before that hit
+- `PHASE_STARTED` (unit, phase, name), `UNIT_REVIVED` (unit, by, hp), `DAMAGE_BLOCKED` (target, attacker, by — the ally that keeps it safe): enemy tricks, see [enemy-toolbox.md](./01-gameplay/enemy-toolbox.md)
+- `FIELD_TRIGGERED` (field, name, targets — its effects follow as normal events, with `field` as their source); `BATTLE_START` carries `field` (id, name, text) if the stage has one
 - `PASSIVE_TRIGGERED` (unit, passiveId, name — its effects follow as normal events)
 - `PET_TRIGGERED` (side, petId, name — once per pet as the battle starts; its effects follow as normal events, with `petA` or `petB` as their source)
 - `FORM_STARTED` (unit, form, name, turns), `FORM_ENDED` (unit, form — just before its `TURN_END`): a unit takes another form and changes back. Stats, HP, statuses and cooldowns carry over; only moves change

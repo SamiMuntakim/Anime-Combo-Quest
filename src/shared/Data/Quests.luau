@@ -76,6 +76,12 @@ daily("d_summon_1", "Summon once", "SUMMONS_PERFORMED", 1)
 daily("d_gold_500", "Spend 500 gold", "GOLD_SPENT", 500)
 daily("d_waves_3", "Clear 3 waves", "WAVES_CLEARED", 3, { beforeWaves = "d_story_2" })
 daily("d_waves_5", "Clear 5 waves", "WAVES_CLEARED", 5, { beforeWaves = "d_story_3" })
+daily("d_flawless_2", "Win 2 battles without losing a teammate", "FLAWLESS_WINS", 2)
+daily("d_quick_2", "Win 2 battles within 5 rounds", "QUICK_WINS", 2)
+daily("d_big_2", "Win 2 battles with a 10-hit combo", "BIG_COMBO_WINS", 2)
+daily("d_boss_1", "Beat a stage with a boss", "BOSS_WINS", 1)
+daily("d_repeat_3", "Win 3 battles you have won before", "REPEAT_WINS", 3)
+daily("d_no_chain_1", "Win a battle without a single chase", "NON_CHAIN_WINS", 1)
 daily("d_story_2", "Win 2 story battles", "STORY_CLEARED", 2)
 daily("d_story_3", "Win 3 story battles", "STORY_CLEARED", 3)
 
@@ -90,6 +96,12 @@ weekly("w_summon_5", "Summon 5 times", "SUMMONS_PERFORMED", 5)
 weekly("w_gold_4000", "Spend 4,000 gold", "GOLD_SPENT", 4000)
 weekly("w_waves_15", "Clear 15 waves", "WAVES_CLEARED", 15, { beforeWaves = "w_story_8" })
 weekly("w_waves_25", "Clear 25 waves", "WAVES_CLEARED", 25, { beforeWaves = "w_story_10" })
+weekly("w_flawless_12", "Win 12 battles without losing a teammate", "FLAWLESS_WINS", 12)
+weekly("w_quick_10", "Win 10 battles within 5 rounds", "QUICK_WINS", 10)
+weekly("w_big_12", "Win 12 battles with a 10-hit combo", "BIG_COMBO_WINS", 12)
+weekly("w_boss_6", "Beat a stage with a boss 6 times", "BOSS_WINS", 6)
+weekly("w_repeat_12", "Win 12 battles you have won before", "REPEAT_WINS", 12)
+weekly("w_days_4", "Check in on 4 days", "DAYS_PLAYED", 4)
 weekly("w_story_8", "Win 8 story battles", "STORY_CLEARED", 8)
 weekly("w_story_10", "Win 10 story battles", "STORY_CLEARED", 10)
 
@@ -103,6 +115,7 @@ local achievements: { AchievementDef } = {
 			{ target = 50, reward = { resources = { GOLD = 500, UNIT_XP = 250 } } },
 			{ target = 200, reward = { resources = { GOLD = 2500 }, cosmetics = { "title_seasoned_fighter" } } },
 			{ target = 1000, reward = { resources = { GOLD = 5000 }, cosmetics = { "frame_thousand_wins" } } },
+			{ target = 3000, reward = { resources = { GOLD = 10000, AWAKEN_MAT = 50 } } },
 		},
 	},
 	{
@@ -113,6 +126,7 @@ local achievements: { AchievementDef } = {
 			{ target = 10, reward = { resources = { GOLD = 100, UNIT_XP = 50 } } },
 			{ target = 15, reward = { resources = { AWAKEN_MAT = 10 } } },
 			{ target = 20, reward = { resources = { AWAKEN_MAT = 20 }, cosmetics = { "title_chain_master" } } },
+			{ target = 25, reward = { resources = { GOLD = 3000, AWAKEN_MAT = 30 } } },
 		},
 	},
 	{
@@ -123,6 +137,7 @@ local achievements: { AchievementDef } = {
 			{ target = 100, reward = { resources = { GOLD = 200, UNIT_XP = 100 } } },
 			{ target = 500, reward = { resources = { GOLD = 1500, UNIT_XP = 750 } } },
 			{ target = 2500, reward = { resources = { GOLD = 3000 }, cosmetics = { "trail_chase_sparks" } } },
+			{ target = 10000, reward = { resources = { GOLD = 8000 }, cosmetics = { "trail_ten_thousand" } } },
 		},
 	},
 	{
@@ -154,6 +169,8 @@ local achievements: { AchievementDef } = {
 			{ target = 10, reward = { resources = { UNIT_XP = 50 } } },
 			{ target = 50, reward = { resources = { UNIT_XP = 500 } } },
 			{ target = 116, reward = { resources = { UNIT_XP = 2000 }, cosmetics = { "title_head_coach" } } },
+			{ target = 250, reward = { resources = { GOLD = 5000, UNIT_XP = 3000 } } },
+			{ target = 500, reward = { resources = { GOLD = 10000, UNIT_XP = 5000 } } },
 		},
 	},
 	{
@@ -166,6 +183,68 @@ local achievements: { AchievementDef } = {
 			{ target = 30, reward = { resources = { GOLD = 1500 }, cosmetics = { "frame_starlight" } } },
 			{ target = 60, reward = { resources = { GOLD = 2000, AWAKEN_MAT = 30 } } },
 			{ target = 100, reward = { resources = { GOLD = 3000, AWAKEN_MAT = 50 } } },
+			{ target = 150, reward = { resources = { GOLD = 4000, AWAKEN_MAT = 50 } } },
+			{ target = 200, reward = { resources = { GOLD = 5000 }, cosmetics = { "title_constellation" } } },
+			{ target = 250, reward = { resources = { GOLD = 5000, AWAKEN_MAT = 60 } } },
+			{ target = 300, reward = { resources = { GOLD = 6000 }, cosmetics = { "frame_constellation" } } },
+			{ target = 400, reward = { resources = { GOLD = 8000, AWAKEN_MAT = 80 } } },
+			{ target = 450, reward = { resources = { GOLD = 8000 }, cosmetics = { "aura_star_map" } } },
+			{ target = 520, reward = { resources = { GOLD = 10000, AWAKEN_MAT = 100 } } },
+			{ target = 600, reward = { resources = { GOLD = 20000 }, cosmetics = { "skin_yellow_flash_starborn" } } },
+		},
+	},
+	{
+		id = "story",
+		text = "Win %d story battles",
+		counter = "STORY_CLEARED",
+		tiers = {
+			{ target = 25, reward = { resources = { GOLD = 500, UNIT_XP = 250 } } },
+			{ target = 100, reward = { resources = { GOLD = 2000, UNIT_XP = 1000 } } },
+			{ target = 300, reward = { resources = { GOLD = 5000 }, cosmetics = { "title_storybook_hero" } } },
+			{ target = 1000, reward = { resources = { GOLD = 10000, AWAKEN_MAT = 80 } } },
+		},
+	},
+	{
+		id = "bosses",
+		text = "Beat a stage with a boss %d times",
+		counter = "BOSS_WINS",
+		tiers = {
+			{ target = 5, reward = { resources = { GOLD = 300 } } },
+			{ target = 25, reward = { resources = { GOLD = 1000, GEAR_ORE = 60 } } },
+			{ target = 100, reward = { resources = { GOLD = 3000 }, cosmetics = { "title_boss_tamer" } } },
+			{ target = 300, reward = { resources = { GOLD = 8000 }, cosmetics = { "frame_boss_mask" } } },
+		},
+	},
+	{
+		id = "flawless",
+		text = "Win %d battles without losing a teammate",
+		counter = "FLAWLESS_WINS",
+		tiers = {
+			{ target = 20, reward = { resources = { GOLD = 400, UNIT_XP = 200 } } },
+			{ target = 100, reward = { resources = { GOLD = 2000, UNIT_XP = 1000 } } },
+			{ target = 400, reward = { resources = { GOLD = 5000 }, cosmetics = { "title_not_a_scratch" } } },
+		},
+	},
+	{
+		id = "quick",
+		text = "Win %d battles within 5 rounds",
+		counter = "QUICK_WINS",
+		tiers = {
+			{ target = 20, reward = { resources = { GOLD = 400, UNIT_XP = 200 } } },
+			{ target = 100, reward = { resources = { GOLD = 2000, UNIT_XP = 1000 } } },
+			{ target = 400, reward = { resources = { GOLD = 5000 }, cosmetics = { "title_already_done" } } },
+		},
+	},
+	{
+		id = "arena",
+		text = "Win %d Arena battles",
+		counter = "ARENA_WON",
+		feature = "ARENA",
+		tiers = {
+			{ target = 5, reward = { resources = { GOLD = 300 } } },
+			{ target = 25, reward = { resources = { GOLD = 1000, AWAKEN_MAT = 10 } } },
+			{ target = 100, reward = { resources = { GOLD = 3000 }, cosmetics = { "title_arena_legend" } } },
+			{ target = 300, reward = { resources = { GOLD = 8000 }, cosmetics = { "frame_laurel" } } },
 		},
 	},
 	{
@@ -177,6 +256,8 @@ local achievements: { AchievementDef } = {
 			{ target = 5, reward = { resources = { GEAR_ORE = 50 } } },
 			{ target = 20, reward = { resources = { GEAR_ORE = 100 } } },
 			{ target = 40, reward = { resources = { GEAR_ORE = 150 }, cosmetics = { "title_forge_friend" } } },
+			{ target = 100, reward = { resources = { GOLD = 5000, GEAR_ORE = 250 } } },
+			{ target = 200, reward = { resources = { GOLD = 10000, GEAR_ORE = 400 } } },
 		},
 	},
 	{
@@ -188,6 +269,8 @@ local achievements: { AchievementDef } = {
 			{ target = 1, reward = { resources = { GOLD = 200 } } },
 			{ target = 4, reward = { resources = { GOLD = 500, AWAKEN_MAT = 20 } } },
 			{ target = 12, reward = { resources = { GOLD = 3000, AWAKEN_MAT = 50 } } },
+			{ target = 20, reward = { resources = { GOLD = 5000, AWAKEN_MAT = 80 } } },
+			{ target = 40, reward = { resources = { GOLD = 10000, AWAKEN_MAT = 120 } } },
 		},
 	},
 	{
@@ -199,6 +282,8 @@ local achievements: { AchievementDef } = {
 			{ target = 10, reward = { resources = { GOLD = 200, GEAR_ORE = 30 } } },
 			{ target = 25, reward = { resources = { GOLD = 500, GEAR_ORE = 60 } } },
 			{ target = 50, reward = { resources = { AWAKEN_MAT = 40 }, cosmetics = { "aura_deep_tide" } } },
+			{ target = 75, reward = { resources = { GOLD = 5000, AWAKEN_MAT = 50 } } },
+			{ target = 100, reward = { resources = { GOLD = 10000 }, cosmetics = { "title_surfs_up" } } },
 		},
 	},
 	{
@@ -209,6 +294,8 @@ local achievements: { AchievementDef } = {
 			{ target = 7, reward = { resources = { GOLD = 1000, UNIT_XP = 500 } } },
 			{ target = 30, reward = { resources = { GOLD = 2500, UNIT_XP = 1250 } } },
 			{ target = 100, reward = { resources = { AWAKEN_MAT = 50 }, cosmetics = { "title_old_friend" } } },
+			{ target = 200, reward = { resources = { GOLD = 10000, AWAKEN_MAT = 80 } } },
+			{ target = 365, reward = { resources = { GOLD = 20000 }, cosmetics = { "trail_star_steps" } } },
 		},
 	},
 	{
@@ -231,6 +318,7 @@ local achievements: { AchievementDef } = {
 			{ target = 3, reward = { resources = { GOLD = 500 } } },
 			{ target = 10, reward = { resources = { GOLD = 1000, GEAR_ORE = 60 } } },
 			{ target = 30, reward = { resources = { GOLD = 3000, AWAKEN_MAT = 40 } } },
+			{ target = 100, reward = { resources = { GOLD = 8000 }, cosmetics = { "pose_raid_party" } } },
 		},
 	},
 	{
@@ -251,18 +339,26 @@ return table.freeze({
 	achievements = achievements,
 
 	-- Which 5 quests are up: one set per day / week, in turn, the same for
-	-- everyone. No set asks for the same thing twice.
+	-- everyone. Ten days and six weeks before a set comes back. No set asks for the same thing twice.
 	DAILY_SETS = {
 		{ "d_win_3", "d_chase_10", "d_upgrade_1", "d_test_1", "d_waves_3" },
 		{ "d_win_3", "d_combo_10", "d_summon_1", "d_gold_500", "d_waves_3" },
 		{ "d_win_5", "d_chase_20", "d_level_2", "d_test_1", "d_waves_5" },
 		{ "d_win_3", "d_combo_10", "d_upgrade_1", "d_gold_500", "d_waves_3" },
 		{ "d_win_3", "d_chase_10", "d_summon_1", "d_test_1", "d_waves_5" },
+		{ "d_win_3", "d_flawless_2", "d_level_2", "d_gold_500", "d_waves_3" },
+		{ "d_win_5", "d_quick_2", "d_no_chain_1", "d_summon_1", "d_waves_5" },
+		{ "d_win_3", "d_big_2", "d_upgrade_1", "d_repeat_3", "d_waves_3" },
+		{ "d_win_3", "d_boss_1", "d_chase_20", "d_quick_2", "d_story_3" },
+		{ "d_win_5", "d_combo_10", "d_flawless_2", "d_test_1", "d_waves_5" },
 	},
 	WEEKLY_SETS = {
 		{ "w_win_20", "w_chase_60", "w_combo_12", "w_upgrade_10", "w_waves_15" },
 		{ "w_win_20", "w_chase_60", "w_summon_5", "w_gold_4000", "w_waves_25" },
 		{ "w_win_30", "w_combo_12", "w_level_10", "w_test_3", "w_waves_15" },
+		{ "w_win_20", "w_flawless_12", "w_boss_6", "w_gold_4000", "w_waves_15" },
+		{ "w_win_30", "w_big_12", "w_quick_10", "w_days_4", "w_waves_25" },
+		{ "w_win_20", "w_repeat_12", "w_chase_60", "w_upgrade_10", "w_story_10" },
 	},
 
 	TRACK_TARGET = 3, -- any 3 of the 5 finish the track

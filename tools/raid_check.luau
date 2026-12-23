@@ -28,6 +28,7 @@ local PLAYERS = {
 	{ name = "week two", steps = { 16, 10 } },
 	{ name = "month one", steps = { 27, 18 } },
 	{ name = "month three", steps = { 37, 30, 22 } },
+	{ name = "chapter nine", steps = { 71, 58, 40 } },
 }
 
 local function damage(units: { string }, step: number, boss: Raids.BossDef, difficulty: Raids.DifficultyDef): number

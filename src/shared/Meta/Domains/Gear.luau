@@ -109,7 +109,7 @@ local function upgrade(p: Profile, ctx: Ctx, args: any): Result
 	if not item then
 		return { ok = false, err = "GEAR_NOT_FOUND" }
 	end
-	local costs = Upgrades.gearCost(item.level)
+	local costs = Upgrades.gearCost(item.defId, item.level)
 	if not costs then
 		return { ok = false, err = "MAX_LEVEL" }
 	end

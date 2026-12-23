@@ -187,6 +187,7 @@ local function begin(p: Profile, ctx: Ctx, args: any): Result
 				manual = { A = true },
 				maxRounds = stage.maxRounds,
 				secondSideShield = if stage.modifier then stage.modifier.shield else nil,
+				field = stage.field,
 				pets = if stage.team then nil else { A = Pets.forBattle(p, ctx) },
 			},
 		},
@@ -263,6 +264,18 @@ local function settle(p: Profile, ctx: Ctx, args: any): Result
 		Counters.add(p, "BATTLES_WON")
 		if args.chases == 0 then
 			Counters.add(p, "NON_CHAIN_WINS")
+		end
+		local kinds: { [Counters.CounterId]: boolean } = {
+			FLAWLESS_WINS = args.alliesLost == 0,
+			QUICK_WINS = args.rounds <= Counters.QUICK_ROUNDS,
+			BIG_COMBO_WINS = args.maxCombo >= Counters.BIG_COMBO,
+			BOSS_WINS = stage.boss,
+			EVENT_WINS = stage.kind == "EVENT",
+		}
+		for id, met in kinds do
+			if met then
+				Counters.add(p, id)
+			end
 		end
 	end
 

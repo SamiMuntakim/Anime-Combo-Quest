@@ -8,6 +8,7 @@ local Hub = require("./State/Hub")
 local Pets = require("./State/Pets")
 local Raid = require("./State/Raid")
 local Table = require("./Table")
+local Trials = require("./State/Trials")
 local Types = require("./Types")
 
 type Profile = Types.Profile
@@ -47,7 +48,7 @@ function ProfileModule.new(now: number): Profile
 			},
 			showcase = "",
 		},
-		story = { stars = {}, chests = {} },
+		story = { stars = {}, chests = {}, scene = 0 },
 		waves = { best = 0, checkpoint = 0, run = 0, revives = 0, lost = 0, tries = 0, claimed = {} },
 		pity = {},
 		counters = {
@@ -79,6 +80,7 @@ function ProfileModule.new(now: number): Profile
 		raid = Raid.new(),
 		auction = Auction.new(),
 		hub = Hub.new(),
+		trials = Trials.new(),
 		settings = {
 			music = 0.6,
 			sfx = 0.8,
@@ -88,6 +90,7 @@ function ProfileModule.new(now: number): Profile
 			autoBattle = true,
 			skipSummonReveal = false,
 			refuseGifts = false,
+			storyScenes = true,
 		},
 		ftue = { step = "PROLOGUE", skipped = false },
 	}

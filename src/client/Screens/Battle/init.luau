@@ -2,7 +2,8 @@
 -- A battle from start to pay-out: ask the server for a ticket, play it here,
 -- send the moves back, show what it paid and what to do next. AGAIN, NEXT and
 -- repeat runs start the next battle without leaving the screen. Battles that
--- aren't stages (Arena) go through Modes.
+-- aren't stages (Arena) go through Modes. A story stage may have a scene before
+-- its first fight and one after its first win (App/Story).
 -- Params: stageId, repeating (start a repeat run).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,12 +24,14 @@ local Router = require("../App/Router")
 local Screens = require("../Screens")
 local Sprites = require("../Battle/Sprites")
 local Store = require("../App/Store")
+local Story = require("../App/Story")
 local Text = require("../App/Text")
 local Tips = require("@self/Tips")
 
 local Protocol = require(ReplicatedStorage.Shared.Net.Protocol)
 local StageData = require(ReplicatedStorage.Shared.Data.Stages)
 local Stages = require(ReplicatedStorage.Shared.Meta.Domains.Stages)
+local StoryRules = require(ReplicatedStorage.Shared.Meta.Domains.Story)
 local Teams = require(ReplicatedStorage.Shared.Meta.Domains.Teams)
 
 local SLACK = 0.4 -- seconds on top of the server's shortest battle
@@ -38,6 +41,7 @@ local WAIT_FOR: { [string]: number } = { TOO_FAST = 1.5, RATE_LIMITED = 1.2, BUS
 -- The battle itself is fine; only the answer got lost.
 local LOST = { TIMEOUT = true, NOT_READY = true, TRY_AGAIN = true, INTERNAL = true }
 local REPEAT_PAUSE = 3 -- seconds to look at the rewards
+local DECIDED_PAUSE = 0.7 -- seconds to take in the hit that decided a mode's battle
 
 -- "1-5 THUNDER PASS" sweeps in while the fighters take their places. `note` is
 -- a line below it.
@@ -136,6 +140,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 	local mode: Modes.Mode? = nil -- nil for stages
 	local watching = false -- a replay
 	local results: Results.Results? = nil
+	local fought = false -- to the end
 	local run: Results.RepeatRun? = nil
 	local stopCountdown: (() -> ())? = nil
 	local bar: Bar.Bar
@@ -228,7 +233,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		local chosen: (() -> ())? = nil
 		local window = Kit.window({
 			title = "PAUSED",
-			size = Vector2.new(380, if first or special or wave then 220 else 292),
+			size = Vector2.new(380, if first or wave or (special and not special.restart) then 220 else 292),
 			onClose = function()
 				task.defer(chosen or resume)
 			end,
@@ -248,7 +253,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		add("Resume", if watching then "KEEP WATCHING" else "KEEP FIGHTING", "primary", function()
 			window.close()
 		end)
-		if not special and not wave then
+		if not wave and (not special or special.restart) then
 			add("Restart", "START OVER", "secondary", function()
 				chosen = function()
 					if open then
@@ -452,14 +457,31 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		ReviveButton.load()
 	end
 
-	-- `stage` is nil in a mode's battle.
-	local function payOut(battle: Recorder.Recorder, stage: StageData.StageDef?, startedAt: number, mine: number)
-		local page = results :: Results.Results
+	-- Tells the server how it went, not sooner than it could have.
+	local function send(battle: Recorder.Recorder, startedAt: number): any
 		local early = battle:minSeconds() + SLACK - (os.clock() - startedAt)
 		if early > 0 then
 			task.wait(early)
 		end
-		local result = ask("Battle.finish", { battleId = battle.battleId, inputs = battle.inputs })
+		return ask("Battle.finish", { battleId = battle.battleId, inputs = battle.inputs })
+	end
+
+	-- `stage` is nil in a mode's battle. `sent` is the answer to come, if it was
+	-- asked for already.
+	local function payOut(
+		battle: Recorder.Recorder,
+		stage: StageData.StageDef?,
+		startedAt: number,
+		mine: number,
+		sent: { answer: any }?
+	)
+		local page = results :: Results.Results
+		if sent then
+			while sent.answer == nil and generation == mine do
+				task.wait(0.1)
+			end
+		end
+		local result = if sent then sent.answer else send(battle, startedAt)
 		if generation ~= mine then
 			return
 		end
@@ -481,7 +503,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 						onPress = function()
 							if lost then
 								page.wait()
-								task.spawn(payOut, battle, stage, startedAt, mine)
+								task.spawn(payOut, battle, stage, startedAt, mine, nil)
 							elseif stage then
 								start(stage.id)
 							else
@@ -510,6 +532,9 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			endRun() -- runs on until a defeat
 		end
 		page.fill(data, choices(stage, data.won), held)
+		if data.firstClear and stage.kind == "STORY" and stage.index == #StageData.chapterOf(stage).stages then
+			Kit.Sound.play("chapter")
+		end
 		if stage.kind == "WAVE" and not data.won then
 			-- Its price may still be on the way.
 			local stop: () -> ()
@@ -553,7 +578,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		local mine = generation
 		ctx.params.stageId = stageId
 		over:ClearAllChildren()
-		results, live = nil, nil
+		results, live, fought = nil, nil, false
 		local special = Modes.find(stageId)
 		mode, ticket = special, nil
 		setGuard(false)
@@ -563,6 +588,12 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		local tint = if stage then stage.tint elseif special then special.tint else nil
 		local arrive = Rig.reset(rig, stageId, tint, stage ~= nil and stage.team == nil)
 		rig.hud.root.Visible = false
+		if stage and not run then
+			Story.tell(StoryRules.before(Store.profile, stage))
+			if generation ~= mine then
+				return
+			end
+		end
 		local loading = Kit.group(over, { Name = "Waiting", Size = UDim2.fromScale(1, 1) })
 		Kit.loading(loading, { text = "GET READY" })
 
@@ -624,7 +655,9 @@ local function build(ctx: Screens.Ctx): Screens.Built
 
 		local title = if stage then Info.title(stage) else (special :: Modes.Mode).title(answer.data)
 		local view: Results.View? = nil
-		rig.hud.onResult = function(text: string, stats: BattleStats.BattleStats)
+		local following: Modes.Follow? = nil
+		local stung: boolean? = nil -- which closing song played already
+		local function look(won: boolean, stats: BattleStats.BattleStats)
 			local team = {}
 			local own = Teams.active(Store.profile).slots
 			for i, snapshot in answer.data.teamA do
@@ -635,8 +668,9 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			view = {
 				stage = stage,
 				title = title,
-				won = text == "VICTORY",
-				headline = if special and special.headline then special.headline(text == "VICTORY") else nil,
+				won = won,
+				headline = if special and special.headline then special.headline(won) else nil,
+				plain = special ~= nil and special.plain,
 				stats = stats,
 				team = team,
 				extra = if special
@@ -645,6 +679,10 @@ local function build(ctx: Screens.Ctx): Screens.Built
 					end
 					else nil,
 			}
+		end
+		rig.hud.onResult = function(text: string, stats: BattleStats.BattleStats)
+			stung = text == "VICTORY"
+			look(stung == true, stats)
 		end
 
 		rig.player:play(battle:step(nil))
@@ -655,6 +693,12 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		rig.controls:setActors(rig.player.actors)
 		-- A repeat run plays itself.
 		bar.setAuto(run ~= nil or Store.profile.settings.autoBattle)
+		if special and special.follow then
+			following = special.follow(over, answer.data)
+			-- It is about the player's own moves, or there are none to make.
+			bar.setAuto(false)
+			rig.hud.autoButton.hit.Visible = not (following :: Modes.Follow).alone
+		end
 		if stage then
 			local boss = stage.boss
 			announce(over, title, if boss then "red" else "blue", if boss then "BOSS FIGHT" else nil)
@@ -671,16 +715,34 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			if battle.awaiting then
 				input = if tape
 					then tape.inputs[#battle.inputs + 1]
+					elseif following and following.alone then nil
 					else rig.controls:request(battle.state, battle.awaiting)
 			end
 			if generation ~= mine then
 				return
 			end
-			rig.player:play(battle:step(input))
+			local events = battle:step(input)
+			rig.player:play(events)
 			if generation ~= mine then
 				return
 			end
 			rig.controls:refresh()
+			if following and following.watch(events, battle.state) then
+				task.wait(DECIDED_PAUSE)
+				if generation ~= mine then
+					return
+				end
+				while not battle:over() do
+					battle:step(nil)
+				end
+			end
+		end
+		if following then
+			local won = following.won()
+			look(won, rig.player.stats)
+			if stung ~= won then
+				Kit.Music.sting(won)
+			end
 		end
 
 		bar.root.Visible = false
@@ -693,8 +755,35 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			curtain(over, tape.text, (special :: Modes.Mode).choices(answer.data, {}, start))
 			return
 		end
-		results = Results.open(over, view :: any)
-		payOut(battle, stage, startedAt, mine)
+		fought = true
+		local scene = if stage
+				and not run
+				and (view :: Results.View).won
+			then StoryRules.after(Store.profile, stage)
+			else nil
+		local sent: { answer: any }? = nil
+		if Story.isNew(scene) then
+			-- The win is counted meanwhile, so leaving in the middle loses nothing.
+			local box = { answer = nil :: any }
+			sent = box
+			task.spawn(function()
+				box.answer = send(battle, startedAt)
+			end)
+			Story.tell(scene)
+			if generation ~= mine then
+				return
+			end
+		end
+		local page = Results.open(over, view :: any)
+		results = page
+		local known = if following then following.known() else nil
+		if known then
+			live = nil
+			task.spawn(send, battle, startedAt)
+			page.fill(known, (special :: Modes.Mode).choices(answer.data, known, start))
+			return
+		end
+		payOut(battle, stage, startedAt, mine, sent)
 	end
 
 	bar = Bar.new(rig, ctx.scope, pauseMenu, endRun)
@@ -708,7 +797,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			generation += 1
 			endRun()
 			-- One that was fought to the end isn't given up, even if its answer got lost.
-			if live and not results and not watching then
+			if live and not fought and not watching then
 				task.spawn(Net.request, "Battle.abandon", { battleId = live.battleId })
 			end
 			Rig.release(rig)

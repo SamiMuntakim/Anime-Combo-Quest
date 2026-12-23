@@ -4,8 +4,8 @@
 -- (Services/BattleService). To add one, write a module of type `Mode` next to
 -- the mode's own screen and list it in MODES.
 --
--- Such a battle has no START OVER, REPEAT or stars, and going back leads to the
--- screen it was started from. Units wear `ticket.mode.skins` (battle unit id ->
+-- Such a battle has no REPEAT or stars, START OVER only if it says so, and going
+-- back leads to the screen it was started from. Units wear `ticket.mode.skins` (battle unit id ->
 -- cosmetic id).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,7 +13,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ArenaMode = require("../Arena/BattleMode")
 local RaidMode = require("../Raid/BattleMode")
 local Results = require("./Results")
+local TrialMode = require("../Trials/BattleMode")
 
+local BattleSim = require(ReplicatedStorage.Shared.BattleSim)
 local Protocol = require(ReplicatedStorage.Shared.Net.Protocol)
 
 export type Mode = {
@@ -34,12 +36,27 @@ export type Mode = {
 	-- A finished battle to watch, for stage ids that are only that: nothing is
 	-- asked of the server and nothing is paid. `text` says how it ended.
 	tape: ((stageId: string) -> Tape?)?,
+	restart: boolean?, -- START OVER in the pause menu
+	plain: boolean?, -- the result doesn't list the best combo and the chases
+	-- For a mode with its own idea of winning: follows the battle and may draw on
+	-- `over`. See Follow.
+	follow: ((over: Frame, ticket: Protocol.BattleTicket) -> Follow)?,
+}
+export type Follow = {
+	alone: boolean, -- the team fights by itself, the player only watches
+	-- What a turn did, once it was shown. True: it is decided, so the rest is played
+	-- out by Auto without showing it.
+	watch: (events: { BattleSim.Event }, state: BattleSim.BattleState) -> boolean,
+	won: () -> boolean,
+	-- The result data, if there is nothing to wait for because nothing is paid.
+	known: () -> any?,
 }
 export type Tape = { ticket: Protocol.BattleTicket, inputs: { any }, text: string }
 
 local MODES: { [string]: Mode } = {
 	arena = ArenaMode :: Mode,
 	raid = RaidMode :: Mode,
+	trial = TrialMode :: Mode,
 }
 
 local Modes = {}

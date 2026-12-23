@@ -25,6 +25,10 @@ export type UnitDef = {
 	passive: string,
 	form: FormDef?,
 	isFixture: boolean?, -- engine-test unit, never shown to players
+	-- Finished in the game but not drawn yet. Players never see it anywhere; Studio previews
+	-- it in borrowed art. To release it, replace this line with `joined = <the next number>`.
+	upcoming: boolean?,
+	joined: number?, -- place in the roster of a unit that used to be upcoming: 1, 2, 3...
 	visualManifestId: string,
 }
 
@@ -44,7 +48,7 @@ local list: { UnitDef } = {
 		rarity = "RARE",
 		element = "WIND",
 		role = "DPS",
-		grades = { hp = "C", atk = "A", def = "C", crit = "A" },
+		grades = { hp = "B", atk = "A", def = "C", crit = "B" },
 		kit = kit("gale_ronin"),
 		passive = "gale_ronin_passive",
 		visualManifestId = "gale_ronin",
@@ -122,7 +126,7 @@ local list: { UnitDef } = {
 		rarity = "EPIC",
 		element = "WIND",
 		role = "DPS",
-		grades = { hp = "S", atk = "B", def = "C", crit = "C" },
+		grades = { hp = "A", atk = "A", def = "C", crit = "C" },
 		kit = kit("orange_fox_ninja"),
 		passive = "orange_fox_ninja_passive",
 		visualManifestId = "orange_fox_ninja",
@@ -166,7 +170,7 @@ local list: { UnitDef } = {
 		rarity = "EPIC",
 		element = "WATER",
 		role = "DPS",
-		grades = { hp = "A", atk = "B", def = "B", crit = "C" },
+		grades = { hp = "A", atk = "A", def = "C", crit = "C" },
 		kit = kit("tidebreaker"),
 		passive = "tidebreaker_passive",
 		visualManifestId = "tidebreaker",
@@ -207,20 +211,194 @@ local list: { UnitDef } = {
 	},
 }
 
+-- Units whose art is still being drawn. Their cards for the artist are in
+-- docs/02-visuals-and-audio/upcoming-units.md. Each has `upcoming` or, once it is out, `joined`:
+-- the roster lists them in the order they joined, whatever their order here.
+local later: { UnitDef } = {
+	{
+		id = "spiky_gold_warrior",
+		name = "Spiky Gold Warrior",
+		rarity = "MYTHIC",
+		element = "LIGHT",
+		role = "DPS",
+		grades = { hp = "B", atk = "S", def = "C", crit = "C" },
+		kit = kit("spiky_gold_warrior"),
+		passive = "spiky_gold_warrior_passive",
+		upcoming = true,
+		visualManifestId = "spiky_gold_warrior",
+	},
+	{
+		id = "azure_slime_king",
+		name = "Azure Slime King",
+		rarity = "MYTHIC",
+		element = "WATER",
+		role = "SUPPORT",
+		grades = { hp = "A", atk = "B", def = "B", crit = "C" },
+		kit = kit("azure_slime_king"),
+		passive = "azure_slime_king_passive",
+		upcoming = true,
+		visualManifestId = "azure_slime_king",
+	},
+	{
+		id = "sand_gourd_guardian",
+		name = "Sand Gourd Guardian",
+		rarity = "LEGENDARY",
+		element = "WIND",
+		role = "TANK",
+		grades = { hp = "A", atk = "B", def = "A", crit = "D" },
+		kit = kit("sand_gourd_guardian"),
+		passive = "sand_gourd_guardian_passive",
+		upcoming = true,
+		visualManifestId = "sand_gourd_guardian",
+	},
+	{
+		id = "shield_only_hero",
+		name = "Shield Only Hero",
+		rarity = "LEGENDARY",
+		element = "FIRE",
+		role = "TANK",
+		grades = { hp = "A", atk = "B", def = "A", crit = "D" },
+		kit = kit("shield_only_hero"),
+		passive = "shield_only_hero_passive",
+		upcoming = true,
+		visualManifestId = "shield_only_hero",
+	},
+	{
+		id = "drowsy_elf_mage",
+		name = "Drowsy Elf Mage",
+		rarity = "LEGENDARY",
+		element = "WATER",
+		role = "SUPPORT",
+		grades = { hp = "B", atk = "A", def = "C", crit = "B" },
+		kit = kit("drowsy_elf_mage"),
+		passive = "drowsy_elf_mage_passive",
+		upcoming = true,
+		visualManifestId = "drowsy_elf_mage",
+	},
+	{
+		id = "bargain_day_hero",
+		name = "Bargain Day Hero",
+		rarity = "LEGENDARY",
+		element = "LIGHT",
+		role = "DPS",
+		grades = { hp = "B", atk = "S", def = "C", crit = "C" },
+		kit = kit("bargain_day_hero"),
+		passive = "bargain_day_hero_passive",
+		upcoming = true,
+		visualManifestId = "bargain_day_hero",
+	},
+	{
+		id = "butterfly_physician",
+		name = "Butterfly Physician",
+		rarity = "EPIC",
+		element = "DARK",
+		role = "HEALER",
+		grades = { hp = "A", atk = "A", def = "C", crit = "C" },
+		kit = kit("butterfly_physician"),
+		passive = "butterfly_physician_passive",
+		upcoming = true,
+		visualManifestId = "butterfly_physician",
+	},
+	{
+		id = "copy_eye_sensei",
+		name = "Copy Eye Sensei",
+		rarity = "EPIC",
+		element = "WIND",
+		role = "SUPPORT",
+		grades = { hp = "B", atk = "A", def = "C", crit = "B" },
+		kit = kit("copy_eye_sensei"),
+		passive = "copy_eye_sensei_passive",
+		upcoming = true,
+		visualManifestId = "copy_eye_sensei",
+	},
+	{
+		id = "one_boom_wizard",
+		name = "One Boom Wizard",
+		rarity = "EPIC",
+		element = "FIRE",
+		role = "DPS",
+		grades = { hp = "C", atk = "S", def = "C", crit = "B" },
+		kit = kit("one_boom_wizard"),
+		passive = "one_boom_wizard_passive",
+		upcoming = true,
+		visualManifestId = "one_boom_wizard",
+	},
+	{
+		id = "gentle_tin_giant",
+		name = "Gentle Tin Giant",
+		rarity = "EPIC",
+		element = "WATER",
+		role = "TANK",
+		grades = { hp = "S", atk = "D", def = "S", crit = "D" },
+		kit = kit("gentle_tin_giant"),
+		passive = "gentle_tin_giant_passive",
+		upcoming = true,
+		visualManifestId = "gentle_tin_giant",
+	},
+	{
+		id = "bamboo_muzzle_demon",
+		name = "Bamboo Muzzle Demon",
+		rarity = "RARE",
+		element = "DARK",
+		role = "SUPPORT",
+		grades = { hp = "A", atk = "B", def = "C", crit = "B" },
+		kit = kit("bamboo_muzzle_demon"),
+		passive = "bamboo_muzzle_demon_passive",
+		upcoming = true,
+		visualManifestId = "bamboo_muzzle_demon",
+	},
+	{
+		id = "hairpin_healer",
+		name = "Hairpin Healer",
+		rarity = "RARE",
+		element = "WIND",
+		role = "HEALER",
+		grades = { hp = "A", atk = "B", def = "A", crit = "D" },
+		kit = kit("hairpin_healer"),
+		passive = "hairpin_healer_passive",
+		upcoming = true,
+		visualManifestId = "hairpin_healer",
+	},
+}
+
 local Units: { [string]: UnitDef } = {}
 local order: { string } = {}
 local roster: { string } = {}
-for _, unit in list do
+local upcoming: { string } = {}
+local function add(unit: UnitDef)
 	assert(Units[unit.id] == nil, `duplicate unit id {unit.id}`)
 	Units[unit.id] = unit
 	table.insert(order, unit.id)
+end
+
+for _, unit in list do
+	add(unit)
 	if not unit.isFixture then
 		table.insert(roster, unit.id)
 	end
 end
+local joined: { UnitDef } = {}
+for _, unit in later do
+	add(unit)
+	if unit.upcoming then
+		assert(not unit.joined, `{unit.id}: upcoming and joined at once`)
+		table.insert(upcoming, unit.id)
+	else
+		assert(unit.joined, `{unit.id}: say when it joined`)
+		table.insert(joined, unit)
+	end
+end
+table.sort(joined, function(a: UnitDef, b: UnitDef): boolean
+	return (a.joined :: number) < (b.joined :: number)
+end)
+for i, unit in joined do
+	assert(unit.joined == i, `{unit.id}: joined should count 1, 2, 3...`)
+	table.insert(roster, unit.id)
+end
 
 return table.freeze({
 	byId = table.freeze(Units),
-	order = table.freeze(order), -- every unit, fixtures included
-	roster = table.freeze(roster), -- playable units only
+	order = table.freeze(order), -- every unit, fixtures and upcoming ones included
+	roster = table.freeze(roster), -- what players can get today; use this one for anything they see
+	upcoming = table.freeze(upcoming),
 })

@@ -9,6 +9,7 @@ local FakeServer = require("../lib/FakeServer")
 local Fixtures = require("../lib/MetaFixtures")
 local Ledger = require("../../src/shared/Meta/Ledger")
 local Table = require("../../src/shared/Meta/Table")
+local Units = require("../../src/shared/Data/Units")
 
 local MODULES = {
 	["Services/CommerceService"] = { start = function() end } :: any,
@@ -407,10 +408,14 @@ return function(t)
 				end
 				return #Index.shelves(full)
 			end
-			t.expect(shelves({})).toBe(9)
-			t.expect(shelves({ slot = "WEAPON" })).toBe(3)
+			t.expect(shelves({})).toBe(12)
+			t.expect(shelves({ slot = "WEAPON" })).toBe(4)
 			t.expect(shelves({ slot = "CHARM", quality = "MASTERWORK" })).toBe(2)
-			t.expect(shelves({ kind = "COPY", rarity = "MYTHIC" })).toBe(2)
+			local mythics = 0
+			for _, unitId in Units.roster do
+				mythics += if Units.byId[unitId].rarity == "MYTHIC" then 1 else 0
+			end
+			t.expect(shelves({ kind = "COPY", rarity = "MYTHIC" })).toBe(mythics)
 			t.expect(shelves({ kind = "COPY", unit = "yellow_flash" })).toBe(1)
 			t.expect(shelves({ kind = "COPY", rarity = "RARE" })).toBe(0)
 			t.expect(shelves({ kind = "PET" })).toBe(0)

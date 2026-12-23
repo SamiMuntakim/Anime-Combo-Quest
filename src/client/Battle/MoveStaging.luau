@@ -275,6 +275,90 @@ local MoveStaging: { [string]: Staging } = {
 		},
 	},
 
+	-- Upcoming units, staged for their borrowed art (Battle/Manifests): one short clip
+	-- stands in for all four moves. Restage a unit when its own clips are in.
+	-- Runs in for everything: his borrowed art has no beam yet.
+	spiky_gold_warrior_attack = { dashIn = true, distance = 76 },
+	spiky_gold_warrior_skill = { dashIn = true, distance = 76, dim = 0.3 },
+	spiky_gold_warrior_ult = { dashIn = true, distance = 90, dim = 0.6 },
+	spiky_gold_warrior_chase = { dashIn = true, distance = 66 },
+	-- Reaches with the sword arm; the bite covers the whole enemy team from the middle.
+	azure_slime_king_attack = { dashIn = true, distance = 78 },
+	azure_slime_king_skill = { dim = 0.35 },
+	azure_slime_king_ult = {
+		dim = 0.6,
+		effects = { arc = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.4 } },
+	},
+	azure_slime_king_chase = { dashIn = true, distance = 78 },
+	-- The sand would do the walking, so he throws from home. Only the grip goes in.
+	sand_gourd_guardian_attack = { effects = { arc = { at = "TARGETS", offset = Vector2.new(0, -52) } } },
+	sand_gourd_guardian_skill = { dim = 0.35 },
+	sand_gourd_guardian_ult = {
+		dim = 0.6,
+		effects = { arc = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.3 } },
+	},
+	sand_gourd_guardian_chase = { dashIn = true, distance = 92, dim = 0.3 },
+	-- Shield first. The toss is thrown from home.
+	shield_only_hero_attack = { dashIn = true, distance = 66 },
+	shield_only_hero_skill = { dim = 0.35 },
+	shield_only_hero_ult = { dashIn = true, distance = 80, dim = 0.6 },
+	shield_only_hero_chase = { effects = { spark = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.4 } } },
+	-- Never leaves her spot.
+	drowsy_elf_mage_attack = { effects = { pierce = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.75 } } },
+	drowsy_elf_mage_skill = {
+		dim = 0.35,
+		effects = { pierce = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 2 } },
+	},
+	drowsy_elf_mage_ult = {
+		dim = 0.6,
+		effects = { pierce = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 2.2 } },
+	},
+	drowsy_elf_mage_chase = { effects = { pierce = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.75 } } },
+	-- Strolls up and taps.
+	bargain_day_hero_attack = { dashIn = true, distance = 82 },
+	bargain_day_hero_skill = { dashIn = true, distance = 70, dim = 0.3 },
+	bargain_day_hero_ult = { dashIn = true, distance = 74, dim = 0.65 },
+	bargain_day_hero_chase = { dashIn = true, distance = 82 },
+	-- Darts in close.
+	butterfly_physician_attack = { dashIn = true, distance = 72 },
+	butterfly_physician_skill = { dashIn = true, distance = 64, dim = 0.35 },
+	butterfly_physician_ult = { dashIn = true, distance = 72, dim = 0.55 },
+	butterfly_physician_chase = { dashIn = true, distance = 64 },
+	-- Reads until he is next to you.
+	copy_eye_sensei_attack = { dashIn = true, distance = 76 },
+	copy_eye_sensei_skill = { dashIn = true, distance = 76, dim = 0.3 },
+	copy_eye_sensei_ult = { dashIn = true, distance = 66, dim = 0.6 },
+	copy_eye_sensei_chase = { dashIn = true, distance = 76 },
+	-- Bonks up close, explodes from afar.
+	one_boom_wizard_attack = { dashIn = true, distance = 72 },
+	one_boom_wizard_skill = { dim = 0.35 },
+	one_boom_wizard_ult = {
+		dim = 0.75,
+		effects = { pierce = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 2.6 } },
+	},
+	one_boom_wizard_chase = { effects = { pierce = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.5 } } },
+	-- Big steps, soft hands.
+	gentle_tin_giant_attack = { dashIn = true, distance = 82 },
+	gentle_tin_giant_skill = { dim = 0.35 },
+	gentle_tin_giant_ult = { dim = 0.35 },
+	gentle_tin_giant_chase = { dashIn = true, distance = 82 },
+	-- Kicks up close, breathes fire from home.
+	bamboo_muzzle_demon_attack = { dashIn = true, distance = 80 },
+	bamboo_muzzle_demon_skill = {
+		dim = 0.35,
+		effects = { arc = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.2 } },
+	},
+	bamboo_muzzle_demon_ult = {
+		dim = 0.6,
+		effects = { arc = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.5 } },
+	},
+	bamboo_muzzle_demon_chase = { dashIn = true, distance = 80 },
+	-- Her hairpins fly for her.
+	hairpin_healer_attack = { effects = { spark = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.5 } } },
+	hairpin_healer_skill = { dim = 0.35 },
+	hairpin_healer_ult = { dim = 0.35 },
+	hairpin_healer_chase = { effects = { spark = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.5 } } },
+
 	-- Redwake Pirates. Most run up and strike with the weapon's reach as the distance.
 	redwake_deckhand_attack = { dashIn = true, distance = 76 },
 	redwake_corsair_attack = { dashIn = true, distance = 92 },

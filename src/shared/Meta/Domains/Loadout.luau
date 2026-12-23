@@ -2,6 +2,7 @@
 -- Equipping cosmetics and changing settings.
 
 local ArenaData = require("../../Data/Arena")
+local ChapterCosmetics = require("../../Data/Cosmetics/Chapters")
 local Cosmetics = require("../../Data/Cosmetics")
 local Events = require("../../Data/Events")
 local Flags = require("../Flags")
@@ -11,6 +12,8 @@ local Products = require("../../Data/Products")
 local Quests = require("../../Data/Quests")
 local Raids = require("../../Data/Raids")
 local Seasons = require("../../Data/Seasons")
+local StageData = require("../../Data/Stages")
+local Trials = require("../../Data/Trials")
 local Types = require("../Types")
 
 type Profile = Types.Profile
@@ -73,6 +76,9 @@ end
 for _, difficulty in Raids.DIFFICULTIES do
 	came(difficulty.kill.cosmetics, "flags", "RAIDS")
 end
+for _, set in Trials.sets do
+	came(set.all.cosmetics, "flags", "COMBO_TRIALS")
+end
 local switches = Flags.resolve(true)
 for _, achievement in Quests.achievements do
 	for _, tier in achievement.tiers do
@@ -90,6 +96,23 @@ for _, season in Seasons.list do
 	for _, tier in season.tiers do
 		came(tier.free.cosmetics, "liveOps", season.id)
 		came(tier.paid.cosmetics, "liveOps", season.id)
+	end
+end
+
+-- A chapter's looks can be earned once one of its chests holds them.
+local inChests: { [string]: boolean } = {}
+for _, book in { StageData.chapters, StageData.hard } do
+	for _, chapter in book do
+		for _, chest in chapter.chests do
+			for _, id in chest.reward.cosmetics or {} do
+				inChests[id] = true
+			end
+		end
+	end
+end
+for _, def in ChapterCosmetics do
+	if not inChests[def.id] then
+		origins[def.id] = { flags = {}, liveOps = {} }
 	end
 end
 
@@ -186,6 +209,7 @@ local SETTINGS: { [string]: "level" | "on" | "choice" } = {
 	autoBattle = "on",
 	skipSummonReveal = "on",
 	refuseGifts = "on",
+	storyScenes = "on",
 }
 
 -- Send the one value that fits the setting: `level` 0..1, `on` or `choice`.

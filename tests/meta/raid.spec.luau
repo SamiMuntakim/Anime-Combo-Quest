@@ -222,6 +222,17 @@ return function(t)
 			t.expect(count).toBe(1)
 		end)
 
+		t.it("give the same item as Astral for Ultra, and no gems", function()
+			local ctx = Fixtures.ctx()
+			local p = player(ctx)
+			t.expect(settle(p, ctx, "r1", { difficulty = "ULTRA" }).data.gear).toBe(true)
+			for _, item in p.gear do
+				t.expect(item.defId).toBe("charm_def_astral")
+			end
+			t.expect(p.wallet.FREE_GEMS).toBe(0)
+			t.expect(Raids.drop(Raids.bosses.raid_basalt, Raids.difficulties.HARD)).toBe(nil)
+		end)
+
 		t.it("pay taking part when the boss got away", function()
 			local ctx = Fixtures.ctx()
 			local p = player(ctx)

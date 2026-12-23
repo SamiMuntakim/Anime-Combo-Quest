@@ -9,9 +9,10 @@ local Kit = require("../../UI")
 local Parts = require("./Parts")
 local Store = require("../../App/Store")
 
-local Economy = require(ReplicatedStorage.Shared.Data.Economy)
 local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
 local Snapshot = require(ReplicatedStorage.Shared.Content.Snapshot)
+local StageData = require(ReplicatedStorage.Shared.Data.Stages)
+local Types = require(ReplicatedStorage.Shared.Meta.Types)
 local Upgrades = require(ReplicatedStorage.Shared.Meta.Upgrades)
 
 local Theme = Kit.Theme
@@ -21,6 +22,15 @@ local LevelTab = {}
 -- The amount picked last, for every unit: "ONE", "FIVE" or "MAX".
 local picked = "ONE"
 
+-- For a unit at the top: what raises the top.
+local function whatNext(p: Types.Profile, cap: number): string
+	local chapter, gain = Upgrades.nextCap(p)
+	if not chapter then
+		return "Nobody can go higher. Gear and awakening still make this unit stronger."
+	end
+	return `Beat the boss of Chapter {chapter}, {StageData.chapters[chapter].name}, and the top goes up to {cap + gain}!`
+end
+
 function LevelTab.draw(view: Parts.View)
 	local area, unitId, p = view.area, view.unitId, Store.profile
 	area:ClearAllChildren()
@@ -29,7 +39,8 @@ function LevelTab.draw(view: Parts.View)
 		return
 	end
 	local unit = p.roster[unitId]
-	local room = Economy.LEVEL_CAP - unit.level
+	local cap = Upgrades.levelCap(p)
+	local room = cap - unit.level
 	local now = Snapshot.fromProfile(p, unitId).stats
 	local amounts = {
 		ONE = 1,
@@ -55,7 +66,7 @@ function LevelTab.draw(view: Parts.View)
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
 	end
-	Kit.heading(area, `TOP {Economy.LEVEL_CAP}`, {
+	Kit.heading(area, `TOP {cap}`, {
 		Position = UDim2.new(1, -74, 0, 0),
 		Size = UDim2.fromOffset(74, 34),
 		TextSize = Theme.SMALL,
@@ -72,10 +83,7 @@ function LevelTab.draw(view: Parts.View)
 			Position = UDim2.fromOffset(0, 200),
 			Size = UDim2.new(1, 0, 0, 150),
 		})
-		Kit.empty(
-			done,
-			{ icon = "CROWN", title = "TOP LEVEL!", text = "Gear and awakening make this unit even stronger." }
-		)
+		Kit.empty(done, { icon = "CROWN", title = "TOP LEVEL!", text = whatNext(p, cap) })
 		return
 	end
 
@@ -102,6 +110,7 @@ function LevelTab.draw(view: Parts.View)
 	local costs = Upgrades.levelCost(unit.level, levels)
 	Parts.costs(area, 248, costs)
 	local short = Parts.short(costs)
+	local atTop = unit.level + levels >= Upgrades.levelCap(Store.profile)
 	local go = Kit.hero(area, {
 		Name = "LevelUp",
 		Position = UDim2.fromOffset(-4, 304),
@@ -116,7 +125,7 @@ function LevelTab.draw(view: Parts.View)
 			if short then
 				EarnGuide.open(short)
 			elseif Act.run(button, "Roster.levelUp", { unitId = unitId, levels = levels }).ok then
-				view.cheer()
+				view.cheer(if atTop then "levelcap" else "levelup")
 			end
 		end,
 	})

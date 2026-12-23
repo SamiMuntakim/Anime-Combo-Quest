@@ -5,6 +5,10 @@
 return {
 	name = "Duskveil Village",
 	repeats = { GOLD = 150, UNIT_XP = 75 },
+	intro = {
+		{ who = "CREASE", text = "Duskveil Village! Everybody wears a mask here. How do you know who to wave at?" },
+		{ who = "CREASE", text = "Stay close. I heard a snip. Did you hear a snip?", mood = "WHISPER" },
+	},
 	stages = {
 		{
 			name = "Forest Gate",
@@ -17,6 +21,13 @@ return {
 			power = 1900,
 			star = { kind = "CHASES", value = 2 },
 			firstClear = { resources = { GOLD = 300, UNIT_XP = 150 } },
+			scenes = {
+				before = {
+					{ who = "duskveil_trainee", text = "Halt! Show me your papers!" },
+					{ who = "CREASE", text = "My papers? I AM papers!", mood = "SHAKE" },
+					{ who = "duskveil_trainee", text = "Oh. Then, um, attack? Is this the part where we attack?" },
+				},
+			},
 		},
 		{
 			name = "Smoke on the Path",
@@ -46,6 +57,16 @@ return {
 			power = 2000,
 			star = { kind = "ROUNDS", value = 7 },
 			firstClear = { resources = { GOLD = 300, UNIT_XP = 150, AWAKEN_MAT = 10 } },
+			scenes = {
+				after = {
+					{ who = "duskveil_twin", text = "How did you know which one was me? Even I lose count." },
+					{ who = "CREASE", text = "The others are paper! Are we cousins? Should I say hello?" },
+					{
+						who = "duskveil_twin",
+						text = "They're shy. Lord Umbra taught me to fold them, back when he came outside.",
+					},
+				},
+			},
 		},
 		{
 			name = "The Quiet Ink",
@@ -75,6 +96,35 @@ return {
 				gear = { { defId = "charm_hp_refined", secondary = "ATK" } },
 				pets = { "dewdrop" },
 			},
+			scenes = {
+				before = {
+					{
+						who = "duskveil_cleaver",
+						text = "Umbra was my best student. He told me to let nobody in. So: nobody.",
+					},
+					{
+						who = "CREASE",
+						text = "That is half of the biggest pair of scissors I have ever seen.",
+						mood = "WHISPER",
+					},
+					{
+						who = "duskveil_cleaver",
+						text = "It's a sword, bird. Come on, then. Show an old man something new.",
+					},
+				},
+				after = {
+					{ who = "duskveil_cleaver", text = "Ha! You fight like a family. Umbra used to teach that." },
+					{
+						who = "duskveil_cleaver",
+						text = "Then a letter came. White paper, very neat. He locked his door that night.",
+					},
+					{
+						who = "CREASE",
+						text = "A letter? I know nothing about letters. Why is everyone looking at me?",
+						mood = "SHAKE",
+					},
+				},
+			},
 		},
 		{
 			name = "The Medic Tent",
@@ -102,6 +152,22 @@ return {
 				resources = { GOLD = 350, UNIT_XP = 200 },
 				gear = { { defId = "charm_def_refined", secondary = "HP" } },
 				pets = { "ember_chick" },
+			},
+			scenes = {
+				after = {
+					{
+						who = "duskveil_thorn",
+						text = "You stepped around the roses. Nobody ever steps around the roses.",
+					},
+					{
+						who = "CREASE",
+						text = "They're lovely! Do they scratch? I'm asking because I am very scratchable.",
+					},
+					{
+						who = "duskveil_thorn",
+						text = "Umbra planted them. The old Umbra, the one who laughed. Bring him back?",
+					},
+				},
 			},
 		},
 		{
@@ -143,6 +209,32 @@ return {
 				resources = { GOLD = 1200, FREE_GEMS = 300, AWAKEN_MAT = 25 },
 				gear = { { defId = "weapon_masterwork", secondary = "CRIT_RATE" } },
 				pets = { "button_mouse" },
+			},
+			scenes = {
+				music = "tense",
+				before = {
+					{ who = "duskveil_umbra", text = "You came through my whole village. The letter said you would." },
+					{ who = "duskveil_umbra", text = "It offers one quiet page for everyone. No noise. No goodbyes." },
+					{ who = "CREASE", text = "Who writes a letter like that? Unfold and explain!" },
+					{ who = "duskveil_umbra", text = "No more noise! No more links!", mood = "SHOUT" },
+					{ who = "LEAD", text = "You can be loud and kind at the same time. Watch us." },
+				},
+				after = {
+					{
+						who = "duskveil_umbra",
+						text = "So loud. So bright. I had forgotten that my village sounds like this.",
+					},
+					{
+						who = "duskveil_umbra",
+						text = "Take the Link, and the letter. No name on it. Only: please be tidy.",
+					},
+					{
+						who = "CREASE",
+						text = "That handwriting. I know that... no. It's just dust in my fold.",
+						mood = "WHISPER",
+					},
+					{ who = "duskveil_cleaver", text = "UMBRA! Dinner! And bring the loud ones!", mood = "SHOUT" },
+				},
 			},
 		},
 	},

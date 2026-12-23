@@ -103,7 +103,7 @@ function Filters.draw(row: Frame, params: { [string]: any }, onChange: () -> ())
 		look.textSize = Theme.SMALL
 		look.iconSize = 26
 		look.onPress = press
-		x += width + 6
+		x += width + 4
 		return Kit.button(row, look)
 	end
 	local function option(key: string, value: string, width: number, look: { [string]: any })
@@ -116,7 +116,7 @@ function Filters.draw(row: Frame, params: { [string]: any }, onChange: () -> ())
 			onChange()
 		end)
 	end
-	for _, kind in { { "COPY", "UNITS", "TEAM", 108 }, { "GEAR", "GEAR", "WEAPON", 96 } } :: { { any } } do
+	for _, kind in { { "COPY", "UNITS", "TEAM", 100 }, { "GEAR", "GEAR", "WEAPON", 90 } } :: { { any } } do
 		chip("Kind_" .. kind[1], kind[4], filter.kind == kind[1], { text = kind[2], icon = kind[3] }, function()
 			if filter.kind ~= kind[1] then
 				params.kind = kind[1]
@@ -125,7 +125,7 @@ function Filters.draw(row: Frame, params: { [string]: any }, onChange: () -> ())
 			end
 		end)
 	end
-	x += 8
+	x += 6
 	if filter.kind == "COPY" then
 		option("rarity", "LEGENDARY", 114, { text = "LEGENDARY" })
 		option("rarity", "MYTHIC", 84, { text = "MYTHIC" })
@@ -138,11 +138,11 @@ function Filters.draw(row: Frame, params: { [string]: any }, onChange: () -> ())
 		end)
 		button.label.TextTruncate = Enum.TextTruncate.AtEnd
 	else
-		option("slot", "WEAPON", 46, { icon = "WEAPON" })
-		option("slot", "CHARM", 46, { icon = "CHARM" })
-		for i, quality in { "COMMON", "REFINED", "MASTERWORK" } do
-			local name = string.upper(GearData.QUALITY[quality :: any].name)
-			option("quality", quality, ({ 82, 88, 116 })[i], { text = name })
+		option("slot", "WEAPON", 42, { icon = "WEAPON" })
+		option("slot", "CHARM", 42, { icon = "CHARM" })
+		for i, quality in GearData.QUALITIES do
+			local name = string.upper(GearData.QUALITY[quality].name)
+			option("quality", quality, ({ 66, 70, 96, 60 })[i], { text = name })
 		end
 	end
 end

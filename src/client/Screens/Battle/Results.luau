@@ -20,6 +20,7 @@ export type View = {
 	stage: StageData.StageDef?, -- nil in a mode's battle (Battle/Modes)
 	title: string, -- the stage's
 	won: boolean,
+	plain: boolean?, -- no best combo and chases
 	headline: string?, -- a mode's own word for how it went, always in gold
 	stats: BattleStats.BattleStats,
 	team: { { id: string, unitId: string, skin: string? } }, -- id: "A1"
@@ -481,6 +482,9 @@ function Results.open(parent: Frame, view: View): Results
 			if data.granted then
 				rewards(column, data, y)
 				y += 156
+			end
+			if view.plain then
+				return
 			end
 			local facts = row(column, y)
 			Kit.pill(facts, {

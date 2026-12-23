@@ -4,6 +4,7 @@
 
 local BattleHost = require("../lib/BattleHost")
 local BattleSim = require("../../src/shared/BattleSim")
+local EventData = require("../../src/shared/Data/Events")
 local Fixtures = require("../lib/MetaFixtures")
 local Meta = require("../../src/shared/Meta")
 local Page = require("../../tools/ui/preview/Page")
@@ -55,7 +56,7 @@ return function(t)
 		-- Every kind of stage, a strong and a weak team, on Auto and with random
 		-- taps (some of them nonsense). The server must see the very same battle.
 		t.it("hundreds of battles come out the same on the server", function()
-			local page = Page.new({ state = "midgame" })
+			local page = Page.new({ state = "midgame", now = EventData.list[1].startsAt })
 			local Recorder = page:module("Screens/Battle/Recorder")
 			local ids = table.clone(STORY)
 			for _, wave in { 1, 11, 15, 21, 30, 31, 41 } do -- every modifier, and two bosses
@@ -191,6 +192,7 @@ return function(t)
 			local page, host = start({
 				state = "new",
 				edit = function(state: any)
+					state.profile.settings.storyScenes = false
 					for i = 1, 9 do
 						state.profile.story.stars[STORY[i]] = 1
 					end
@@ -433,6 +435,7 @@ return function(t)
 				state = "new",
 				edit = function(state: any)
 					state.profile.settings.autoBattle = false
+					state.profile.settings.storyScenes = false
 				end,
 			}, "s1-01")
 			page:step(2)

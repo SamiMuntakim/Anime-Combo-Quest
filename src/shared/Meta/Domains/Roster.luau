@@ -3,7 +3,6 @@
 
 local Banners = require("../../Data/Banners")
 local Counters = require("../Counters")
-local Economy = require("../../Data/Economy")
 local Ledger = require("../Ledger")
 local Types = require("../Types")
 local Units = require("../../Data/Units")
@@ -17,12 +16,12 @@ local Roster = {}
 
 local function levelUp(p: Profile, ctx: Ctx, args: any): Result
 	local unit = p.roster[args.unitId]
-	local levels: number = args.levels
+	local levels: number, cap = args.levels, Upgrades.levelCap(p)
 	if not unit then
 		return { ok = false, err = "UNIT_NOT_OWNED" }
-	elseif levels < 1 or levels > Economy.LEVEL_CAP or levels ~= math.floor(levels) then
+	elseif levels < 1 or levels > cap or levels ~= math.floor(levels) then
 		return { ok = false, err = "BAD_ARGS" }
-	elseif unit.level + levels > Economy.LEVEL_CAP then
+	elseif unit.level + levels > cap then
 		return { ok = false, err = "MAX_LEVEL" }
 	end
 	local costs = Upgrades.levelCost(unit.level, levels)
@@ -46,6 +45,8 @@ local function awaken(p: Profile, ctx: Ctx, args: any): Result
 	local costs = Upgrades.awakenCost(unit.awakening)
 	if not costs then
 		return { ok = false, err = "MAX_AWAKENING" }
+	elseif Upgrades.awakenLevel(unit) then
+		return { ok = false, err = "AWAKEN_LEVEL" }
 	end
 	local short = Upgrades.shortOf(p, costs)
 	if short then

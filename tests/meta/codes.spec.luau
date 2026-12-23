@@ -30,9 +30,17 @@ return function(t)
 
 		t.it("works through its whole last day", function()
 			local ctx = Fixtures.ctx({ findCode = Codes.find })
-			ctx.now = Calendar.utc(2027, 1, 14)
+			ctx.now = Calendar.utc(2028, 1, 13)
 			t.expect(redeem(Fixtures.profile(ctx), ctx, "SNOWLANTERN").err).toBe("CODE_EXPIRED")
 			ctx.now -= 1
+			t.expect(redeem(Fixtures.profile(ctx), ctx, "SNOWLANTERN").ok).toBe(true)
+		end)
+
+		t.it("doesn't know a code before its first day", function()
+			local ctx = Fixtures.ctx({ findCode = Codes.find })
+			ctx.now = Calendar.utc(2027, 12, 22) - 1
+			t.expect(redeem(Fixtures.profile(ctx), ctx, "SNOWLANTERN").err).toBe("UNKNOWN_CODE")
+			ctx.now += 1
 			t.expect(redeem(Fixtures.profile(ctx), ctx, "SNOWLANTERN").ok).toBe(true)
 		end)
 

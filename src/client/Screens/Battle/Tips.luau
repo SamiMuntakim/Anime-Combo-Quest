@@ -85,8 +85,7 @@ function Tips.afterDefeat(p: Types.Profile, slots: { string }): Tip
 	end
 	if Ftue.unlocked(p, "AWAKEN") then
 		for _, unitId in team do
-			local cost = Upgrades.awakenCost(p.roster[unitId].awakening)
-			if cost and not Upgrades.shortOf(p, cost) then
+			if Upgrades.canAwaken(p, unitId) then
 				return {
 					text = `Awaken {name(unitId)}. You have enough shards!`,
 					button = "AWAKEN",

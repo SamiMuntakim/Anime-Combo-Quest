@@ -30,6 +30,9 @@ local Config = {
 	BRACE_MOD = 0.2, -- share of the damage from moves that Brace takes off
 	COUNTER_MULT = 0.75,
 	GUARD_SHARE = 0.5, -- share of damage the guardian takes for its ally
+	MARK_BONUS = 0.4, -- extra damage of the chase that uses a Mark up
+	SHATTER_BONUS = 0.5, -- extra damage of the move that breaks a Freeze
+	SLEEP_DURATION = 2, -- turns lost unless a hit ends it
 
 	-- Auto mode only heals when someone is below this share of max HP
 	AI_HEAL_THRESHOLD = 0.8,

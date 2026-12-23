@@ -55,15 +55,60 @@ return function(t)
 			fails(p, ctx, "Roster.levelUp", { unitId = "yellow_flash", levels = 1 }, "NOT_ENOUGH_GOLD")
 		end)
 
-		t.it("awakens three times and no more", function()
-			local p, ctx = setup({ GOLD = 3500, AWAKEN_MAT = 175 })
-			for tier = 1, 3 do
+		t.it("raises the level cap with the story's bosses, and saves nothing", function()
+			local p, ctx = setup(RICH)
+			local before = Table.clone(p)
+			t.expect(Upgrades.levelCap(p)).toBe(30)
+			t.expect({ Upgrades.nextCap(p) }).toEqual({ 2, 5 })
+			t.expect(p).toEqual(before)
+			p.story.stars["s1-10"], p.story.stars["s2-09"], p.story.stars["h2-10"] = 3, 3, 3
+			t.expect(Upgrades.levelCap(p)).toBe(30)
+			for chapter = 2, 9 do
+				p.story.stars[string.format("s%d-10", chapter)] = 1
+				t.expect(Upgrades.levelCap(p)).toBe(20 + 5 * chapter + 5)
+			end
+			t.expect(Upgrades.levelCap(p)).toBe(70)
+			t.expect({ Upgrades.nextCap(p) }).toEqual({ 10, 10 })
+			p.story.stars["s10-10"] = 1
+			t.expect(Upgrades.levelCap(p)).toBe(80)
+			t.expect((Upgrades.nextCap(p))).toBe(nil)
+			t.expect((Meta.run(p, ctx, "Roster.levelUp", { unitId = "yellow_flash", levels = 79 }, true)).ok).toBe(true)
+			fails(p, ctx, "Roster.levelUp", { unitId = "yellow_flash", levels = 1 }, "MAX_LEVEL")
+		end)
+
+		t.it("asks more for every level, and clearly more from 30 on", function()
+			for _, resource in { "UNIT_XP", "GOLD" } do
+				for level = 1, 78 do
+					local now, later =
+						Upgrades.levelCost(level, 1)[resource], Upgrades.levelCost(level + 1, 1)[resource]
+					t.expect(later > now).toBe(true)
+				end
+				t.expect(Upgrades.levelCost(30, 1)[resource] > 3 * Upgrades.levelCost(29, 1)[resource]).toBe(true)
+			end
+		end)
+
+		t.it("awakens five times and no more, the last two at a high level", function()
+			local gold, shards = 0, 0
+			for _, tier in Economy.AWAKEN do
+				gold, shards = gold + tier.gold, shards + tier.shards
+			end
+			local p, ctx = setup({ GOLD = gold, AWAKEN_MAT = shards })
+			for tier = 1, 5 do
+				local unit = p.roster.crimson_crow -- an action may replace the table
+				local level = Economy.AWAKEN[tier].level
+				if level then
+					unit.level = level - 1
+					t.expect(Upgrades.canAwaken(p, "crimson_crow")).toBe(false)
+					fails(p, ctx, "Roster.awaken", { unitId = "crimson_crow" }, "AWAKEN_LEVEL")
+					unit.level = level
+				end
+				t.expect(Upgrades.canAwaken(p, "crimson_crow")).toBe(true)
 				local result: any = Meta.run(p, ctx, "Roster.awaken", { unitId = "crimson_crow" }, true)
 				t.expect(result.data.awakening).toBe(tier)
 			end
 			t.expect(p.wallet.AWAKEN_MAT).toBe(0)
 			t.expect(p.wallet.GOLD).toBe(0)
-			t.expect(Counters.get(p, "life", "UNITS_AWAKENED")).toBe(3)
+			t.expect(Counters.get(p, "life", "UNITS_AWAKENED")).toBe(5)
 			fails(p, ctx, "Roster.awaken", { unitId = "crimson_crow" }, "MAX_AWAKENING")
 			fails(p, ctx, "Roster.awaken", { unitId = "yellow_flash" }, "NOT_ENOUGH_GOLD")
 		end)
@@ -142,6 +187,13 @@ return function(t)
 					error(`{id}: the second awakening does nothing`)
 				end
 				t.expect(second.stats).toEqual(plain.stats)
+				local third, fourth = Snapshot.unit(id, { awakening = 3 }), Snapshot.unit(id, { awakening = 4 })
+				t.expect(third.kit.SKILL).toBe(plain.kit.SKILL)
+				if Table.equal(fourth.kit.SKILL, plain.kit.SKILL) then
+					error(`{id}: the fourth awakening does nothing`)
+				end
+				t.expect(fourth.stats).toEqual(third.stats)
+				t.expect(Snapshot.unit(id, { awakening = 5 }).stats.hp > fourth.stats.hp).toBe(true)
 			end
 			t.expect(Table.equal(Moves, moves)).toBe(true)
 			t.expect(Table.equal(Passives, passives)).toBe(true)

@@ -33,8 +33,17 @@ local SoundIds: { [string]: Entry } = {
 	defeat = { id = 0, volume = 0.5, standIn = RISE, standInSpeed = 0.5 },
 	chase = { id = 0, volume = 0.35, standIn = JUMP, standInSpeed = 1.3 },
 	shield = { id = 0, volume = 0.45, standIn = RISE, standInSpeed = 1.9 },
+	-- Battle: bosses with phases, the statuses of later chapters, a place's own rule
+	phase = { id = 0, volume = 0.65, standIn = RISE, standInSpeed = 0.45 },
+	freeze = { id = 0, volume = 0.45, standIn = SPLASH, standInSpeed = 2.7 },
+	shatter = { id = 0, volume = 0.5, standIn = BOOM, standInSpeed = 2.8 },
+	mark = { id = 0, volume = 0.4, standIn = THUD, standInSpeed = 1.9 },
+	sleep = { id = 0, volume = 0.45, standIn = FALL, standInSpeed = 1.3 },
+	field = { id = 0, volume = 0.5, standIn = RISE, standInSpeed = 0.8 },
+	revive = { id = 0, volume = 0.5, standIn = RISE, standInSpeed = 1.4 },
 	-- Menus
 	back = { id = 0, volume = 0.3, standIn = TICK, standInSpeed = 0.75 },
+	talk = { id = 0, volume = 0.14, standIn = TICK, standInSpeed = 1.7 }, -- a few letters of a story scene
 	tab = { id = 0, volume = 0.35, standIn = TICK, standInSpeed = 1.2 },
 	error = { id = 0, volume = 0.3, standIn = JUMP, standInSpeed = 0.6 },
 	claim = { id = 0, volume = 0.45, standIn = RISE, standInSpeed = 1.3 },
@@ -42,6 +51,14 @@ local SoundIds: { [string]: Entry } = {
 	purchase = { id = 0, volume = 0.45, standIn = RISE, standInSpeed = 1.1 },
 	levelup = { id = 0, volume = 0.45, standIn = RISE, standInSpeed = 1.5 },
 	upgrade = { id = 0, volume = 0.5, standIn = BOOM, standInSpeed = 2 },
+	levelcap = { id = 0, volume = 0.5, standIn = RISE, standInSpeed = 1.35 },
+	breakthrough = { id = 0, volume = 0.55, standIn = BOOM, standInSpeed = 1.65 },
+	awaken = { id = 0, volume = 0.6, standIn = RISE, standInSpeed = 0.75 },
+	chapter = { id = 0, volume = 0.6, standIn = RISE, standInSpeed = 1.05 },
+	-- Story scenes. `talk` is a few letters.
+	scene = { id = 0, volume = 0.4, standIn = RISE, standInSpeed = 1.8 },
+	page = { id = 0, volume = 0.3, standIn = TICK, standInSpeed = 0.9 },
+	-- Summoning
 	charge = { id = 0, volume = 0.5, standIn = RISE, standInSpeed = 0.7 },
 	reveal_rare = { id = 0, volume = 0.4, standIn = TICK, standInSpeed = 1.4 },
 	reveal_epic = { id = 0, volume = 0.45, standIn = RISE, standInSpeed = 1.7 },

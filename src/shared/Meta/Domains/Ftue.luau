@@ -8,6 +8,7 @@ local Economy = require("../../Data/Economy")
 local Ledger = require("../Ledger")
 local ProfileModule = require("../Profile")
 local StageData = require("../../Data/Stages")
+local Trials = require("../../Data/Trials")
 local Types = require("../Types")
 
 type Profile = Types.Profile
@@ -167,7 +168,11 @@ local UNLOCKS: { [string]: string } = {
 	PETS = "s2-05",
 	RAIDS = "s2-10",
 	AUCTION = "s2-10",
+	TRIALS = Trials.sets[1].after,
 }
+for _, set in Trials.sets do
+	UNLOCKS[`TRIALS_{set.id}`] = set.after
+end
 
 -- The battle before each story stage.
 local before: { [string]: string } = {}

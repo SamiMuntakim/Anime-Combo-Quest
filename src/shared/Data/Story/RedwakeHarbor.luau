@@ -7,6 +7,11 @@ local Economy = require("../Economy")
 return {
 	name = "Redwake Harbor",
 	repeats = Economy.STORY_REPEAT,
+	intro = {
+		{ who = "CREASE", text = "Look out! I can't steer! I'm made of paper!", mood = "SHAKE" },
+		{ who = "CREASE", text = "Ow. Is my beak bent? I'm Crease, and I've looked everywhere for you!" },
+		{ who = "CREASE", text = "You can link heroes together. Please hurry, the pirates have the first Link!" },
+	},
 	stages = {
 		{
 			name = "Low Tide",
@@ -43,6 +48,16 @@ return {
 			power = 1100,
 			star = { kind = "CHASES", value = 2 },
 			firstClear = { resources = { GOLD = 150, UNIT_XP = 75 } },
+			scenes = {
+				after = {
+					{
+						who = "redwake_viper",
+						text = "You walked right through my green water? Nobody does that. It stains.",
+					},
+					{ who = "CREASE", text = "Did you see? One hero kicks, the next one finishes. That is a chain!" },
+					{ who = "CREASE", text = "Every world hangs on one great Chain too. And somebody is cutting it." },
+				},
+			},
 		},
 		{
 			name = "Powder Deck",
@@ -68,6 +83,28 @@ return {
 			power = 1350,
 			star = { kind = "ROUNDS", value = 8 },
 			firstClear = { resources = { GOLD = 250, UNIT_XP = 125, FREE_GEMS = 100, AWAKEN_MAT = 10 } },
+			scenes = {
+				before = {
+					{ who = "redwake_headsman", text = "I'm Cinder. One swing. That's all I ever need." },
+					{
+						who = "CREASE",
+						text = "That blade folds things forever. I do not want to be folded forever.",
+						mood = "WHISPER",
+					},
+					{
+						who = "redwake_headsman",
+						text = "Is that bird talking? The captain never said anything about a bird.",
+					},
+				},
+				after = {
+					{ who = "redwake_headsman", text = "So this is what a second swing feels like. Tiring." },
+					{
+						who = "redwake_headsman",
+						text = "The captain used to sing, you know. Then the stars went out over the sea.",
+					},
+					{ who = "CREASE", text = "Stars don't just go out. That's a broken Link! We have to reach her." },
+				},
+			},
 		},
 		{
 			name = "Storm Warning",
@@ -101,6 +138,14 @@ return {
 				resources = { GOLD = 200, UNIT_XP = 100, GEAR_ORE = 20 },
 				gear = { { defId = "weapon_common", secondary = "CRIT_DMG" } },
 			},
+			scenes = {
+				after = {
+					{ who = "redwake_surgeon", text = "Hold still, that's a nasty scratch. There. Next patient!" },
+					{ who = "CREASE", text = "Um, Doctor? You know we just beat you?" },
+					{ who = "redwake_surgeon", text = "And on tired feet, too! Drink some water. Doctor's orders." },
+					{ who = "CREASE", text = "No water near me, please. I'll wait over here, where it's dry." },
+				},
+			},
 		},
 		{
 			name = "Broadside",
@@ -129,6 +174,17 @@ return {
 				resources = { GOLD = 200, UNIT_XP = 100, GEAR_ORE = 20 },
 				gear = { { defId = "charm_def_common", secondary = "HP" } },
 			},
+			scenes = {
+				before = {
+					{ who = "redwake_headsman", text = "Me again. I practiced the second swing." },
+					{
+						who = "redwake_headsman",
+						text = "If you win, be kind to Rosa. She only wants her sea back.",
+						mood = "WHISPER",
+					},
+					{ who = "CREASE", text = "Wants it back? But the sea is right there!" },
+				},
+			},
 		},
 		{
 			name = "Captain Rosa",
@@ -144,6 +200,37 @@ return {
 			firstClear = {
 				resources = { GOLD = 500, FREE_GEMS = 500, AWAKEN_MAT = 25 },
 				gear = { { defId = "weapon_refined", secondary = "CRIT_RATE" } },
+			},
+			scenes = {
+				music = "tense",
+				before = {
+					{
+						who = "redwake_captain",
+						text = "My sea used to go on forever. Now it just stops, like a torn page.",
+					},
+					{
+						who = "redwake_captain",
+						text = "This Link is all I have left of it. Nobody takes it from me!",
+						mood = "SHOUT",
+					},
+					{ who = "CREASE", text = "She isn't mean. She's scared. Quick, everybody, link up!" },
+					{ who = "LEAD", text = "We didn't come to take it, Captain. We came to fix it." },
+				},
+				after = {
+					{ who = "redwake_captain", text = "Listen. Waves! Real ones, far out. How did you do that?" },
+					{
+						who = "CREASE",
+						text = "You held the Link all alone. It only works when it's joined to something.",
+					},
+					{
+						who = "redwake_captain",
+						text = "Then take it, and join it up. If you ever need a ship, shout. I'm louder.",
+					},
+					{
+						who = "CREASE",
+						text = "One Link back! The next is with the ninjas. I hope they don't own scissors.",
+					},
+				},
 			},
 		},
 	},
@@ -162,7 +249,7 @@ return {
 	hard = {
 		repeats = { GOLD = 150, UNIT_XP = 75, GEAR_ORE = 5, AWAKEN_MAT = 1 },
 		stages = {
-			{ level = 25, hp = 2.3, atk = 3.35, power = 2800, star = { kind = "COMBO", value = 9 } },
+			{ level = 25, hp = 2.4, atk = 3.35, power = 2800, star = { kind = "COMBO", value = 9 } },
 			{ level = 26, hp = 1.75, atk = 1.7, power = 2900, star = { kind = "ROUNDS", value = 6 } },
 			{ level = 27, hp = 1.5, atk = 1.7, power = 3050, star = { kind = "CHASES", value = 3 } },
 			{ level = 28, hp = 1.3, atk = 1.75, power = 3150, star = { kind = "ROUNDS", value = 9 } },

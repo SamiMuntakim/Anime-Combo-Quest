@@ -11,6 +11,7 @@ local Store = require("../../App/Store")
 local Text = require("../../App/Text")
 
 local Fighters = require(ReplicatedStorage.Shared.Data.Fighters)
+local Mobs = require(ReplicatedStorage.Shared.Data.Mobs)
 local Query = require(ReplicatedStorage.Shared.BattleSim.Query)
 local Snapshot = require(ReplicatedStorage.Shared.Content.Snapshot)
 local StageData = require(ReplicatedStorage.Shared.Data.Stages)
@@ -139,6 +140,11 @@ local function enemies(parent: Frame, stage: Info.StageDef, team: { string })
 			if #lines == 0 then
 				table.insert(lines, "An even match for your team.")
 			end
+			local mob = Mobs.byId[enemy.unitId]
+			local trick = if mob then mob.passive else nil
+			if trick and trick.text then
+				table.insert(lines, 1, `{trick.name}: {trick.text}`)
+			end
 			Kit.tip(tile, def.name, table.concat(lines, " "))
 		end)
 	end
@@ -250,6 +256,24 @@ local function goals(parent: Frame, stage: Info.StageDef)
 	)
 end
 
+-- The battlefield's own rule: its name beside the goals, and all of it on a tap.
+local function fieldChip(parent: Frame, field: { name: string, text: string })
+	local chip: Kit.Button
+	chip = Kit.button(parent, {
+		Name = "Field",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromOffset(WIDE - 12, 198),
+		Size = UDim2.fromOffset(118, 42),
+		text = field.name,
+		textSize = Theme.SMALL,
+		note = "Battlefield",
+		kind = "secondary",
+		onPress = function()
+			Kit.tip(chip.root, field.name, field.text)
+		end,
+	})
+end
+
 local function myTeam(parent: Frame, stage: Info.StageDef, slots: { string })
 	local row = Kit.panel(parent, {
 		Name = "MyTeam",
@@ -329,6 +353,7 @@ function Detail.draw(parent: Frame, stage: Info.StageDef)
 	local about = if stage.kind == "WAVE"
 		then "Win to go one wave deeper. You can stop any time."
 		elseif stage.modifier then `{stage.modifier.name}! {stage.modifier.text}`
+		elseif stage.field then `{stage.field.name}: {stage.field.text}`
 		elseif stage.text ~= "" then stage.text
 		else "A special fight for this event."
 	Kit.body(card, about, {
@@ -336,7 +361,7 @@ function Detail.draw(parent: Frame, stage: Info.StageDef)
 		Position = UDim2.fromOffset(14, 44),
 		Size = UDim2.fromOffset(WIDE - 28, 40),
 		TextSize = Theme.NOTE,
-		TextColor3 = if stage.hard then Theme.GOLD else Theme.MUTED,
+		TextColor3 = if stage.hard or stage.field then Theme.GOLD else Theme.MUTED,
 		TextYAlignment = Enum.TextYAlignment.Center,
 		fit = true,
 	})
@@ -349,6 +374,9 @@ function Detail.draw(parent: Frame, stage: Info.StageDef)
 	end
 	enemies(card, stage, team)
 	goals(card, stage)
+	if stage.field then
+		fieldChip(card, stage.field)
+	end
 	local won = Info.cleared(stage) and (stage.kind ~= "WAVE" or stage.index :: number <= p.waves.best)
 	if stage.firstClear then
 		pay(card, "FIRST WIN", stage.firstClear, 246, won)

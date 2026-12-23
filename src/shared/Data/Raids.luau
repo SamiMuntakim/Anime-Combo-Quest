@@ -8,6 +8,7 @@
 
 local BattleTypes = require("../BattleSim/Types")
 local Calendar = require("../Meta/Calendar")
+local Phases = require("../BattleSim/Phases")
 local Types = require("../Meta/Types")
 
 export type BossDef = {
@@ -24,7 +25,7 @@ export type BossDef = {
 	def: number,
 	kit: { ATTACK: string, SKILL: string, ULT: string? },
 	passive: BattleTypes.PassiveDef,
-	gear: { defId: string, secondary: Types.StatId }, -- the Masterwork item it carries
+	gear: { defId: string, secondary: Types.StatId }, -- the item it carries, as Masterwork
 }
 
 export type DifficultyDef = {
@@ -38,7 +39,7 @@ export type DifficultyDef = {
 	reward: Types.Reward, -- for taking part, times the share of the tier reached
 	kill: Types.Reward, -- on top, when the boss falls
 	weekly: Types.Reward, -- on top, for the first win of the week
-	gear: boolean?, -- the first win of the day also pays the boss's Masterwork item
+	gear: string?, -- the first win of the day also pays the boss's item, in this quality
 }
 
 export type TierDef = {
@@ -152,7 +153,20 @@ local DIFFICULTIES: { DifficultyDef } = {
 		reward = { resources = { GOLD = 400, GEAR_ORE = 24, AWAKEN_MAT = 4 } },
 		kill = { resources = { GOLD = 300, GEAR_ORE = 16, AWAKEN_MAT = 3 }, cosmetics = { "frame_molten_crown" } },
 		weekly = { resources = { FREE_GEMS = 50 } },
-		gear = true,
+		gear = "masterwork",
+	},
+	{ -- for the last chapters
+		id = "ULTRA",
+		name = "Ultra",
+		tone = "violet",
+		power = 8000,
+		hp = 90000,
+		atk = 4000,
+		def = 1.5,
+		reward = { resources = { GOLD = 550, GEAR_ORE = 36, AWAKEN_MAT = 5 } },
+		kill = { resources = { GOLD = 400, GEAR_ORE = 24, AWAKEN_MAT = 4 } },
+		weekly = { resources = { GEAR_ORE = 60, AWAKEN_MAT = 20 } },
+		gear = "astral",
 	},
 }
 
@@ -201,6 +215,15 @@ function Raids.pool(boss: BossDef, difficulty: DifficultyDef, party: number): nu
 	return math.floor(difficulty.hp * boss.hp * Raids.PARTY[party] / 100 + 0.5) * 100
 end
 
+-- The item the boss drops at this difficulty; nil if it drops none.
+function Raids.drop(boss: BossDef, difficulty: DifficultyDef): { defId: string, secondary: Types.StatId? }?
+	if not difficulty.gear then
+		return nil
+	end
+	local defId = string.gsub(boss.gear.defId, "masterwork$", difficulty.gear)
+	return { defId = defId, secondary = boss.gear.secondary }
+end
+
 -- The boss as BattleSim takes it, with `hp` left of a pool of `max`.
 function Raids.snapshot(
 	boss: BossDef,
@@ -225,7 +248,7 @@ function Raids.snapshot(
 			critDmg = 1.5,
 		},
 		kit = kit,
-		passive = boss.passive,
+		passive = Phases.resolve(boss.passive, moves),
 		startHp = hp,
 		poisonHp = Raids.POISON_HP,
 	}

@@ -47,6 +47,7 @@ local FIELDS: { [string]: { string } } = {
 	arena_result = { "tier", "won", "rival" },
 	raid_start = { "boss", "difficulty", "party" },
 	raid_result = { "difficulty", "won", "party" },
+	trial_result = { "trial", "solved", "first" },
 	auction_listed = { "kind", "item", "paid" }, -- value: the price, as in the four below
 	auction_paid = { "kind", "item", "paid" },
 	auction_returned = { "kind", "item", "paid" },

@@ -6,6 +6,7 @@
 --   3. Its chase applies a new state (or none, ending the chain). Repeat.
 -- Each unit chases at most once per round, the chain starter included. A passive
 -- (`chaseVsStatus`) can add chases beyond that when nobody else can take the link.
+-- The battlefield can allow more chases a round, or cut chains short.
 
 local Effects = require("./Effects")
 local Log = require("./Log")
@@ -18,7 +19,7 @@ type Unit = Types.Unit
 local Chains = {}
 
 local function canChase(unit: Unit, comboState: Types.ComboState, chased: { [string]: boolean }): boolean
-	if not unit.alive or unit.statuses.STUN or chased[unit.id] then
+	if not unit.alive or Query.isHelpless(unit) or chased[unit.id] then
 		return false
 	end
 	local chase: Types.MoveDef? = unit.kit.CHASE -- mobs have none
@@ -32,7 +33,7 @@ end
 local function canChaseByPassive(unit: Unit, comboState: Types.ComboState, marks: { [Types.StatusId]: any }): boolean
 	local extra = if unit.passive then unit.passive.chaseVsStatus else nil
 	return extra ~= nil
-		and not unit.statuses.STUN
+		and not Query.isHelpless(unit)
 		and marks[extra.status] ~= nil
 		and table.find(extra.triggers, comboState) ~= nil
 end
@@ -68,7 +69,13 @@ local function chasedSet(state: BattleState, side: Types.Side): { [string]: bool
 	return set
 end
 
--- Runs the chain. Returns the number of chases that happened.
+-- Chases a unit has in a round, and the most one chain can have.
+local function limits(state: BattleState): (number, number)
+	local field = state.options.field
+	return if field then field.chases or 1 else 1, if field then field.chainLimit or math.huge else math.huge
+end
+
+-- Runs the chain. Returns the number of chases that happened, and who made the last one.
 function Chains.resolve(
 	state: BattleState,
 	side: Types.Side,
@@ -76,16 +83,20 @@ function Chains.resolve(
 	startState: Types.ComboState,
 	ctx: Effects.Context,
 	isBattleOver: () -> boolean
-): number
+): (number, Unit?)
 	local current: Types.ComboState? = startState
 	local chases = 0
-	while current and target.alive and not isBattleOver() do
+	local last: Unit? = nil
+	local each, most = limits(state)
+	while current and target.alive and chases < most and not isBattleOver() do
 		local chaser = findChaser(state, side, target.statuses, current, chasedSet(state, side))
 		if not chaser then
 			break
 		end
-		chaser.chasedThisRound = true
+		chaser.chases += 1
+		chaser.chasedThisRound = chaser.chases >= each
 		chases += 1
+		last, ctx.chase = chaser, chases
 		local move = chaser.kit.CHASE
 		ctx.combo += move.hits
 		Log.emit(state, "CHASE_TRIGGERED", {
@@ -106,7 +117,7 @@ function Chains.resolve(
 			Effects.runPassive(state, target, long.effects, target)
 		end
 	end
-	return chases
+	return chases, last
 end
 
 -- Deterministic "what would happen" for the UI and AI: no damage, no RNG.
@@ -139,17 +150,20 @@ function Chains.preview(state: BattleState, caster: Unit, slot: Types.ActionSlot
 			current = effect.state
 		end
 	end
-	if current == nil or Query.isImmuneToCombo(target, current) then
+	if current == nil or Query.isImmuneToCombo(state, target, current) then
 		return result
 	end
 
 	local chased = chasedSet(state, caster.side)
-	while current do
+	local each, most = limits(state)
+	local more: { [string]: number } = {}
+	while current and #result.chasers < most do
 		local chaser = findChaser(state, caster.side, marks, current, chased)
 		if not chaser then
 			break
 		end
-		chased[chaser.id] = true
+		more[chaser.id] = (more[chaser.id] or 0) + 1
+		chased[chaser.id] = chaser.chases + more[chaser.id] >= each
 		table.insert(result.chasers, chaser.id)
 		result.totalHits += chaser.kit.CHASE.hits
 		addMarks(chaser.kit.CHASE)
@@ -160,7 +174,7 @@ function Chains.preview(state: BattleState, caster: Unit, slot: Types.ActionSlot
 				nextState = effect.state
 			end
 		end
-		if nextState and Query.isImmuneToCombo(target, nextState) then
+		if nextState and Query.isImmuneToCombo(state, target, nextState) then
 			nextState = nil
 		end
 		current = nextState

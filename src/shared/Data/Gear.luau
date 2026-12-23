@@ -20,6 +20,7 @@ export type QualityDef = {
 	name: string,
 	main: number, -- share added to the main stat at +0
 	secondary: { [StatId]: number }, -- HP / ATK / DEF: a share. Crit: added as is.
+	upgrade: number?, -- upgrades cost this many times as much
 }
 
 local QUALITY: { [GearQuality]: QualityDef } = {
@@ -38,19 +39,31 @@ local QUALITY: { [GearQuality]: QualityDef } = {
 		main = 0.12,
 		secondary = { HP = 0.06, ATK = 0.06, DEF = 0.06, CRIT_RATE = 0.045, CRIT_DMG = 0.135 },
 	},
+	ASTRAL = { -- chapter 5 and up
+		name = "Astral",
+		main = 0.17,
+		secondary = { HP = 0.085, ATK = 0.085, DEF = 0.085, CRIT_RATE = 0.06, CRIT_DMG = 0.18 },
+		upgrade = 2,
+	},
 }
 
 local list: { GearDef } = {
 	{ id = "weapon_common", name = "Training Blade", slot = "WEAPON", quality = "COMMON", main = "ATK" },
 	{ id = "weapon_refined", name = "Storm Edge", slot = "WEAPON", quality = "REFINED", main = "ATK" },
 	{ id = "weapon_masterwork", name = "Dawnbreaker", slot = "WEAPON", quality = "MASTERWORK", main = "ATK" },
+	{ id = "weapon_astral", name = "Comet Fang", slot = "WEAPON", quality = "ASTRAL", main = "ATK" },
 	{ id = "charm_hp_common", name = "Wooden Bead", slot = "CHARM", quality = "COMMON", main = "HP" },
 	{ id = "charm_hp_refined", name = "Heart Locket", slot = "CHARM", quality = "REFINED", main = "HP" },
 	{ id = "charm_hp_masterwork", name = "Phoenix Pearl", slot = "CHARM", quality = "MASTERWORK", main = "HP" },
+	{ id = "charm_hp_astral", name = "Everbloom Star", slot = "CHARM", quality = "ASTRAL", main = "HP" },
 	{ id = "charm_def_common", name = "River Stone", slot = "CHARM", quality = "COMMON", main = "DEF" },
 	{ id = "charm_def_refined", name = "Iron Crest", slot = "CHARM", quality = "REFINED", main = "DEF" },
 	{ id = "charm_def_masterwork", name = "Mountain Seal", slot = "CHARM", quality = "MASTERWORK", main = "DEF" },
+	{ id = "charm_def_astral", name = "Moonstone Ward", slot = "CHARM", quality = "ASTRAL", main = "DEF" },
 }
+
+-- Worst first. Lists, filters and marks count from here.
+local QUALITIES: { GearQuality } = { "COMMON", "REFINED", "MASTERWORK", "ASTRAL" }
 
 local STATS: { StatId } = { "HP", "ATK", "DEF", "CRIT_RATE", "CRIT_DMG" }
 
@@ -66,6 +79,7 @@ local Gear = {
 	byId = table.freeze(byId),
 	order = table.freeze(order),
 	QUALITY = table.freeze(QUALITY),
+	QUALITIES = table.freeze(QUALITIES),
 	STATS = table.freeze(STATS),
 	UPGRADE_GROWTH = 0.1, -- each + adds this share of the +0 numbers, so +10 doubles them
 }

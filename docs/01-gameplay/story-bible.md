@@ -44,3 +44,51 @@ The one cutting is **the Editor**: a tidy, polite, tired voice who thinks ten lo
 ## Where it lives
 
 `Data/Story/<World>.luau` holds the ten stages and their `scenes`; enemies and moves are in `Data/Worlds/<World>.luau`; how it all looks is in client `Battle/Worlds`, `Battle/Arenas` and `Screens/Stages/Worlds`.
+
+### Writing a scene
+
+`intro` is a field of the world, `scenes` a field of a stage. Everything else in the file stays as it is.
+
+```lua
+return {
+	name = "Redwake Harbor",
+	intro = { -- once, when the chapter's map is first opened
+		{ who = "CREASE", text = "Look out! I can't steer! I'm made of paper!", mood = "SHAKE" },
+		{ who = "CREASE", text = "Ow. Is my beak bent? I'm Crease, and I've looked everywhere for you!" },
+	},
+	stages = {
+		{
+			name = "Captain Rosa",
+			-- text, tint, enemies, level ... firstClear
+			scenes = {
+				music = "tense", -- the song of `before`, for a big boss; leave it out for the soft one
+				before = { -- before the first try, not again after a loss
+					{ who = "redwake_captain", text = "My sea used to go on forever. Now it just stops, like a torn page." },
+					{ who = "redwake_captain", text = "Nobody takes this Link from me!", mood = "SHOUT" },
+					{ who = "LEAD", text = "We didn't come to take it, Captain. We came to fix it." },
+				},
+				after = { -- after the first win, ahead of the results
+					{ who = "redwake_captain", text = "Listen. Waves! Real ones, far out. How did you do that?" },
+					{ who = "CREASE", text = "You held the Link all alone. It only works when it's joined to something." },
+				},
+			},
+		},
+	},
+}
+```
+
+| Field | Values |
+|---|---|
+| `who` | `CREASE`; `LEAD`, the first fighter of the player's team, so the line must fit anyone; `EDITOR`, somebody with a blank page for a face; or the id of a mob, unit or raid boss (`redwake_captain`). In chapter 10 use the Editor's own mob id once there is one |
+| `text` | At most 90 characters, plain text. Ends with `.`, `!`, `?` or `"` |
+| `mood` | Leave it out for most lines. `SHAKE` trembles; as the very first line of a scene it lets Crease crash in. `WHISPER` is small and quiet. `SHOUT` is big and gold |
+| `side` | `LEFT` or `RIGHT`. Leave it out: `LEAD` and `CREASE` are left, everyone else right. Set it when two others talk to each other |
+
+- Each side holds one person; the next one to speak there takes the place. Crease has a place of their own beside it, so Crease, `LEAD` and one enemy can all be seen at once. Whoever isn't speaking is darker.
+- `before` and `after` are both optional. A written chapter has an intro, scenes at both bosses, and 4 to 6 stages with scenes. Coming straight from the last boss, players see `intro` and the first stage's `before` in one go: keep the two under 7 lines together.
+- Chapter 1 has at most 3 lines before stage 1-3 is fought. The prologue, Hard Mode, waves and events have no scenes, and Auto Repeat never shows one.
+- Check with `lune run tests/run story`: lengths, speakers, a small blocklist (`tests/content/story`), and every line drawn on a phone (`tests/client/story`).
+
+### How it works
+
+Types and limits are in `Data/Scenes.luau`. `Meta/Domains/Story.luau` says which scene is due: the story only goes forward, so the save keeps one number (`story.scene`: chapter × 100, plus 2 for each stage). Client `App/Story` plays it and reports it with `Story.saw`, which logs one event, `story_scene` (scene, skipped). `UI/Dialogue` draws it. The **SCENES** button on a chapter's map plays the scenes of won stages again; *Settings > Story scenes* switches them off.

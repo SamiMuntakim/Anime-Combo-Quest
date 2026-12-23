@@ -13,6 +13,7 @@ local ShopLink = require("../../App/ShopLink")
 local Store = require("../../App/Store")
 local Text = require("../../App/Text")
 
+local Economy = require(ReplicatedStorage.Shared.Data.Economy)
 local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
 local GearData = require(ReplicatedStorage.Shared.Data.Gear)
 local GearDomain = require(ReplicatedStorage.Shared.Meta.Domains.Gear)
@@ -31,7 +32,10 @@ export type Options = { unitId: string?, slot: string? } -- both, or neither
 local SIZE = Vector2.new(900, 480)
 local LEFT = 508 -- the grid's width
 local WIDE = SIZE.X - 40 - LEFT - 12
-local RANK: { [string]: number } = { COMMON = 1, REFINED = 2, MASTERWORK = 3 }
+
+local function rank(defId: string): number
+	return table.find(GearData.QUALITIES, GearData.byId[defId].quality) :: number
+end
 
 -- Gear for a slot (or all of it): the best first, then by name.
 function Bag.list(slot: string?): { string }
@@ -44,7 +48,7 @@ function Bag.list(slot: string?): { string }
 	end
 	table.sort(out, function(a: string, b: string): boolean
 		local x, y = gear[a], gear[b]
-		local p, q = RANK[GearData.byId[x.defId].quality], RANK[GearData.byId[y.defId].quality]
+		local p, q = rank(x.defId), rank(y.defId)
 		if p ~= q then
 			return p > q
 		elseif x.level ~= y.level then
@@ -132,7 +136,7 @@ function Bag.open(options: Options)
 		local quality = GearData.QUALITY[def.quality]
 		local owner = wearers[uid]
 		local canUpgrade = Ftue.unlocked(p, "GEAR_UPGRADE")
-		local cost = if canUpgrade then Upgrades.gearCost(item.level) else nil
+		local cost = if canUpgrade then Upgrades.gearCost(item.defId, item.level) else nil
 		Kit.gearTile(detail, { defId = item.defId, level = item.level, favorite = item.favorite, equippedBy = owner })
 		Kit.body(detail, def.name, {
 			Name = "PieceName",
@@ -174,6 +178,7 @@ function Bag.open(options: Options)
 		local y = 158
 		if cost then
 			local short = Parts.short(cost)
+			local full = item.level + 1 >= Economy.GEAR_MAX_LEVEL
 			local prices = Kit.group(detail, { Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, 44) })
 			Parts.costs(prices, 0, cost)
 			Kit.button(detail, {
@@ -188,7 +193,7 @@ function Bag.open(options: Options)
 					if short then
 						EarnGuide.open(short)
 					elseif Act.run(button, "Gear.upgrade", { uid = uid }).ok then
-						Kit.Sound.play("upgrade")
+						Kit.Sound.play(if full then "breakthrough" else "upgrade")
 					end
 				end,
 			})

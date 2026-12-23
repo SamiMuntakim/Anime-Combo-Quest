@@ -148,6 +148,8 @@ function Ledger.addUnit(
 	from: Auction.Item?
 ): Added
 	assert(Units.byId[unitId], `unknown unit {unitId}`)
+	-- The last door: a unit that isn't out yet can't be handed out by mistake, whatever asks.
+	assert(ctx.previewUnits or not Units.byId[unitId].upcoming, `{unitId} isn't out yet`)
 	local owned = p.roster[unitId]
 	if not owned then
 		p.roster[unitId] = { level = 1, awakening = 0, grade = 0, obtainedAt = ctx.now }

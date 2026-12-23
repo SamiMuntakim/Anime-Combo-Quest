@@ -25,31 +25,14 @@ function Pets.boost(stats: Types.Stats, pet: PetSnapshot): Types.Stats
 	}
 end
 
--- Stands in as the caster, so the usual effects work. It is never in
--- `state.units`: "petA" only shows up as the source of what it did.
+-- "petA" or "petB", with the team's average ATK.
 local function asCaster(state: BattleState, side: Side, pet: PetSnapshot): Unit
 	local team = Query.living(state, side)
 	local atk = 0
 	for _, unit in team do
 		atk += unit.stats.atk / #team
 	end
-	return {
-		id = "pet" .. side,
-		side = side,
-		slot = 0,
-		defId = pet.id,
-		name = pet.name,
-		element = pet.element,
-		stats = { hp = 1, atk = atk, def = 0, critRate = 0, critDmg = 1 },
-		maxHp = 1,
-		hp = 1,
-		alive = true,
-		kit = {},
-		ownKit = {},
-		cooldowns = {},
-		statuses = {},
-		chasedThisRound = false,
-	}
+	return Query.standIn("pet" .. side, side, pet.name, pet.element, atk)
 end
 
 function Pets.act(state: BattleState, side: Side, pet: PetSnapshot)

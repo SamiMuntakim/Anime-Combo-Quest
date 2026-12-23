@@ -63,11 +63,11 @@ return function(t)
 			for _, count in { 0, -1, 1.5 } do
 				t.expect(buy(p, ctx, "pack_gold", count).err).toBe("BAD_COUNT")
 			end
-			t.expect(buy(p, ctx, "pack_gold", 11).err).toBe("OUT_OF_STOCK")
+			t.expect(buy(p, ctx, "pack_gold", 9).err).toBe("OUT_OF_STOCK")
 			t.expect(buy(p, ctx, "pack_gold", 4).ok).toBe(true)
 			t.expect(p.wallet.GOLD).toBe(2000)
 			t.expect(p.event.tokens).toBe(900)
-			t.expect(buy(p, ctx, "pack_gold", 7).err).toBe("OUT_OF_STOCK")
+			t.expect(buy(p, ctx, "pack_gold", 5).err).toBe("OUT_OF_STOCK")
 			t.expect(buy(p, ctx, EVENT.headliner, 1).ok).toBe(true)
 			t.expect(p.cosmetics[EVENT.headliner].source).toBe("EARNED")
 			t.expect(buy(p, ctx, EVENT.headliner, 1).err).toBe("ALREADY_OWNED")
@@ -79,25 +79,25 @@ return function(t)
 
 		t.it("pays event quests once", function()
 			local p, ctx = start()
-			local args = { questId = "e_win_10" }
+			local args = { questId = "e_win_30" }
 			t.expect(Meta.run(p, ctx, "Events.claimQuest", args, true).err).toBe("NOT_FINISHED")
-			Counters.add(p, "BATTLES_WON", 10)
-			t.expect(Meta.run(p, ctx, "Events.claimQuest", args, true).data.granted.eventTokens).toBe(80)
-			t.expect(p.event.tokens).toBe(80)
+			Counters.add(p, "BATTLES_WON", 30)
+			t.expect(Meta.run(p, ctx, "Events.claimQuest", args, true).data.granted.eventTokens).toBe(140)
+			t.expect(p.event.tokens).toBe(140)
 			t.expect(Meta.run(p, ctx, "Events.claimQuest", args, true).err).toBe("ALREADY_CLAIMED")
 		end)
 
 		t.it("keeps the shop and quests open for a week after the end", function()
 			local p, ctx = start()
 			p.event.tokens = 100
-			Counters.add(p, "BATTLES_WON", 10)
+			Counters.add(p, "BATTLES_WON", 30)
 			ctx.now = EVENT.endsAt + Data.GRACE - 1
 			local view = Events.view(p, ctx) :: Events.View
 			t.expect(view.phase).toBe("SHOP_ONLY")
 			t.expect(#view.stages).toBe(0)
 			t.expect(view.tokens).toBe(100)
 			t.expect(select(2, Events.findStage(p, ctx, "event-1"))).toBe("NO_EVENT")
-			t.expect(Meta.run(p, ctx, "Events.claimQuest", { questId = "e_win_10" }, true).ok).toBe(true)
+			t.expect(Meta.run(p, ctx, "Events.claimQuest", { questId = "e_win_30" }, true).ok).toBe(true)
 			t.expect(buy(p, ctx, "pack_gold", 1).ok).toBe(true)
 			ctx.now += 1
 			t.expect(Events.view(p, ctx)).toBe(nil)

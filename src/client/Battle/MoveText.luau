@@ -9,8 +9,6 @@ local MoveText = {}
 local OP_TEXT: { [string]: string } = {
 	TAUNT = "Taunts all enemies",
 	GUARD = "Guards the weakest ally",
-	SKILL_CHARGE = "Skill 1 turn sooner",
-	ULT_CHARGE = "Ult 1 turn sooner",
 }
 
 local TARGET_TEXT: { [string]: string } = {
@@ -19,6 +17,18 @@ local TARGET_TEXT: { [string]: string } = {
 	LOWEST_HP_ALLY = " the weakest ally",
 	SELF = " self",
 }
+
+-- Effects that reach past what the move hits.
+local SCOPE_TEXT: { [string]: string } = {
+	ENEMIES = " to ALL enemies",
+	RANDOM_ENEMY = " to a random enemy",
+	LOWEST_HP_ENEMY = " to the weakest enemy",
+}
+
+local function charge(what: string, count: number?): string
+	local turns = count or 1
+	return if turns >= 9 then `{what} ready again` else `{what} {turns} {if turns == 1 then "turn" else "turns"} sooner`
+end
 
 local function percent(mult: number?): string
 	return `{math.floor((mult or 1) * 100 + 0.5)}%`
@@ -34,6 +44,9 @@ local function statusText(e: any, target: string?): string
 	if e.amount then
 		text ..= ` ({percent(e.amount)})`
 	end
+	if e.sureVs and e.chance == 0 then -- Combo Trials leave nothing to luck
+		return `{text}, but only vs {statusName(e.sureVs)}`
+	end
 	if e.chance and e.chance < 1 then
 		text = `{math.floor(e.chance * 100)}% {text}`
 	end
@@ -44,6 +57,8 @@ local function statusText(e: any, target: string?): string
 		text ..= " to your team"
 	elseif e.scope == "SELF" or (not e.scope and target == "SELF") then
 		text ..= " on self"
+	elseif SCOPE_TEXT[e.scope or ""] then
+		text ..= SCOPE_TEXT[e.scope]
 	elseif not e.scope and target == "AOE_ENEMY" and e.chance and e.chance < 1 then
 		text ..= " on each enemy"
 	end
@@ -58,7 +73,8 @@ local function amountText(e: any, where: string): string
 		elseif e.scope == "SELF" then TARGET_TEXT.SELF
 		else where
 	local of = if e.scale == "CASTER_MAX_HP" then " of own max HP" elseif e.scale == "MAX_HP" then " of max HP" else ""
-	return `{who} {percent(e.mult)}{of}`
+	local also = if e.adds then ", on top of any Shield" else ""
+	return `{who} {percent(e.mult)}{of}{also}`
 end
 
 function MoveText.describe(move: any): string
@@ -66,8 +82,12 @@ function MoveText.describe(move: any): string
 	local where = TARGET_TEXT[move.target or ""] or ""
 	for _, e in move.effects do
 		if e.op == "DAMAGE" then
-			local whom = if e.scope == "PRIMARY" then "" elseif e.scope == "OTHERS" then " to the others" else where
-			local text = `{percent(e.mult)} damage{whom}`
+			local whom = if e.scope == "PRIMARY"
+				then ""
+				elseif e.scope == "OTHERS" then " to the others"
+				else SCOPE_TEXT[e.scope or ""] or where
+			local of = if e.scale == "MAX_HP" then " of max HP as" else ""
+			local text = `{percent(e.mult)}{of} damage{whom}`
 			if e.ignoreDef then
 				text ..= ", ignores Defense"
 			end
@@ -92,11 +112,32 @@ function MoveText.describe(move: any): string
 			table.insert(parts, Theme.STATE_LABEL[e.state])
 		elseif e.note then
 			table.insert(parts, e.note)
+		elseif e.op == "SKILL_CHARGE" then
+			table.insert(parts, charge("Skill", e.count))
+		elseif e.op == "ULT_CHARGE" then
+			table.insert(parts, charge("Ult", e.count))
 		elseif OP_TEXT[e.op] then
 			table.insert(parts, OP_TEXT[e.op])
 		end
 	end
 	return table.concat(parts, " - ")
+end
+
+-- Whether a chase follows every launch there is. Its icons don't list them all then.
+function MoveText.followsAll(move: any): boolean
+	return move.triggers ~= nil and #move.triggers >= 4
+end
+
+-- What a chase waits for: "HIGH FLOAT or KNOCKBACK".
+function MoveText.waitsFor(move: any): string
+	if MoveText.followsAll(move) then
+		return "ANY LAUNCH"
+	end
+	local on = {}
+	for _, trigger in move.triggers or {} do
+		table.insert(on, Theme.STATE_LABEL[trigger])
+	end
+	return table.concat(on, " or ")
 end
 
 -- The combo state a move applies, if any.

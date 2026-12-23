@@ -50,6 +50,8 @@ end
 
 local FLAME_X = { -26, -9, 10, 27, -18, 19 }
 
+local ICE = Color3.fromRGB(150, 215, 255)
+
 local LOOKS: { [string]: Look } = {
 	BURN = {
 		count = 6,
@@ -84,6 +86,60 @@ local LOOKS: { [string]: Look } = {
 			local angle = t * 2.5 + i / n * math.pi * 2
 			at(gui, math.cos(angle) * 30, (if lying then 34 else height - 8) + math.sin(angle) * 9)
 			gui.ZIndex = if math.sin(angle) < 0 then 4 else 0
+		end,
+	},
+	-- A block of ice with cut corners and lit edges, and a glint that runs down it.
+	FREEZE = {
+		count = 1,
+		make = function(parent)
+			local block = Theme.frame(parent, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				BackgroundTransparency = 1,
+				ZIndex = 4,
+			})
+			local function part(name: string, position: UDim2, size: UDim2, color: Color3, clear: number)
+				Theme.frame(block, {
+					Name = name,
+					Position = position,
+					Size = size,
+					BackgroundColor3 = color,
+					BackgroundTransparency = clear,
+				})
+			end
+			local white = Color3.new(1, 1, 1)
+			part("Ice", UDim2.fromOffset(6, 0), UDim2.new(1, -12, 1, 0), ICE, 0.6)
+			part("Left", UDim2.fromOffset(0, 6), UDim2.new(0, 6, 1, -12), white, 0.35)
+			part("Right", UDim2.new(1, -6, 0, 6), UDim2.new(0, 6, 1, -12), ICE, 0.35)
+			part("Top", UDim2.fromOffset(6, 0), UDim2.new(1, -12, 0, 4), white, 0.35)
+			part("Bottom", UDim2.new(0, 6, 1, -4), UDim2.new(1, -12, 0, 4), ICE, 0.35)
+			part("Streak", UDim2.new(1, -20, 0, 12), UDim2.new(0, 4, 0.3, 0), white, 0.45)
+			part("Glint", UDim2.fromOffset(12, 12), UDim2.fromOffset(12, 6), white, 0.3)
+			return block
+		end,
+		place = function(gui, _, _, t, height, lying)
+			local tall = if lying then 48 else height + 8
+			gui.Size = UDim2.fromOffset(80 * giant(height), tall)
+			gui.Glint.Position = UDim2.fromOffset(12, 10 + t * 0.6 % 1 * (tall - 26))
+			at(gui, 0, tall / 2 - 4)
+		end,
+	},
+	SLEEP = {
+		count = 2,
+		make = mini("SLEEP"),
+		place = function(gui, i, n, t, height, lying)
+			local phase = (t / 2 + i / n) % 1
+			at(gui, 16 + phase * 18, (if lying then 34 else height - 12) + phase * 26)
+			gui.ImageTransparency = math.clamp((phase - 0.6) / 0.4, 0, 1)
+		end,
+	},
+	MARK = {
+		count = 1,
+		make = function(parent)
+			return Icons.glyph(parent, "MARK", { AnchorPoint = Vector2.new(0.5, 0.5), Size = Icons.GLYPH, ZIndex = 4 })
+		end,
+		place = function(gui, _, _, t, height, lying)
+			at(gui, 0, if lying then 20 else height * 0.55)
+			gui.ImageTransparency = 0.3 + 0.2 * math.sin(t * 5)
 		end,
 	},
 	SILENCE = {
@@ -127,6 +183,8 @@ local TINT: { [string]: Color3 } = {
 	POISON = Color3.fromRGB(205, 150, 255),
 	STUN = Color3.fromRGB(190, 190, 205),
 	CHARM = Color3.fromRGB(255, 170, 205),
+	FREEZE = Color3.fromRGB(140, 205, 255),
+	SLEEP = Color3.fromRGB(165, 160, 215),
 }
 
 local StatusFx = {}
@@ -183,7 +241,7 @@ end
 
 -- Body colour for the worst status, pulsing; white if there is none.
 function StatusFx.tint(self: StatusFx, t: number): Color3
-	for _, status in { "STUN", "CHARM", "BURN", "POISON" } do
+	for _, status in { "STUN", "FREEZE", "SLEEP", "CHARM", "BURN", "POISON" } do
 		if self.pieces[status] then
 			return Color3.new(1, 1, 1):Lerp(TINT[status], 0.65 + 0.35 * math.sin(t * 6))
 		end

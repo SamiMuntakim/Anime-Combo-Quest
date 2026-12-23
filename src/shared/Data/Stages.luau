@@ -8,6 +8,7 @@
 -- Stage ids: "s1-01", "h1-01" (Hard Mode), "wave-17", "dummy", "prologue". Event
 -- stages ("event-1") are in Data/Events and reach battles through Domains/Stages.
 
+local BattleTypes = require("../BattleSim/Types")
 local BlankPage = require("./Story/BlankPage")
 local CapelineCity = require("./Story/CapelineCity")
 local CloudpeakTournament = require("./Story/CloudpeakTournament")
@@ -19,6 +20,7 @@ local LastRampart = require("./Story/LastRampart")
 local MidnightRailway = require("./Story/MidnightRailway")
 local PalebellCourt = require("./Story/PalebellCourt")
 local RedwakeHarbor = require("./Story/RedwakeHarbor")
+local Scenes = require("./Scenes")
 local Types = require("../Meta/Types")
 local Units = require("./Units")
 
@@ -61,12 +63,21 @@ export type StageDef = {
 	hard: boolean?, -- a Hard Mode stage: same chapter and index, its own id and stars
 	star: StarGoal?,
 	modifier: Modifier?,
+	field: BattleTypes.FieldDef?, -- the battlefield's own rule (docs/01-gameplay/enemy-toolbox.md)
 	maxRounds: number?,
 	team: { string }?, -- fixed player team at level 1
+	scenes: Scenes.StageScenes?, -- story scenes; none in Hard Mode
 }
 
 export type Chest = { stars: number, reward: Reward }
-export type Chapter = { id: number, name: string, hard: boolean, stages: { string }, chests: { Chest } }
+export type Chapter = {
+	id: number,
+	name: string,
+	hard: boolean,
+	stages: { string },
+	chests: { Chest },
+	intro: Scenes.Scene?, -- shown when the chapter is first opened; none in Hard Mode
+}
 
 local GOAL_TEXT = { COMBO = "Land a %d-hit combo", CHASES = "Chase %d times", ROUNDS = "Win within %d rounds" }
 
@@ -121,7 +132,8 @@ end
 
 local chapters: { Chapter }, hard: { Chapter } = {}, {}
 for id, world in WORLDS do
-	local normal: Chapter = { id = id, name = world.name, hard = false, stages = {}, chests = world.chests }
+	local normal: Chapter =
+		{ id = id, name = world.name, hard = false, stages = {}, chests = world.chests, intro = world.intro }
 	local tough: Chapter = { id = id, name = world.name, hard = true, stages = {}, chests = world.hard.chests }
 	for i, stage in world.stages do
 		local base: StageDef = {
@@ -138,6 +150,8 @@ for id, world in WORLDS do
 			chapter = id,
 			index = i,
 			star = goal(stage.star),
+			field = (stage :: any).field,
+			scenes = stage.scenes,
 		}
 		byId[base.id] = base
 		table.insert(normal.stages, base.id)
@@ -146,6 +160,7 @@ for id, world in WORLDS do
 		local again = table.clone(base)
 		again.id = string.format("h%d-%02d", id, i)
 		again.hard = true
+		again.scenes = nil
 		again.enemies = lineup(stage, row)
 		again.power = row.power
 		again.reward = { resources = world.hard.repeats }
@@ -207,7 +222,7 @@ local WAVE_TEAMS = {
 	{ strength = 1.1, units = { "redwake_corsair", "redwake_viper", "redwake_deckhand", "redwake_marksman" } },
 	{ strength = 1.1, units = { "duskveil_trainee", "duskveil_smoke", "duskveil_trainee", "duskveil_sealer" } },
 	{ strength = 1, units = { "redwake_guard", "redwake_tempest", "redwake_brute", "redwake_surgeon" } },
-	{ strength = 0.85, units = { "redwake_brute", "gale_ronin", "redwake_corsair", "redwake_marksman" } },
+	{ strength = 0.78, units = { "redwake_brute", "gale_ronin", "redwake_corsair", "redwake_marksman" } },
 	{ strength = 1, units = { "duskveil_twin", "duskveil_thorn", "duskveil_twin", "duskveil_smoke" } },
 	{ strength = 1, units = { "redwake_guard", "redwake_marksman", "redwake_corsair", "redwake_tempest" } },
 	{ strength = 1, units = { "duskveil_boulder", "duskveil_medic", "duskveil_thorn", "duskveil_sealer" } },
@@ -217,7 +232,7 @@ local WAVE_TEAMS = {
 local WAVE_BOSSES = { -- the boss stands in the middle, with extra HP
 	{ strength = 1.05, units = { "redwake_deckhand", "redwake_headsman", "redwake_corsair" } },
 	{ strength = 1.05, units = { "redwake_guard", "redwake_captain", "redwake_marksman" } },
-	{ strength = 0.85, units = { "duskveil_twin", "lightning_avenger", "duskveil_thorn" } },
+	{ strength = 0.9, units = { "duskveil_twin", "lightning_avenger", "duskveil_thorn" } },
 	{ strength = 0.9, units = { "duskveil_smoke", "duskveil_cleaver", "duskveil_twin" } },
 	{ strength = 0.82, units = { "duskveil_boulder", "duskveil_umbra", "duskveil_twin" } },
 	{ strength = 0.8, units = { "redwake_viper", "shrine_tyrant", "redwake_brute" } },
@@ -242,15 +257,17 @@ local WAVE_GEAR = {
 	{ item = "charm_def", secondary = "HP" },
 }
 
+local LONG_ROAD = 60 -- waves up to here are what a player's first month looks like
 local GEM_WAVES = 25 -- a first clear pays gems once every this many waves
 local WAVE_GEMS = 50
+local ASTRAL_WAVE = 110 -- as strong as chapter 7
 -- First clears that bring a pet (Data/Pets).
 local WAVE_PETS: { [number]: { string } } =
 	{ [20] = { "pebble_turtle" }, [40] = { "spore_cap" }, [70] = { "ink_octopus" } }
 
 local function waveGear(n: number, quality: number): any
 	local pick = WAVE_GEAR[(n // Economy.WAVE_BOSS_EVERY - 1) % #WAVE_GEAR + 1]
-	local names = { "common", "refined", "masterwork" }
+	local names = { "common", "refined", "masterwork", "astral" }
 	return { defId = `{pick.item}_{names[math.min(quality, #names)]}`, secondary = pick.secondary }
 end
 
@@ -261,7 +278,9 @@ function Stages.wave(n: number): StageDef
 	local checkpoint = n % Economy.WAVE_CHECKPOINT_EVERY == 0
 	local block = (n - 1) // Economy.WAVE_CHECKPOINT_EVERY
 	local modifier = if block > 0 then MODIFIERS[(block - 1) % #MODIFIERS + 1] else nil
-	local level = 13 + n * 3 // 4
+	-- Past LONG_ROAD the levels climb slower: a team's own levels, awakenings and
+	-- gear don't grow as fast anymore, and the power asked keeps its pace.
+	local level = 13 + math.min(n, LONG_ROAD) * 3 // 4 + math.max(0, n - LONG_ROAD) * 3 // 5
 
 	local lineup = if boss
 		then WAVE_BOSSES[(n // Economy.WAVE_BOSS_EVERY - 1) % #WAVE_BOSSES + 1]
@@ -279,7 +298,9 @@ function Stages.wave(n: number): StageDef
 		})
 	end
 
-	local mult = if boss then Economy.WAVE_BOSS_MULT else 1
+	-- Past LONG_ROAD every ten waves pay a quarter more, up to five times as much.
+	local far = math.clamp(block - LONG_ROAD // Economy.WAVE_CHECKPOINT_EVERY, 0, 16)
+	local mult = (if boss then Economy.WAVE_BOSS_MULT else 1) * (1 + far / 4)
 	local reward: Reward = {
 		resources = {
 			GOLD = Economy.WAVE_REPEAT.GOLD * mult,
@@ -288,7 +309,7 @@ function Stages.wave(n: number): StageDef
 			AWAKEN_MAT = if boss then Economy.WAVE_BOSS_SHARDS else nil,
 		} :: any,
 	}
-	local quality = if n < 25 then 1 elseif n < 50 then 2 else 3
+	local quality = if n < 25 then 1 elseif n < 50 then 2 elseif n < ASTRAL_WAVE then 3 else 4
 	if boss then
 		reward.gear = { waveGear(n, quality) }
 	end
@@ -313,7 +334,7 @@ function Stages.wave(n: number): StageDef
 		firstClear = if next(first)
 			then {
 				resources = first,
-				gear = if checkpoint then { waveGear(n, quality + 1) } else nil,
+				gear = if checkpoint then { waveGear(n, if n < 50 then quality + 1 else quality) } else nil,
 				pets = WAVE_PETS[n],
 			}
 			else nil,

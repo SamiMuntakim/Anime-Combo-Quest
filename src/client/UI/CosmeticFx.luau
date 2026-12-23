@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CosmeticArt = require("./CosmeticArt")
+local CosmeticLooks = require("./CosmeticLooks")
 local Icons = require("../Battle/Icons")
 local Motion = require("./Motion")
 local Paint = require("./Paint")
@@ -33,6 +34,86 @@ local function square(parent: Instance, name: string, size: number, color: Color
 	frame.ZIndex = z
 	frame.Parent = parent
 	return frame
+end
+
+-- One small flying thing: a drawing from CosmeticLooks.BITS in two colours, or a
+-- plain square. `flip` mirrors it.
+local function bit(
+	parent: Instance,
+	name: string,
+	shape: string?,
+	size: number,
+	main: Color3,
+	second: Color3,
+	z: number,
+	flip: boolean?
+): GuiObject
+	if not shape then
+		return square(parent, name, size, main, z)
+	end
+	local rows = string.split(CosmeticLooks.BITS[shape], "\n")
+	local w, h = #rows[1], #rows
+	local picture = Paint.picture(`bit:{shape}:{main:ToHex()}:{second:ToHex()}:{flip}`, w, h, function(canvas)
+		local colors = {
+			a = Paint.pack(main),
+			b = Paint.pack(second),
+			w = 0xFFFFFFFF,
+			d = Paint.pack(main:Lerp(Theme.INK, 0.65)),
+		}
+		for y, row in rows do
+			for x = 1, w do
+				local color = colors[string.sub(row, x, x)]
+				if color then
+					Paint.set(canvas, if flip then w - x else x - 1, y - 1, color)
+				end
+			end
+		end
+	end)
+	if not picture.content then
+		return square(parent, name, size, main, z)
+	end
+	local label = Icons.image(parent, {
+		Name = name,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(w * 2, h * 2),
+		ZIndex = z,
+	})
+	label.ImageContent = picture.content
+	return label
+end
+
+local function fade(node: GuiObject, transparency: number)
+	if node:IsA("ImageLabel") then
+		node.ImageTransparency = transparency
+	else
+		node.BackgroundTransparency = transparency
+	end
+end
+
+-- Curtains of light behind a unit, waving. The light fades out at the top.
+local function curtain(parent: Instance, main: Color3, second: Color3, scale: number)
+	for i = 1, 9 do
+		local bar = Instance.new("Frame")
+		bar.Name = "Curtain"
+		bar.AnchorPoint = Vector2.new(0.5, 1)
+		bar.BackgroundColor3 = if i % 3 == 0 then second else main
+		bar.BorderSizePixel = 0
+		bar.ZIndex = 0
+		bar.Parent = parent
+		local shade = Instance.new("UIGradient")
+		shade.Rotation = 90
+		shade.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.6, 0.35),
+			NumberSequenceKeypoint.new(1, 0.8),
+		})
+		shade.Parent = bar
+		Motion.loop(bar, function(t)
+			local wave = math.sin(t * 1.1 + i * 0.9)
+			bar.Position = UDim2.new(0.5, snap((i - 5) * 15 * scale), 0.5, snap((-14 + wave * 8) * scale))
+			bar.Size = UDim2.fromOffset(snap(13 * scale), snap((112 + math.sin(t * 0.8 + i * 1.7) * 22) * scale))
+		end)
+	end
 end
 
 -- Soft rings of light behind a standing unit; `parent` is where its feet are.
@@ -88,23 +169,53 @@ local MOTES: { [string]: Mote } = {
 		local angle = t * 1.2 + i * 0.63
 		return math.cos(angle) * 60, 12 + i * 9 + math.sin(angle) * 9, 0.55 + math.sin(angle) * 0.4
 	end,
-}
-
-type AuraLook = { mote: string, bolts: boolean?, flicker: boolean?, tall: boolean?, extra: Color3? }
-local AURAS: { [string]: AuraLook } = {
-	aura_vip = { mote = "rise" },
-	aura_legend = { mote = "orbit", bolts = true },
-	aura_firefly = { mote = "firefly" },
-	aura_storm = { mote = "orbit", bolts = true },
-	aura_emerald_tempest = { mote = "rise", bolts = true },
-	aura_cosmic_frost = { mote = "orbit" },
-	aura_deep_tide = { mote = "orbit" },
-	aura_falling_snow = { mote = "snow" },
-	aura_rising_confetti = { mote = "rise", tall = true, extra = Color3.fromRGB(255, 226, 90) },
-	aura_flickering_sign = { mote = "firefly", flicker = true },
-	aura_city_glow = { mote = "rise" },
-	aura_harbor_lamps = { mote = "firefly" },
-	aura_moon_path = { mote = "orbit" },
+	-- Petals and leaves: down and to the side, swinging.
+	drift = function(t, i)
+		local life = (t * (0.15 + i % 3 * 0.03) + i * 0.31) % 1
+		local x = 64 - ((life * 60 + i * 41) % 128) + math.sin(life * 13 + i) * 12
+		return x, 140 - life * 140, math.min(1, life * 8, (1 - life) * 6)
+	end,
+	-- Over a fence that isn't there, one after another.
+	hop = function(t, i)
+		local life = (t * 0.22 + i / 3) % 1
+		return -72 + life * 144, 10 + math.abs(math.sin(life * math.pi * 2)) * 44, math.min(1, life * 8, (1 - life) * 8)
+	end,
+	-- Bubbles and steam.
+	wobble = function(t, i)
+		local life = (t * (0.17 + i % 3 * 0.05) + i * 0.29) % 1
+		return math.sin(i * 2.4) * 52 + math.sin(t * 1.7 + i * 2) * 9, life * 142, math.min(1, life * 6, (1 - life) * 3)
+	end,
+	-- Lights that switch on and off where they are.
+	blink = function(t, i)
+		local on = math.floor(t * 1.6 + i * 0.7) % 3 ~= 0
+		local side = if i % 2 == 0 then 1 else -1
+		return side * (40 + i * 7 % 22), 14 + (i * 37) % 116, if on then 1 else 0
+	end,
+	flutter = function(t, i)
+		return math.sin(t * 0.9 + i * 1.3) * 66, 84 + math.sin(t * 1.8 + i * 2.6) * 34 + math.sin(t * 9 + i) * 3, 1
+	end,
+	-- A ring above the head.
+	halo = function(t, i)
+		local angle = t * 0.9 + i * 0.9
+		return math.cos(angle) * 34, 130 + math.sin(angle) * 9, 1
+	end,
+	streak = function(t, i)
+		local life = (t * 0.5 + i * 0.23) % 1
+		return -74 + life * 148, 138 - life * 66 - i * 53 % 60, math.min(1, life * 5, (1 - life) * 3)
+	end,
+	ember = function(t, i)
+		local life = (t * (0.5 + i % 4 * 0.11) + i * 0.37) % 1
+		return math.sin(i * 2.4) * 46 * (1 - life * 0.5), life * life * 96, 1 - life
+	end,
+	rain = function(t, i)
+		local life = (t * (0.9 + i % 3 * 0.13) + i * 0.37) % 1
+		return math.sin(i * 2.4) * 62 - life * 16, 144 - life * 144, 0.85
+	end,
+	swirl = function(t, i)
+		local angle = t * 1.3 + i * 0.9
+		local up = (t * 0.12 + i * 0.137) % 1
+		return math.cos(angle) * (62 - up * 18), up * 140, math.min(1, up * 8, (1 - up) * 6)
+	end,
 }
 
 -- A crooked line down, two art pixels wide.
@@ -121,39 +232,56 @@ local function boltPicture(color: Color3): any
 	end).content
 end
 
+-- Three bolts that each strike for a moment, somewhere new every time. `shift`
+-- keeps two units from being struck in step.
+local function strikes(parent: Instance, color: Color3, scale: number, shift: number)
+	for i = 1, 3 do
+		local bolt = Icons.image(parent, {
+			Name = "Bolt" .. i,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Size = UDim2.fromOffset(24 * scale, 52 * scale),
+			ZIndex = if i == 2 then 3 else 1,
+		})
+		bolt.ImageContent = boltPicture(color) or Content.none
+		Motion.loop(bolt, function(t)
+			local beat = t * 1.1 + i * 0.37 + shift * 0.21
+			local strike = math.floor(beat)
+			bolt.Visible = beat - strike < 0.2 or t == 0
+			local x = math.sin(strike * 7 + i * 2.1 + shift) * 48
+			bolt.Position = UDim2.new(0.5, snap(x * scale), 0.5, snap((-44 - i * 16) * scale))
+		end)
+	end
+end
+
 -- An aura around a unit standing on `parent`. `scale` as in UI/Figure.
 function CosmeticFx.aura(parent: Instance, cosmeticId: string, scale: number)
 	local main, second = CosmeticArt.colors(cosmeticId)
 	if not main or not second then
 		return
 	end
-	local look: AuraLook = AURAS[cosmeticId] or { mote = "rise" }
+	local look: CosmeticLooks.AuraLook = CosmeticLooks.AURAS[cosmeticId] or { mote = "rise" }
 	local glow = CosmeticFx.glow(parent, 220 * scale, main, second)
+	if look.curtain then
+		curtain(parent, main, second, scale)
+	end
 	local move = MOTES[look.mote]
 	local motes = {}
-	for i = 1, 10 do
+	for i = 1, look.count or 10 do
 		local color = if look.extra and i % 3 == 0 then look.extra elseif i % 2 == 0 then second else main
 		-- Every third light passes in front of the unit.
-		local mote = square(parent, "Mote" .. i, 6, color:Lerp(WHITE, 0.2), if i % 3 == 0 then 3 else 1)
-		if look.tall then
+		local light, z = color:Lerp(WHITE, 0.2), if i % 3 == 0 then 3 else 1
+		local mote = bit(parent, "Mote" .. i, look.bit, 6, light, if color == main then second else main, z)
+		if look.bit then
+			mote.ZIndex = z -- its drawing sets its size
+		elseif look.tall then
 			mote.Size = UDim2.fromOffset(4, 8)
 		elseif i % 4 == 0 then
 			mote.Size = UDim2.fromOffset(4, 4)
 		end
 		motes[i] = mote
 	end
-	local bolts = {}
 	if look.bolts then
-		for i = 1, 3 do
-			local bolt = Icons.image(parent, {
-				Name = "Bolt" .. i,
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Size = UDim2.fromOffset(24 * scale, 52 * scale),
-				ZIndex = if i == 2 then 3 else 1,
-			})
-			bolt.ImageContent = boltPicture(main) or Content.none
-			bolts[i] = bolt
-		end
+		strikes(parent, main, scale, 0)
 	end
 	Motion.loop(parent, function(t)
 		if glow then
@@ -166,65 +294,180 @@ function CosmeticFx.aura(parent: Instance, cosmeticId: string, scale: number)
 		for i, mote in motes do
 			local x, y, solid = move(t, i)
 			mote.Position = UDim2.new(0.5, snap(x * scale), 0.5, snap(-y * scale))
-			mote.BackgroundTransparency = 1 - math.clamp(solid, 0, 1)
-		end
-		for i, bolt in bolts do
-			-- Each strikes for a moment, somewhere new every time.
-			local beat = t * 1.1 + i * 0.37
-			local strike = math.floor(beat)
-			bolt.Visible = beat - strike < 0.2 or t == 0
-			bolt.Position =
-				UDim2.new(0.5, snap(math.sin(strike * 7 + i * 2.1) * 48 * scale), 0.5, snap((-44 - i * 16) * scale))
+			fade(mote, 1 - math.clamp(solid, 0, 1))
 		end
 	end)
 end
 
 local RIBBON = 13
 
--- A streak that flows behind a unit standing on `parent`, away from where it
--- looks: 1 or -1, or a function for a unit that turns around.
+type Side = () -> number
+
+-- `rows` bands of the given heights above the feet, flowing back. `edgy` makes
+-- them crackle instead of wave.
+local function ribbon(
+	parent: Instance,
+	scale: number,
+	side: Side,
+	rows: { { base: number, thick: number, reach: number, shell: Color3, core: Color3? } },
+	edgy: boolean,
+	together: boolean
+)
+	local parts: { { frame: Frame, core: Frame?, row: number, i: number } } = {}
+	for row, look in rows do
+		for i = 1, RIBBON do
+			local shell = square(parent, "Trail", snap(9 * scale) + 2, look.shell, 0)
+			local core: Frame? = nil
+			if look.core then
+				local inner = Instance.new("Frame")
+				inner.BackgroundColor3 = look.core
+				inner.BorderSizePixel = 0
+				inner.Position = UDim2.fromScale(0, 0.3)
+				inner.Size = UDim2.fromScale(1, 0.4)
+				inner.Parent = shell
+				core = inner
+			end
+			table.insert(parts, { frame = shell, core = core, row = row, i = i })
+		end
+	end
+	Motion.loop(parent, function(t)
+		local away: number = -side()
+		for _, part in parts do
+			local look, far = rows[part.row], part.i / RIBBON
+			local phase = if together then 0 else part.row * 1.7
+			local wave = math.sin(t * 5 - part.i * 0.55 + phase) * (2 + far * 12)
+			if edgy then
+				-- Jumps to a new crooked line ten times a second.
+				local beat = math.floor(t * 10)
+				wave = (if part.i % 2 == 0 then 1 else -1) * (4 + (beat * 7 + part.i * 5 + part.row * 3) % 9)
+			end
+			local x = away * (8 + part.i * 7 * look.reach)
+			local thick = look.thick * (1 - far * (if together then 0.5 else 0.8))
+			part.frame.Position = UDim2.new(0.5, snap(x * scale), 0.5, snap((-look.base + wave) * scale))
+			part.frame.Size = UDim2.fromOffset(part.frame.Size.X.Offset, math.max(2, snap(thick * scale)))
+			part.frame.BackgroundTransparency = far * 0.75
+			if part.core then
+				part.core.BackgroundTransparency = far * 0.8
+			end
+		end
+	end)
+end
+
+-- Small things that tumble back from the unit, or prints that it leaves.
+local function litter(
+	parent: Instance,
+	scale: number,
+	side: Side,
+	shape: string?,
+	main: Color3,
+	second: Color3,
+	steps: boolean
+)
+	local bits = {}
+	for i = 1, if steps then 6 else 12 do
+		local color, other = main, second
+		if i % 2 == 0 then
+			color, other = second, main
+		end
+		-- One drawing for each way the unit can look.
+		bits[i] = {
+			right = bit(parent, "Trail", shape, 6, color, other, 0),
+			left = bit(parent, "Trail", shape, 6, color, other, 0, true),
+		}
+	end
+	Motion.loop(parent, function(t)
+		local look = side()
+		for i, pair in bits do
+			local life = (t * (if steps then 0.45 else 0.6 + i % 3 * 0.12) + i / #bits) % 1
+			local x: number, y: number, solid: number
+			if steps then
+				x, y, solid = 12 + life * 88, 2 + i % 2 * 9, 1 - life
+			else
+				x = 10 + life * 92
+				y = 14 + i * 29 % 72 + math.sin(t * 3 + i * 1.9) * (3 + life * 9)
+				solid = math.min(1, (1 - life) * 1.6)
+			end
+			for way, node in pair :: { [string]: any } do
+				node.Visible = (way == "right") == (look >= 0)
+				node.Position = UDim2.new(0.5, snap(-look * x * scale), 0.5, snap(-y * scale))
+				fade(node, 1 - solid)
+			end
+		end
+	end)
+end
+
+-- Two rails with sleepers running away under them.
+local function rails(parent: Instance, scale: number, side: Side, main: Color3, second: Color3)
+	local ties: { Frame } = {}
+	for i = 1, 8 do
+		ties[i] = square(parent, "Trail", 4, main, 0)
+		ties[i].Size = UDim2.fromOffset(snap(4 * scale), snap(12 * scale))
+	end
+	local lines: { { frame: Frame, row: number, i: number } } = {}
+	for row = 1, 2 do
+		for i = 1, 6 do
+			local line = square(parent, "Trail", 4, second, 0)
+			line.Size = UDim2.fromOffset(snap(16 * scale) + 2, 2)
+			table.insert(lines, { frame = line, row = row, i = i })
+		end
+	end
+	Motion.loop(parent, function(t)
+		local away = -side()
+		for i, tie in ties do
+			local life = (t * 0.7 + i / #ties) % 1
+			tie.Position = UDim2.new(0.5, snap(away * (8 + life * 92) * scale), 0.5, snap(-3 * scale))
+			tie.BackgroundTransparency = life * life
+		end
+		for _, line in lines do
+			local x, y = away * (line.i * 16) * scale, (if line.row == 1 then -7 else 1) * scale
+			line.frame.Position = UDim2.new(0.5, snap(x), 0.5, snap(y))
+			line.frame.BackgroundTransparency = (line.i - 1) / 6
+		end
+	end)
+end
+
+-- What flows behind a unit standing on `parent`, away from where it looks: 1 or
+-- -1, or a function for a unit that turns around.
 function CosmeticFx.trail(parent: Instance, cosmeticId: string, scale: number, look: number | () -> number)
 	local main, second = CosmeticArt.colors(cosmeticId)
 	if not main or not second then
 		return
 	end
-	local parts: { { frame: Frame, row: number, i: number } } = {}
-	for row = 1, 2 do
-		for i = 1, RIBBON do
-			local wide = snap(9 * scale) + 2
-			local shell = square(parent, "Trail", wide, main, 0)
-			local core = Instance.new("Frame")
-			core.BackgroundColor3 = second
-			core.BorderSizePixel = 0
-			core.Position = UDim2.fromScale(0, 0.3)
-			core.Size = UDim2.fromScale(1, 0.4)
-			core.Parent = shell
-			table.insert(parts, { frame = shell, row = row, i = i })
+	local side: Side
+	if type(look) == "function" then
+		side = look :: Side
+	else
+		local fixed = look :: number
+		side = function(): number
+			return fixed
 		end
 	end
-	Motion.loop(parent, function(t)
-		local side = if type(look) == "function" then look() else look
-		for _, part in parts do
-			local far = part.i / RIBBON
-			local base = if part.row == 1 then 66 else 34
-			local wave = math.sin(t * 5 - part.i * 0.55 + part.row * 1.7) * (2 + far * 12)
-			local x = -side * (8 + part.i * 7 * (if part.row == 1 then 1 else 0.8))
-			local thick = (if part.row == 1 then 16 else 10) * (1 - far * 0.8)
-			local frame = part.frame
-			frame.Position = UDim2.new(0.5, snap(x * scale), 0.5, snap((-base + wave) * scale))
-			frame.Size = UDim2.fromOffset(frame.Size.X.Offset, math.max(2, snap(thick * scale)))
-			frame.BackgroundTransparency = far * 0.75
-			(frame:GetChildren()[1] :: Frame).BackgroundTransparency = far * 0.8
+	local kind: CosmeticLooks.TrailLook = CosmeticLooks.TRAILS[cosmeticId] or { style = "ribbon" }
+	if kind.style == "bits" or kind.style == "steps" then
+		litter(parent, scale, side, kind.bit, main, second, kind.style == "steps")
+	elseif kind.style == "rails" then
+		rails(parent, scale, side, main, second)
+	elseif kind.style == "bands" then
+		local bands: { any } = {}
+		for i, color in { main, second, kind.extra or WHITE } do
+			bands[i] = { base = 74 - i * 12, thick = 13, reach = 1, shell = color }
 		end
-	end)
+		ribbon(parent, scale, side, bands, false, true)
+	else
+		ribbon(parent, scale, side, {
+			{ base = 66, thick = 16, reach = 1, shell = main, core = second },
+			{ base = 34, thick = 10, reach = 0.8, shell = main, core = second },
+		}, kind.style == "zigzag", false)
+	end
 end
 
--- The light of a victory pose: a beam on every pair of feet and sparks going
--- up. `feet` are offsets in `parent`; the units stand in front of it.
+-- The light of a victory pose: a beam on every pair of feet, and sparks or small
+-- things going up, down or across. `feet` are offsets in `parent`; the units stand in front of it.
 function CosmeticFx.victory(parent: Instance, cosmeticId: string, feet: { Vector2 }, scale: number?): Frame
 	local main, second = CosmeticArt.colors(cosmeticId)
 	local color, light = main or Theme.GOLD, second or WHITE
 	local size = scale or 1
+	local look: CosmeticLooks.PoseLook = CosmeticLooks.POSES[cosmeticId] or { move = "up" }
 	local root = Instance.new("Frame")
 	root.Name = "VictoryLight"
 	root.BackgroundTransparency = 1
@@ -254,7 +497,27 @@ function CosmeticFx.victory(parent: Instance, cosmeticId: string, feet: { Vector
 	end
 	local sparks = {}
 	for i = 1, #feet * 7 do
-		sparks[i] = square(root, "Spark" .. i, if i % 3 == 0 then 8 else 6, if i % 2 == 0 then light else color, 2)
+		local first, other = color, light
+		if i % 2 == 0 then
+			first, other = light, color
+		end
+		sparks[i] = bit(root, "Spark" .. i, look.bit, if i % 3 == 0 then 8 else 6, first, other, 2)
+	end
+	if look.curtain or look.bolts then
+		for i, at in feet do
+			local spot = Instance.new("Frame")
+			spot.Name = "Spot"
+			spot.BackgroundTransparency = 1
+			spot.Position = UDim2.fromOffset(at.X, at.Y)
+			spot.ZIndex = 1
+			spot.Parent = root
+			if look.curtain then
+				curtain(spot, color, light, size)
+			end
+			if look.bolts then
+				strikes(spot, light, size, i)
+			end
+		end
 	end
 	Motion.loop(root, function(t)
 		for _, beam in beams do
@@ -265,9 +528,14 @@ function CosmeticFx.victory(parent: Instance, cosmeticId: string, feet: { Vector
 		for i, spark in sparks do
 			local at = feet[(i - 1) % #feet + 1]
 			local life = (t * 0.7 + i * 0.37) % 1
-			local x = at.X + math.sin(i * 2.4) * 46 * size
-			spark.Position = UDim2.fromOffset(snap(x), snap(at.Y - life * 210 * size))
-			spark.BackgroundTransparency = life
+			local x, y = math.sin(i * 2.4) * 46, life * 210
+			if look.move == "down" then
+				x, y = x + math.sin(life * 9 + i) * 10, 210 - life * 210
+			elseif look.move == "across" then
+				x, y = -70 + life * 140, 24 + i * 47 % 170 - life * 26
+			end
+			spark.Position = UDim2.fromOffset(snap(at.X + x * size), snap(at.Y - y * size))
+			fade(spark, if look.move == "up" then life else math.max(0, life * 4 - 3))
 		end
 	end)
 	return root

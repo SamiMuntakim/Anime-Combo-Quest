@@ -1,8 +1,11 @@
 --!strict
 -- Every cosmetic. Looks only: a cosmetic never changes a battle. Shop.luau
--- holds what is sold, Earned.luau what is won by playing.
+-- holds what is sold; what is won by playing is in Earned.luau, Festivals.luau
+-- (events and seasons) and Chapters.luau (story chests).
 
+local Chapters = require("@self/Chapters")
 local Earned = require("@self/Earned")
+local Festivals = require("@self/Festivals")
 local Shop = require("@self/Shop")
 local Types = require("../Meta/Types")
 
@@ -36,7 +39,7 @@ export type Color3Like = { number }
 
 local byId: { [string]: CosmeticDef } = {}
 local order: { string } = {}
-for _, list in { Shop, Earned } :: { { any } } do
+for _, list in { Shop, Earned, Festivals, Chapters } :: { { any } } do
 	for _, def in list do
 		assert(byId[def.id] == nil, `duplicate cosmetic id {def.id}`)
 		byId[def.id] = def

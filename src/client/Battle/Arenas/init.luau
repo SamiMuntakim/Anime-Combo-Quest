@@ -65,6 +65,7 @@ Arenas.PLACES = {
 	wave = "Storm",
 	arena = "Colosseum",
 	raid = "Lair",
+	trial = "Yard",
 	dummy = "Yard",
 } :: { [string]: string }
 

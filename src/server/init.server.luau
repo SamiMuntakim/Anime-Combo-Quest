@@ -19,6 +19,7 @@ local PolicyGate = require(script.Services.PolicyGate)
 local RaidService = require(script.Services.RaidService)
 local RequestService = require(script.Services.RequestService)
 local SessionService = require(script.Services.SessionService)
+local TrialService = require(script.Services.TrialService)
 
 -- ProfileStore saves and releases every profile on close by itself.
 game:BindToClose(AnalyticsService.flush)
@@ -28,6 +29,7 @@ RequestService.start()
 BattleService.start()
 ArenaService.start()
 RaidService.start()
+TrialService.start()
 AuctionService.start()
 -- On its own thread: a shop problem must not keep anyone from playing.
 task.spawn(CommerceService.start)

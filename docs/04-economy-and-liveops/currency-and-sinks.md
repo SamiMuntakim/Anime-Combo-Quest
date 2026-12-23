@@ -29,9 +29,9 @@
 | Currency ID | Buyable w/ Robux? | Sources (Faucets) | Sinks | Soft Cap / Anti-Inflation Valve |
 |---|---|---|---|---|
 | `GOLD` | No | Story, Waves, Quests, Gear Salvage, extra Rare/Epic copies | Leveling, Awakening, Gear Upgrade, AH Listing/Tax | High gear levels; later a cosmetic Gold shop |
-| `FREE_GEMS` | Only inside bundles and VIP | Prologue, Check-in, Daily and Weekly tracks, Story bosses, every 25th wave, Arena, Codes | Summon banners only | Grades, then spare copies |
+| `FREE_GEMS` | Only inside bundles and VIP | Prologue, Check-in, Daily and Weekly tracks, Story bosses, every 25th wave, Arena, Combo Trials (300, once), Codes | Summon banners only | Grades, then spare copies |
 | `PAID_GEMS` | Yes | Robux Packs, Bundles | Paid 10x summon only | Can't be earned or traded |
-| `UNIT_XP` | Indirect / 2x Boost | Story, Waves, Quests | Unit Leveling (Lv. 1–30) | Raising multiple chase-team builds |
+| `UNIT_XP` | Indirect / 2x Boost | Story, Waves, Quests | Unit Leveling (Lv. 1–80, the cap grows with the story) | Raising multiple chase-team builds |
 | `AWAKEN_MAT` | No | Weekly Quests, Story, Star Chests, every 10th wave, Achievements | Unit Awakening tiers | Full roster awakening |
 | `GEAR_ORE` | Only inside bundles | Story, Weekly Quests, Star Chests, Boss Waves, Salvage | Gear Upgrading (fixed results) | High upgrade levels |
 | `SUMMON_POINTS` | No | 1 for every summon with Gems | Point exchange for a missing unit | Runs out when the roster is complete |
@@ -45,16 +45,20 @@ What `tools/economy_sim` measures: 20 battles on day 1, then 12 a day, all quest
 |---|---:|---:|---:|---:|---:|---:|---|
 | **Session 1** | 1,250 | 12 | 4,000 | 2,200 | 40 | 130 | Lv 12, Chapter 1 mid-boss |
 | **Day 1** | 2,000–2,400 | 20–24 | 15,000 | 7,000 | 240 | 780 | Chapter 1 won, waves open |
-| **Day 7** | 3,700 | 37 | 54,000 | 23,000 | 740 | 2,400 | Lv 30, gear +5, Chapter 2 won |
-| **Day 30** | 9,300 | 93 | 130,000 | 53,000 | 1,400 | 4,000 | Fully awakened, gear +10 |
+| **Day 7** | 3,900 | 39 | 95,000 | 29,000 | 1,200 | 3,000 | Lv 34, gear +8, Chapter 3 won |
+| **Day 14** | 5,800 | 58 | 190,000 | 56,000 | 2,000 | 4,900 | Lv 42, gear +9, Chapter 5 won |
+| **Day 30** | 10,200 | 102 | 410,000 | 117,000 | 3,700 | 8,300 | Lv 55, 4 awakenings each, Chapter 8 won |
+| **Day 45** | 14,400 | 144 | 620,000 | 170,000 | 5,000 | 11,200 | Lv 65, all Astral +10, Chapter 10 won |
+| **Day 60** | 18,100 | 181 | 780,000 | 217,000 | 5,900 | 13,600 | Lv 73, fully awakened |
 
 - The Legendary promise (30 pulls) falls in week 1, and day 7 adds a Legendary of the player's choice.
 - The Mythic promise (75 pulls) falls on day 24 at the latest.
-- **Where Gems come from:** prologue 1,000; check-in 100 a day; daily track 50; weekly track 600; Chapter 1 600; Chapter 2 400; every 25th wave 50. A normal week is 1,650.
+- **Where Gems come from:** prologue 1,000; check-in 100 a day; daily track 50; weekly track 600; Chapter 1 600; Chapter 2 400; Chapters 3 to 9 150 each; Chapter 10 400; every 25th wave 50. The later chapters pay few Gems so that a month stays near 10,000. A normal week is 1,650.
+- **Combo Trials** aren't in the table either. All 40 pay once: 300 Gems, 16,000 Gold, 2,000 XP, 104 Shards, 280 Ore.
 - **Shards:** 10 for each weekly quest and 40 for the weekly track. The rest are one-time rewards from Story, chests, waves and achievements. Duplicates give none.
-- **What things cost:** one unit to level 30 is 4,930 Gold and 2,465 XP. Awakening it fully is 175 Shards and 3,500 Gold. One item to +5 is 100 Ore and 500 Gold, to +10 it is 400 Ore and 3,500 Gold.
+- **What things cost:** one unit to level 30 is 4,930 Gold and 2,465 XP. To level 50 it is 42,000 Gold and 18,000 XP, to 70 99,000 and 41,000. Three awakenings are 175 Shards and 3,500 Gold, all five 675 and 20,500. One item to +5 is 100 Ore and 500 Gold, to +10 it is 400 Ore and 3,500 Gold; an Astral one costs twice that.
 - **Repeats:** the first 50 wins a day on something already won pay in full, the next 50 pay half and no gear, and after that nothing until 00:00 UTC. First wins and new waves always pay, and quests go on counting. Without this a script could earn a month of Gold in half an hour. The numbers (`REPEATS_FULL`, `REPEATS_HALF`) are a proposal; a normal day has 12 to 20 battles.
-- **Grades are never needed:** a player whose grades never count clears the same story. Hard Mode's last chapter takes some players longer.
+- **Grades are never needed:** a player whose grades never count clears the same story, chapter 10 about a week later. Hard Mode's last chapter takes most of them more than 60 days.
 
 ### 3.3 What Passes Change
 
@@ -62,10 +66,10 @@ Same simulation, day 30:
 
 | | Pulls | Gold | Ore | Team gear +10 |
 |---|---:|---:|---:|---|
-| Free | 93 | 130,000 | 4,000 | about day 25 |
-| VIP | 130 | 136,000 | 4,000 | about day 25 |
-| VIP + 2x Drops | 130 | 138,000 | 6,000 | about day 20 |
-| VIP, restricted player | 93 | 171,000 | 4,300 | about day 30 |
+| Free | 103 | 414,000 | 8,350 | about day 15 |
+| VIP | 138 | 427,000 | 8,350 | about day 15 |
+| VIP + 2x Drops | 141 | 464,000 | 13,700 | about day 6 |
+| VIP, restricted player | 103 | 569,000 | 9,070 | about day 13 |
 
 - VIP adds 25% to Gems from playing and 50 Gems a day. A restricted player gets Gold and materials instead, and never a Gem that Robux paid for.
 - 2x Drops doubles gear and Ore from battles, nothing else.

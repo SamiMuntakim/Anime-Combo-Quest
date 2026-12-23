@@ -5,16 +5,20 @@ export type Side = "A" | "B"
 export type ComboState = "HIGH_FLOAT" | "LOW_FLOAT" | "KNOCKDOWN" | "KNOCKBACK"
 export type Element = "FIRE" | "WIND" | "WATER" | "LIGHT" | "DARK"
 
--- The 13 canonical statuses, plus internal tags (TAUNT, GUARD, DODGE, BRACE, STUN_IMMUNE) that
+-- The 16 canonical statuses, plus internal tags (TAUNT, GUARD, DODGE, BRACE, STUN_IMMUNE) that
 -- use the same duration machinery. CHARM skips one action and PROVOKE forces attacks
--- onto whoever applied it.
+-- onto whoever applied it. FREEZE and SLEEP cost turns until a hit ends them, MARK waits
+-- for a chase.
 export type StatusId =
 	"BURN"
 	| "POISON"
 	| "STUN"
 	| "CHARM"
+	| "FREEZE"
+	| "SLEEP"
 	| "SILENCE"
 	| "PROVOKE"
+	| "MARK"
 	| "ATTACK_DOWN"
 	| "DEFENSE_DOWN"
 	| "SHIELD"
@@ -48,7 +52,18 @@ export type TargetRule =
 --   PRIMARY: only the primary target
 --   OTHERS: everything the move hits except the primary target
 --   SELF, ALLIES (living allies incl. self), LOWEST_HP_ALLY (by HP %)
-export type Scope = "TARGETS" | "PRIMARY" | "OTHERS" | "SELF" | "ALLIES" | "LOWEST_HP_ALLY"
+--   ENEMIES (all living ones), LOWEST_HP_ENEMY (by HP %), RANDOM_ENEMY: whoever the move
+--   itself hits, so passives and phases can reach the other side too
+export type Scope =
+	"TARGETS"
+	| "PRIMARY"
+	| "OTHERS"
+	| "SELF"
+	| "ALLIES"
+	| "LOWEST_HP_ALLY"
+	| "ENEMIES"
+	| "LOWEST_HP_ENEMY"
+	| "RANDOM_ENEMY"
 
 export type EffectOp =
 	"DAMAGE"
@@ -68,11 +83,14 @@ export type Effect = {
 	op: EffectOp,
 	scope: Scope?,
 	mult: number?, -- DAMAGE / HEAL / SHIELD multiplier
-	-- HEAL / SHIELD: caster ATK (default), recipient max HP or caster max HP
+	-- HEAL / SHIELD: caster ATK (default), recipient max HP or caster max HP.
+	-- DAMAGE with MAX_HP: a fixed share of the target's max HP. No element, crit or DEF.
 	scale: ("ATK" | "MAX_HP" | "CASTER_MAX_HP")?,
 	state: ComboState?, -- COMBO
 	status: StatusId?, -- STATUS
-	amount: number?, -- STATUS: strength of an Attack / Defense Up or Down or Regen, if not the usual one
+	-- STATUS: strength of an Attack / Defense Up or Down, Regen, Mark or Freeze (the extra
+	-- damage of the hit that uses it up), if not the usual one
+	amount: number?,
 	duration: number?, -- STATUS / TAUNT / GUARD; TRANSFORM: turns spent in the other form, after this one
 	adds: boolean?, -- SHIELD: goes on top of a shield that is already up
 	chance: number?, -- STATUS: fixed chance written on the skill (default 1)
@@ -92,11 +110,24 @@ export type MoveDef = {
 	cooldown: number?, -- SKILL / ULT, defaults from Config
 	initialCooldown: number?, -- defaults: SKILL 0 (ready turn 1), ULT Config.ULT_INITIAL_COOLDOWN
 	triggers: { ComboState }?, -- CHASE only
-	-- Which targets the AI prefers. Slots 1 and 3 are the front row, 2 and 4 the back.
-	aim: ("FRONT" | "BACK" | "LOWEST_HP")?,
+	-- Which targets the AI prefers. Slots 1 and 3 are the front row, 2 and 4 the back;
+	-- MARKED: whoever has a Mark.
+	aim: ("FRONT" | "BACK" | "LOWEST_HP" | "MARKED")?,
 	effects: { Effect },
 	template: string?, -- playback move template (client only)
 	vfx: string?,
+}
+
+-- A boss phase. It begins once, when the unit is at or below `below` of its max HP
+-- and the combo that brought it there is over.
+export type PhaseDef = {
+	below: number, -- share of max HP; the list goes from high to low
+	name: string, -- shown big on the screen
+	holds: boolean?, -- HP can't drop past the line before the phase has begun
+	effects: { Effect }?, -- as in a passive: SELF, ALLIES, ENEMIES, ...
+	-- Move ids it uses from now on, by slot; the other slots stay as they are.
+	moves: { [KitSlot]: string }?,
+	kit: Kit?, -- those moves, looked up (BattleSim/Phases)
 }
 
 -- Passives are declarative modifiers; `custom` names an entry in Custom.luau for
@@ -133,6 +164,24 @@ export type PassiveDef = {
 	noHealingWith: { StatusId }?, -- while it has one of these, nothing heals it
 	-- Once per battle: survives a lethal blow at 1 HP, can't drop lower that turn, then runs these.
 	lastStand: { Effect }?,
+
+	-- Mostly for enemies. What reacts to something runs when the move and its whole
+	-- chain are over (docs/01-gameplay/enemy-toolbox.md).
+	phases: { PhaseDef }?,
+	immuneStatuses: { StatusId }?,
+	damageCap: number?, -- one move takes at most this share of its max HP
+	-- Can't be hurt, launched or given debuffs while an ally with this id (nil: any ally) stands.
+	immuneWhile: { ally: string? }?,
+	-- Takes `share` of the damage aimed at allies with this id (nil: everyone), while it can act.
+	protects: { ally: string?, share: number }?,
+	onAllyDefeated: { Effect }?, -- for each ally that fell
+	-- An enemy gave it one of these (nil: any debuff); once per round. TARGETS is that enemy.
+	onStatusReceived: { statuses: { StatusId }?, effects: { Effect } }?,
+	-- An enemy chain with at least this many chases on it is over. TARGETS is the last chaser.
+	onChained: { chases: number, effects: { Effect } }?,
+	onTurns: { every: number, effects: { Effect } }?, -- at the start of every Nth turn it can use
+	-- Once per battle, at the start of its turn: gets a fallen ally back up with this share of max HP.
+	reviveAlly: { hp: number }?,
 	custom: string?,
 }
 
@@ -187,11 +236,32 @@ export type PetSnapshot = {
 	start: { name: string, on: "ALLIES" | "FRONT_ENEMIES" | "ENEMIES", effects: { Effect } },
 }
 
+-- Who a field's pulse lands on. *_EACH: one unit of each side.
+export type PulseTarget = "ALL" | "A" | "B" | "FRONT" | "BACK" | "RANDOM" | "RANDOM_EACH" | "LOWEST" | "LOWEST_EACH"
+
+-- A rule of the battlefield. It is on nobody's side.
+export type FieldDef = {
+	id: string,
+	name: string,
+	text: string, -- what the player reads
+	-- Things that happen as a round starts: in round `from` (default `every`), and every
+	-- `every` rounds (default 1) after it.
+	pulses: { { every: number?, from: number?, on: PulseTarget, name: string?, effects: { Effect } } }?,
+	-- Shares added to stats for the whole battle, for one element or everyone.
+	stats: { { element: Element?, side: Side?, hp: number?, atk: number?, def: number?, critRate: number? } }?,
+	healing: number?, -- share added to every heal, Regen included: -0.5 halves it
+	chases: number?, -- times each unit may chase in a round (default 1)
+	chainLimit: number?, -- chases in one chain at most
+	longChain: { from: number, bonus: number }?, -- the `from`th chase of a chain and later ones hit harder
+	ultFrom: number?, -- no Ults before this round
+}
+
 export type StatusInstance = {
 	id: StatusId,
 	duration: number,
 	stacks: number,
-	-- BURN: damage per tick; SHIELD: remaining absorb; Attack / Defense Up or Down and Regen: strength, 0 = usual
+	-- BURN: damage per tick; SHIELD: remaining absorb; Attack / Defense Up or Down, Regen,
+	-- Mark and Freeze: strength, 0 = usual
 	value: number,
 	sourceId: string?,
 	allyId: string?, -- GUARD: the ally being guarded
@@ -219,10 +289,17 @@ export type Unit = {
 	healing: number?, -- share added to every heal it gets, from the team's pet
 	poisonHp: number?, -- see UnitSnapshot
 	comboState: ComboState?,
-	chasedThisRound: boolean,
+	chasedThisRound: boolean, -- as often as it may
+	chases: number, -- this round
 	inflictRound: number?, -- round in which a once-per-round `onInflict` last ran
 	lastStandTurn: number?, -- state.turnCount when `lastStand` was used up
 	lastStandPending: boolean?, -- used, but its effects haven't run yet
+	phase: number, -- phases begun
+	turnsActed: number, -- turns it wasn't Stunned or the like
+	fell: boolean?, -- defeated, and its allies haven't reacted yet
+	afflictedBy: string?, -- set off `onStatusReceived`, which hasn't run yet
+	afflictedRound: number?, -- round in which that last ran
+	revived: boolean?, -- `reviveAlly` is used up
 }
 
 export type BattleOptions = {
@@ -232,6 +309,7 @@ export type BattleOptions = {
 	maxRounds: number?,
 	secondSideShield: number?, -- share of max HP the non-opening side starts shielded for
 	pets: { [Side]: PetSnapshot }?,
+	field: FieldDef?,
 }
 
 export type Phase = "TURN_START" | "AWAIT_ACTION" | "ENDED"

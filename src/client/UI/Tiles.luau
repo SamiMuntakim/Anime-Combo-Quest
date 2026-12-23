@@ -139,7 +139,8 @@ function Tiles.chase(parent: Instance, unitId: string, props: Props.Props): Fram
 	root.BackgroundTransparency = 1
 	local names: { string } = {}
 	local move = Moves[Units.byId[unitId].kit.CHASE]
-	for _, trigger in move.triggers or {} do
+	-- A link of a chain stands for "any launch": four icons are wider than a card.
+	for _, trigger in if MoveText.followsAll(move) then { "LINK" } else move.triggers or {} do
 		table.insert(names, trigger)
 	end
 	local result = MoveText.applies(move)
@@ -303,7 +304,8 @@ end
 local TILE = Vector2.new(92, 92)
 Tiles.TILE_SIZE = TILE
 
-local QUALITY_TONE: { [string]: string } = { COMMON = "quiet", REFINED = "RARE", MASTERWORK = "LEGENDARY" }
+local QUALITY_TONE: { [string]: string } =
+	{ COMMON = "quiet", REFINED = "RARE", MASTERWORK = "LEGENDARY", ASTRAL = "MYTHIC" }
 
 -- A square tile: icon, corner text and a strip of words below.
 local function square(name: string, parent: Instance, props: Props.Props, options: { string }, look: any): Tile
@@ -362,8 +364,8 @@ function Tiles.gear(parent: Instance, props: Props.Props): Tile
 		icon = if def.slot == "WEAPON" then "WEAPON" else "CHARM",
 		text = `{if def.main == "CRIT_RATE" then "CRIT" else def.main} +{level}`,
 	})
-	-- Quality also shows as one, two or three marks, not only as a colour.
-	local marks = if def.quality == "COMMON" then 1 elseif def.quality == "REFINED" then 2 else 3
+	-- Quality also shows as one to four marks, not only as a colour.
+	local marks = table.find(GearData.QUALITIES, def.quality) :: number
 	for i = 1, marks do
 		local mark = Instance.new("Frame")
 		mark.Name = "Mark" .. i

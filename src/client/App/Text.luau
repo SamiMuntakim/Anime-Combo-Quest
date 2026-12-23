@@ -46,6 +46,7 @@ local ERRORS: { [string]: string } = {
 	-- Units and teams
 	UNIT_NOT_OWNED = "You don't have that unit yet.",
 	MAX_LEVEL = "This is already at the top level!",
+	AWAKEN_LEVEL = "This unit needs a higher level first.",
 	MAX_AWAKENING = "This unit is already fully awakened!",
 	BAD_INPUTS = "That didn't work. Please try again.",
 	BAD_NAME = "Pick a name from the list.",
@@ -100,6 +101,7 @@ local ERRORS: { [string]: string } = {
 	REVIVE_LIMIT = "You already used 3 revives in this run.",
 	NO_REVIVE = "You don't have a revive.",
 	-- Raids
+	TRIAL_LOCKED = "This set of trials opens a little later in the story.",
 	RAID_LOCKED = "Beat the last stage of Chapter 2 to join raids.",
 	RAID_FULL = "That party is full. Join another one or start your own!",
 	RAID_GONE = "That raid isn't open anymore. Pick another one!",

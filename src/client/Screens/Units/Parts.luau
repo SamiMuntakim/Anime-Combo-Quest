@@ -21,7 +21,7 @@ export type View = {
 	area: Frame, -- Parts.SIZE big, empty
 	play: (slot: string) -> (), -- the figure shows a move
 	try: (cosmeticId: string?) -> (), -- the figure wears a skin, to look at only
-	cheer: () -> (), -- something got better
+	cheer: (cue: string?) -> (), -- something got better; plays "levelup" or the given sound
 }
 
 local Parts = {}

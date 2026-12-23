@@ -114,6 +114,11 @@ return function(t)
 					"BRACE",
 					"CHARM",
 					"PROVOKE",
+					"FREEZE",
+					"SLEEP",
+					"MARK",
+					"TRICK",
+					"FIELD",
 				}
 			do
 				table.insert(needed, id)

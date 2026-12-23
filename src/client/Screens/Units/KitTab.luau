@@ -3,7 +3,6 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local BattleTheme = require("../../Battle/Theme")
 local Icons = require("../../Battle/Icons")
 local Kit = require("../../UI")
 local MoveText = require("../../Battle/MoveText")
@@ -84,15 +83,12 @@ function KitTab.draw(view: Parts.View)
 		})
 		if chase then
 			-- The states it waits for, and the one it leaves.
-			Kit.chase(row, unitId, { Position = UDim2.fromOffset(72, 51), size = 22 })
-			local on = {}
-			for _, trigger in move.triggers do
-				table.insert(on, BattleTheme.STATE_LABEL[trigger])
-			end
-			Kit.body(row, `Jumps in on {string.lower(table.concat(on, " or "))}`, {
+			local icons = Kit.chase(row, unitId, { Position = UDim2.fromOffset(72, 51), size = 22 })
+			local left = 80 + icons.Size.X.Offset
+			Kit.body(row, `Jumps in on {string.lower(MoveText.waitsFor(move))}`, {
 				Name = "When",
-				Position = UDim2.fromOffset(74 + (#on + 2) * 22, 51),
-				Size = UDim2.new(1, -84 - (#on + 2) * 22, 0, 22),
+				Position = UDim2.fromOffset(left, 51),
+				Size = UDim2.new(1, -10 - left, 0, 22),
 				TextSize = 14,
 				TextColor3 = Theme.MUTED,
 				TextYAlignment = Enum.TextYAlignment.Center,

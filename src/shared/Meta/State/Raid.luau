@@ -7,8 +7,8 @@ export type State = {
 	day: number, -- UTC day `done` belongs to
 	done: number, -- raids that paid that day
 	week: number, -- week `gems` belongs to
-	gems: { [string]: boolean }, -- difficulties that have paid their weekly gems
-	gearDay: number, -- last day a boss gave its Masterwork item
+	gems: { [string]: boolean }, -- difficulties that have paid their weekly bonus
+	gearDay: number, -- last day a boss gave its item
 	paid: { string }, -- ids of the last raids paid, newest last, so none pays twice
 }
 

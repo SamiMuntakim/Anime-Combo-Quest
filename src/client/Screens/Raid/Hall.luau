@@ -1,5 +1,5 @@
 --!strict
--- Before a raid: the boss of the week, the three difficulties with what they
+-- Before a raid: the boss of the week, the difficulties with what they
 -- pay, and the parties in this server that still have room.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,7 +23,8 @@ local Theme = Kit.Theme
 local Hall = {}
 
 local WIDE = 576
-local CARD = Vector2.new(184, 262)
+local GAP = 8
+local CARD = Vector2.new((WIDE + GAP) // #Raids.DIFFICULTIES - GAP, 262)
 local ROW = Vector2.new(536, 42)
 
 -- The hardest one the player's team is ready for, or else the first.
@@ -41,7 +42,7 @@ local function card(parent: Frame, index: number, difficulty: Raids.DifficultyDe
 	local best = suggested(power) == difficulty.id
 	local root = Kit.panel(parent, {
 		Name = difficulty.id,
-		Position = UDim2.fromOffset((index - 1) * (CARD.X + 12), 52),
+		Position = UDim2.fromOffset((index - 1) * (CARD.X + GAP), 52),
 		Size = UDim2.fromOffset(CARD.X, CARD.Y),
 		edge = if best then Theme.GOLD else nil,
 	})
@@ -66,23 +67,23 @@ local function card(parent: Frame, index: number, difficulty: Raids.DifficultyDe
 	local payout = Pay.best(boss, difficulty)
 	Kit.heading(root, "UP TO", {
 		Name = "UpTo",
-		Position = UDim2.fromOffset(16, 78),
-		Size = UDim2.fromOffset(150, 16),
+		Position = UDim2.fromOffset(12, 78),
+		Size = UDim2.fromOffset(CARD.X - 24, 16),
 		TextSize = Theme.SMALL,
 		TextColor3 = Theme.MUTED,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	})
-	Pay.row(root, payout, 14, 98, 80, 2)
+	Pay.row(root, payout, 10, 98, (CARD.X - 16) // 2, 2)
 	for i, extra in Pay.extras(payout) do
 		if i > 2 then
 			break
 		end
 		local y = 154 + (i - 1) * 22
-		Kit.icon(root, extra.icon, { Position = UDim2.fromOffset(16, y), Size = UDim2.fromOffset(20, 20), ZIndex = 3 })
+		Kit.icon(root, extra.icon, { Position = UDim2.fromOffset(12, y), Size = UDim2.fromOffset(20, 20), ZIndex = 3 })
 		Kit.body(root, extra.text, {
 			Name = "Extra" .. i,
-			Position = UDim2.fromOffset(42, y),
-			Size = UDim2.new(1, -50, 0, 20),
+			Position = UDim2.fromOffset(36, y),
+			Size = UDim2.new(1, -42, 0, 20),
 			TextSize = Theme.NOTE,
 			TextColor3 = Theme.GOLD,
 			TextYAlignment = Enum.TextYAlignment.Center,
@@ -93,7 +94,7 @@ local function card(parent: Frame, index: number, difficulty: Raids.DifficultyDe
 		Name = "Open",
 		Position = UDim2.fromOffset(10, CARD.Y - 58),
 		Size = UDim2.new(1, -20, 0, 50),
-		text = "OPEN RAID",
+		text = "OPEN",
 		textSize = Theme.LABEL,
 		kind = if best then "primary" else "secondary",
 		onPress = function(button)

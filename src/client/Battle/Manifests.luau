@@ -1,9 +1,9 @@
 --!strict
 -- Which art a unit is drawn with (docs/CONTRACTS.md §7). Most units have their
 -- own sheet in SpriteData, named by their visualManifestId. Three kinds borrow a
--- recoloured mob sheet instead: the enemies of later worlds (Battle/Worlds), units whose art isn't drawn yet, and units whose
--- art the live config has switched off (`disabledArt`), which works without a
--- new release.
+-- recoloured mob sheet instead: the enemies of later worlds (Battle/Worlds), units
+-- whose art isn't drawn yet, and units whose art the live config has switched off
+-- (`disabledArt`), which works without a new release.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -27,6 +27,23 @@ local STAND_INS: { [string]: Manifest } = {
 	venom_shade = borrow("redwake_viper", -150, 1.2, 1.2),
 	lotus_sage = borrow("redwake_surgeon", 30, 1.4, 1),
 	cherry_blossom_medic = borrow("redwake_tempest", 160, 0.9, 1.2),
+}
+
+-- Upcoming units wear these until they are released (`joined` in Data/Units), so
+-- there is nothing to take out here afterwards.
+local UPCOMING: { [string]: Manifest } = {
+	spiky_gold_warrior = borrow("duskveil_twin", 145, 1.6, 1.15),
+	azure_slime_king = borrow("redwake_captain", -130, 1, 1.1),
+	sand_gourd_guardian = borrow("redwake_corsair", -140, 0.9, 1.2),
+	shield_only_hero = borrow("redwake_guard", 100, 1, 0.9),
+	drowsy_elf_mage = borrow("redwake_tempest", 60, 0.3, 1.5),
+	bargain_day_hero = borrow("redwake_brute", 50, 1.1, 1.2),
+	butterfly_physician = borrow("redwake_viper", 25, 1.1, 1.6),
+	copy_eye_sensei = borrow("duskveil_trainee", -60, 0.7, 1.6),
+	one_boom_wizard = borrow("duskveil_sealer", 90, 1.2, 1.1),
+	gentle_tin_giant = borrow("duskveil_boulder", -60, 0.35, 1.3),
+	bamboo_muzzle_demon = borrow("duskveil_thorn", 60, 1, 1.2),
+	hairpin_healer = borrow("redwake_marksman", 10, 0.85, 1.25),
 }
 
 for _, world in Worlds do
@@ -58,7 +75,7 @@ function Manifests.borrowed(defId: string): Manifest?
 	if unit and disabled[defId] then
 		return FALLBACKS[unit.element]
 	end
-	return STAND_INS[defId]
+	return if unit and unit.upcoming then UPCOMING[defId] else STAND_INS[defId]
 end
 
 -- The folder in SpriteData that a unit or mob is drawn from.

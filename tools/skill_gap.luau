@@ -1,7 +1,8 @@
 --!strict
 -- What skill is worth.
---   lune run tools/skill_gap [battles=60]   thinking for yourself, against Auto
---   lune run tools/skill_gap order          the order of a team, against the story
+--   lune run tools/skill_gap [battles=60] [all]   thinking for yourself, against Auto
+--   lune run tools/skill_gap order                the order of a team, against the story
+-- `all` adds the upcoming units (Data/Units).
 -- Thinking: side A tries every legal action, rolls each forward a few rounds with
 -- the normal AI, and keeps the best. Side B is plain Auto. Compared with Auto vs
 -- Auto on the same seeds.
@@ -75,9 +76,14 @@ end
 -- Thinking
 ---------------------------------------------------------------------------
 
+local everyone = table.clone(Units.roster)
+if table.find(process.args, "all") then
+	table.move(Units.upcoming, 1, #Units.upcoming, #everyone + 1, everyone)
+end
+
 -- A random formation of the playable roster for each battle.
 local function formation(rng: any): { string }
-	local pool = table.clone(Units.roster)
+	local pool = table.clone(everyone)
 	local ids = {}
 	for _ = 1, 4 do
 		table.insert(ids, table.remove(pool, BattleSim.Rng.int(rng, 1, #pool)))

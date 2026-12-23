@@ -141,7 +141,7 @@ function Raid.rewardsLeft(p: Profile, ctx: Ctx): number
 	return math.max(0, Raids.REWARDED - done)
 end
 
--- Whether a win at this difficulty would pay the gems of the week.
+-- Whether a win at this difficulty would pay the bonus of the week.
 function Raid.weeklyLeft(p: Profile, ctx: Ctx, difficultyId: string): boolean
 	return p.raid.week ~= Calendar.week(ctx.now) or not p.raid.gems[difficultyId]
 end
@@ -183,8 +183,9 @@ function Raid.payout(
 			out.weekly = difficulty.weekly
 			table.insert(parts, difficulty.weekly)
 		end
-		if difficulty.gear and p.raid.gearDay ~= Calendar.day(ctx.now) then
-			local gear: Reward = { gear = { { defId = boss.gear.defId, secondary = boss.gear.secondary } } }
+		local drop = Raids.drop(boss, difficulty)
+		if drop and p.raid.gearDay ~= Calendar.day(ctx.now) then
+			local gear: Reward = { gear = { drop } }
 			out.gear = gear
 			table.insert(parts, gear)
 		end

@@ -1,19 +1,20 @@
 --!strict
 -- How strong an ordinary free player is, as one number: a step. Up to 30 it is
 -- the level of a team, with the gear and awakenings such a player has by then;
--- from 31 to 40 levels are done and gear and the last awakening go on. Grade is
--- always 0, because nothing may need duplicates (PRD D-05).
+-- from 31 to 40 levels wait at 30 while gear and the third awakening go on; from
+-- 41 the story has raised the level cap, and the level is the step less ten: 80
+-- is level 70, where chapter 10 begins. Grade is always 0, because nothing may
+-- need duplicates (PRD D-05).
 -- Tools and balance tests measure content against it.
 
 local BattleSim = require("../../src/shared/BattleSim")
-local Economy = require("../../src/shared/Data/Economy")
 local Gear = require("../../src/shared/Data/Gear")
 local Snapshot = require("../../src/shared/Content/Snapshot")
 local Stages = require("../../src/shared/Meta/Domains/Stages")
 
 local Ladder = {}
 
-Ladder.TOP = 40
+Ladder.TOP = 90
 
 -- From a step on: gear quality, its level, awakening.
 local STAGES = {
@@ -26,10 +27,16 @@ local STAGES = {
 	{ step = 33, quality = "masterwork", plus = 4, awakening = 3 },
 	{ step = 36, quality = "masterwork", plus = 7, awakening = 3 },
 	{ step = 40, quality = "masterwork", plus = 10, awakening = 3 },
+	{ step = 55, quality = "masterwork", plus = 10, awakening = 4 },
+	{ step = 60, quality = "astral", plus = 4, awakening = 4 },
+	{ step = 64, quality = "astral", plus = 6, awakening = 4 },
+	{ step = 70, quality = "astral", plus = 6, awakening = 5 },
+	{ step = 75, quality = "astral", plus = 8, awakening = 5 },
+	{ step = 80, quality = "astral", plus = 10, awakening = 5 },
 }
 
 function Ladder.options(step: number): Snapshot.UnitOptions
-	local out: Snapshot.UnitOptions = { level = math.min(step, Economy.LEVEL_CAP), awakening = 0, gear = {} }
+	local out: Snapshot.UnitOptions = { level = math.max(math.min(step, 30), step - 10), awakening = 0, gear = {} }
 	for _, stage in STAGES do
 		if step >= stage.step then
 			local gear: any = {}
@@ -76,7 +83,8 @@ function Ladder.play(team: any, stage: any, battles: number): Outcome
 	local shield = if stage.modifier then stage.modifier.shield else nil
 	local out: Outcome = { win = 0, flawless = 0, goal = 0, rounds = 0, hp = 0 }
 	for seed = 1, battles do
-		local state, log = BattleSim.run(team, enemies, seed * 7919, { opener = "A", secondSideShield = shield })
+		local state, log =
+			BattleSim.run(team, enemies, seed * 7919, { opener = "A", secondSideShield = shield, field = stage.field })
 		out.rounds += state.round / battles
 		if state.winner == "A" then
 			local lost, left = 0, 0
