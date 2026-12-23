@@ -267,7 +267,7 @@ function Fx.attach(
 	affected: { [string]: { any } } -- who the move gives each status (or "HEAL") to
 )
 	local sheet: Sprites.Sheet = actor.sprite
-	local scale = sheet.displaySize / sheet.cell
+	local scale = sheet.motionScale
 	local start = actor.pos
 	for _, event in clip.events do
 		local anim = sheet.effects[event.effect]
@@ -295,6 +295,7 @@ function Fx.attach(
 		end
 		from += (event.delay or 0) / 1000
 
+		local caught: { Vector2 } = {} -- `air`: where each target was hit
 		local labels: { ImageLabel } = {}
 		for i = 1, if under then #under else 1 do
 			local label = Instance.new("ImageLabel")
@@ -303,7 +304,7 @@ function Fx.attach(
 			label.BackgroundTransparency = 1
 			label.ImageContent = actor.effects
 			label.ResampleMode = Enum.ResamplerMode.Pixelated
-			label.Size = UDim2.fromOffset(sheet.displaySize, sheet.displaySize)
+			label.Size = UDim2.fromOffset(anim.display, anim.display)
 			label.Visible = false
 			label.ZIndex = if onScreen then 2 else 5
 			label.Parent = if held or onScreen or placement.behind then actor.root.Parent else self.layer
@@ -361,11 +362,15 @@ function Fx.attach(
 					local unit: any = (under or {})[i]
 					local pos = if onScreen
 						then Vector2.zero
+						elseif unit and placement.air then caught[i] or unit.pos
 						elseif unit then Vector2.new(unit.pos.X, unit.home.Y)
 						else (if placement.at == "START" then start else actor.pos) + Vector2.new(
-							(point[1] - sheet.cell / 2) * actor.look,
-							point[2] - sheet.feetY
+							(point[1] - sheet.motionCell / 2) * actor.look,
+							point[2] - sheet.motionFeet
 						) * scale
+					if placement.air then
+						caught[i] = pos
+					end
 					local spread = placement.spread
 					if spread and unit then
 						local apart = (Vector2.new(point[1], point[2]) - spread.center) * scale * spread.amount
@@ -377,14 +382,14 @@ function Fx.attach(
 						label.ZIndex = (unit or actor).root.ZIndex - 1
 					end
 					if held then
-						local size = sheet.displaySize * (frame.orbScale or 1)
+						local size = anim.display * (frame.orbScale or 1)
 						label.Size = UDim2.fromOffset(size, size)
 						label.ZIndex = if onScreen then 2 else actor.root.ZIndex + (if placement.front then 1 else -1)
 					elseif stages then
-						local size = sheet.displaySize * stages[index + 1].scale * grow
+						local size = anim.display * stages[index + 1].scale * grow
 						label.Size = UDim2.fromOffset(size, size)
 					elseif step then
-						local size = sheet.displaySize * step.scale * grow
+						local size = anim.display * step.scale * grow
 						label.Size = UDim2.fromOffset(size, size)
 						if onScreen then
 							label.ZIndex = 2
@@ -392,13 +397,7 @@ function Fx.attach(
 							placeBeam(label, actor, pos, targets, size)
 						end
 					end
-					Sprites.show(
-						label,
-						anim.start + (if step then step.cell else index),
-						sheet.cell,
-						sheet.effectColumns,
-						look
-					)
+					Sprites.showEffect(label, anim, if step then step.cell else index, look)
 				end
 				if a >= 1 then
 					label:Destroy()
@@ -422,7 +421,7 @@ function Fx.throw(self: Fx, actor: any, clip: MoveClip.Clip, event: MoveClip.Eff
 	label.BackgroundTransparency = 1
 	label.ImageContent = actor.effects
 	label.ResampleMode = Enum.ResamplerMode.Pixelated
-	local size = sheet.displaySize * (event.scale or 1)
+	local size = anim.display * (event.scale or 1)
 	label.Size = UDim2.fromOffset(size, size)
 	label.Visible = false
 	label.ZIndex = 5
@@ -434,15 +433,15 @@ function Fx.throw(self: Fx, actor: any, clip: MoveClip.Clip, event: MoveClip.Eff
 		label.Visible = a < 1 and now >= from and actor.clip == clip
 		if label.Visible then
 			local start = actor.pos
-				+ Vector2.new((pin[1] - sheet.cell / 2) * actor.look, pin[2] - sheet.feetY)
-					* (sheet.displaySize / sheet.cell)
+				+ Vector2.new((pin[1] - sheet.motionCell / 2) * actor.look, pin[2] - sheet.motionFeet)
+					* sheet.motionScale
 			local lying = target.pose == "KNOCKDOWN" or target.pose == "KO"
 			local goal = target.pos - Vector2.new(0, if lying then 18 else 52)
 			local pos = start:Lerp(goal, (now - from) / flight)
 			label.Position = UDim2.fromOffset(pos.X, pos.Y)
 			label.Rotation = math.deg(math.atan2(goal.Y - start.Y, math.abs(goal.X - start.X))) * actor.look
 			local index = math.floor((now - from) * 1000 / anim.ms) % anim.count
-			Sprites.show(label, anim.start + index, sheet.cell, sheet.effectColumns, actor.look)
+			Sprites.showEffect(label, anim, index, actor.look)
 		end
 		if a >= 1 then
 			label:Destroy()
@@ -460,14 +459,37 @@ function Fx.once(self: Fx, actor: any, effect: string, pos: Vector2, scale: numb
 	label.BackgroundTransparency = 1
 	label.ImageContent = actor.effects
 	label.ResampleMode = Enum.ResamplerMode.Pixelated
-	local size = sheet.displaySize * (scale or 1)
+	local size = anim.display * (scale or 1)
 	label.Size = UDim2.fromOffset(size, size)
 	label.Position = UDim2.fromOffset(pos.X, pos.Y)
 	label.ZIndex = 5
 	label.Parent = self.layer
 	self.clock:animate(anim.count * anim.ms / 1000, "linear", function(a)
 		local index = math.min(math.floor(a * anim.count), anim.count - 1)
-		Sprites.show(label, anim.start + index, sheet.cell, sheet.effectColumns, 1)
+		Sprites.showEffect(label, anim, index, 1)
+		if a >= 1 then
+			label:Destroy()
+		end
+	end)
+end
+
+-- Plays the pictures of a unit leaving a form (Sprites.revert), where `body` stands.
+function Fx.revert(self: Fx, sheet: Sprites.Sheet, feet: Vector2, look: number, body: Frame)
+	local pictures = sheet.revert :: Sprites.Revert
+	local size = pictures.cell * sheet.motionScale
+	local label = Instance.new("ImageLabel")
+	label.Name = "Revert"
+	label.AnchorPoint = Vector2.new(0.5, pictures.feetY / pictures.cell)
+	label.BackgroundTransparency = 1
+	label.ImageContent = Sprites.revert(sheet)
+	label.ResampleMode = Enum.ResamplerMode.Pixelated
+	label.Size = UDim2.fromOffset(size, size)
+	label.Position = UDim2.fromOffset(feet.X, feet.Y)
+	label.ZIndex = body.ZIndex
+	label.Parent = body.Parent
+	self.clock:animate(pictures.count * pictures.ms / 1000, "linear", function(a)
+		local index = math.min(math.floor(a * pictures.count), pictures.count - 1)
+		Sprites.show(label, index, pictures.cell, pictures.columns, look)
 		if a >= 1 then
 			label:Destroy()
 		end
@@ -477,7 +499,7 @@ end
 -- Shows a clip's clones: extra copies of the caster's own frames around it.
 function Fx.clones(self: Fx, actor: any, clip: MoveClip.Clip)
 	local sheet: Sprites.Sheet = actor.sprite
-	local scale = sheet.displaySize / sheet.cell
+	local scale = sheet.motionScale
 	local began = self.clock.now
 	for _, clone in clip.clones or {} do
 		local label = Instance.new("ImageLabel")
@@ -499,7 +521,7 @@ function Fx.clones(self: Fx, actor: any, clip: MoveClip.Clip)
 					actor.pos.Y + clone.offset[2] * scale
 				)
 				label.ZIndex = actor.root.ZIndex - 2
-				Sprites.show(label, clone.cell, sheet.cell, sheet.columns, actor.look)
+				Sprites.showBody(label, clone.cell, sheet, actor.look)
 			end
 			if a >= 1 then
 				label:Destroy()

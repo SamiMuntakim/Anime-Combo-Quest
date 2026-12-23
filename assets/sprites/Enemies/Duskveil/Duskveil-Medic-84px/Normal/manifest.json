@@ -1,0 +1,227 @@
+{
+  "unit": "duskveil_medic",
+  "cell": [
+    128,
+    128
+  ],
+  "pivot": [
+    64,
+    116
+  ],
+  "atlas": {
+    "idle": [
+      "body",
+      0,
+      2
+    ],
+    "dash": [
+      "body",
+      1,
+      2
+    ],
+    "hurt": [
+      "body",
+      2,
+      1
+    ],
+    "airborne": [
+      "body",
+      3,
+      1
+    ],
+    "knockback": [
+      "body",
+      4,
+      1
+    ],
+    "knockdown": [
+      "body",
+      5,
+      1
+    ],
+    "ko": [
+      "body",
+      6,
+      1
+    ],
+    "attack": [
+      "body",
+      7,
+      3
+    ],
+    "renew": [
+      "fx",
+      0,
+      4
+    ]
+  },
+  "fxCell": 186,
+  "scale": 2,
+  "displaySize": 176.7619,
+  "standingHeight": 114,
+  "anchors": {
+    "3": [
+      6,
+      0
+    ]
+  },
+  "slots": {
+    "ATTACK": "attack"
+  },
+  "timeline": {
+    "cell": 128,
+    "feet": [
+      64,
+      116
+    ],
+    "body": {
+      "idle": {
+        "start": 0,
+        "loop": true,
+        "frames": [
+          {
+            "ms": 250
+          },
+          {
+            "ms": 250
+          }
+        ],
+        "clones": []
+      },
+      "dash": {
+        "start": 2,
+        "loop": true,
+        "frames": [
+          {
+            "ms": 100
+          },
+          {
+            "ms": 100
+          }
+        ],
+        "clones": []
+      },
+      "hurt": {
+        "start": 4,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 150
+          }
+        ],
+        "clones": []
+      },
+      "airborne": {
+        "start": 5,
+        "loop": true,
+        "frames": [
+          {
+            "ms": 200
+          }
+        ],
+        "clones": []
+      },
+      "knockback": {
+        "start": 6,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 200
+          }
+        ],
+        "clones": []
+      },
+      "knockdown": {
+        "start": 7,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 300
+          }
+        ],
+        "clones": []
+      },
+      "ko": {
+        "start": 8,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 600
+          }
+        ],
+        "clones": []
+      },
+      "attack": {
+        "start": 9,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 100
+          },
+          {
+            "ms": 150,
+            "hand": [
+              77,
+              63
+            ],
+            "hit": true
+          },
+          {
+            "ms": 150
+          }
+        ],
+        "events": [
+          {
+            "effect": "renew",
+            "first": 2,
+            "pin": [
+              64,
+              116
+            ],
+            "angle": 0,
+            "track": [
+              {
+                "ms": 50,
+                "cell": 0,
+                "x": 64,
+                "y": 116,
+                "scale": 0.95
+              },
+              {
+                "ms": 50,
+                "cell": 1,
+                "x": 64,
+                "y": 116,
+                "scale": 0.95
+              },
+              {
+                "ms": 50,
+                "cell": 2,
+                "x": 64,
+                "y": 116,
+                "scale": 0.95
+              },
+              {
+                "ms": 50,
+                "cell": 3,
+                "x": 64,
+                "y": 116,
+                "scale": 0.95
+              }
+            ],
+            "last": 3
+          }
+        ],
+        "clones": []
+      }
+    },
+    "effects": {
+      "renew": {
+        "start": 0,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      }
+    }
+  }
+}

@@ -1,0 +1,953 @@
+{
+  "unit": "orange_fox_ninja",
+  "cell": [
+    128,
+    128
+  ],
+  "pivot": [
+    64,
+    116
+  ],
+  "atlas": {
+    "idle": [
+      "body",
+      0,
+      4
+    ],
+    "chase": [
+      "body",
+      1,
+      8
+    ],
+    "attack": [
+      "body",
+      2,
+      6
+    ],
+    "skill": [
+      "body",
+      3,
+      10
+    ],
+    "ult": [
+      "body",
+      4,
+      14
+    ],
+    "dash": [
+      "body",
+      5,
+      2
+    ],
+    "hurt": [
+      "body",
+      6,
+      1
+    ],
+    "airborne": [
+      "body",
+      7,
+      2
+    ],
+    "knockdown": [
+      "body",
+      8,
+      1
+    ],
+    "knockback": [
+      "body",
+      9,
+      1
+    ],
+    "ko": [
+      "body",
+      10,
+      1
+    ],
+    "lift": [
+      "fx",
+      0,
+      4
+    ],
+    "launch": [
+      "fx",
+      1,
+      4
+    ],
+    "sweep": [
+      "fx",
+      2,
+      4
+    ],
+    "spark": [
+      "fx",
+      3,
+      4
+    ],
+    "smoke": [
+      "fx",
+      4,
+      4
+    ],
+    "crash": [
+      "fx",
+      5,
+      4
+    ],
+    "orb": [
+      "fx",
+      6,
+      4
+    ],
+    "nova": [
+      "fx",
+      7,
+      4
+    ]
+  },
+  "fxCell": 180,
+  "scale": 2,
+  "displaySize": 182.85714,
+  "standingHeight": 118,
+  "anchors": {},
+  "slots": {
+    "ATTACK": "attack",
+    "SKILL": "skill",
+    "CHASE": "chase",
+    "ULT": "ult"
+  },
+  "timeline": {
+    "cell": 128,
+    "feet": [
+      64,
+      116
+    ],
+    "body": {
+      "idle": {
+        "start": 0,
+        "loop": true,
+        "frames": [
+          {
+            "ms": 200
+          },
+          {
+            "ms": 200
+          },
+          {
+            "ms": 200
+          },
+          {
+            "ms": 200
+          }
+        ]
+      },
+      "chase": {
+        "start": 4,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 50,
+            "hand": [
+              69,
+              115
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              87,
+              84
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              78,
+              76
+            ],
+            "hit": true
+          },
+          {
+            "ms": 100,
+            "hand": [
+              78,
+              79
+            ],
+            "hit": true
+          },
+          {
+            "ms": 50,
+            "hand": [
+              68,
+              86
+            ]
+          },
+          {
+            "ms": 200,
+            "hand": [
+              48,
+              83
+            ],
+            "hit": true
+          },
+          {
+            "ms": 100,
+            "hand": [
+              46,
+              87
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              70,
+              114
+            ]
+          }
+        ],
+        "clones": [
+          {
+            "first": 2,
+            "last": 3,
+            "cell": 5,
+            "offset": [
+              0,
+              -23
+            ]
+          },
+          {
+            "first": 2,
+            "last": 3,
+            "cell": 5,
+            "offset": [
+              15,
+              5
+            ]
+          }
+        ],
+        "events": [
+          {
+            "effect": "lift",
+            "first": 2,
+            "last": 3,
+            "pin": [
+              73,
+              81
+            ],
+            "angle": 0
+          },
+          {
+            "effect": "lift",
+            "first": 4,
+            "last": 6,
+            "pin": [
+              97,
+              85
+            ],
+            "angle": 0
+          },
+          {
+            "effect": "launch",
+            "first": 6,
+            "last": 6,
+            "pin": [
+              81,
+              40
+            ],
+            "angle": 0
+          }
+        ]
+      },
+      "attack": {
+        "start": 12,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 100,
+            "hand": [
+              66,
+              79
+            ]
+          },
+          {
+            "ms": 50,
+            "hand": [
+              79,
+              93
+            ]
+          },
+          {
+            "ms": 50,
+            "hand": [
+              77,
+              79
+            ],
+            "hit": true
+          },
+          {
+            "ms": 150,
+            "hand": [
+              76,
+              77
+            ],
+            "hit": true
+          },
+          {
+            "ms": 50,
+            "hand": [
+              76,
+              76
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              74,
+              87
+            ]
+          }
+        ],
+        "clones": [
+          {
+            "first": 2,
+            "last": 2,
+            "cell": 13,
+            "offset": [
+              -24,
+              0
+            ]
+          },
+          {
+            "first": 3,
+            "last": 4,
+            "cell": 7,
+            "offset": [
+              -7,
+              12
+            ]
+          },
+          {
+            "first": 5,
+            "last": 5,
+            "cell": 17,
+            "offset": [
+              -24,
+              0
+            ]
+          }
+        ],
+        "events": [
+          {
+            "effect": "sweep",
+            "first": 3,
+            "last": 4,
+            "pin": [
+              90,
+              97
+            ],
+            "angle": 0
+          },
+          {
+            "effect": "spark",
+            "first": 3,
+            "last": 4,
+            "pin": [
+              90,
+              97
+            ],
+            "angle": 0
+          },
+          {
+            "effect": "spark",
+            "first": 4,
+            "last": 5,
+            "pin": [
+              98,
+              83
+            ],
+            "angle": 0
+          }
+        ]
+      },
+      "skill": {
+        "start": 18,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 100,
+            "hand": [
+              77,
+              95
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              64,
+              83
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              85,
+              81
+            ]
+          },
+          {
+            "ms": 50,
+            "hand": [
+              53,
+              87
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              68,
+              113
+            ],
+            "hit": true
+          },
+          {
+            "ms": 100,
+            "hand": [
+              84,
+              73
+            ],
+            "hit": true
+          },
+          {
+            "ms": 100,
+            "hand": [
+              89,
+              82
+            ],
+            "hit": true
+          },
+          {
+            "ms": 100,
+            "hand": [
+              67,
+              54
+            ]
+          },
+          {
+            "ms": 150,
+            "hand": [
+              70,
+              114
+            ],
+            "hit": true
+          },
+          {
+            "ms": 100,
+            "hand": [
+              78,
+              84
+            ]
+          }
+        ],
+        "clones": [
+          {
+            "first": 3,
+            "last": 4,
+            "cell": 42,
+            "offset": [
+              -30,
+              0
+            ]
+          },
+          {
+            "first": 3,
+            "last": 4,
+            "cell": 5,
+            "offset": [
+              5,
+              -27
+            ]
+          },
+          {
+            "first": 5,
+            "last": 5,
+            "cell": 7,
+            "offset": [
+              0,
+              12
+            ]
+          },
+          {
+            "first": 5,
+            "last": 5,
+            "cell": 6,
+            "offset": [
+              -21,
+              -16
+            ]
+          },
+          {
+            "first": 6,
+            "last": 6,
+            "cell": 24,
+            "offset": [
+              0,
+              -19
+            ]
+          },
+          {
+            "first": 6,
+            "last": 7,
+            "cell": 8,
+            "offset": [
+              -32,
+              -12
+            ]
+          },
+          {
+            "first": 7,
+            "last": 8,
+            "cell": 25,
+            "offset": [
+              14,
+              -14
+            ]
+          },
+          {
+            "first": 8,
+            "last": 9,
+            "cell": 26,
+            "offset": [
+              -23,
+              -6
+            ]
+          },
+          {
+            "first": 8,
+            "last": 9,
+            "cell": 26,
+            "offset": [
+              23,
+              -8
+            ]
+          }
+        ],
+        "events": [
+          {
+            "effect": "smoke",
+            "first": 3,
+            "last": 5,
+            "pin": [
+              32,
+              80
+            ],
+            "angle": 0
+          },
+          {
+            "effect": "smoke",
+            "first": 4,
+            "last": 6,
+            "pin": [
+              76,
+              42
+            ],
+            "angle": 0
+          },
+          {
+            "effect": "spark",
+            "first": 5,
+            "last": 6,
+            "pin": [
+              97,
+              97
+            ],
+            "angle": 0
+          },
+          {
+            "effect": "spark",
+            "first": 6,
+            "last": 7,
+            "pin": [
+              89,
+              63
+            ],
+            "angle": 0
+          },
+          {
+            "effect": "spark",
+            "first": 7,
+            "last": 8,
+            "pin": [
+              89,
+              82
+            ],
+            "angle": 0
+          },
+          {
+            "effect": "crash",
+            "first": 9,
+            "last": 10,
+            "pin": [
+              70,
+              91
+            ],
+            "angle": 0
+          }
+        ]
+      },
+      "ult": {
+        "start": 28,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 150,
+            "hand": [
+              67,
+              81
+            ]
+          },
+          {
+            "ms": 150,
+            "hand": [
+              55,
+              91
+            ],
+            "orb": [
+              53,
+              89
+            ],
+            "orbScale": 0.2
+          },
+          {
+            "ms": 150,
+            "hand": [
+              49,
+              93
+            ],
+            "orb": [
+              46,
+              90
+            ],
+            "orbScale": 0.31
+          },
+          {
+            "ms": 150,
+            "hand": [
+              46,
+              92
+            ],
+            "orb": [
+              41,
+              87
+            ],
+            "orbScale": 0.44
+          },
+          {
+            "ms": 150,
+            "hand": [
+              44,
+              95
+            ],
+            "orb": [
+              38,
+              89
+            ],
+            "orbScale": 0.56
+          },
+          {
+            "ms": 200,
+            "hand": [
+              46,
+              75
+            ],
+            "orb": [
+              38,
+              67
+            ],
+            "orbScale": 0.7
+          },
+          {
+            "ms": 250,
+            "hand": [
+              50,
+              64
+            ],
+            "orb": [
+              40,
+              54
+            ],
+            "orbScale": 0.87
+          },
+          {
+            "ms": 100,
+            "hand": [
+              48,
+              97
+            ],
+            "orb": [
+              39,
+              88
+            ],
+            "orbScale": 0.8
+          },
+          {
+            "ms": 100,
+            "hand": [
+              62,
+              90
+            ],
+            "orb": [
+              55,
+              83
+            ],
+            "orbScale": 0.68
+          },
+          {
+            "ms": 100,
+            "hand": [
+              94,
+              80
+            ],
+            "orb": [
+              105,
+              80
+            ],
+            "orbScale": 0.84
+          },
+          {
+            "ms": 300,
+            "hand": [
+              96,
+              79
+            ],
+            "hit": true,
+            "orb": [
+              109,
+              79
+            ],
+            "orbScale": 1
+          },
+          {
+            "ms": 150,
+            "hand": [
+              98,
+              84
+            ],
+            "orb": [
+              110,
+              84
+            ],
+            "orbScale": 0.92
+          },
+          {
+            "ms": 150,
+            "hand": [
+              64,
+              114
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              76,
+              94
+            ]
+          }
+        ],
+        "clones": [
+          {
+            "first": 2,
+            "last": 2,
+            "cell": 5,
+            "offset": [
+              -39,
+              6
+            ]
+          },
+          {
+            "first": 3,
+            "last": 3,
+            "cell": 5,
+            "offset": [
+              -49,
+              6
+            ]
+          },
+          {
+            "first": 4,
+            "last": 4,
+            "cell": 5,
+            "offset": [
+              -56,
+              6
+            ]
+          },
+          {
+            "first": 5,
+            "last": 5,
+            "cell": 5,
+            "offset": [
+              -62,
+              6
+            ]
+          },
+          {
+            "first": 6,
+            "last": 6,
+            "cell": 5,
+            "offset": [
+              -64,
+              -5
+            ]
+          },
+          {
+            "first": 7,
+            "last": 7,
+            "cell": 5,
+            "offset": [
+              -66,
+              -16
+            ]
+          },
+          {
+            "first": 8,
+            "last": 8,
+            "cell": 5,
+            "offset": [
+              -66,
+              6
+            ]
+          }
+        ],
+        "events": [
+          {
+            "effect": "nova",
+            "first": 11,
+            "last": 11,
+            "pin": [
+              157,
+              79
+            ],
+            "angle": 0
+          },
+          {
+            "effect": "orb",
+            "first": 2,
+            "last": 12,
+            "pin": "orb",
+            "angle": 0
+          }
+        ]
+      },
+      "dash": {
+        "start": 42,
+        "loop": true,
+        "frames": [
+          {
+            "ms": 100
+          },
+          {
+            "ms": 100
+          }
+        ]
+      },
+      "hurt": {
+        "start": 44,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 150
+          }
+        ]
+      },
+      "airborne": {
+        "start": 45,
+        "loop": true,
+        "frames": [
+          {
+            "ms": 150
+          },
+          {
+            "ms": 150
+          }
+        ]
+      },
+      "knockdown": {
+        "start": 47,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 300
+          }
+        ]
+      },
+      "knockback": {
+        "start": 48,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 200
+          }
+        ]
+      },
+      "ko": {
+        "start": 49,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 600
+          }
+        ]
+      }
+    },
+    "effects": {
+      "lift": {
+        "start": 0,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "launch": {
+        "start": 4,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "sweep": {
+        "start": 8,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "spark": {
+        "start": 12,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "smoke": {
+        "start": 16,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "crash": {
+        "start": 20,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "orb": {
+        "start": 24,
+        "count": 4,
+        "ms": 50,
+        "loop": true
+      },
+      "nova": {
+        "start": 28,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      }
+    }
+  }
+}

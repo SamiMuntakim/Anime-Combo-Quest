@@ -1,6 +1,7 @@
 """Draws the battle HUD's pixel icons and works out crops for move icons.
 
     python tools/ui/draw_icons.py [preview.png]
+    python tools/ui/draw_icons.py --portraits-only
 
 Writes src/client/Battle/IconData.luau. Status, combo-state and element glyphs
 are drawn below; move icons and portraits come from each unit's own sprite
@@ -202,6 +203,20 @@ ttwwwtT...t
 ....twwtT
 ..ttwtT
 .ttT""",
+    "BRACE": """
+.wwww
+..wwwWK
+....wwWK..y
+.....wwWKo
+.....wwWWKyo
+......wwWKYyy
+......wwWKwwYy
+......wwWKYyy
+.....wwWWKyo
+.....wwWKo
+....wwWK..y
+..wwwWK
+.wwww""",
     "HIGH_FLOAT": """
 ......Y
 .....YwY
@@ -603,6 +618,7 @@ MINIS = {
     "CHARM": "..y.y.y..|..yyyyy..|.........|.mm...mm.|mwwm.mmmm|mwmmmmmmm|.mmmmmmm.|...mmm...|....m....",
     "PROVOKE": ".rr...rr.|rr.....rr|r..rrr..r|...rrr...|...rrr...|...rrr...|r..rrr..r|rr.....rr|.rr...rr.",
     "DODGE": "b...b....|.b...b...|..b...b..|...b...b.|....b...b|...b...b.|..b...b..|.b...b...|b...b....",
+    "BRACE": ".www.....|..wwW....|...wwW.y.|...wwWy..|...wwWyyy|...wwWy..|...wwW.y.|..wwW....|.www.....",
     "ATTACK_UP": "....g....|...ggg...|..ggggg..|.ggggggg.|ggggggggg|...ggg...|...ggg...|...ggg...|...ggg...",
     "ATTACK_DOWN": "...rrr...|...rrr...|...rrr...|...rrr...|rrrrrrrrr|.rrrrrrr.|..rrrrr..|...rrr...|....r....",
     "DEFENSE_UP": "ggggggggg|gggg.gggg|ggg...ggg|gg.....gg|gggg.gggg|.ggg.ggg.|.ggggggg.|..ggggg..|....g....",
@@ -646,30 +662,52 @@ MOVES = {
         "ATTACK": ("jet", 1, None), "SKILL": ("flurry", 3, None), "ULT": ("fist", 2, None),
         "CHASE": ("launch", 1, None), "PASSIVE": ("wake", 3, None),
     },
+    "black_wolf": {
+        "ATTACK": ("sweep", 2, None), "SKILL": ("ascent", 2, None), "ULT": ("eclipse", 2, None),
+        "CHASE": ("shrapnel", 2, None), "PASSIVE": ("maw", 2, None),
+    },
     "jade_empress": {
         "ATTACK": ("heart", 3, None), "SKILL": ("camellia", 4, None), "ULT": ("aegis", 2, None),
         "CHASE": ("silk", 2, None), "PASSIVE": ("charm", 3, None),
     },
 }
-PORTRAIT = 26  # sprite pixels
-# Top left of each face, 12 pixels square, for the turn order.
-FACES = {
-    "yellow_flash": (56, 62), "lightning_avenger": (58, 62), "orange_fox_ninja": (58, 63), "crimson_crow": (58, 60),
-    "limitless_frost": (58, 61), "shrine_tyrant": (57, 57), "tidebreaker": (57, 61),
-    "jade_empress": (57, 58), "redwake_deckhand": (61, 63), "redwake_corsair": (59, 59), "redwake_viper": (61, 64),
-    "redwake_marksman": (60, 63), "redwake_tempest": (61, 63), "redwake_surgeon": (60, 61), "redwake_brute": (61, 54),
-    "redwake_guard": (62, 63), "redwake_headsman": (61, 57), "redwake_captain": (59, 59),
-    "duskveil_trainee": (61, 63), "duskveil_smoke": (61, 64), "duskveil_twin": (58, 63), "duskveil_sealer": (61, 63),
-    "duskveil_medic": (60, 61), "duskveil_thorn": (59, 59), "duskveil_boulder": (61, 54), "duskveil_cleaver": (61, 57),
-    "duskveil_umbra": (61, 60),
+# In the first idle frame, aim the card at the head rather than the full
+# silhouette (capes, swords and off-centre stances skew its bounding box).
+# Portrait centre X, face centre X and face centre Y relative to the hairline.
+HEADS = {
+    "yellow_flash": (67, 68, 15), "lightning_avenger": (67, 68, 15),
+    "orange_fox_ninja": (67, 67, 17), "crimson_crow": (65, 68, 13),
+    "limitless_frost": (64, 66, 13), "shrine_tyrant": (64, 66, 11),
+    "tidebreaker": (64, 67, 15), "jade_empress": (64, 64, 10),
+    "black_wolf": (66, 68, 14), "awakened_wolf": (66, 69, 14),
+    "redwake_deckhand": (68, 69, 14), "redwake_corsair": (67, 66, 13),
+    "redwake_viper": (66, 68, 15), "redwake_marksman": (66, 66, 14),
+    "redwake_tempest": (66, 68, 19), "redwake_surgeon": (67, 68, 15),
+    "redwake_brute": (70, 70, 10), "redwake_guard": (69, 71, 16),
+    "redwake_headsman": (67, 68, 16), "redwake_captain": (64, 66, 18),
+    "duskveil_trainee": (66, 67, 14), "duskveil_smoke": (65, 66, 15),
+    "duskveil_twin": (67, 67, 17), "duskveil_sealer": (66, 68, 19),
+    "duskveil_medic": (67, 68, 15), "duskveil_thorn": (67, 66, 13),
+    "duskveil_boulder": (70, 70, 10), "duskveil_cleaver": (67, 68, 16),
+    "duskveil_umbra": (68, 69, 14),
+    "raid_basalt": (66, 68, 24), "raid_wildroot": (65, 66, 27),
+    "raid_redmoon": (65, 66, 25),
 }
-# Raid bosses are drawn twice as big: x, y and size of the head with its horns,
-# then x, y and size of the face.
-BOSSES = {
-    "raid_basalt": (96, 68, 66, 122, 106, 26),
-    "raid_wildroot": (92, 84, 68, 120, 124, 26),
-    "raid_redmoon": (96, 68, 68, 120, 112, 26),
-}
+
+
+def portraits(shots):
+    lines = []
+    for unit, (center, fx, fy) in HEADS.items():
+        body = cell_of(read_sheet(SPRITES / unit / "Body.luau"), 0)
+        top = body.getbbox()[1]
+        size, face = (48, 16) if unit.startswith("raid_") else (38, 18)
+        x, y = center - size // 2, top - 4
+        face_x, face_y = fx - face // 2, top + fy - face // 2
+        lines.append(
+            f"\t\t{unit} = {{ x = {x}, y = {y}, size = {size}, faceX = {face_x}, faceY = {face_y}, faceSize = {face} }},"
+        )
+        shots.append(body.crop((x, y, x + size, y + size)))
+    return lines
 
 
 def read_sheet(path):
@@ -759,11 +797,11 @@ def sheet_lines(name, image, cell):
     return out + ["\t\t},", f'\t\tpixels = "{pixels}",']
 
 
-def square(box):
+def square(box, side):
     x0, y0, x1, y1 = box
-    size = min(max(x1 - x0, y1 - y0) + 2, 128)
-    x = min(max((x0 + x1 - size) // 2, 0), 128 - size)
-    y = min(max((y0 + y1 - size) // 2, 0), 128 - size)
+    size = min(max(x1 - x0, y1 - y0) + 2, side)
+    x = min(max((x0 + x1 - size) // 2, 0), side - size)
+    y = min(max((y0 + y1 - size) // 2, 0), side - size)
     return x, y, size
 
 
@@ -809,9 +847,19 @@ def main():
         info = info[info.rindex("\teffects = {"):]
         for column, slot in enumerate(slots):
             effect, stage, crop = art[slot]
-            index = int(re.search(rf"\b{effect} = \{{ start = (\d+)", info)[1]) + stage - 1
-            cell = cell_of(effects, index)
-            x, y, size = crop or square(cell.getbbox())
+            # Effects use per-clip square regions in the 84px importer.
+            block = re.search(rf"\b{effect}\s*=\s*\{{(.*?)\bpixels = (\d+),\s*display = ([.\d]+)", info, re.S)
+            rects = re.findall(r"\{\s*(\d+),\s*(\d+)\s*\}", block[1])
+            left, top = map(int, rects[stage-1])
+            side = int(block[2])
+            cell = effects.crop((left, top, left+side, top+side))
+            if crop:
+                # Hand-picked crops use the old 128px logical coordinate space.
+                scale = 2 * side / float(block[3])
+                x, y = (round(side/2 + (v-64)*scale) for v in crop[:2])
+                size = round(crop[2]*scale)
+            else:
+                x, y, size = square(cell.getbbox(), side)
             icon = shrink(cell.crop((x, y, x + size, y + size)))
             small.paste(icon, (column * SMALL, row * SMALL))
             shots.append(icon)
@@ -822,18 +870,7 @@ def main():
     out += ["\t\trows = {"] + [f"\t\t\t{unit} = {i}," for i, unit in enumerate(MOVES)] + ["\t\t},"]
     out += ["\t\tcolumns = {"] + [f"\t\t\t{slot} = {i}," for i, slot in enumerate(slots)] + ["\t\t},"]
     out += ["\t},", "\t-- Head of each unit in its Body sheet (first idle frame): shoulders up, and the face alone.", "\tportraits = {"]
-    for unit in FACES:
-        body = cell_of(read_sheet(SPRITES / unit / "Body.luau"), 0)
-        top = body.getbbox()[1]
-        x0, _, x1, _ = body.crop((0, top, 128, top + 16)).getbbox()
-        x, y = (x0 + x1 - PORTRAIT) // 2, top - 2
-        face_x, face_y = FACES[unit]
-        out.append(f"\t\t{unit} = {{ x = {x}, y = {y}, size = {PORTRAIT}, faceX = {face_x}, faceY = {face_y} }},")
-        shots.append(body.crop((x, y, x + PORTRAIT, y + PORTRAIT)))
-    for unit, (x, y, size, face_x, face_y, face) in BOSSES.items():
-        out.append(
-            f"\t\t{unit} = {{ x = {x}, y = {y}, size = {size}, faceX = {face_x}, faceY = {face_y}, faceSize = {face} }},"
-        )
+    out += portraits(shots)
     out += ["\t},", "}", ""]
     (ROOT / "src/client/Battle/IconData.luau").write_text("\n".join(out), encoding="utf-8", newline="\n")
 
@@ -847,4 +884,11 @@ def main():
         view.save(sys.argv[1])
 
 
-main()
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--portraits-only"]:
+        path = ROOT / "src/client/Battle/IconData.luau"
+        prefix, marker, _ = path.read_text(encoding="utf-8").partition("\tportraits = {\n")
+        assert marker
+        path.write_text(prefix + marker + "\n".join(portraits([])) + "\n\t},\n}\n", encoding="utf-8", newline="\n")
+    else:
+        main()

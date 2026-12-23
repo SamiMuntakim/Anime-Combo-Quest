@@ -66,7 +66,8 @@ function MoveText.describe(move: any): string
 	local where = TARGET_TEXT[move.target or ""] or ""
 	for _, e in move.effects do
 		if e.op == "DAMAGE" then
-			local text = `{percent(e.mult)} damage{where}`
+			local whom = if e.scope == "PRIMARY" then "" elseif e.scope == "OTHERS" then " to the others" else where
+			local text = `{percent(e.mult)} damage{whom}`
 			if e.ignoreDef then
 				text ..= ", ignores Defense"
 			end
@@ -89,6 +90,8 @@ function MoveText.describe(move: any): string
 			table.insert(parts, `Strips {e.count or 1} buff{if (e.count or 1) > 1 then "s" else ""}`)
 		elseif e.op == "COMBO" then
 			table.insert(parts, Theme.STATE_LABEL[e.state])
+		elseif e.note then
+			table.insert(parts, e.note)
 		elseif OP_TEXT[e.op] then
 			table.insert(parts, OP_TEXT[e.op])
 		end

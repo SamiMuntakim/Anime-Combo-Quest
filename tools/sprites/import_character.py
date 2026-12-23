@@ -1,13 +1,11 @@
-"""Turns assets/characters/<unit_id>/ into the sprite data the game reads.
+"""Build Roblox sprites from the Heroes and Enemies folders in assets/sprites.
 
-    python tools/sprites/import_character.py lightning_avenger
+    python tools/sprites/import_character.py jade_empress
+    python tools/sprites/import_character.py --all
 
-Reads Body/, Effects/ and Timeline.json (or manifest.json, the other pack
-format: row-based atlas, clones, 50 ms ticks). PACKS lists units whose art is in
-another folder. Writes SpriteData/<unit_id>/:
-init.luau (clips, timings, attachment points) plus Body.luau and Effects.luau
-(run-length encoded pixels). No upload is needed to preview in Studio.
+The manifest conversion helpers also support the original art generators.
 """
+import resolution84
 import json
 import shutil
 import subprocess
@@ -19,8 +17,8 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-COLUMNS = 8
 SCALE = 2  # 1 sprite pixel = 2 canvas pixels
+PIXEL = 120 / 84  # the same for art drawn 84 pixels tall
 KEYS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXY"  # Z = transparent
 SOURCE_LIMIT = 190_000  # Roblox refuses scripts over 200,000 characters
 POSES = {
@@ -53,7 +51,15 @@ PACKS = {
         "cues": {"skill": 9, "ult": 12},  # these moves have no hit: when the team gets its healing or shields
         "rename": {"ult": {("charm", 7): "omen"}},  # the heart in her own hands, not the ones on enemies
     },
+    # Both forms of Black Wolf. `thrown` effects fly to the target in that many ms, and what is
+    # left of them stays behind. `half` effects are drawn small, so they are kept at half size.
+    "black_wolf": {
+        "tracks": {"attack": ["sweep"], "ult": ["eclipse"]},
+        "thrown": {"chase": {"breach": 100}},
+        "half": ["breach", "sparks", "shrapnel", "ward"],
+    },
 }
+PACKS["awakened_wolf"] = PACKS["black_wolf"]
 PINS = ("hand", "offhand", "tip", "blade", "orb")
 
 
@@ -74,9 +80,10 @@ def atlas(entries, cell):
     """entries: (first cell, images). Cells follow the timeline's numbering."""
     cells = {start + i: image for start, images in entries for i, image in enumerate(images)}
     assert sorted(cells) == list(range(len(cells))), "timeline cells overlap or leave gaps"
-    sheet = Image.new("RGBA", (COLUMNS * cell, -(-len(cells) // COLUMNS) * cell))
+    cols = min(8, len(cells))
+    sheet = Image.new("RGBA", (cols * cell, -(-len(cells) // cols) * cell))
     for i, image in cells.items():
-        sheet.paste(image, (i % COLUMNS * cell, i // COLUMNS * cell))
+        sheet.paste(image, (i % cols * cell, i // cols * cell))
     return sheet
 
 
@@ -146,7 +153,7 @@ def clip(data):
     return result
 
 
-def expand_loops(move, ticks, effects):
+def expand_loops(move, ticks, effects, middle=64):
     """A pack may list a looping effect once and give its span in `ticks`:
     turn that into one entry per body frame it is visible on."""
     listed = [entry[0] for entry in move["fx"]]
@@ -163,7 +170,7 @@ def expand_loops(move, ticks, effects):
             for layer in layers:
                 if layer[1] == effect:
                     # dx, dy are measured from the middle of the cell
-                    spans.setdefault(frame, [effect, frame, 64 + layer[3], 64 + layer[4], layer[5]])
+                    spans.setdefault(frame, [effect, frame, middle + layer[3], middle + layer[4], layer[5]])
         result += spans.values() if spans else [entry]
     return result
 
@@ -203,9 +210,10 @@ def stages(move, ticks, tick, effect, scale):
     return [{"ms": tick, "scale": scale}] * 4
 
 
-def tracks(ticks, tick, effects):
+def tracks(ticks, tick, effects, middle=64, shifts=()):
     """Follows every effect layer through `ticks`: which cell, where and how big.
-    A layer that jumps in size, or a one-shot that starts over, is a new event."""
+    A layer that jumps in size, or a one-shot that starts over, is a new event.
+    `shifts` moves the body, and everything on it, sideways on each frame."""
     events, running, frame, frame_start = [], {}, None, 0
     for i, layers in enumerate(ticks):
         now = next(layer[2] for layer in layers if layer[0] == "body")
@@ -218,7 +226,8 @@ def tracks(ticks, tick, effects):
             assert effect in effects, f"unknown effect {effect}"
             assert effect not in seen, f"{effect} is drawn twice at once, which a track can't follow"
             seen.add(effect)
-            step = {"ms": tick, "cell": cell - 1, "x": 64 + dx, "y": 64 + dy, "scale": scale}
+            step = {"ms": tick, "cell": cell - 1, "x": middle + dx, "y": middle + dy, "scale": scale}
+            step["x"] += shifts[frame - 1] if shifts else 0
             event = running.get(effect)
             last = event["track"][-1] if event else None
             again = last and not effects[effect]["loop"] and step["cell"] < last["cell"]
@@ -260,11 +269,14 @@ def landing(frames, first, ms):
 def from_manifest(manifest, pack):
     """Converts a manifest.json pack to the Timeline.json layout."""
     new_ms, tracked = pack.get("ms", {}), pack.get("tracks", {})
+    middle = manifest["cell"][0] // 2
     tick, loops = manifest["tick_ms"], manifest["loops"]
     assert manifest["cell"][0] == manifest["cell"][1], "cells must be square"
     body, effects = {}, {}
     next_cell = {"body": 0, "fx": 0}
     for name, (sheet, _, count) in manifest["atlas"].items():
+        if sheet not in next_cell:
+            continue  # the way back from another form: see `revert`
         start = next_cell[sheet]
         next_cell[sheet] += count
         if sheet == "fx":
@@ -320,18 +332,28 @@ def from_manifest(manifest, pack):
             data["events"] = tracks(ticks, tick, effects)
             continue
         followed = tracked.get(name, [])
+        shifts = manifest.get("preview_offsets_x", {}).get(name, [])
         if followed:
             assert name not in new_ms, f"{name}: ticks don't match changed frame lengths"
             data["events"] = tracks([[layer for layer in layers if layer[0] == "body" or layer[1] in followed]
-                                     for layers in one_per_tick(ticks)], tick, effects)
+                                     for layers in one_per_tick(ticks)], tick, effects, middle, shifts)
             for event in data["events"]:
                 alias = pack.get("rename", {}).get(name, {}).get((event["effect"], event["first"]))
                 if alias:
                     effects[alias] = effects[event["effect"]] | {"alias": True}
                     event["effect"] = alias
             move["fx"] = [entry for entry in move["fx"] if entry[0] not in followed]
+        for effect, flight in pack.get("thrown", {}).get(name, {}).items():
+            first = next(entry for entry in move["fx"] if entry[0] == effect)
+            _, frame, x, y, scale = first
+            data["events"].append({"effect": effect, "first": frame, "last": frame, "pin": [x, y],
+                                   "angle": 0, "flight": flight, "scale": scale})
+            gone = (sum(f["ms"] for f in frames[:frame - 1]) + flight) // tick
+            data["events"] += tracks([[layer for layer in layers if layer[0] == "body" or (layer[1] == effect and i >= gone)]
+                                      for i, layers in enumerate(ticks)], tick, effects, middle)
+            move["fx"] = [entry for entry in move["fx"] if entry[0] != effect]
         shots, shot = released(move, ticks), set()
-        for effect, first, x, y, *scale in expand_loops(move, ticks, effects):
+        for effect, first, x, y, *scale in expand_loops(move, ticks, effects, middle):
             if effects[effect]["loop"] and first in flights:
                 # Thrown: leaves the hand now and reaches the target when the hit lands.
                 event = {"effect": effect, "first": first, "last": first, "pin": [x, y],
@@ -376,9 +398,9 @@ def from_manifest(manifest, pack):
     return {"cell": manifest["cell"][0], "feet": manifest["pivot"], "body": body, "effects": effects}
 
 
-def main(unit):
+def import_legacy(unit):
     pack = PACKS.get(unit, {})
-    source = ROOT / "assets/characters" / pack.get("folder", unit)
+    source = resolution84.LEGACY / "assets/characters" / pack.get("folder", unit)
     # Packs name these folders in two ways.
     body_art = next(source / n for n in ("Body", "body") if (source / n).is_dir())
     effect_art = next(source / n for n in ("Effects", "fx") if (source / n).is_dir())
@@ -414,26 +436,206 @@ def build(unit, timeline, body_art, effect_art, moves):
     out = ROOT / "src/client/Battle/SpriteData" / unit
     out.mkdir(parents=True, exist_ok=True)
     print(f"{unit}: {sum(map(len, images.values()))} body frames, {sum(e['count'] for e in art.values())} effect frames")
-    write_pixels(out / "Body.luau", atlas([(body[n]["start"], i) for n, i in images.items()], cell))
+    height = (foot_y - images["idle"][0].getbbox()[1]) * SCALE
+    ratio, anchors = resolution84.bodies(unit, images, timeline)
     pictures = {n: load(effect_art / n, e["count"], cell) for n, e in art.items()}
-    write_pixels(out / "Effects.luau", atlas([(art[n]["start"], i) for n, i in pictures.items()], cell),
-                 small_colors(pictures))
+    sheet, rects = resolution84.effects(unit, pictures, art, ratio, cell, SCALE)
+    body_sheet = atlas([(body[n]["start"], i) for n, i in images.items()], 128)
+    emit(unit, timeline, moves, body_sheet, pictures, sheet, rects, anchors,
+         round(128*SCALE/ratio, 5), height, SCALE)
 
+
+SPRITES = ROOT / "assets/sprites"
+
+
+def roster():
+    catalog = {}
+    # Every folder of a character is one form of it.
+    paths = list((SPRITES / "Heroes").glob("*/*/manifest.json"))
+    paths.extend((SPRITES / "Enemies").glob("*/*/*/manifest.json"))
+    for path in sorted(paths):
+        entry = json.loads(path.read_text(encoding="utf-8-sig"))
+        if "unit" not in entry:
+            continue  # delivered, but not in the game yet
+        unit = entry["unit"]
+        assert unit.isidentifier() and unit not in catalog, f"Invalid or duplicate unit: {unit}"
+        catalog[unit] = entry | {"folder": path.parent}
+    return catalog
+
+
+def save_preview(path, image):
+    if path.exists():
+        with Image.open(path) as old:
+            if old.size == image.size and old.convert("RGBA").tobytes() == image.tobytes():
+                return
+    image.save(path)
+
+
+def preview_sheet(entry, kind, clips, side):
+    sheet = Image.new("RGBA", (max(map(len, clips.values())) * side, len(clips) * side))
+    rows = set()
+    for name, frames in clips.items():
+        texture, row, count = entry["atlas"][name]
+        assert texture == kind and count == len(frames)
+        assert 0 <= row < len(clips) and row not in rows
+        rows.add(row)
+        for index, frame in enumerate(frames):
+            sheet.paste(frame, (index * side, row * side))
+    save_preview(entry["folder"] / f"{kind}.png", sheet)
+
+
+def main(unit, catalog=None):
+    entry = (catalog if catalog is not None else roster())[unit]
+    if "timeline" not in entry:
+        return delivered(unit, entry)
+    timeline, folder, side = entry["timeline"], entry["folder"], entry["fxCell"]
+    assert entry["cell"] == [128, 128] and entry["pivot"] == [64, 116]
+    body = timeline["body"]
+    images = {name: load(folder / "body" / name, len(c["frames"]), 128) for name, c in body.items()}
+    idle = images["idle"][0]
+    bounds = idle.getbbox()
+    assert bounds[3] - bounds[1] == 84, f"{unit}: expected 84px standing height"
+    body_sheet = atlas([(body[k]["start"], v) for k, v in images.items()], 128)
+    effects = {k: e for k, e in timeline["effects"].items() if not e.get("alias")}
+    pictures = {k: load(folder / "fx" / k, e["count"], side) for k, e in effects.items()}
+    save_preview(folder / "reference.png", idle)
+    preview_sheet(entry, "body", images, 128)
+    preview_sheet(entry, "fx", pictures, side)
+    sheet, rects = resolution84.pack_effects(unit, pictures, effects, side, timeline["cell"], entry["scale"])
+    emit(unit, timeline, entry["slots"], body_sheet, pictures, sheet, rects,
+         entry["anchors"], entry["displaySize"], entry["standingHeight"], entry["scale"])
+
+
+def halved(image):
+    """Half size, with hard edges and only colours the picture already has."""
+    small = image.convert("RGBa").resize((image.width // 2, image.height // 2), Image.Resampling.BOX).convert("RGBA")
+    colors = list({px[:3] for px in image.getdata() if px[3]})
+    near = {}
+    result = []
+    for px in small.getdata():
+        if px[3] < 110:
+            result.append((0, 0, 0, 0))
+            continue
+        if px[:3] not in near:
+            near[px[:3]] = min(colors, key=lambda c: sum((a - b) ** 2 for a, b in zip(c, px)))
+        result.append((*near[px[:3]], 255))
+    small.putdata(result)
+    return small
+
+
+def body_atlas(images, body, feet, shifts):
+    """Moves big cells into the game's 128px ones, two side by side for a long weapon.
+    Returns the sheet, how far each frame was moved to fit, and where the double cells are."""
+    cells, wides, anchors = [], [], {}
+    for name, frames in images.items():
+        for i, image in enumerate(frames):
+            index = body[name]["start"] + i
+            box = image.getbbox()
+            art = image.crop(box)
+            assert art.height <= 128 and art.width <= 256, f"{name} {i + 1}: {art.size} is too big"
+            width = 128 if art.width <= 128 else 256
+            shift = shifts[name][i] if name in shifts and name in MOVES.values() else 0
+            x, y = box[0] - feet[0] + width // 2 + shift, box[1] - feet[1] + 116
+            dx, dy = min(max(x, 0), width - art.width) - x, min(max(y, 0), 128 - art.height) - y
+            if dx or dy:
+                anchors[index + 1] = [dx, dy]
+            cell = Image.new("RGBA", (width, 128))
+            cell.paste(art, (x + dx, y + dy))
+            if width == 128:
+                cells.append((index, cell))
+            else:
+                wides.append((index, cell))
+                cells.append((index, Image.new("RGBA", (128, 128))))
+    count, wide = len(cells), {}
+    for index, cell in wides:
+        count += count % 8 == 7  # both halves on one row
+        wide[index + 1] = count
+        cells += [(count, cell.crop((0, 0, 128, 128))), (count + 1, cell.crop((128, 0, 256, 128)))]
+        count += 2
+    for index in set(range(count)) - {i for i, _ in cells}:
+        cells.append((index, Image.new("RGBA", (128, 128))))
+    return atlas([(i, [cell]) for i, cell in cells], 128), anchors, wide
+
+
+def revert_sheet(folder, manifest):
+    """The way back to the first form: whole pictures, body and smoke in one."""
+    first = folder.name == "Normal"
+    if first or not any(sheet == "revert" for sheet, _, _ in manifest["atlas"].values()):
+        return None, None
+    images = [Image.open(path).convert("RGBA") for path in sorted((folder / "revert").glob("*.png"))]
+    (foot_x, foot_y), boxes = manifest["pivot"], [image.getbbox() for image in images]
+    reach = max(max(foot_x - b[0], b[2] - foot_x) for b in boxes)
+    top, bottom = min(b[1] for b in boxes), max(b[3] for b in boxes)
+    side = max(2 * reach, bottom - top)
+    cols = 1024 // side
+    sheet = Image.new("RGBA", (cols * side, -(-len(images) // cols) * side))
+    for i, image in enumerate(images):
+        part = image.crop((foot_x - side // 2, bottom - side, foot_x - side // 2 + side, bottom))
+        sheet.paste(part, (i % cols * side, i // cols * side))
+    return sheet, {"cell": side, "columns": cols, "count": len(images), "ms": manifest["tick_ms"],
+                   "feetY": foot_y - bottom + side}
+
+
+def delivered(unit, manifest):
+    """Builds a pack straight from its delivery: big cells, and timings in `moves` and `ticks`."""
+    folder, pack = manifest["folder"], PACKS.get(unit, {})
+    timeline = from_manifest(manifest, pack)
+    body, side, feet = timeline["body"], manifest["cell"][0], manifest["pivot"]
+    images = {name: load(folder / "body" / name, len(c["frames"]), side) for name, c in body.items()}
+    box = images["idle"][0].getbbox()
+    assert box[3] - box[1] == 84, f"{unit}: expected 84px standing height"
+    sheet, anchors, wide = body_atlas(images, body, feet, manifest.get("preview_offsets_x", {}))
+    effects = timeline["effects"]
+    pictures = {name: load(folder / "fx" / name, e["count"], side) for name, e in effects.items()}
+    for name in pack.get("half", []):
+        pictures[name] = [halved(image) for image in pictures[name]]
+    scale = round(PIXEL, 5)
+    fx, rects = resolution84.pack_effects(unit, pictures, effects, None, side, scale)
+    back, revert = revert_sheet(folder, manifest)
+    emit(unit, timeline, manifest.get("slots", MOVES), sheet, pictures, fx, rects, anchors,
+         round(128 * PIXEL, 5), round(84 * PIXEL), scale, {"wide": wide, "revert": revert})
+    if back:
+        write_pixels(ROOT / "src/client/Battle/SpriteData" / unit / "Revert.luau", back)
+        tidy(ROOT / "src/client/Battle/SpriteData" / unit)
+
+
+def emit(unit, timeline, moves, body_sheet, pictures, sheet, rects, anchors, display_size, height, scale, extra=None):
+    cell, foot_y = timeline["cell"], timeline["feet"][1]
+    body, effects = timeline["body"], timeline["effects"]
+    out = ROOT / "src/client/Battle/SpriteData" / unit
+    out.mkdir(parents=True, exist_ok=True)
+    write_pixels(out / "Body.luau", body_sheet)
+    write_pixels(out / "Effects.luau", sheet, small_colors(pictures))
+    offsets = ", ".join(f"[{i}] = {lua(a)}" for i, a in anchors.items())
     lines = [
-        "return {", f"\tcell = {cell},", f"\tfeetY = {foot_y},", f"\tdisplaySize = {cell * SCALE},",
-        f"\tbodyHeight = {(foot_y - images['idle'][0].getbbox()[1]) * SCALE},", "\tposes = {",
+        "return {", "\tcell = 128,", "\tfeetY = 116,", f"\tdisplaySize = {display_size},",
+        f"\tmotionCell = {cell},", f"\tmotionFeet = {foot_y},", f"\tmotionScale = {scale},",
+        f"\tanchors = {{ {offsets} }},", f"\tbodyHeight = {height},",
     ]
+    for key, value in (extra or {}).items():
+        if value:
+            inside = ", ".join(f"{f'[{k}]' if isinstance(k, int) else k} = {lua(v)}" for k, v in value.items())
+            lines.append(f"\t{key} = {{ {inside} }},")
+    lines.append("\tposes = {")
     lines += [f"\t\t{pose} = {lua(clip(body[name]))}," for pose, name in POSES.items()]
     lines += ["\t},", "\tmoves = {"]
     lines += [f"\t\t{slot} = {lua(clip(body[name]))}," for slot, name in moves.items()]
     lines += ["\t},", "\teffects = {"]
-    lines += [f"\t\t{n} = {lua({k: e[k] for k in ('start', 'count', 'ms', 'loop')})}," for n, e in effects.items()]
+    lines += [f"\t\t{n} = {lua({k: e[k] for k in ('start', 'count', 'ms', 'loop')} | rects[e['start']])}," for n, e in effects.items()]
     lines += ["\t},", "}", ""]
     write(out / "init.luau", "\n".join(lines))
+    tidy(out)
+
+
+def tidy(out):
     if shutil.which("stylua"):
         for _ in range(2):  # CI checks formatting; long rows only settle on the second pass
             subprocess.run(["stylua", str(out)], check=True, cwd=ROOT)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    if not sys.argv[1:]:
+        sys.exit("Supply a unit ID or --all")
+    catalog = roster()
+    for unit_id in catalog if sys.argv[1:] == ["--all"] else sys.argv[1:]:
+        main(unit_id, catalog)

@@ -3,10 +3,12 @@
 -- rules (tests/lib/BattleHost).
 
 local BattleHost = require("../lib/BattleHost")
+local BattleSim = require("../../src/shared/BattleSim")
 local Fixtures = require("../lib/MetaFixtures")
 local Meta = require("../../src/shared/Meta")
 local Page = require("../../tools/ui/preview/Page")
 local Replay = require("../../src/shared/Meta/Replay")
+local Snapshot = require("../../src/shared/Content/Snapshot")
 local StageData = require("../../src/shared/Data/Stages")
 
 local STORY = StageData.chapters[1].stages
@@ -439,6 +441,59 @@ return function(t)
 			finish(page, true)
 			t.expect(sent(page, "Battle.finish")[1].args.inputs[1]).toEqual({ slot = "ATTACK", targetId = "B2" })
 			t.expect(host.replays[1].ok).toBe(true)
+		end)
+
+		t.it("a unit looks like its other form until it changes back, in its skin, skipped or not", function()
+			for _, skip in { false, true } do
+				local page = start({ state = "everything" }, "s1-05")
+				page:step(1)
+				local rig = page:module("Screens/Battle/Rig").mount(page:find("Battle"))
+				rig.controls:cancel()
+				rig.clock:reset()
+				rig.player.skip = skip
+				local skin = page:module("UI/Tiles").skin("skin_black_wolf_midnight")
+				rig.player.skins = { A1 = skin }
+
+				local team = Snapshot.team({ "black_wolf" })
+				team[1].stats.hp *= 100
+				local foes = Snapshot.team({ "iron_monk" })
+				foes[1].stats.hp *= 100
+				local state = BattleSim.new(team, foes, 1)
+				state.units.A1.cooldowns.ULT = 0
+				local log: { any } = {}
+				local turns = 0
+				while turns < 9 do
+					for _, e in BattleSim.step(state) do
+						table.insert(log, e)
+						turns += if e.type == "TURN_END" then 1 else 0
+					end
+				end
+				local looks = {}
+				local done = false
+				page:run(function()
+					rig.player:play(log)
+					done = true
+				end)
+				for _ = 1, 1200 do
+					if done then
+						break
+					end
+					page:step(1 / 30)
+					local actor = rig.player.actors.A1
+					if actor and looks[#looks] ~= actor.sprite.sheetId then
+						table.insert(looks, actor.sprite.sheetId)
+						t.expect(actor.sprite.skin).toBe(skin)
+						t.expect(actor.image.ImageContent).toBe(actor.sprite.content)
+					end
+				end
+				t.expect(done).toBe(true)
+				if looks[1] == "black_wolf" then -- skipping, the Ult is over before the first look
+					table.remove(looks, 1)
+				end
+				t.expect(looks).toEqual({ "awakened_wolf", "black_wolf" })
+				t.expect(rig.player.actors.A1.root.Visible).toBe(true)
+				t.expect(page.world.errors).toEqual({})
+			end
 		end)
 
 		t.it("remembers Auto, so the server knows when it is turned off", function()

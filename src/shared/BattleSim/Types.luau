@@ -5,7 +5,7 @@ export type Side = "A" | "B"
 export type ComboState = "HIGH_FLOAT" | "LOW_FLOAT" | "KNOCKDOWN" | "KNOCKBACK"
 export type Element = "FIRE" | "WIND" | "WATER" | "LIGHT" | "DARK"
 
--- The 13 canonical statuses, plus internal tags (TAUNT, GUARD, DODGE, STUN_IMMUNE) that
+-- The 13 canonical statuses, plus internal tags (TAUNT, GUARD, DODGE, BRACE, STUN_IMMUNE) that
 -- use the same duration machinery. CHARM skips one action and PROVOKE forces attacks
 -- onto whoever applied it.
 export type StatusId =
@@ -25,6 +25,7 @@ export type StatusId =
 	| "TAUNT"
 	| "GUARD"
 	| "DODGE"
+	| "BRACE"
 	| "STUN_IMMUNE"
 
 export type KitSlot = "ATTACK" | "SKILL" | "ULT" | "CHASE"
@@ -61,6 +62,7 @@ export type EffectOp =
 	| "GUARD"
 	| "SKILL_CHARGE"
 	| "ULT_CHARGE"
+	| "TRANSFORM"
 
 export type Effect = {
 	op: EffectOp,
@@ -71,13 +73,14 @@ export type Effect = {
 	state: ComboState?, -- COMBO
 	status: StatusId?, -- STATUS
 	amount: number?, -- STATUS: strength of an Attack / Defense Up or Down or Regen, if not the usual one
-	duration: number?, -- STATUS / TAUNT / GUARD
+	duration: number?, -- STATUS / TAUNT / GUARD; TRANSFORM: turns spent in the other form, after this one
 	adds: boolean?, -- SHIELD: goes on top of a shield that is already up
 	chance: number?, -- STATUS: fixed chance written on the skill (default 1)
 	count: number?, -- CLEANSE / DISPEL: debuffs / buffs removed per target; *_CHARGE: turns off that cooldown (default 1)
 	sureVs: StatusId?, -- against a target with this status, DAMAGE always crits and STATUS always lands
 	missingHpBonus: number?, -- DAMAGE: extra share of damage at 0 HP, scaling with the caster's missing HP
 	ignoreDef: boolean?, -- DAMAGE: treats the target's DEF as 0
+	note: string?, -- TRANSFORM: what it means, for the player
 }
 
 export type MoveDef = {
@@ -107,6 +110,8 @@ export type PassiveDef = {
 	maxHpPct: number?,
 	critRateVsComboState: number?,
 	damageVsStatus: { [StatusId]: number }?,
+	-- Deals `bonus` more damage for every full `step` of its own max HP that is missing, up to `max`.
+	damagePerMissingHp: { step: number, bonus: number, max: number }?,
 	damageVsLowHp: { below: number, bonus: number }?, -- against targets below this share of max HP
 	healingPct: number?,
 	poisonMaxStacks: number?,
@@ -143,6 +148,13 @@ export type Stats = {
 -- mobs always have an ATTACK and may lack the rest.
 export type Kit = { [KitSlot]: MoveDef }
 
+-- Another shape a unit can take in battle (TRANSFORM). Same stats, HP and cooldowns, other moves.
+export type Form = {
+	id: string, -- also names its art
+	name: string,
+	kit: Kit,
+}
+
 -- Fully resolved unit going into a battle (level, gear, awakening already applied).
 export type UnitSnapshot = {
 	defId: string,
@@ -151,6 +163,7 @@ export type UnitSnapshot = {
 	stats: Stats,
 	kit: Kit,
 	passive: PassiveDef?,
+	form: Form?,
 	-- Raid bosses, whose HP belongs to several battles at once.
 	startHp: number?, -- HP it has left; default all of it
 	poisonHp: number?, -- Poison takes its share of this instead of max HP
@@ -197,6 +210,10 @@ export type Unit = {
 	alive: boolean,
 	kit: Kit,
 	passive: PassiveDef?,
+	form: Form?, -- the shape it can take
+	formId: string?, -- the shape it is in now, if not its own
+	formTurns: number?, -- ends of its turns left until it changes back
+	ownKit: Kit, -- the moves it goes back to
 	cooldowns: { [ActionSlot]: number }, -- ATTACK is always 0
 	statuses: { [StatusId]: StatusInstance },
 	healing: number?, -- share added to every heal it gets, from the team's pet

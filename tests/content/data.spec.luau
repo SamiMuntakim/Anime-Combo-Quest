@@ -101,6 +101,7 @@ return function(t)
 					"TAUNT",
 					"GUARD",
 					"DODGE",
+					"BRACE",
 					"CHARM",
 					"PROVOKE",
 				}

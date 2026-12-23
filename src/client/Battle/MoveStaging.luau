@@ -18,6 +18,7 @@ export type EffectPlacement = {
 	fill: boolean?, -- grow with screens wider than the canvas (a panel as wide as the canvas)
 	front: boolean?, -- draw a held effect in front of the body instead of behind it
 	behind: boolean?, -- draw it behind the target (TARGETS) or behind the caster
+	air: boolean?, -- TARGETS: at the height of the target, and where it was when the effect began
 	spread: { center: Vector2, amount: number }?, -- TARGETS: scatter by where the art puts it, around `center` (in the cell)
 	titled: boolean?, -- write the move's name on it (SCREEN panels with an empty title strip)
 }
@@ -234,6 +235,41 @@ local MoveStaging: { [string]: Staging } = {
 			gaze = { at = "SCREEN", offset = Vector2.new(426, 204), scale = 1.45, fill = true },
 			charm = { at = "AFFECTED", by = "CHARM", offset = Vector2.new(0, -94) },
 			aegis = { at = "AFFECTED", by = "ATTACK_UP", offset = Vector2.new(0, -62) },
+		},
+	},
+
+	-- The blade reaches far: he stops well short of the target.
+	black_wolf_attack = {
+		dashIn = true,
+		distance = 124,
+		effects = { sparks = { at = "TARGETS", offset = Vector2.new(0, -52) } },
+	},
+	-- The same swing, with sparks on everyone it goes through.
+	awakened_wolf_attack = {
+		dashIn = true,
+		distance = 124,
+		effects = { sparks = { at = "TARGETS", offset = Vector2.new(0, -52) } },
+	},
+	-- Hides behind the flat of the blade, drags it in, and levers the target into the air.
+	black_wolf_skill = {
+		travel = { 4, 6 },
+		distance = 78,
+		dim = 0.3,
+		reveal = { frame = 2, status = "BRACE" },
+	},
+	-- Kneels at home and fires the cannon in his arm.
+	black_wolf_chase = {
+		dim = 0.35,
+		effects = { shrapnel = { at = "TARGETS", offset = Vector2.new(0, -52), air = true } },
+	},
+	-- Becomes the wolf under the black sun, leaps in, and splits the ground under everyone.
+	black_wolf_ult = {
+		travel = { 10, 11 },
+		distance = 116,
+		dim = 0.7,
+		effects = {
+			eclipse = { behind = true },
+			rupture = { at = "TARGETS", offset = Vector2.new(0, -66), scale = 0.8 },
 		},
 	},
 

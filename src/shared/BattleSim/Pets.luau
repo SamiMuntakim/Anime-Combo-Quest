@@ -45,6 +45,7 @@ local function asCaster(state: BattleState, side: Side, pet: PetSnapshot): Unit
 		hp = 1,
 		alive = true,
 		kit = {},
+		ownKit = {},
 		cooldowns = {},
 		statuses = {},
 		chasedThisRound = false,

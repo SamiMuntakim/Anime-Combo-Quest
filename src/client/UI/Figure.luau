@@ -160,7 +160,7 @@ function Figure.draw(self: Figure, time: number)
 	local cell = shown.start + MoveClip.frameAt(shown, if clip then t else time) - 1
 	if cell ~= self.cell then
 		self.cell = cell
-		BattleSprites.show(image, cell, sheet.cell, sheet.columns, self.look)
+		BattleSprites.showBody(image, cell, sheet, self.look)
 	end
 end
 

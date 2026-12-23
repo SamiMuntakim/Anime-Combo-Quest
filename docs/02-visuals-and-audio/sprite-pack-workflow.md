@@ -1,5 +1,7 @@
 # Sprite-Pack Workflow
 
+For the active roster, see [the 84px sprite workflow](../../assets/sprites/README.md). The standalone pack tools below are for prototypes.
+
 How we take a character from an idea to a finished pack in the game, the same way every time.
 The tool is `tools/sprites/packkit.py` (needs Python and `pip install pillow`).
 

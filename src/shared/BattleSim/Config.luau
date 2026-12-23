@@ -27,6 +27,7 @@ local Config = {
 	REGEN_MAX_HP_PCT = 0.10,
 	ATTACK_MOD = 0.3, -- Attack Up / Down
 	DEFENSE_MOD = 0.5, -- Defense Up / Down
+	BRACE_MOD = 0.2, -- share of the damage from moves that Brace takes off
 	COUNTER_MULT = 0.75,
 	GUARD_SHARE = 0.5, -- share of damage the guardian takes for its ally
 

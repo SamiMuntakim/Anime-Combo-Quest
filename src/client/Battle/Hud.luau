@@ -6,6 +6,7 @@
 local BattleStats = require("./BattleStats")
 local Clock = require("./Clock")
 local Icons = require("./Icons")
+local Manifests = require("./Manifests")
 local PixelText = require("./PixelText")
 local Stage = require("./Stage")
 local Theme = require("./Theme")
@@ -52,6 +53,7 @@ export type Hud = typeof(setmetatable(
 		skins: { [Theme.Button]: Theme.Skin },
 		units: { [string]: UnitInfo },
 		dead: { [string]: boolean },
+		forms: { [string]: string }, -- units that are in another form
 		onResult: ((text: string, stats: BattleStats.BattleStats) -> ())?, -- instead of the result screen
 	},
 	Hud
@@ -233,6 +235,7 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		},
 		units = {},
 		dead = {},
+		forms = {},
 		onResult = nil :: ((string, BattleStats.BattleStats) -> ())?,
 	}, Hud)
 end
@@ -240,6 +243,7 @@ end
 function Hud.setUnits(self: Hud, units: { UnitInfo })
 	table.clear(self.units)
 	table.clear(self.dead)
+	table.clear(self.forms)
 	for _, u in units do
 		self.units[u.id] = u
 	end
@@ -270,7 +274,7 @@ function Hud.setRound(self: Hud, round: number, order: { string })
 			Size = UDim2.fromOffset(CELL, CELL),
 		}, color, Icons.backdrop(unit.defId, unit.element))
 		local picture = Icons.image(fill, { Size = UDim2.fromScale(1, 1) })
-		Icons.setFace(picture, unit.defId, unit.element, if ally then 1 else -1)
+		Icons.setFace(picture, Manifests.formOf(unit.defId, self.forms[id]), unit.element, if ally then 1 else -1)
 		local arrow = Theme.frame(root, {
 			Name = "Now",
 			Position = UDim2.fromOffset(0, -4),
@@ -284,6 +288,16 @@ function Hud.setRound(self: Hud, round: number, order: { string })
 		end
 	end
 	self:setActive(nil)
+end
+
+-- The unit takes another form, or its own again: its face in the turn order changes.
+function Hud.setForm(self: Hud, id: string, formId: string?)
+	self.forms[id] = formId
+	local cell, unit = self.cells[id], self.units[id]
+	if cell then
+		local artId = Manifests.formOf(unit.defId, formId)
+		Icons.setFace(cell.picture, artId, unit.element, if string.sub(id, 1, 1) == "A" then 1 else -1)
+	end
 end
 
 function Hud.setActive(self: Hud, id: string?)

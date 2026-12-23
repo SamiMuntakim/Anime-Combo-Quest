@@ -1,0 +1,1164 @@
+{
+  "unit": "limitless_frost",
+  "cell": [
+    128,
+    128
+  ],
+  "pivot": [
+    64,
+    116
+  ],
+  "atlas": {
+    "idle": [
+      "body",
+      0,
+      4
+    ],
+    "chase": [
+      "body",
+      1,
+      8
+    ],
+    "attack": [
+      "body",
+      2,
+      6
+    ],
+    "skill": [
+      "body",
+      3,
+      10
+    ],
+    "ult": [
+      "body",
+      4,
+      14
+    ],
+    "dash": [
+      "body",
+      5,
+      2
+    ],
+    "hurt": [
+      "body",
+      6,
+      1
+    ],
+    "airborne": [
+      "body",
+      7,
+      2
+    ],
+    "knockdown": [
+      "body",
+      8,
+      1
+    ],
+    "knockback": [
+      "body",
+      9,
+      1
+    ],
+    "ko": [
+      "body",
+      10,
+      1
+    ],
+    "ruby": [
+      "fx",
+      0,
+      4
+    ],
+    "repulse": [
+      "fx",
+      1,
+      4
+    ],
+    "ripple": [
+      "fx",
+      2,
+      4
+    ],
+    "fracture": [
+      "fx",
+      3,
+      4
+    ],
+    "well": [
+      "fx",
+      4,
+      4
+    ],
+    "collapse": [
+      "fx",
+      5,
+      4
+    ],
+    "infinity": [
+      "fx",
+      6,
+      4
+    ],
+    "eclipse": [
+      "fx",
+      7,
+      4
+    ]
+  },
+  "fxCell": 180,
+  "scale": 2,
+  "displaySize": 182.85714,
+  "standingHeight": 118,
+  "anchors": {},
+  "slots": {
+    "ATTACK": "attack",
+    "SKILL": "skill",
+    "CHASE": "chase",
+    "ULT": "ult"
+  },
+  "timeline": {
+    "cell": 128,
+    "feet": [
+      64,
+      116
+    ],
+    "body": {
+      "idle": {
+        "start": 0,
+        "loop": true,
+        "frames": [
+          {
+            "ms": 200
+          },
+          {
+            "ms": 200
+          },
+          {
+            "ms": 200
+          },
+          {
+            "ms": 200
+          }
+        ]
+      },
+      "chase": {
+        "start": 4,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 50,
+            "hand": [
+              81,
+              85
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              74,
+              74
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              61,
+              86
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              74,
+              80
+            ]
+          },
+          {
+            "ms": 50,
+            "hand": [
+              78,
+              72
+            ]
+          },
+          {
+            "ms": 200,
+            "hand": [
+              82,
+              77
+            ],
+            "hit": true
+          },
+          {
+            "ms": 100,
+            "hand": [
+              76,
+              90
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              75,
+              71
+            ]
+          }
+        ],
+        "clones": [],
+        "events": [
+          {
+            "effect": "ruby",
+            "first": 4,
+            "pin": [
+              76,
+              73
+            ],
+            "angle": 0,
+            "track": [
+              {
+                "ms": 50,
+                "cell": 0,
+                "x": 76,
+                "y": 73,
+                "scale": 0.65
+              },
+              {
+                "ms": 50,
+                "cell": 1,
+                "x": 76,
+                "y": 73,
+                "scale": 0.65
+              },
+              {
+                "ms": 50,
+                "cell": 2,
+                "x": 87,
+                "y": 72,
+                "scale": 0.83
+              },
+              {
+                "ms": 50,
+                "cell": 3,
+                "x": 91,
+                "y": 77,
+                "scale": 0.8
+              }
+            ],
+            "last": 6
+          },
+          {
+            "effect": "repulse",
+            "first": 6,
+            "pin": [
+              99,
+              77
+            ],
+            "angle": 0,
+            "track": [
+              {
+                "ms": 50,
+                "cell": 0,
+                "x": 99,
+                "y": 77,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 1,
+                "x": 113,
+                "y": 77,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 2,
+                "x": 128,
+                "y": 77,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 3,
+                "x": 143,
+                "y": 77,
+                "scale": 1
+              }
+            ],
+            "last": 6
+          }
+        ]
+      },
+      "attack": {
+        "start": 12,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 50,
+            "hand": [
+              74,
+              75
+            ]
+          },
+          {
+            "ms": 50,
+            "hand": [
+              87,
+              74
+            ],
+            "hit": true
+          },
+          {
+            "ms": 100,
+            "hand": [
+              93,
+              86
+            ],
+            "hit": true
+          },
+          {
+            "ms": 50,
+            "hand": [
+              76,
+              95
+            ],
+            "orb": [
+              76,
+              95
+            ],
+            "orbScale": 0.75
+          },
+          {
+            "ms": 150,
+            "hand": [
+              86,
+              57
+            ],
+            "hit": true,
+            "orb": [
+              86,
+              57
+            ],
+            "orbScale": 1
+          },
+          {
+            "ms": 100,
+            "hand": [
+              74,
+              91
+            ]
+          }
+        ],
+        "clones": [],
+        "events": [
+          {
+            "effect": "fracture",
+            "first": 2,
+            "last": 4,
+            "pin": [
+              89,
+              74
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 0.65
+              },
+              {
+                "ms": 50,
+                "scale": 0.65
+              },
+              {
+                "ms": 50,
+                "scale": 0.65
+              },
+              {
+                "ms": 50,
+                "scale": 0.65
+              }
+            ]
+          },
+          {
+            "effect": "fracture",
+            "first": 3,
+            "last": 5,
+            "pin": [
+              95,
+              86
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 0.8
+              },
+              {
+                "ms": 50,
+                "scale": 0.8
+              },
+              {
+                "ms": 50,
+                "scale": 0.8
+              },
+              {
+                "ms": 50,
+                "scale": 0.8
+              }
+            ]
+          },
+          {
+            "effect": "fracture",
+            "first": 5,
+            "last": 6,
+            "pin": [
+              87,
+              55
+            ],
+            "angle": 0,
+            "stages": [
+              {
+                "ms": 50,
+                "scale": 1.1
+              },
+              {
+                "ms": 50,
+                "scale": 1.1
+              },
+              {
+                "ms": 50,
+                "scale": 1.1
+              },
+              {
+                "ms": 50,
+                "scale": 1.1
+              }
+            ]
+          },
+          {
+            "effect": "ripple",
+            "first": 4,
+            "last": 5,
+            "pin": "orb",
+            "angle": 0
+          }
+        ]
+      },
+      "skill": {
+        "start": 18,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 100,
+            "hand": [
+              75,
+              74
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              78,
+              60
+            ]
+          },
+          {
+            "ms": 50,
+            "hand": [
+              78,
+              74
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              85,
+              73
+            ]
+          },
+          {
+            "ms": 50,
+            "hand": [
+              83,
+              73
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              70,
+              74
+            ],
+            "hit": true
+          },
+          {
+            "ms": 100,
+            "hand": [
+              81,
+              109
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              81,
+              71
+            ]
+          },
+          {
+            "ms": 200,
+            "hand": [
+              79,
+              58
+            ],
+            "hit": true
+          },
+          {
+            "ms": 100,
+            "hand": [
+              80,
+              78
+            ]
+          }
+        ],
+        "clones": [],
+        "events": [
+          {
+            "effect": "well",
+            "first": 3,
+            "pin": [
+              127,
+              84
+            ],
+            "angle": 0,
+            "track": [
+              {
+                "ms": 50,
+                "cell": 0,
+                "x": 127,
+                "y": 84,
+                "scale": 0.45
+              },
+              {
+                "ms": 50,
+                "cell": 1,
+                "x": 127,
+                "y": 84,
+                "scale": 0.6
+              },
+              {
+                "ms": 50,
+                "cell": 2,
+                "x": 127,
+                "y": 84,
+                "scale": 0.9
+              },
+              {
+                "ms": 50,
+                "cell": 3,
+                "x": 119,
+                "y": 84,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 0,
+                "x": 110,
+                "y": 84,
+                "scale": 1.14
+              },
+              {
+                "ms": 50,
+                "cell": 1,
+                "x": 110,
+                "y": 84,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 2,
+                "x": 110,
+                "y": 84,
+                "scale": 0.85
+              },
+              {
+                "ms": 50,
+                "cell": 3,
+                "x": 110,
+                "y": 84,
+                "scale": 0.7
+              },
+              {
+                "ms": 50,
+                "cell": 0,
+                "x": 110,
+                "y": 84,
+                "scale": 0.55
+              },
+              {
+                "ms": 50,
+                "cell": 1,
+                "x": 110,
+                "y": 84,
+                "scale": 0.3
+              }
+            ],
+            "last": 8
+          },
+          {
+            "effect": "collapse",
+            "first": 9,
+            "pin": [
+              110,
+              102
+            ],
+            "angle": 0,
+            "track": [
+              {
+                "ms": 50,
+                "cell": 0,
+                "x": 110,
+                "y": 102,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 1,
+                "x": 110,
+                "y": 102,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 2,
+                "x": 110,
+                "y": 102,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 3,
+                "x": 110,
+                "y": 102,
+                "scale": 1
+              }
+            ],
+            "last": 9
+          }
+        ]
+      },
+      "ult": {
+        "start": 28,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 150,
+            "hand": [
+              73,
+              71
+            ]
+          },
+          {
+            "ms": 150,
+            "hand": [
+              74,
+              69
+            ]
+          },
+          {
+            "ms": 150,
+            "hand": [
+              74,
+              75
+            ]
+          },
+          {
+            "ms": 250,
+            "hand": [
+              71,
+              78
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              67,
+              65
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              67,
+              69
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              71,
+              74
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              88,
+              75
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              79,
+              73
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              67,
+              78
+            ]
+          },
+          {
+            "ms": 150,
+            "hand": [
+              81,
+              73
+            ]
+          },
+          {
+            "ms": 300,
+            "hand": [
+              91,
+              80
+            ],
+            "hit": true,
+            "hitDelay": 100
+          },
+          {
+            "ms": 200,
+            "hand": [
+              74,
+              68
+            ]
+          },
+          {
+            "ms": 150,
+            "hand": [
+              60,
+              88
+            ]
+          }
+        ],
+        "clones": [],
+        "events": [
+          {
+            "effect": "infinity",
+            "first": 5,
+            "pin": [
+              144,
+              84
+            ],
+            "angle": 0,
+            "track": [
+              {
+                "ms": 100,
+                "cell": 0,
+                "x": 144,
+                "y": 84,
+                "scale": 2.24
+              },
+              {
+                "ms": 100,
+                "cell": 1,
+                "x": 144,
+                "y": 84,
+                "scale": 2.24
+              },
+              {
+                "ms": 100,
+                "cell": 2,
+                "x": 144,
+                "y": 84,
+                "scale": 2.24
+              },
+              {
+                "ms": 100,
+                "cell": 3,
+                "x": 144,
+                "y": 84,
+                "scale": 2.24
+              }
+            ],
+            "last": 8
+          },
+          {
+            "effect": "void",
+            "first": 8,
+            "pin": [
+              144,
+              84
+            ],
+            "angle": 0,
+            "track": [
+              {
+                "ms": 50,
+                "cell": 0,
+                "x": 144,
+                "y": 84,
+                "scale": 5.9
+              },
+              {
+                "ms": 50,
+                "cell": 1,
+                "x": 144,
+                "y": 84,
+                "scale": 5.9
+              }
+            ],
+            "last": 8
+          },
+          {
+            "effect": "well",
+            "first": 9,
+            "pin": [
+              45,
+              63
+            ],
+            "angle": 0,
+            "track": [
+              {
+                "ms": 50,
+                "cell": 0,
+                "x": 45,
+                "y": 63,
+                "scale": 0.32
+              },
+              {
+                "ms": 50,
+                "cell": 1,
+                "x": 47,
+                "y": 64,
+                "scale": 0.32
+              },
+              {
+                "ms": 50,
+                "cell": 2,
+                "x": 60,
+                "y": 78,
+                "scale": 0.32
+              },
+              {
+                "ms": 50,
+                "cell": 3,
+                "x": 65,
+                "y": 78,
+                "scale": 0.32
+              }
+            ],
+            "last": 10
+          },
+          {
+            "effect": "ruby",
+            "first": 9,
+            "pin": [
+              85,
+              63
+            ],
+            "angle": 0,
+            "track": [
+              {
+                "ms": 50,
+                "cell": 0,
+                "x": 85,
+                "y": 63,
+                "scale": 0.72
+              },
+              {
+                "ms": 50,
+                "cell": 1,
+                "x": 83,
+                "y": 64,
+                "scale": 0.72
+              },
+              {
+                "ms": 50,
+                "cell": 2,
+                "x": 75,
+                "y": 78,
+                "scale": 0.72
+              },
+              {
+                "ms": 50,
+                "cell": 3,
+                "x": 70,
+                "y": 78,
+                "scale": 0.72
+              }
+            ],
+            "last": 10
+          },
+          {
+            "effect": "globe",
+            "first": 11,
+            "pin": [
+              95,
+              73
+            ],
+            "angle": 0,
+            "track": [
+              {
+                "ms": 50,
+                "cell": 0,
+                "x": 95,
+                "y": 73,
+                "scale": 0.23
+              },
+              {
+                "ms": 50,
+                "cell": 0,
+                "x": 95,
+                "y": 73,
+                "scale": 0.33
+              },
+              {
+                "ms": 50,
+                "cell": 0,
+                "x": 95,
+                "y": 73,
+                "scale": 0.43
+              }
+            ],
+            "last": 11
+          },
+          {
+            "effect": "beam",
+            "first": 12,
+            "pin": [
+              148,
+              80
+            ],
+            "angle": 0,
+            "track": [
+              {
+                "ms": 50,
+                "cell": 1,
+                "x": 148,
+                "y": 80,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 1,
+                "x": 148,
+                "y": 80,
+                "scale": 1.15
+              },
+              {
+                "ms": 50,
+                "cell": 1,
+                "x": 148,
+                "y": 80,
+                "scale": 0.8
+              }
+            ],
+            "last": 12
+          },
+          {
+            "effect": "nova",
+            "first": 12,
+            "pin": [
+              199,
+              80
+            ],
+            "angle": 0,
+            "track": [
+              {
+                "ms": 50,
+                "cell": 2,
+                "x": 199,
+                "y": 80,
+                "scale": 1
+              },
+              {
+                "ms": 50,
+                "cell": 2,
+                "x": 199,
+                "y": 80,
+                "scale": 1.24
+              },
+              {
+                "ms": 50,
+                "cell": 2,
+                "x": 199,
+                "y": 80,
+                "scale": 1.35
+              },
+              {
+                "ms": 50,
+                "cell": 3,
+                "x": 199,
+                "y": 80,
+                "scale": 1.27
+              },
+              {
+                "ms": 50,
+                "cell": 3,
+                "x": 199,
+                "y": 80,
+                "scale": 1.4
+              },
+              {
+                "ms": 50,
+                "cell": 3,
+                "x": 199,
+                "y": 80,
+                "scale": 1.55
+              }
+            ],
+            "delay": 100,
+            "last": 13
+          }
+        ]
+      },
+      "dash": {
+        "start": 42,
+        "loop": true,
+        "frames": [
+          {
+            "ms": 100
+          },
+          {
+            "ms": 100
+          }
+        ]
+      },
+      "hurt": {
+        "start": 44,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 150
+          }
+        ]
+      },
+      "airborne": {
+        "start": 45,
+        "loop": true,
+        "frames": [
+          {
+            "ms": 150
+          },
+          {
+            "ms": 150
+          }
+        ]
+      },
+      "knockdown": {
+        "start": 47,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 300
+          }
+        ]
+      },
+      "knockback": {
+        "start": 48,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 200
+          }
+        ]
+      },
+      "ko": {
+        "start": 49,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 600
+          }
+        ]
+      }
+    },
+    "effects": {
+      "ruby": {
+        "start": 0,
+        "count": 4,
+        "ms": 50,
+        "loop": true
+      },
+      "repulse": {
+        "start": 4,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "ripple": {
+        "start": 8,
+        "count": 4,
+        "ms": 50,
+        "loop": true
+      },
+      "fracture": {
+        "start": 12,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "well": {
+        "start": 16,
+        "count": 4,
+        "ms": 50,
+        "loop": true
+      },
+      "collapse": {
+        "start": 20,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "infinity": {
+        "start": 24,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "eclipse": {
+        "start": 28,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "void": {
+        "start": 16,
+        "count": 4,
+        "ms": 50,
+        "loop": true,
+        "alias": true
+      },
+      "globe": {
+        "start": 28,
+        "count": 4,
+        "ms": 50,
+        "loop": false,
+        "alias": true
+      },
+      "beam": {
+        "start": 28,
+        "count": 4,
+        "ms": 50,
+        "loop": false,
+        "alias": true
+      },
+      "nova": {
+        "start": 28,
+        "count": 4,
+        "ms": 50,
+        "loop": false,
+        "alias": true
+      }
+    }
+  }
+}

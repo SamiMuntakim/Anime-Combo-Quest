@@ -17,7 +17,15 @@ local AssetService = game:GetService("AssetService")
 local Manifests = require("./Manifests")
 local MoveClip = require("./MoveClip")
 
-export type EffectAnim = { start: number, count: number, ms: number, loop: boolean }
+export type EffectAnim = {
+	start: number,
+	count: number,
+	ms: number,
+	loop: boolean,
+	rects: { { number } },
+	pixels: number,
+	display: number,
+}
 
 export type Sheet = {
 	sheetId: string,
@@ -30,8 +38,17 @@ export type Sheet = {
 	poses: { [string]: MoveClip.Clip },
 	moves: { [string]: MoveClip.Clip }, -- by kit slot; empty for generic sheets
 	effects: { [string]: EffectAnim },
-	effectColumns: number,
+	motionCell: number,
+	motionFeet: number,
+	motionScale: number,
+	anchors: { [number]: { number } },
+	wide: { [number]: number }?, -- long poses: cell + 1 -> first of the two sheet cells that hold it
+	revert: Revert?,
+	skin: Skin?, -- whose colours the body has
 }
+
+-- Whole pictures (body and smoke) of a unit leaving this form.
+export type Revert = { cell: number, columns: number, count: number, ms: number, feetY: number }
 
 -- A skin that shifts the palette (Data/Cosmetics Recolor). `key` names it in the cache.
 export type Skin = {
@@ -54,7 +71,7 @@ local function newShelf(room: number): Shelf
 end
 
 -- Bodies, "sheet" or "sheet#skin", and what only battles need: "sheet/white" and
--- "sheet/effects". A big unit is 3.7 MB as a body and up to 7.4 MB of extras.
+-- "sheet/Effects". A big unit is 3.7 MB as a body and up to 7.4 MB of extras.
 local bodies, extras = newShelf(FULL), newShelf(FULL)
 local failedAt = -RECOVER
 -- Sheets somebody still draws from, after they left the shelf.
@@ -231,7 +248,7 @@ local function load(sheetId: string, module: Instance, skin: Skin?): (Sheet?, nu
 	for name, pose in data.poses do
 		poses[name] = toClip(pose)
 	end
-	local effects = partOf(module, "Effects")
+
 	return {
 		sheetId = sheetId,
 		content = content,
@@ -243,7 +260,13 @@ local function load(sheetId: string, module: Instance, skin: Skin?): (Sheet?, nu
 		poses = poses,
 		moves = table.clone(data.moves or {}),
 		effects = data.effects or {},
-		effectColumns = if effects then effects.width // data.cell else 1,
+		motionCell = data.motionCell or data.cell,
+		motionFeet = data.motionFeet or data.feetY,
+		motionScale = data.motionScale or data.displaySize / data.cell,
+		anchors = data.anchors or {},
+		wide = data.wide,
+		revert = data.revert,
+		skin = skin,
 	},
 		bytesOf(body)
 end
@@ -290,14 +313,18 @@ local function getBorrowed(defId: string, manifest: Manifests.Manifest): Sheet?
 	return sheet
 end
 
-local function extra(sheet: Sheet, name: string, white: boolean?): any
-	local key = `{sheet.sheetId}/{name}`
+local function extra(sheet: Sheet, name: string, white: boolean?, skin: Skin?): any
+	local key = `{sheet.sheetId}/{name}` .. (if skin then `#{skin.key}` else "")
 	local known = take(extras, key)
 	if known then
 		return known
 	end
 	local module = moduleOf(sheet.sheetId) :: Instance
-	local data = if white then partOf(module, "Body") or (require :: any)(module) else partOf(module, "Effects")
+	local data = if white then partOf(module, "Body") or (require :: any)(module) else partOf(module, name)
+	if data and skin then
+		data = table.clone(data)
+		data.palette = shifted(data.palette, skin.recolor)
+	end
 	local content = if data then draw(data, white) else nil
 	if content then
 		store(extras, key, content, bytesOf(data))
@@ -311,7 +338,12 @@ function Sprites.white(sheet: Sheet): any
 end
 
 function Sprites.effects(sheet: Sheet): any
-	return extra(sheet, "effects")
+	return extra(sheet, "Effects")
+end
+
+-- The pictures of `sheet.revert`, in the colours of the skin: they show the body.
+function Sprites.revert(sheet: Sheet): any
+	return extra(sheet, "Revert", false, sheet.skin)
 end
 
 -- When a battle or the summon screen has closed: nothing else shows silhouettes
@@ -345,6 +377,38 @@ function Sprites.show(label: ImageLabel, index: number, cell: number, columns: n
 	local x, y = index % columns * cell, index // columns * cell
 	label.ImageRectOffset = Vector2.new(if look > 0 then x else x + cell, y)
 	label.ImageRectSize = Vector2.new(cell * look, cell)
+end
+
+-- A few extended poses need their origin moved to fit a 128px atlas cell, and
+-- the longest take two cells side by side: the label is then twice as wide.
+function Sprites.showBody(label: ImageLabel, index: number, sheet: Sheet, look: number)
+	local shift = sheet.anchors[index + 1]
+	local x = if shift then shift[1] * look else 0
+	local y = if shift then shift[2] else 0
+	local cell = sheet.cell
+	local wide = sheet.wide
+	if not wide then
+		label.AnchorPoint = Vector2.new(0.5 + x / cell, (sheet.feetY + y) / cell)
+		Sprites.show(label, index, cell, sheet.columns, look)
+		return
+	end
+	local double = wide[index + 1]
+	local cells = if double then 2 else 1
+	local high = label.Size.Y.Offset
+	label.Size = UDim2.fromOffset(high * cells, high)
+	label.AnchorPoint = Vector2.new(0.5 + x / (cell * cells), (sheet.feetY + y) / cell)
+	Sprites.show(label, double or index, cell, sheet.columns, look)
+	if double then
+		label.ImageRectOffset += Vector2.new(if look > 0 then 0 else cell, 0)
+		label.ImageRectSize = Vector2.new(2 * cell * look, cell)
+	end
+end
+
+-- FX are packed independently of body cells, with a square viewport per clip.
+function Sprites.showEffect(label: ImageLabel, anim: EffectAnim, index: number, look: number)
+	local xy = anim.rects[index + 1]
+	label.ImageRectOffset = Vector2.new(if look > 0 then xy[1] else xy[1] + anim.pixels, xy[2])
+	label.ImageRectSize = Vector2.new(anim.pixels * look, anim.pixels)
 end
 
 return Sprites

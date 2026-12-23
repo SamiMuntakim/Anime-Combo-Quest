@@ -12,7 +12,7 @@
 --   7. a combo state landed on the primary target → chase chain
 --   8. the combo is over → the primary target's combo state clears (back to neutral)
 --   9. Counterattacks (once per defender per enemy turn, never combo states)
--- TURN_END → win check
+-- TURN_END → a unit in another form counts that turn off, and changes back after the last → win check
 
 local AI = require("./AI")
 local Chains = require("./Chains")
@@ -56,6 +56,8 @@ local function makeUnit(snapshot: Types.UnitSnapshot, side: Side, slot: number, 
 		alive = true,
 		kit = snapshot.kit,
 		passive = passive,
+		form = snapshot.form,
+		ownKit = snapshot.kit,
 		cooldowns = {
 			ATTACK = 0,
 			SKILL = if skill then skill.initialCooldown or 0 else 0,
@@ -274,6 +276,9 @@ local function startTurn(state: BattleState, unit: Unit): boolean
 end
 
 local function endTurn(state: BattleState, unit: Unit)
+	if state.phase ~= "ENDED" then
+		Effects.countDownForm(state, unit)
+	end
 	Log.emit(state, "TURN_END", { unit = unit.id })
 	if state.phase ~= "ENDED" then
 		state.phase = "TURN_START"

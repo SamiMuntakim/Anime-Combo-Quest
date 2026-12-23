@@ -83,17 +83,27 @@ function Snapshot.unit(unitId: string, opts: UnitOptions?): Types.UnitSnapshot
 	local def = Units.byId[unitId]
 	assert(def, `unknown unit {unitId}`)
 	local ult, passive = move(def.kit.ULT), Passives[def.passive]
+	local kit: Types.Kit = {
+		ATTACK = move(def.kit.ATTACK),
+		SKILL = move(def.kit.SKILL),
+		ULT = if awakening >= 2 then Awakening.ult(ult) else ult,
+		CHASE = move(def.kit.CHASE),
+	}
+	local form: Types.Form? = nil
+	if def.form then
+		local formKit = table.clone(kit)
+		for slot, moveId in def.form.kit do
+			formKit[slot] = move(moveId)
+		end
+		form = { id = def.form.id, name = def.form.name, kit = formKit }
+	end
 	return {
 		defId = def.id,
 		name = def.name,
 		element = def.element,
 		stats = Snapshot.stats(unitId, options.level, options),
-		kit = {
-			ATTACK = move(def.kit.ATTACK),
-			SKILL = move(def.kit.SKILL),
-			ULT = if awakening >= 2 then Awakening.ult(ult) else ult,
-			CHASE = move(def.kit.CHASE),
-		},
+		kit = kit,
+		form = form,
 		passive = if awakening >= 1 then Awakening.passive(passive) else passive,
 	}
 end

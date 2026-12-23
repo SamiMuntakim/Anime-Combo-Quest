@@ -40,6 +40,11 @@ local EXTRA: { [string]: { text: string, add: any } } = {
 	},
 }
 
+EXTRA.black_wolf_passive = {
+	text = "Surviving also gives a Shield of 15% of max HP.",
+	add = { lastStand = { { op = "SHIELD", scale = "MAX_HP", mult = 0.15, scope = "SELF" } } },
+}
+
 local NUMBERS = { "maxHpPct", "critRateVsComboState", "healingPct", "overhealShield" }
 local TRIGGERS = { "onBattleStart", "onDodge", "onKill", "onEachKill", "onChase", "onComboBlocked", "lastStand" }
 

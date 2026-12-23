@@ -10,6 +10,7 @@ local Actor = require("./Actor")
 local Clock = require("./Clock")
 local HealthBar = require("./HealthBar")
 local Icons = require("./Icons")
+local Manifests = require("./Manifests")
 local MoveText = require("./MoveText")
 local PixelText = require("./PixelText")
 local Sfx = require("./Sfx")
@@ -493,7 +494,7 @@ function Controls.showUnit(self: Controls, unit: any)
 	local plate = self.plate
 	local backdrop = Icons.backdrop(unit.defId, unit.element)
 	plate.box.BackgroundColor3 = backdrop
-	Icons.setPortrait(plate.picture, unit.defId, unit.element, 1)
+	Icons.setPortrait(plate.picture, Manifests.formOf(unit.defId, unit.formId), unit.element, 1)
 	Icons.setGlyph(plate.element, unit.element)
 	plate.name.Text = unit.name
 	local actor = self.actors[unit.id]
@@ -638,7 +639,7 @@ function Controls.drawForecast(self: Controls, box: TargetBox, unit: any, target
 		})
 		Icons.setFace(
 			Icons.image(face, { Size = UDim2.fromScale(1, 1) }),
-			chaser.defId,
+			Manifests.formOf(chaser.defId, chaser.formId),
 			chaser.element,
 			if unit.side == "A" then 1 else -1
 		)

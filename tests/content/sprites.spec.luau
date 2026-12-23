@@ -3,6 +3,7 @@
 
 local fs = require("@lune/fs")
 
+local IconData = require("../../src/client/Battle/IconData")
 local Mobs = require("../../src/shared/Data/Mobs")
 local MoveClip = require("../../src/client/Battle/MoveClip")
 local Moves = require("../../src/shared/Data/Moves")
@@ -16,6 +17,31 @@ local function load(path: string): any
 	return (require :: any)(`../../{ROOT}/{path}`)
 end
 
+-- Decode just the standing cell. Its visible height is independent of the
+-- on-screen scale, including for the larger raid bosses.
+local function idleBounds(sheet: any, cell: number, index: number): (number, number)
+	local columns = sheet.width // cell
+	local left, top = index % columns * cell, index // columns * cell
+	local first, last, pos = cell, -1, 0
+	for run, color in string.gmatch(sheet.pixels, "(%d+)(%a)") do
+		local finish = pos + (tonumber(run) :: number)
+		if sheet.palette[color] then
+			for pixel = pos, finish - 1 do
+				local x, y = pixel % sheet.width - left, pixel // sheet.width - top
+				if x >= 0 and x < cell and y >= 0 and y < cell then
+					first = math.min(first, y)
+					last = math.max(last, y)
+				end
+			end
+		end
+		pos = finish
+		if pos >= (top + cell) * sheet.width then
+			break
+		end
+	end
+	return first, last
+end
+
 local function checkSheet(id: string, name: string, cell: number, cells: number)
 	local sheet = load(`{id}/{name}`)
 	local total = 0
@@ -27,6 +53,19 @@ local function checkSheet(id: string, name: string, cell: number, cells: number)
 	assert(sheet.width // cell * (sheet.height // cell) >= cells, `{id}/{name}: missing cells`)
 end
 
+-- The other forms of units, by the folder of their art.
+local forms: { [string]: { kit: any } } = {}
+for _, unitId in Units.order do
+	local def = Units.byId[unitId]
+	if def.form then
+		local kit = table.clone(def.kit) :: any
+		for slot, moveId in def.form.kit do
+			kit[slot] = moveId
+		end
+		forms[def.form.id] = { kit = kit }
+	end
+end
+
 return function(t: any)
 	t.describe("character sprites", function()
 		for _, id in fs.readDir(ROOT) do
@@ -34,6 +73,23 @@ return function(t: any)
 				continue
 			end
 			local data = load(id)
+
+			t.it(`{id}: 84px standing art and addressable effect frames`, function()
+				local top, bottom = idleBounds(load(`{id}/Body`), data.cell, data.poses.IDLE.start)
+				assert(bottom - top + 1 == 84)
+				local crop = (IconData.portraits :: { [string]: any })[id]
+				assert(crop and crop.y <= top and top - crop.y <= 8, `{id}: portrait misses the head`)
+				assert(crop.faceX >= crop.x and crop.faceX + crop.faceSize <= crop.x + crop.size)
+				assert(crop.faceY >= crop.y and crop.faceY + crop.faceSize <= crop.y + crop.size)
+				local fx = load(`{id}/Effects`)
+				for name, effect in data.effects do
+					assert(#effect.rects == effect.count and effect.pixels > 0 and effect.display > 0, name)
+					for _, xy in effect.rects do
+						assert(xy[1] >= 0 and xy[1] + effect.pixels <= fx.width, name)
+						assert(xy[2] >= 0 and xy[2] + effect.pixels <= fx.height, name)
+					end
+				end
+			end)
 
 			t.it(`{id}: sheets are complete`, function()
 				local last, lastEffect = 0, 0
@@ -53,7 +109,8 @@ return function(t: any)
 				for _, pose in POSES do
 					assert(data.poses[pose], `missing {pose}`)
 				end
-				for slot, moveId in (Units.byId[id] or Mobs.byId[id] or Raids.bosses[id]).kit :: any do
+				local owner: any = Units.byId[id] or forms[id] or Mobs.byId[id] or Raids.bosses[id]
+				for slot, moveId in owner.kit do
 					local clip = data.moves[slot]
 					assert(clip, `missing {slot}`)
 					local hits = math.max(Moves[moveId].hits, 1)
@@ -85,6 +142,42 @@ return function(t: any)
 					end
 				end
 			end)
+		end
+	end)
+
+	t.it("both forms of a unit share their frames, so it can change in the middle of a clip", function()
+		for _, unitId in Units.order do
+			local form = Units.byId[unitId].form
+			if form then
+				local own, other = load(Units.byId[unitId].visualManifestId), load(form.id)
+				assert(other.revert, `{form.id} has no way back`)
+				for _, group in { "poses", "moves" } do
+					for name, clip in own[group] do
+						local twin = other[group][name]
+						assert(twin.start == clip.start and #twin.frames == #clip.frames, `{form.id}: {name}`)
+						for i, frame in clip.frames do
+							assert(twin.frames[i].ms == frame.ms, `{form.id}: {name} frame {i}`)
+						end
+					end
+				end
+				local sheet = load(`{form.id}/Revert`)
+				local revert = other.revert
+				assert(sheet.width // revert.cell == revert.columns)
+				assert(revert.columns * (sheet.height // revert.cell) >= revert.count)
+			end
+		end
+	end)
+
+	t.it("double-width cells lie side by side inside the sheet", function()
+		for _, id in fs.readDir(ROOT) do
+			local wide = if fs.isDir(`{ROOT}/{id}`) then load(id).wide else nil
+			if wide then
+				local body = load(`{id}/Body`)
+				local columns = body.width // 128
+				for _, cell in wide do
+					assert(cell % columns + 1 < columns and cell // columns < body.height // 128, `{id}: cell {cell}`)
+				end
+			end
 		end
 	end)
 

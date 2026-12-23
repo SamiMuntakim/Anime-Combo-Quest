@@ -4,7 +4,11 @@
 return {
 	cell = 128,
 	feetY = 116,
-	displaySize = 256,
+	displaySize = 198.09524,
+	motionCell = 128,
+	motionFeet = 116,
+	motionScale = 2,
+	anchors = {},
 	bodyHeight = 128,
 	poses = {
 		IDLE = { start = 0, loop = true, frames = { { ms = 250 }, { ms = 250 } }, events = {} },
@@ -94,8 +98,32 @@ return {
 		},
 	},
 	effects = {
-		spark = { start = 0, count = 4, ms = 50, loop = false },
-		arc = { start = 4, count = 4, ms = 50, loop = false },
-		aegis = { start = 8, count = 4, ms = 50, loop = false },
+		spark = {
+			start = 0,
+			count = 4,
+			ms = 50,
+			loop = false,
+			rects = { { 472, 0 }, { 510, 0 }, { 548, 0 }, { 586, 0 } },
+			pixels = 38,
+			display = 58.60241,
+		},
+		arc = {
+			start = 4,
+			count = 4,
+			ms = 50,
+			loop = false,
+			rects = { { 288, 0 }, { 334, 0 }, { 380, 0 }, { 426, 0 } },
+			pixels = 46,
+			display = 70.93976,
+		},
+		aegis = {
+			start = 8,
+			count = 4,
+			ms = 50,
+			loop = false,
+			rects = { { 0, 0 }, { 72, 0 }, { 144, 0 }, { 216, 0 } },
+			pixels = 72,
+			display = 111.03614,
+		},
 	},
 }
