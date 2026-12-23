@@ -8,6 +8,7 @@
 local MobMoves = require("./MobMoves")
 local RaidMoves = require("./RaidMoves")
 local Types = require("../BattleSim/Types")
+local Worlds = require("./Worlds")
 
 type MoveDef = Types.MoveDef
 
@@ -799,7 +800,11 @@ local list: { MoveDef } = {
 }
 
 local Moves: { [string]: MoveDef } = {}
-for _, group in { list, MobMoves, RaidMoves } do
+local groups = { list, MobMoves, RaidMoves }
+for _, world in Worlds do
+	table.insert(groups, world.moves)
+end
+for _, group in groups do
 	for _, move in group do
 		assert(Moves[move.id] == nil, `duplicate move id {move.id}`)
 		Moves[move.id] = move

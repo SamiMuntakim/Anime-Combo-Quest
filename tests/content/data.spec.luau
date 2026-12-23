@@ -2,6 +2,7 @@
 -- Content validators: catch broken data before it reaches a battle.
 
 local IconData = require("../../src/client/Battle/IconData")
+local Look = require("../../src/client/Battle/Worlds/Look")
 local Mobs = require("../../src/shared/Data/Mobs")
 local Moves = require("../../src/shared/Data/Moves")
 local Passives = require("../../src/shared/Data/Passives")
@@ -9,6 +10,15 @@ local Snapshot = require("../../src/shared/Content/Snapshot")
 local Stages = require("../../src/shared/Data/Stages")
 local StatGrades = require("../../src/shared/Data/StatGrades")
 local Units = require("../../src/shared/Data/Units")
+local Worlds = require("../../src/client/Battle/Worlds")
+
+-- Enemies of later worlds that borrow another mob's art.
+local standIns: { [string]: Look.Borrowed } = {}
+for _, world in Worlds do
+	for id, look in world.standIns do
+		standIns[id] = look
+	end
+end
 
 local COMBO_STATES = { HIGH_FLOAT = true, LOW_FLOAT = true, KNOCKDOWN = true, KNOCKBACK = true }
 local KIT_SLOTS = { "ATTACK", "SKILL", "ULT", "CHASE" }
@@ -121,7 +131,8 @@ return function(t)
 				table.insert(needed, Units.byId[id].element)
 			end
 			for _, id in Mobs.order do
-				if not (IconData.portraits :: { [string]: any })[id] then
+				local look = standIns[id]
+				if not (IconData.portraits :: { [string]: any })[if look then look.sheet else id] then
 					error(`no face for {id}`)
 				end
 			end

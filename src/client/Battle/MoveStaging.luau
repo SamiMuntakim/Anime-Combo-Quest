@@ -47,6 +47,8 @@ export type Staging = {
 	effects: { [string]: EffectPlacement }?,
 }
 
+local Worlds = require("./Worlds")
+
 local MoveStaging: { [string]: Staging } = {
 	lightning_avenger_attack = { dashIn = true, distance = 88 },
 	-- Charges at home, sprints on frame 5, palm lands on frame 6.
@@ -314,5 +316,11 @@ local MoveStaging: { [string]: Staging } = {
 	-- Charges at home for seven frames, then the orb itself (90 px ahead) hits on frame 11.
 	orange_fox_ninja_ult = { travel = { 9, 10 }, distance = 104, dim = 0.6 },
 }
+
+for _, world in Worlds do
+	for moveId, staging in world.staging do
+		MoveStaging[moveId] = staging
+	end
+end
 
 return MoveStaging

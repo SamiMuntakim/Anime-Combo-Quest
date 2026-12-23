@@ -57,7 +57,7 @@ function Snapshot.stats(unitId: string, level: number?, opts: UnitOptions?): Typ
 	}
 end
 
--- A playable unit, or a mob: those may lack a Skill and have no Ult, Chase or Passive.
+-- A playable unit, or a mob: those may lack everything but an Attack.
 function Snapshot.unit(unitId: string, opts: UnitOptions?): Types.UnitSnapshot
 	local options: UnitOptions = opts or {}
 	local awakening = options.awakening or 0
@@ -78,6 +78,7 @@ function Snapshot.unit(unitId: string, opts: UnitOptions?): Types.UnitSnapshot
 			element = mob.element,
 			stats = Snapshot.stats(unitId, options.level),
 			kit = kit,
+			passive = mob.passive,
 		}
 	end
 	local def = Units.byId[unitId]

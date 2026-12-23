@@ -1,13 +1,14 @@
 --!strict
 -- Which art a unit is drawn with (docs/CONTRACTS.md §7). Most units have their
--- own sheet in SpriteData, named by their visualManifestId. Two kinds borrow a
--- recoloured mob sheet instead: units whose art isn't drawn yet, and units whose
+-- own sheet in SpriteData, named by their visualManifestId. Three kinds borrow a
+-- recoloured mob sheet instead: the enemies of later worlds (Battle/Worlds), units whose art isn't drawn yet, and units whose
 -- art the live config has switched off (`disabledArt`), which works without a
 -- new release.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Units = require(ReplicatedStorage.Shared.Data.Units)
+local Worlds = require("./Worlds")
 
 export type Recolor = { hue: number, saturation: number, value: number, keepSkin: boolean }
 export type Manifest = { sheet: string, recolor: Recolor }
@@ -27,6 +28,16 @@ local STAND_INS: { [string]: Manifest } = {
 	lotus_sage = borrow("redwake_surgeon", 30, 1.4, 1),
 	cherry_blossom_medic = borrow("redwake_tempest", 160, 0.9, 1.2),
 }
+
+for _, world in Worlds do
+	for mobId, look in world.standIns do
+		local keepSkin = look.keepSkin ~= false
+		STAND_INS[mobId] = {
+			sheet = look.sheet,
+			recolor = { hue = look.hue, saturation = look.saturation, value = look.value, keepSkin = keepSkin },
+		}
+	end
+end
 
 -- For switched-off art: a grey stranger, one per element.
 local FALLBACKS: { [string]: Manifest } = {

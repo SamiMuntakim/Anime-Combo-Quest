@@ -67,9 +67,9 @@ return function(t)
 				{
 					"",
 					"s1-11",
-					"s3-01",
+					"s11-01",
 					"h1-11",
-					"h3-01",
+					"h11-01",
 					"wave-0",
 					"wave-01",
 					"wave--1",
@@ -197,7 +197,7 @@ return function(t)
 			t.expect(claim(1, 10).err).toBe("ALREADY_CLAIMED")
 			t.expect(claim(1, 11).err).toBe("UNKNOWN_CHEST")
 			t.expect(claim(2, 10).err).toBe("NOT_ENOUGH_STARS")
-			t.expect(claim(3, 10).err).toBe("UNKNOWN_CHEST")
+			t.expect(claim(11, 10).err).toBe("UNKNOWN_CHEST")
 			t.expect(claim(0.5, 10).err).toBe("UNKNOWN_CHEST")
 		end)
 	end)

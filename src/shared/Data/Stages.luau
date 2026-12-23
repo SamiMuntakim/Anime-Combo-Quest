@@ -8,8 +8,16 @@
 -- Stage ids: "s1-01", "h1-01" (Hard Mode), "wave-17", "dummy", "prologue". Event
 -- stages ("event-1") are in Data/Events and reach battles through Domains/Stages.
 
+local BlankPage = require("./Story/BlankPage")
+local CapelineCity = require("./Story/CapelineCity")
+local CloudpeakTournament = require("./Story/CloudpeakTournament")
+local CurseboundAcademy = require("./Story/CurseboundAcademy")
 local DuskveilVillage = require("./Story/DuskveilVillage")
+local EclipseKeep = require("./Story/EclipseKeep")
 local Economy = require("./Economy")
+local LastRampart = require("./Story/LastRampart")
+local MidnightRailway = require("./Story/MidnightRailway")
+local PalebellCourt = require("./Story/PalebellCourt")
 local RedwakeHarbor = require("./Story/RedwakeHarbor")
 local Types = require("../Meta/Types")
 local Units = require("./Units")
@@ -77,7 +85,18 @@ local MODIFIERS: { Modifier } = {
 -- Story: one file per world. A new chapter is a new line here.
 ---------------------------------------------------------------------------
 
-local WORLDS: { any } = { RedwakeHarbor, DuskveilVillage }
+local WORLDS: { any } = {
+	RedwakeHarbor,
+	DuskveilVillage,
+	PalebellCourt,
+	MidnightRailway,
+	CurseboundAcademy,
+	LastRampart,
+	CapelineCity,
+	CloudpeakTournament,
+	EclipseKeep,
+	BlankPage,
+}
 
 -- The enemies of a story stage. `row` has their level and the multipliers that
 -- make the stage as hard as it should be; `stage` says who they are.
