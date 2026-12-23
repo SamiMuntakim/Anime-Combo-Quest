@@ -61,7 +61,10 @@ return function(t)
 			t.expect(begin(p, ctx, "s2-01").ok).toBe(true)
 			t.expect(begin(p, ctx, "s2-02").err).toBe("STAGE_LOCKED")
 			t.expect(Stages.nextStory(p)).toBe("s2-01")
-			clearChapter(p, 2)
+			for id = 2, #StageData.chapters do
+				t.expect(Stages.nextStory(p)).toBe(string.format("s%d-01", id))
+				clearChapter(p, id)
+			end
 			t.expect(Stages.nextStory(p)).toBe(nil)
 			for _, id in
 				{

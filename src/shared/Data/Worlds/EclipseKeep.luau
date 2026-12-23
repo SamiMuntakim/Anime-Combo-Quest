@@ -7,4 +7,4 @@ local Types = require("../../BattleSim/Types")
 local mobs: { Crew.MobDef } = {}
 local moves: { Types.MoveDef } = {}
 
-return table.freeze({ mobs = mobs, moves = moves })
+return { mobs = mobs, moves = moves }
