@@ -79,7 +79,7 @@ No saved fields, ids or flags. Small edits in files of others: `Router.luau` (sw
 
 ## Checked
 
-- `lune run tools/perf_report`: everything within budget. `lune run tests/run client/performance`: 13 passed. The town scenes ran on a copy of the repo with the shape of `trail_ink_drops` put in the right table (see below).
+- `lune run tools/perf_report`: everything within budget. `lune run tests/run client/performance`: 13 passed. The town scenes ran on a copy of the repo with the shape of `trail_ink_drops` put in the right table: at the time it was in the wrong one, which is fixed.
 - Pictures before and after, compared pixel by pixel: 16 screens on a phone and 24 moments of the battles `s10-10` and `s2-05`. Equal, except 20 pixels in one frame of Black Wolf's ultimate (the cropped effects sheet rounds differently at a pixel's edge) and Black Wolf's recolours, which another task changed on purpose (`SKIN_FROM_ON`; without it they are equal). 194 painted pictures and 19 event scenes have equal hashes.
 - On the copy: `screens` 50, `battle` 24, `stages` 13, `summon` 14, `team` 10, `units` 16, `town` 10, `cosmetics` 5, `content/sprites` 134, `content/arenas` 19 passed. `herostories`: 9 passed, 1 failed ("Skip" is covered by a target box); it passes with only this task's changes, so it comes from the new opening of a battle in `Screens/Battle/init.luau`.
 - With only this task's changes: `app`, `arena`, `ambience`, `auction`, `battlelook`, `checkin`, `codes`, `credits`, `event`, `hub`, `inbox` passed.
@@ -90,7 +90,6 @@ Nobody has checked a frame rate, Roblox's own memory figure or a join on any dev
 
 ## Known problems and open questions
 
-- **The town crashes for whoever sees `trail_ink_drops`** (not from this task): its shape `blot` is in `CosmeticLooks.STAMPS`, but trails look in `CosmeticLooks.BITS`. Move it there and draw it with the letters a, b, w and d.
 - **Does Roblox keep a second copy of each `EditableImage` on the graphics chip?** Then all image figures double: about 175 MB in a battle. Checklist step 3.
 - **First opening of an event screen** still paints for a long time (`AuroraStation`, `ClockworkRelay`, `UpsideDown` are the slowest). Fix: paint a band per frame in `Paint.picture`.
 - **61 new layouts a frame in a long chain** come from flying numbers, sparks and actors that move. If layout is the long bar in the MicroProfiler, move fewer nodes per hit.

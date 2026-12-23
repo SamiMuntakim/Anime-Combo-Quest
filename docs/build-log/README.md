@@ -4,6 +4,8 @@ One file per piece of work, so anyone can see what changed, why, and how to fix 
 
 **Before you change a system, read its entry. When you change it, update the entry in the same commit.** A later piece of work gets a new file; add it to the table.
 
+Everything still open, across all entries: [OPEN_ITEMS](../OPEN_ITEMS.md).
+
 ## Entries
 
 | Entry | What | State |
