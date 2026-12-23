@@ -46,7 +46,7 @@
 | "TAP HERE" covers the team's power on the stage page | [loosends](./build-log/loosends.md) |
 | The TOWN tab touches CLAIM ALL; on phones, buttons can cover townsfolk's signs | [plaza](./build-log/plaza.md) |
 | Event screens are slow to open the first time | [performance](./build-log/performance.md) |
-| A giant can't fight beside friends yet: it would cover the PAUSE button | [world6](./build-log/world6.md) |
+| A giant can't fight beside friends yet: they would hide each other, or its HP bar or the PAUSE button would get in the way | [The Last Rampart](./worlds/lastrampart.md), [world6](./build-log/world6.md) |
 
 ## 5. Not built
 
