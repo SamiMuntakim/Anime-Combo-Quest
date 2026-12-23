@@ -1,0 +1,891 @@
+{
+  "unit": "yellow_flash",
+  "cell": [
+    448,
+    448
+  ],
+  "pivot": [
+    224,
+    344
+  ],
+  "atlas": {
+    "idle": [
+      "body",
+      0,
+      4
+    ],
+    "chase": [
+      "body",
+      1,
+      16
+    ],
+    "attack": [
+      "body",
+      2,
+      6
+    ],
+    "skill": [
+      "body",
+      3,
+      10
+    ],
+    "ult": [
+      "body",
+      4,
+      14
+    ],
+    "dash": [
+      "body",
+      5,
+      2
+    ],
+    "hurt": [
+      "body",
+      6,
+      1
+    ],
+    "airborne": [
+      "body",
+      7,
+      2
+    ],
+    "knockdown": [
+      "body",
+      8,
+      1
+    ],
+    "knockback": [
+      "body",
+      9,
+      1
+    ],
+    "ko": [
+      "body",
+      10,
+      1
+    ],
+    "orb": [
+      "fx",
+      0,
+      4
+    ],
+    "crater": [
+      "fx",
+      1,
+      4
+    ],
+    "kunai": [
+      "fx",
+      2,
+      4
+    ],
+    "spark": [
+      "fx",
+      3,
+      4
+    ],
+    "blink": [
+      "fx",
+      4,
+      4
+    ],
+    "slash": [
+      "fx",
+      5,
+      4
+    ],
+    "flash": [
+      "fx",
+      6,
+      4
+    ],
+    "blast": [
+      "fx",
+      7,
+      4
+    ]
+  },
+  "fxCell": 428,
+  "scale": 2,
+  "displaySize": 268.8,
+  "standingHeight": 200,
+  "anchors": {},
+  "slots": {
+    "ATTACK": "attack",
+    "SKILL": "skill",
+    "CHASE": "chase",
+    "ULT": "ult"
+  },
+  "timeline": {
+    "cell": 128,
+    "feet": [
+      64,
+      116
+    ],
+    "body": {
+      "idle": {
+        "start": 0,
+        "loop": true,
+        "frames": [
+          {
+            "ms": 200
+          },
+          {
+            "ms": 200
+          },
+          {
+            "ms": 200
+          },
+          {
+            "ms": 200
+          }
+        ]
+      },
+      "chase": {
+        "start": 4,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 50,
+            "hand": [
+              76.9,
+              115.3
+            ]
+          },
+          {
+            "ms": 30,
+            "hand": [
+              89.7,
+              84.6
+            ]
+          },
+          {
+            "ms": 70,
+            "hand": [
+              81.9,
+              84.6
+            ],
+            "hit": true,
+            "hits": [
+              10
+            ]
+          },
+          {
+            "ms": 30,
+            "hand": [
+              75.4,
+              86.7
+            ]
+          },
+          {
+            "ms": 30,
+            "hand": [
+              64.0,
+              79.6
+            ]
+          },
+          {
+            "ms": 30,
+            "hand": [
+              61.1,
+              93.9
+            ]
+          },
+          {
+            "ms": 30,
+            "hand": [
+              75.4,
+              90.3
+            ]
+          },
+          {
+            "ms": 40,
+            "hand": [
+              48.3,
+              87.4
+            ],
+            "orb": [
+              48.3,
+              87.4
+            ],
+            "orbScale": 0.6
+          },
+          {
+            "ms": 90,
+            "hand": [
+              49.0,
+              91.7
+            ],
+            "orb": [
+              49.0,
+              91.7
+            ],
+            "orbScale": 1.05
+          },
+          {
+            "ms": 30,
+            "hand": [
+              96.9,
+              94.6
+            ],
+            "orb": [
+              101.1,
+              96.0
+            ],
+            "orbScale": 1
+          },
+          {
+            "ms": 40,
+            "hand": [
+              86.9,
+              109.6
+            ],
+            "hit": true,
+            "hits": [
+              0
+            ],
+            "orb": [
+              88.3,
+              113.9
+            ],
+            "orbScale": 1.1
+          },
+          {
+            "ms": 120,
+            "hand": [
+              86.9,
+              116.0
+            ],
+            "hit": true,
+            "hits": [
+              0,
+              60
+            ],
+            "orb": [
+              86.1,
+              113.9
+            ],
+            "orbScale": 1.2
+          },
+          {
+            "ms": 50,
+            "hand": [
+              86.9,
+              116.0
+            ],
+            "orb": [
+              86.1,
+              113.9
+            ],
+            "orbScale": 0.6
+          },
+          {
+            "ms": 50,
+            "hand": [
+              74.0,
+              116.0
+            ]
+          },
+          {
+            "ms": 50,
+            "hand": [
+              65.4,
+              87.4
+            ]
+          },
+          {
+            "ms": 70,
+            "hand": [
+              75.4,
+              77.4
+            ]
+          }
+        ],
+        "clones": [],
+        "events": [
+          {
+            "effect": "blink",
+            "first": 3,
+            "last": 5,
+            "pin": [
+              64.0,
+              90.3
+            ],
+            "angle": 0
+          },
+          {
+            "effect": "spark",
+            "first": 3,
+            "last": 5,
+            "pin": [
+              99.0,
+              73.9
+            ],
+            "angle": 0,
+            "delay": 10
+          },
+          {
+            "effect": "flash",
+            "first": 10,
+            "last": 11,
+            "pin": [
+              55.4,
+              74.6
+            ],
+            "angle": 50
+          },
+          {
+            "effect": "crater",
+            "first": 12,
+            "last": 13,
+            "pin": [
+              86.1,
+              91.0
+            ],
+            "angle": 0
+          },
+          {
+            "effect": "orb",
+            "first": 8,
+            "last": 13,
+            "pin": "orb",
+            "angle": 0
+          }
+        ]
+      },
+      "attack": {
+        "start": 20,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 50,
+            "hand": [
+              60,
+              87
+            ]
+          },
+          {
+            "ms": 50,
+            "hand": [
+              52,
+              65
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              93,
+              77
+            ],
+            "hit": true,
+            "hitDelay": 90
+          },
+          {
+            "ms": 50,
+            "hand": [
+              51,
+              100
+            ]
+          },
+          {
+            "ms": 150,
+            "hand": [
+              85,
+              72
+            ],
+            "hit": true,
+            "hitDelay": 90
+          },
+          {
+            "ms": 100,
+            "hand": [
+              75,
+              76
+            ]
+          }
+        ],
+        "clones": [],
+        "events": [
+          {
+            "effect": "kunai",
+            "first": 3,
+            "last": 3,
+            "pin": [
+              104,
+              77
+            ],
+            "angle": 0,
+            "flight": 90
+          },
+          {
+            "effect": "spark",
+            "first": 3,
+            "last": 5,
+            "pin": [
+              127,
+              77
+            ],
+            "angle": 0,
+            "delay": 90
+          },
+          {
+            "effect": "kunai",
+            "first": 5,
+            "last": 5,
+            "pin": [
+              96,
+              72
+            ],
+            "angle": 0,
+            "flight": 90
+          },
+          {
+            "effect": "spark",
+            "first": 5,
+            "last": 6,
+            "pin": [
+              119,
+              68
+            ],
+            "angle": 0,
+            "delay": 90
+          }
+        ]
+      },
+      "skill": {
+        "start": 26,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 100,
+            "hand": [
+              69,
+              81
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              57,
+              89
+            ]
+          },
+          {
+            "ms": 50,
+            "hand": [
+              54,
+              84
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              93,
+              71
+            ],
+            "hit": true
+          },
+          {
+            "ms": 50,
+            "hand": [
+              51,
+              99
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              88,
+              109
+            ],
+            "hit": true
+          },
+          {
+            "ms": 100,
+            "hand": [
+              88,
+              86
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              61,
+              50
+            ]
+          },
+          {
+            "ms": 200,
+            "hand": [
+              98,
+              87
+            ],
+            "hit": true
+          },
+          {
+            "ms": 100,
+            "hand": [
+              67,
+              80
+            ]
+          }
+        ],
+        "clones": [],
+        "events": [
+          {
+            "effect": "blink",
+            "first": 3,
+            "last": 5,
+            "pin": [
+              52,
+              79
+            ],
+            "angle": 0
+          },
+          {
+            "effect": "slash",
+            "first": 4,
+            "last": 6,
+            "pin": [
+              95,
+              70
+            ],
+            "angle": 0
+          },
+          {
+            "effect": "blink",
+            "first": 5,
+            "last": 7,
+            "pin": [
+              52,
+              79
+            ],
+            "angle": 0
+          },
+          {
+            "effect": "slash",
+            "first": 6,
+            "last": 7,
+            "pin": [
+              89,
+              110
+            ],
+            "angle": 0
+          },
+          {
+            "effect": "blink",
+            "first": 8,
+            "last": 9,
+            "pin": [
+              52,
+              79
+            ],
+            "angle": 0
+          },
+          {
+            "effect": "slash",
+            "first": 9,
+            "last": 9,
+            "pin": [
+              99,
+              87
+            ],
+            "angle": 0
+          }
+        ]
+      },
+      "ult": {
+        "start": 36,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 150,
+            "hand": [
+              66,
+              78
+            ]
+          },
+          {
+            "ms": 150,
+            "hand": [
+              84,
+              86
+            ]
+          },
+          {
+            "ms": 150,
+            "hand": [
+              57,
+              88
+            ]
+          },
+          {
+            "ms": 250,
+            "hand": [
+              75,
+              93
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              55,
+              88
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              91,
+              76
+            ],
+            "hit": true
+          },
+          {
+            "ms": 100,
+            "hand": [
+              70,
+              85
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              60,
+              115
+            ],
+            "hit": true
+          },
+          {
+            "ms": 100,
+            "hand": [
+              87,
+              78
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              74,
+              72
+            ],
+            "hit": true
+          },
+          {
+            "ms": 150,
+            "hand": [
+              79,
+              46
+            ]
+          },
+          {
+            "ms": 300,
+            "hand": [
+              93,
+              103
+            ],
+            "hit": true
+          },
+          {
+            "ms": 200,
+            "hand": [
+              77,
+              114
+            ]
+          },
+          {
+            "ms": 150,
+            "hand": [
+              74,
+              90
+            ]
+          }
+        ],
+        "clones": [],
+        "events": [
+          {
+            "effect": "flash",
+            "first": 5,
+            "last": 6,
+            "pin": [
+              63,
+              76
+            ],
+            "angle": 0
+          },
+          {
+            "effect": "spark",
+            "first": 6,
+            "last": 7,
+            "pin": [
+              91,
+              76
+            ],
+            "angle": 0
+          },
+          {
+            "effect": "flash",
+            "first": 7,
+            "last": 8,
+            "pin": [
+              63,
+              113
+            ],
+            "angle": 0
+          },
+          {
+            "effect": "spark",
+            "first": 8,
+            "last": 9,
+            "pin": [
+              95,
+              113
+            ],
+            "angle": 0
+          },
+          {
+            "effect": "flash",
+            "first": 9,
+            "last": 10,
+            "pin": [
+              63,
+              73
+            ],
+            "angle": 0
+          },
+          {
+            "effect": "spark",
+            "first": 10,
+            "last": 11,
+            "pin": [
+              96,
+              73
+            ],
+            "angle": 0
+          },
+          {
+            "effect": "blast",
+            "first": 12,
+            "last": 12,
+            "pin": [
+              93,
+              88
+            ],
+            "angle": 0
+          }
+        ]
+      },
+      "dash": {
+        "start": 50,
+        "loop": true,
+        "frames": [
+          {
+            "ms": 100
+          },
+          {
+            "ms": 100
+          }
+        ]
+      },
+      "hurt": {
+        "start": 52,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 150
+          }
+        ]
+      },
+      "airborne": {
+        "start": 53,
+        "loop": true,
+        "frames": [
+          {
+            "ms": 150
+          },
+          {
+            "ms": 150
+          }
+        ]
+      },
+      "knockdown": {
+        "start": 55,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 300
+          }
+        ]
+      },
+      "knockback": {
+        "start": 56,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 200
+          }
+        ]
+      },
+      "ko": {
+        "start": 57,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 600
+          }
+        ]
+      }
+    },
+    "effects": {
+      "orb": {
+        "start": 0,
+        "count": 4,
+        "ms": 50,
+        "loop": true
+      },
+      "crater": {
+        "start": 4,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "kunai": {
+        "start": 8,
+        "count": 4,
+        "ms": 50,
+        "loop": true
+      },
+      "spark": {
+        "start": 12,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "blink": {
+        "start": 16,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "slash": {
+        "start": 20,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "flash": {
+        "start": 24,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "blast": {
+        "start": 28,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      }
+    }
+  },
+  "idleLeft": 35
+}

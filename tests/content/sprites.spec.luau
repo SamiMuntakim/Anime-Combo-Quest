@@ -42,8 +42,34 @@ local function idleBounds(sheet: any, cell: number, index: number): (number, num
 	return first, last
 end
 
+-- Painted art: a character for each pixel, "!" and two digits for a transparent run.
+local function checkPacked(id: string, sheet: any, palette: any)
+	assert(sheet.width <= 1024 and sheet.height <= 1024, `{id}: bigger than 1024x1024`)
+	local total = 0
+	for _, part in sheet.packed do
+		local solid = string.gsub(part, "!(.)(.)", function(high: string, low: string)
+			for i, digit in { high, low } do
+				local byte = string.byte(digit)
+				total += (if byte > 92 then byte - 36 else byte - 35) * (if i == 1 then 91 else 1)
+			end
+			return ""
+		end)
+		total += #solid
+		for i = 33, 126 do
+			if string.find(solid, string.char(i), 1, true) then
+				assert(palette[i], `{id}: no colour {i}`)
+			end
+		end
+	end
+	assert(total == sheet.width * sheet.height, `{id}: {total} pixels don't fill the sheet`)
+end
+
 local function checkSheet(id: string, name: string, cell: number, cells: number)
 	local sheet = load(`{id}/{name}`)
+	if sheet.packed then
+		checkPacked(id, sheet, sheet.palette)
+		return
+	end
 	local total = 0
 	for run in string.gmatch(sheet.pixels, "(%d+)%a") do
 		total += tonumber(run) :: number
@@ -74,10 +100,21 @@ return function(t: any)
 			end
 			local data = load(id)
 
-			t.it(`{id}: 84px standing art and addressable effect frames`, function()
-				local top, bottom = idleBounds(load(`{id}/Body`), data.cell, data.poses.IDLE.start)
-				assert(bottom - top + 1 == 84)
+			t.it(`{id}: standing art and addressable effect frames`, function()
 				local crop = (IconData.portraits :: { [string]: any })[id]
+				local top, bottom
+				if data.rects then
+					local page, _, y, _, high = table.unpack(data.rects[data.poses.IDLE.start + 1])
+					assert(page == 1, "the first idle frame is on another sheet than the portrait")
+					if data.cell == 448 then
+						assert(high == 200, "Expected a 200px standing frame")
+					end
+					assert(math.abs(high * data.displaySize / data.cell - data.bodyHeight) < 1)
+					top, bottom = y, y + high - 1
+				else
+					top, bottom = idleBounds(load(`{id}/Body`), data.cell, data.poses.IDLE.start)
+					assert(bottom - top + 1 == 84)
+				end
 				assert(crop and crop.y <= top and top - crop.y <= 8, `{id}: portrait misses the head`)
 				assert(crop.faceX >= crop.x and crop.faceX + crop.faceSize <= crop.x + crop.size)
 				assert(crop.faceY >= crop.y and crop.faceY + crop.faceSize <= crop.y + crop.size)
@@ -85,8 +122,9 @@ return function(t: any)
 				for name, effect in data.effects do
 					assert(#effect.rects == effect.count and effect.pixels > 0 and effect.display > 0, name)
 					for _, xy in effect.rects do
-						assert(xy[1] >= 0 and xy[1] + effect.pixels <= fx.width, name)
-						assert(xy[2] >= 0 and xy[2] + effect.pixels <= fx.height, name)
+						local page = if fx.pages then fx.pages[xy[3]] else fx
+						assert(xy[1] >= 0 and xy[1] + effect.pixels <= page.width, name)
+						assert(xy[2] >= 0 and xy[2] + effect.pixels <= page.height, name)
 					end
 				end
 			end)
@@ -101,8 +139,30 @@ return function(t: any)
 				for _, effect in data.effects do
 					lastEffect = math.max(lastEffect, effect.start + effect.count)
 				end
-				checkSheet(id, "Body", data.cell, last)
-				checkSheet(id, "Effects", data.cell, lastEffect)
+				if data.rects then
+					local body = load(`{id}/Body`)
+					for i = 1, last do
+						local page, x, y, w, h = table.unpack(data.rects[i])
+						local sheet = body.pages[page]
+						assert(x >= 0 and y >= 0 and x + w <= sheet.width and y + h <= sheet.height, `cell {i}`)
+					end
+					for i = data.poses.IDLE.start + 1, data.poses.IDLE.start + #data.poses.IDLE.frames do
+						assert(data.rects[i][1] == 1, "idle frames must share the first sheet")
+					end
+					for _, sheet in body.pages do
+						checkPacked(id, sheet, body.palette)
+					end
+				else
+					checkSheet(id, "Body", data.cell, last)
+				end
+				local fx = load(`{id}/Effects`)
+				if fx.pages then
+					for _, sheet in fx.pages do
+						checkPacked(id, sheet, fx.palette)
+					end
+				else
+					checkSheet(id, "Effects", data.cell, lastEffect)
+				end
 			end)
 
 			t.it(`{id}: has every pose and a clip for every move`, function()

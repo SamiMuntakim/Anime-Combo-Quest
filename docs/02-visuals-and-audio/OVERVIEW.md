@@ -51,7 +51,7 @@ Own the **visual identity, scalable pixel-art batching pipelines, combat choreog
 ## 4. Domain-Level Open Decisions
 
 - [x] **Render Pipeline:** **Pure 2D `ScreenGui` pixel sprites for everything** (battles, menus, hub). Locked 2026-12-21.
-- [x] **Canvas Resolution:** `128×128` px cells, 50-frame contract ([CONTRACTS.md](../CONTRACTS.md) §6.2).
+- [x] **Canvas Resolution:** 200 px tall units in `448×448` px cells, 50-frame contract ([CONTRACTS.md](../CONTRACTS.md) §6.2).
 - [ ] **Style Anchor:** Chibi-heroic pixel proportion (like APL / *MapleStory* / *Naruto* GBA) vs. taller 16-bit fighting-game proportions (like *Jump Ultimate Stars*).
 
 ---

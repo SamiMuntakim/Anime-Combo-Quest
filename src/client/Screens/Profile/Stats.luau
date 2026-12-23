@@ -45,7 +45,7 @@ local function list(): { Stat }
 			name = "Units",
 			icon = "TEAM",
 			tone = "green",
-			value = `{#Table.sortedKeys(p.roster)}/{#Units.order}`,
+			value = `{#Table.sortedKeys(p.roster)}/{#Units.roster}`,
 		},
 		{ id = "Summons", name = "Summons", icon = "SUMMON", tone = "violet", value = count("SUMMONS_PERFORMED") },
 		{ id = "Days", name = "Days played", icon = "CALENDAR", tone = "blue", value = count("DAYS_PLAYED") },

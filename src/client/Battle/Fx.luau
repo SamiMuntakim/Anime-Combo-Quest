@@ -19,6 +19,7 @@ export type Fx = typeof(setmetatable(
 		clock: Clock.Clock,
 		layer: Frame,
 		hud: Frame,
+		numbers: Frame?, -- holds the damage numbers
 		labels: number,
 		stack: number,
 		screenWidth: () -> number, -- the whole screen, in canvas pixels
@@ -33,10 +34,27 @@ function Fx.new(clock: Clock.Clock, layer: Frame, hud: Frame, screenWidth: () ->
 		clock = clock,
 		layer = layer,
 		hud = hud,
+		numbers = nil :: Frame?,
 		labels = 0,
 		stack = 0,
 		screenWidth = screenWidth,
 	}, Fx)
+end
+
+-- Made again when the stage was cleared.
+function Fx.numberLayer(self: Fx): Frame
+	local known = self.numbers
+	if known and known.Parent then
+		return known
+	end
+	local frame = Theme.frame(self.layer, {
+		Name = "Numbers",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ZIndex = 6,
+	})
+	self.numbers = frame
+	return frame
 end
 
 local function fadeOut(clock: Clock.Clock, inst: GuiObject, duration: number, rise: number?)
@@ -97,7 +115,7 @@ function Fx.number(self: Fx, pos: Vector2, amount: number, kind: NumberKind)
 	self.stack = (self.stack + 1) % 5
 	local jitter = (if self.stack % 2 == 0 then -1 else 1) * (14 + self.stack * 9)
 	local lift = self.stack * 15
-	local label = Theme.label(self.layer, {
+	local label = Theme.label(self:numberLayer(), {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromOffset(pos.X + jitter, pos.Y - lift),
 		Size = UDim2.fromOffset(120, 30),
@@ -125,7 +143,7 @@ export type Tally = {
 }
 
 function Fx.tally(self: Fx): Tally
-	local label = Theme.label(self.layer, {
+	local label = Theme.label(self:numberLayer(), {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Size = UDim2.fromOffset(160, 34),
 		Text = "",
@@ -295,6 +313,7 @@ function Fx.attach(
 		end
 		from += (event.delay or 0) / 1000
 
+		local spot: Vector2? = nil -- `still`: where the body was
 		local caught: { Vector2 } = {} -- `air`: where each target was hit
 		local labels: { ImageLabel } = {}
 		for i = 1, if under then #under else 1 do
@@ -302,7 +321,7 @@ function Fx.attach(
 			label.Name = event.effect
 			label.AnchorPoint = Vector2.new(0.5, 0.5)
 			label.BackgroundTransparency = 1
-			label.ImageContent = Sprites.effects(sheet)
+
 			label.ResampleMode = Enum.ResamplerMode.Pixelated
 			label.Size = UDim2.fromOffset(anim.display, anim.display)
 			label.Visible = false
@@ -318,6 +337,20 @@ function Fx.attach(
 				})
 			end
 			labels[i] = label
+		end
+
+		-- MEET: the track keeps its shape, but runs from the caster to a point near the target.
+		local function meet(steps: { MoveClip.TrackStep }, step: MoveClip.TrackStep): Vector2
+			local first, last = steps[1], steps[#steps]
+			local hand = start
+				+ Vector2.new((first.x - sheet.motionCell / 2) * actor.look, first.y - sheet.motionFeet) * scale
+			local goal = Vector2.new(targets[1].pos.X, targets[1].home.Y)
+			return hand
+				+ (goal + Vector2.new(offset.X * actor.look, offset.Y) - hand)
+					* Vector2.new(
+						(step.x - first.x) / math.max(last.x - first.x, 1),
+						(step.y - first.y) / math.min(last.y - first.y, -1)
+					)
 		end
 
 		local began = self.clock.now
@@ -355,6 +388,9 @@ function Fx.attach(
 			local pin = if placement.at == "BEAM" then "hand" elseif step then { step.x, step.y } else event.pin
 			local point = (if type(pin) == "string" then (frame :: any)[pin] else pin) :: MoveClip.Point
 			local angle = if pin == "blade" then frame.angle or 0 else event.angle
+			if visible and event.still then
+				spot = spot or actor.pos
+			end
 			for i, label in labels do
 				label.Visible = visible
 				if visible then
@@ -364,7 +400,8 @@ function Fx.attach(
 						then Vector2.zero
 						elseif unit and placement.air then caught[i] or unit.pos
 						elseif unit then Vector2.new(unit.pos.X, unit.home.Y)
-						else (if placement.at == "START" then start else actor.pos) + Vector2.new(
+						elseif step and placement.at == "MEET" then meet(track :: any, step)
+						else (if placement.at == "START" then start else spot or actor.pos) + Vector2.new(
 							(point[1] - sheet.motionCell / 2) * actor.look,
 							point[2] - sheet.motionFeet
 						) * scale
@@ -376,7 +413,8 @@ function Fx.attach(
 						local apart = (Vector2.new(point[1], point[2]) - spread.center) * scale * spread.amount
 						pos += Vector2.new(apart.X * look, apart.Y)
 					end
-					label.Position = UDim2.fromOffset(pos.X + offset.X * look, pos.Y + offset.Y)
+					local shift = if placement.at == "MEET" then Vector2.zero else offset
+					label.Position = UDim2.fromOffset(pos.X + shift.X * look, pos.Y + shift.Y)
 					label.Rotation = angle * look
 					if placement.behind then
 						label.ZIndex = (unit or actor).root.ZIndex - 1
@@ -390,14 +428,14 @@ function Fx.attach(
 						label.Size = UDim2.fromOffset(size, size)
 					elseif step then
 						local size = anim.display * step.scale * grow
-						label.Size = UDim2.fromOffset(size, size)
+						label.Size = UDim2.fromOffset(size, anim.display * (step.tall or step.scale) * grow)
 						if onScreen then
 							label.ZIndex = 2
 						elseif placement.at == "BEAM" then
 							placeBeam(label, actor, pos, targets, size)
 						end
 					end
-					Sprites.showEffect(label, anim, if step then step.cell else index, look)
+					Sprites.showEffect(label, anim, if step then step.cell else index, look, sheet)
 				end
 				if a >= 1 then
 					label:Destroy()
@@ -419,7 +457,7 @@ function Fx.throw(self: Fx, actor: any, clip: MoveClip.Clip, event: MoveClip.Eff
 	label.Name = event.effect
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.BackgroundTransparency = 1
-	label.ImageContent = Sprites.effects(sheet)
+
 	label.ResampleMode = Enum.ResamplerMode.Pixelated
 	local size = anim.display * (event.scale or 1)
 	label.Size = UDim2.fromOffset(size, size)
@@ -441,7 +479,7 @@ function Fx.throw(self: Fx, actor: any, clip: MoveClip.Clip, event: MoveClip.Eff
 			label.Position = UDim2.fromOffset(pos.X, pos.Y)
 			label.Rotation = math.deg(math.atan2(goal.Y - start.Y, math.abs(goal.X - start.X))) * actor.look
 			local index = math.floor((now - from) * 1000 / anim.ms) % anim.count
-			Sprites.showEffect(label, anim, index, actor.look)
+			Sprites.showEffect(label, anim, index, actor.look, sheet)
 		end
 		if a >= 1 then
 			label:Destroy()
@@ -456,7 +494,7 @@ function Fx.once(self: Fx, sheet: Sprites.Sheet, effect: string, pos: Vector2, s
 	label.Name = effect
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.BackgroundTransparency = 1
-	label.ImageContent = Sprites.effects(sheet)
+
 	label.ResampleMode = Enum.ResamplerMode.Pixelated
 	local size = anim.display * (scale or 1)
 	label.Size = UDim2.fromOffset(size, size)
@@ -465,7 +503,7 @@ function Fx.once(self: Fx, sheet: Sprites.Sheet, effect: string, pos: Vector2, s
 	label.Parent = self.layer
 	self.clock:animate(anim.count * anim.ms / 1000, "linear", function(a)
 		local index = math.min(math.floor(a * anim.count), anim.count - 1)
-		Sprites.showEffect(label, anim, index, 1)
+		Sprites.showEffect(label, anim, index, 1, sheet)
 		if a >= 1 then
 			label:Destroy()
 		end
@@ -524,6 +562,49 @@ function Fx.clones(self: Fx, actor: any, clip: MoveClip.Clip)
 			end
 			if a >= 1 then
 				label:Destroy()
+			end
+		end)
+	end
+end
+
+-- Fading silhouettes of the body in the unit's colour, left behind during the
+-- given { first, last } frames.
+local GHOST_EVERY, GHOST_LIFE = 0.03, 0.16
+
+function Fx.ghosts(self: Fx, actor: any, clip: MoveClip.Clip, ranges: { { number } })
+	local sheet: Sprites.Sheet = actor.sprite
+	local began = self.clock.now
+	local color = actor.style.main
+	local function drop()
+		local label = Instance.new("ImageLabel")
+		label.Name = "Ghost"
+		label.BackgroundTransparency = 1
+		label.ImageContent = Sprites.white(sheet)
+		label.ImageColor3 = color
+		label.ResampleMode = Enum.ResamplerMode.Pixelated
+		label.Size = UDim2.fromOffset(sheet.displaySize, sheet.displaySize)
+		label.Position = UDim2.fromOffset(actor.pos.X, actor.pos.Y)
+		label.ZIndex = actor.root.ZIndex - 2
+		label.Parent = actor.root.Parent
+		local frame = MoveClip.frameAt(clip, self.clock.now - began)
+		Sprites.showBody(label, clip.start + frame - 1, sheet, actor.look, true)
+		self.clock:animate(GHOST_LIFE, "linear", function(a)
+			label.ImageTransparency = 0.45 + 0.55 * a
+			-- Units further up the screen are drawn first, and the body may have moved up since.
+			label.ZIndex = math.min(label.ZIndex, actor.root.ZIndex - 2)
+			if a >= 1 then
+				label:Destroy()
+			end
+		end)
+	end
+	for _, range in ranges do
+		local from = MoveClip.frameStart(clip, range[1])
+		local dropped = -1
+		self.clock:animate(MoveClip.frameStart(clip, range[2] + 1), "linear", function(a)
+			local step = math.floor((self.clock.now - began - from) / GHOST_EVERY)
+			if a < 1 and step > dropped and actor.clip == clip then
+				dropped = step
+				drop()
 			end
 		end)
 	end

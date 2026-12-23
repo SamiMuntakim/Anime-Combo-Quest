@@ -10,8 +10,9 @@ export type EffectPlacement = {
 	--   START: where the caster stood when the move began
 	--   SCREEN: at a fixed spot on the canvas (`offset`), behind the fighters and never mirrored
 	--   BEAM: stretched from the hand to the farthest target
+	--   MEET: a rising track, from the caster to `offset` from the ground under the target
 	--   DODGE: not during the move; it plays when the unit dodges something
-	at: ("TARGETS" | "AFFECTED" | "START" | "SCREEN" | "BEAM" | "DODGE")?,
+	at: ("TARGETS" | "AFFECTED" | "START" | "SCREEN" | "BEAM" | "MEET" | "DODGE")?,
 	by: string?, -- AFFECTED: a status, or "HEAL"
 	offset: Vector2?, -- extra canvas pixels
 	scale: number?, -- size multiplier (tracked and staged effects)
@@ -33,21 +34,40 @@ export type Blink = {
 	height: number?, -- canvas pixels above the target
 }
 
+-- Movement while frames `first` to `last` play, to a point beside the main target, or beside
+-- whatever the last blink went to.
+export type Glide = {
+	first: number,
+	last: number,
+	distance: number, -- gap to the target, in canvas pixels; negative is beyond it
+	height: number, -- canvas pixels above the ground
+	easing: ("linear" | "inQuad" | "outQuad")?,
+}
+
 export type Staging = {
 	dashIn: boolean?, -- run up in the DASH pose before the clip starts
 	travel: { number }?, -- { first, last } clip frames during which the unit closes in
 	blinks: { Blink }?,
+	glides: { Glide }?,
 	drop: number?, -- `travel` ends this many canvas pixels below the target, to strike it from underneath
 	land: number?, -- frame during which the unit alone drops to the ground
 	dive: number?, -- frame during which the unit drops to the ground, taking an airborne target with it
+	sink: { frame: number, height: number }?, -- a target floating higher sinks to this height during the frame
+	diveLast: number?, -- the dive goes on until this frame ends, if longer than one frame
+	diveDistance: number?, -- the dive closes in to this distance, instead of going straight down
+	ghosts: { { number } }?, -- { first, last } frames that leave coloured afterimages
 	blinkHome: boolean?, -- teleport home afterwards instead of running
 	distance: number?, -- how far from the target it stops, in canvas pixels
+	wide: number?, -- the camera shows the whole arena until this frame ends, for moves high above the target
+	clear: { number }?, -- { first, last } frames without health bars, numbers, hit counter and banner in the way
+	over: boolean?, -- drawn in front of the target even when above it
 	dim: number?, -- how dark the arena gets
 	reveal: { frame: number, status: string }?, -- this status shows up when `frame` begins, before the rest
 	effects: { [string]: EffectPlacement }?,
 }
 
-local MoveStaging: { [string]: Staging } = {
+-- By move, or by "unit/move" for a unit that has its own animation of a shared move.
+local STAGING: { [string]: Staging } = {
 	lightning_avenger_attack = { dashIn = true, distance = 88 },
 	-- Charges at home, sprints on frame 5, palm lands on frame 6.
 	lightning_avenger_skill = { travel = { 5, 5 }, distance = 74, dim = 0.45 },
@@ -75,11 +95,23 @@ local MoveStaging: { [string]: Staging } = {
 		},
 		blinkHome = true,
 	},
-	-- Appears above the floating target, then drives it into the ground with the orb.
+	-- Appears beside the floating target with a kick, flips back off it, then drives it into
+	-- the ground with the orb. The target sinks first and he
+	-- stays beside it, as the top of the screen is behind the HUD.
 	yellow_flash_chase = {
 		dim = 0.35,
-		blinks = { { frame = 2, distance = 36, height = 50 } },
-		dive = 5,
+		blinks = { { frame = 3, distance = 92, height = -32 } },
+		glides = {
+			{ first = 3, last = 3, distance = 76, height = 38, easing = "outQuad" },
+			{ first = 4, last = 7, distance = 132, height = 68, easing = "outQuad" },
+			{ first = 8, last = 9, distance = 142, height = 76, easing = "outQuad" },
+		},
+		sink = { frame = 1, height = 60 },
+		dive = 10,
+		diveLast = 11,
+		diveDistance = 40,
+		ghosts = { { 2, 3 }, { 10, 11 } },
+		effects = { blink = { at = "START" }, flash = { behind = true } },
 		blinkHome = true,
 	},
 	-- Three passes through the enemy team, then one dive that hits everyone.
@@ -314,5 +346,11 @@ local MoveStaging: { [string]: Staging } = {
 	-- Charges at home for seven frames, then the orb itself (90 px ahead) hits on frame 11.
 	orange_fox_ninja_ult = { travel = { 9, 10 }, distance = 104, dim = 0.6 },
 }
+
+local MoveStaging = {}
+
+function MoveStaging.of(unitId: string, moveId: string): Staging?
+	return STAGING[`{unitId}/{moveId}`] or STAGING[moveId]
+end
 
 return MoveStaging

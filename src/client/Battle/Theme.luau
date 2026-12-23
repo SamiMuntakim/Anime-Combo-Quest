@@ -69,12 +69,18 @@ local BLACK_WOLF: Style = {
 	dark = Color3.fromRGB(22, 14, 24),
 	burst = { Color3.fromRGB(255, 200, 90), Color3.fromRGB(206, 32, 38), Color3.fromRGB(70, 66, 84) },
 }
+local YELLOW_FLASH: Style = {
+	main = Color3.fromRGB(255, 214, 70),
+	dark = Color3.fromRGB(90, 190, 255),
+	burst = { Color3.fromRGB(255, 236, 140), Color3.fromRGB(255, 200, 50), Color3.new(1, 1, 1) },
+}
+local JADE_EMPRESS: Style = {
+	main = Color3.fromRGB(241, 71, 112),
+	dark = Color3.fromRGB(86, 9, 29),
+	burst = { Color3.fromRGB(255, 143, 169), Color3.fromRGB(244, 185, 41), Color3.new(1, 1, 1) },
+}
 local STYLES: { [string]: Style } = {
-	yellow_flash = {
-		main = Color3.fromRGB(255, 214, 70),
-		dark = Color3.fromRGB(90, 190, 255),
-		burst = { Color3.fromRGB(255, 236, 140), Color3.fromRGB(255, 200, 50), Color3.new(1, 1, 1) },
-	},
+	yellow_flash = YELLOW_FLASH,
 	lightning_avenger = {
 		main = Color3.fromRGB(110, 170, 255),
 		dark = Color3.fromRGB(24, 14, 36),
@@ -107,11 +113,7 @@ local STYLES: { [string]: Style } = {
 	},
 	black_wolf = BLACK_WOLF,
 	awakened_wolf = BLACK_WOLF,
-	jade_empress = {
-		main = Color3.fromRGB(241, 71, 112),
-		dark = Color3.fromRGB(86, 9, 29),
-		burst = { Color3.fromRGB(255, 143, 169), Color3.fromRGB(244, 185, 41), Color3.new(1, 1, 1) },
-	},
+	jade_empress = JADE_EMPRESS,
 	cherry_blossom_medic = {
 		main = Color3.fromRGB(255, 130, 170),
 		dark = Color3.fromRGB(110, 230, 160),

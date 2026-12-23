@@ -1,6 +1,8 @@
 # Sprite-Pack Workflow
 
-For the active roster, see [the 84px sprite workflow](../../assets/sprites/README.md). The standalone pack tools below are for prototypes.
+> **New sprites are 200 px tall.** The size, cells, colours and manifest are in [the 200 px standard](../../assets/sprites/README.md#the-200-px-standard). To put a finished pack in the game, follow [adding-a-character.md](./adding-a-character.md).
+>
+> `packkit` works in that format. It keeps everything in `assets/sprites/Heroes/<Name>-200px/Normal/`, the folder the game importer reads, so there is only ever one copy of the art. It makes heroes; enemies have fewer clips and follow the standard by hand.
 
 How we take a character from an idea to a finished pack in the game, the same way every time.
 The tool is `tools/sprites/packkit.py` (needs Python and `pip install pillow`).
@@ -13,10 +15,10 @@ in a card or a prompt.
 
 | Part | Standard |
 |---|---|
-| Reference | 1 standing pose, 54–72 px tall (about 60 is normal), up to 24 colours |
-| Body | 50 frames: 38 unique move frames and 12 shared-pose frames |
-| Effects | About 8 (6–10), each 4–6 frames, drawn separately from the body |
-| Canvas | 128×128, facing right, feet centred on x = 64, lowest pixel on y = 116 |
+| Reference | 1 standing pose, exactly 200 px tall, up to 24 colours |
+| Body | 50 frames: 38 unique move frames and 12 shared-pose frames. A move may have more: list them in the card |
+| Effects | About 8 (6–10), each 4–6 frames, drawn separately from the body, in 428×428 cells |
+| Canvas | 448×448, facing right, feet centred on x = 224, lowest pixel on y = 344 |
 | Pixels | Hard edges, alpha 0 or 255, every body colour taken from the reference |
 
 | Clip | Frames | Length | Must show |
@@ -44,7 +46,7 @@ Below, `packkit` means `python tools/sprites/packkit.py`.
 `gates` in `card.json`. An agent never signs one.
 
 ### 1. Brief
-`packkit new <id>`, then fill in `card.json`: design, moves, one line per frame (`beat`), and effects.
+`packkit new <id>` makes the folder (`lantern_diver` becomes `Lantern-Diver-200px`). Then fill in `card.json`: design, moves, one line per frame (`beat`), and effects.
 
 - Give each character one shape nobody else has: a hat, a tool, a coat outline.
 - Write the chase first. `starts_on` decides the opening frames and `causes` decides the finisher.
@@ -63,8 +65,11 @@ into someone else's character? Any yes means redesign the silhouette, not just t
 ### 2. Reference
 `packkit prompt <id> reference` → generate → `packkit import <id> reference file.png` → `packkit lineup`.
 
-In SpriteCook, use `generate_character` with `workflow="guided"`, `perspective="platformer"`, `target_height=64`.
+In SpriteCook, use `generate_character` with `workflow="guided"`, `perspective="platformer"`, `target_height=200`.
 Generate one, look at it, then do the rest of the batch.
+
+The reference is saved as `design.png` and must be exactly 200 px tall. If it isn't, generate it again: never resize it.
+The lineup shows every 200 px hero in the game beside it.
 
 **Gate `design`:** in the lineup, the black silhouette is recognisable without its colours, sits at the right scale
 beside the others, and still passes the three originality questions now that it is drawn.
@@ -75,7 +80,8 @@ The palette locks here. Changing the reference later means re-importing every fr
 
 ### 4. Chase, tested in the game
 Make the chase and its effects, then `packkit build <id> --wip` and play a chain in Studio.
-Missing poses fall back to idle.
+The idle and at least one effect are needed; clips that aren't drawn yet stand still. It writes only the game data, so the
+unit must already be in `Units.luau` (see [adding-a-character.md](./adding-a-character.md)), and it has no portrait yet.
 
 **Gate `chase_in_game`:** on a phone-sized screen you can tell who hits, when, and which way the target goes.
 
@@ -86,10 +92,12 @@ One move at a time: prompt, animate, import, `packkit check <id>`. Never reuse a
 Dash, hurt, airborne, knockdown, knockback, ko. For single poses, edit the reference still instead of animating.
 
 ### 7. Final build
-`packkit build <id>` refuses to run until everything is present, signed and clean. It writes `build/` (body atlas,
-effects atlas, timeline, contact sheet) and `src/client/Battle/SpriteData/<id>.luau`. Look over the contact sheet:
-pins are drawn on it (hand yellow, offhand blue, tip red) and hit frames are labelled. Then set the unit's
-`visualManifestId` in `src/shared/Data/Units.luau` and run `bash scripts/check.sh`.
+`packkit build <id>` refuses to run until everything is present, signed and clean. It writes `manifest.json` and runs the
+game importer, which makes `src/client/Battle/SpriteData/<id>/`. Look over `contact.png`: pins are drawn on it (hand yellow,
+offhand blue, tip red) and hit frames are labelled. Then follow [adding-a-character.md](./adding-a-character.md) from step 3.
+
+Change timings in `card.json` and build again. If somebody changed `manifest.json` by hand, `build` stops instead of
+overwriting it; `--force` overwrites it anyway.
 
 ## Producing in batches
 
@@ -122,20 +130,23 @@ resizes, because that breaks pixels. For a move that leaves the ground, pass `--
 
 ## Filling in moves and pins
 
-After importing a move, open its frames and record pins in 128×128 coordinates. Every move frame needs `hand`;
+After importing a move, open its frames and record pins in pixels of the 448×448 frame. `build` converts them to the game's grid. Every move frame needs `hand`;
 add `offhand` or `tip` when an effect follows them. Mark contacts with `"hit": true` and hold the biggest one longest.
 
 ```json
-{"ms": 160, "beat": "Hook bites and the chain snaps taut", "hand": [85, 83], "tip": [109, 82], "hit": true}
+{"ms": 160, "beat": "Hook bites and the chain snaps taut", "hand": [294, 234], "tip": [374, 231], "hit": true}
 ```
 
-Effects are listed on the clip. `pin` is a pin name, or a fixed `[x, y]`:
+Effects are listed on the clip. `pin` is a pin name, (`hand`, `offhand`, `tip`, `blade`, `orb`) or a fixed `[x, y]`:
 
 ```json
 "effects": [{"effect": "chain_spray", "first": 4, "last": 6, "pin": "tip"}]
 ```
 
-and described once under the card's `effects`:
+An effect can also have `flight` (ms it flies to the target), `delay` (ms), `scale`, `angle` and `stages`. They mean the same as
+in `src/client/Battle/MoveClip.luau`.
+
+Each is described once under the card's `effects`:
 
 ```json
 "chain_spray": {"look": "short burst of teal water droplets", "frames": 4, "ms": 50, "loop": false}
@@ -156,13 +167,11 @@ and described once under the card's `effects`:
 
 ## What is checked for you, and what is not
 
-`check` covers frame counts, canvas, alpha, palette, ground line, cell edges, timing, hit frames, pins, effect links,
+`check` covers frame counts, canvas, alpha, palette, ground line, cell edges, height, timing, hit frames, pins, effect links,
 and frames copied from another character. It cannot judge originality, readable motion, wandering faces or bent
 elbows. Watch every clip at native size before calling it done.
 
-## Current limits in the game client
+## Limits
 
-- Drawn effects are exported but not played yet. The client still draws its effects in code (`Battle/Fx.luau`).
-- The client has 11 poses, with none for skill or ult. For now a skill plays as `WINDUP` + `CAST`, and the ult art waits
-  in the exported `ULT` pose until `Actor.Pose` and the move templates use it.
-- Playback runs at one average speed per clip, so the longer holds appear only in `timeline.json`.
+- One form for each hero. A second form needs its own frames and manifest by hand.
+- Tracks and clones, which some imported packs use, can't be written in the card.

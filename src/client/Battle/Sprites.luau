@@ -25,6 +25,7 @@ export type EffectAnim = {
 	rects: { { number } },
 	pixels: number,
 	display: number,
+	smooth: boolean?,
 }
 
 export type Sheet = {
@@ -43,6 +44,11 @@ export type Sheet = {
 	motionScale: number,
 	anchors: { [number]: { number } },
 	wide: { [number]: number }?, -- long poses: cell + 1 -> first of the two sheet cells that hold it
+	-- Painted art (import_character.py `large`): frames of any size on several sheets.
+	-- cell + 1 -> { sheet, x, y, width, height, feet x, feet y }. No other form can have it.
+	rects: { [number]: { number } }?,
+	pages: { any }?, -- the content of each sheet; `content` is the first
+	smooth: boolean?, -- not pixel art: blend when it is scaled
 	revert: Revert?,
 	skin: Skin?, -- whose colours the body has
 }
@@ -55,6 +61,9 @@ export type Skin = {
 	key: string,
 	recolor: { hue: number, saturation: number, value: number, keepSkin: boolean },
 }
+
+type Crop = { x: number, y: number, size: number }
+export type Head = { content: any, smooth: boolean? }
 
 local Sprites = {}
 
@@ -72,6 +81,8 @@ end
 -- Bodies, "sheet" or "sheet#skin", and what only battles need: "sheet/white" and
 -- "sheet/Effects". A big unit is 3.7 MB as a body and up to 7.4 MB of extras.
 local bodies, extras = newShelf(48 * MB), newShelf(48 * MB)
+-- Portraits: just the head, about 0.03 MB each, so a whole roster fits.
+local heads = newShelf(8 * MB)
 -- Sheets somebody still draws from, after they left the shelf.
 local alive: { [string]: Sheet } = setmetatable({}, { __mode = "v" }) :: any
 local uses = 0
@@ -150,30 +161,68 @@ end
 
 -- Pixels are run-length encoded as "<count><palette letter>" pairs.
 -- Letters missing from the palette (Z) are transparent.
-local function decode(data: any, white: boolean?): buffer
-	local out = buffer.create(data.width * data.height * 4)
-	local packed = {}
+-- Painted art would only get longer that way: it has a character for every pixel instead
+-- (its palette goes by byte), and "!" with two digits for a transparent run.
+-- `rows`: only that many from the top.
+local function decode(data: any, white: boolean?, rows: number?): buffer
+	local stop = data.width * (rows or data.height) * 4
+	local out = buffer.create(stop)
+	local packed: { [any]: number } = {}
 	for key, rgb in data.palette do
 		packed[key] = if white then 0xFFFFFFFF else rgb[1] + rgb[2] * 0x100 + rgb[3] * 0x10000 + 0xFF000000
 	end
 	local at = 0
+	if data.packed then
+		local function digit(byte: number): number
+			return if byte > 92 then byte - 36 else byte - 35
+		end
+		for _, part in data.packed do
+			local bytes = buffer.fromstring(part)
+			local i, last = 0, #part
+			while i < last and at < stop do
+				local byte = buffer.readu8(bytes, i)
+				if byte == 33 then
+					at += (digit(buffer.readu8(bytes, i + 1)) * 91 + digit(buffer.readu8(bytes, i + 2))) * 4
+					i += 3
+				else
+					buffer.writeu32(out, at, packed[byte])
+					at += 4
+					i += 1
+				end
+			end
+		end
+		return out
+	end
 	for run, key in string.gmatch(data.pixels, "(%d+)(%a)") do
 		local count = tonumber(run) :: number
 		local value = packed[key]
 		if value then
-			for i = at, at + (count - 1) * 4, 4 do
+			for i = at, math.min(at + count * 4, stop) - 4, 4 do
 				buffer.writeu32(out, i, value)
 			end
 		end
 		at += count * 4
+		if at >= stop then
+			break
+		end
+	end
+	return out
+end
+
+-- A square piece of a sheet.
+local function cut(data: any, x: number, y: number, size: number): buffer
+	local from = decode(data, false, y + size)
+	local out = buffer.create(size * size * 4)
+	for row = 0, size - 1 do
+		buffer.copy(out, row * size * 4, from, ((y + row) * data.width + x) * 4, size * 4)
 	end
 	return out
 end
 
 -- Nil once the device's image memory is used up: Roblox gives nothing then, or
 -- an error. That costs little, so asking again later is fine.
-local function draw(data: any, white: boolean?): any
-	local size = Vector2.new(data.width, data.height)
+local function make(width: number, height: number, pixels: () -> buffer): any
+	local size = Vector2.new(width, height)
 	local ok, image = pcall(function()
 		return AssetService:CreateEditableImage({ Size = size })
 	end)
@@ -181,11 +230,31 @@ local function draw(data: any, white: boolean?): any
 		shrink()
 		return nil
 	end
-	image:WritePixelsBuffer(Vector2.zero, size, decode(data, white))
+	image:WritePixelsBuffer(Vector2.zero, size, pixels())
 	return Content.fromObject(image)
 end
 
+local function draw(data: any, white: boolean?): any
+	return make(data.width, data.height, function()
+		return decode(data, white)
+	end)
+end
+
+-- One sheet of a body that has several.
+local function pageOf(body: any, page: number): any
+	local data = table.clone(body.pages[page])
+	data.palette = body.palette
+	return data
+end
+
 local function bytesOf(data: any): number
+	if data.pages then
+		local total = 0
+		for _, page in data.pages do
+			total += page.width * page.height * 4
+		end
+		return total
+	end
 	return data.width * data.height * 4
 end
 
@@ -234,9 +303,22 @@ local function load(sheetId: string, module: Instance, skin: Skin?): (Sheet?, nu
 		body = table.clone(body)
 		body.palette = shifted(body.palette, skin.recolor)
 	end
-	local content = draw(body)
+	local pages: { any }? = if body.pages then {} else nil
+	for i in body.pages or {} do
+		local page = draw(pageOf(body, i))
+		if not page then
+			return nil, 0
+		end
+		table.insert(pages :: { any }, page)
+	end
+	local content = if pages then pages[1] else draw(body)
 	if not content then
 		return nil, 0
+	end
+	if data.smooth and not data.sharpEffects then
+		for _, effect in data.effects do
+			effect.smooth = true
+		end
 	end
 	local poses = {}
 	for name, pose in data.poses do
@@ -247,7 +329,7 @@ local function load(sheetId: string, module: Instance, skin: Skin?): (Sheet?, nu
 		sheetId = sheetId,
 		content = content,
 		cell = data.cell,
-		columns = body.width // data.cell,
+		columns = if pages then 1 else body.width // data.cell,
 		feetY = data.feetY,
 		displaySize = data.displaySize,
 		bodyHeight = data.bodyHeight,
@@ -259,6 +341,9 @@ local function load(sheetId: string, module: Instance, skin: Skin?): (Sheet?, nu
 		motionScale = data.motionScale or data.displaySize / data.cell,
 		anchors = data.anchors or {},
 		wide = data.wide,
+		rects = data.rects,
+		pages = pages,
+		smooth = data.smooth,
 		revert = data.revert,
 		skin = skin,
 	},
@@ -307,14 +392,17 @@ local function getBorrowed(defId: string, manifest: Manifests.Manifest): Sheet?
 	return sheet
 end
 
-local function extra(sheet: Sheet, name: string, white: boolean?, skin: Skin?): any
-	local key = `{sheet.sheetId}/{name}` .. (if skin then `#{skin.key}` else "")
+local function extra(sheet: Sheet, name: string, white: boolean?, skin: Skin?, page: number?): any
+	local key = `{sheet.sheetId}/{name}{page or ""}` .. (if skin then `#{skin.key}` else "")
 	local known = take(extras, key)
 	if known then
 		return known
 	end
 	local module = moduleOf(sheet.sheetId) :: Instance
 	local data = if white then partOf(module, "Body") or (require :: any)(module) else partOf(module, name)
+	if data and data.pages then
+		data = pageOf(data, page or 1)
+	end
 	if data and skin then
 		data = table.clone(data)
 		data.palette = shifted(data.palette, skin.recolor)
@@ -327,8 +415,8 @@ local function extra(sheet: Sheet, name: string, white: boolean?, skin: Skin?): 
 end
 
 -- The same frames as a white silhouette, for hit flashes and outlines.
-function Sprites.white(sheet: Sheet): any
-	return extra(sheet, "white", true)
+function Sprites.white(sheet: Sheet, page: number?): any
+	return extra(sheet, "white", true, nil, if sheet.pages then page or 1 else nil)
 end
 
 function Sprites.effects(sheet: Sheet): any
@@ -362,6 +450,50 @@ function Sprites.get(defId: string, skin: Skin?): Sheet?
 	return getSheet(sheetId, skin) or (if skin then getSheet(sheetId) else nil)
 end
 
+local function getHead(sheetId: string, crop: Crop, skin: Skin?): Head?
+	local key = if skin then `{sheetId}#{skin.key}` else sheetId
+	local known: Head? = take(heads, key)
+	if known then
+		return known
+	end
+	local module = moduleOf(sheetId)
+	if not module then
+		return nil
+	end
+	local ok, result = pcall(function(): Head?
+		local data = (require :: any)(module)
+		local body = partOf(module, "Body") or data
+		local page = if body.pages then pageOf(body, 1) else table.clone(body)
+		if skin then
+			page.palette = shifted(page.palette, skin.recolor)
+		end
+		local content = make(crop.size, crop.size, function()
+			return cut(page, crop.x, crop.y, crop.size)
+		end)
+		return if content then { content = content, smooth = data.smooth } else nil
+	end)
+	if not ok then
+		warn(`portrait of {sheetId} failed to load, using its element: {result}`)
+		return nil
+	end
+	if result then
+		store(heads, key, result, crop.size * crop.size * 4)
+	end
+	return result
+end
+
+-- A unit's portrait as a picture of its own, `crop` being where it is on the first
+-- sheet (IconData.portraits). Never use `get` for this: lists show dozens of units,
+-- and their whole sheets fill the image memory. Nil like `get`.
+function Sprites.head(defId: string, crop: Crop, skin: Skin?): Head?
+	local manifest = Manifests.borrowed(defId)
+	if manifest then
+		return getHead(manifest.sheet, crop, { key = "as_" .. defId, recolor = manifest.recolor })
+	end
+	local sheetId = Manifests.sheetOf(defId)
+	return getHead(sheetId, crop, skin) or (if skin then getHead(sheetId, crop) else nil)
+end
+
 -- Shows one cell of a sheet. Art faces right; a negative width mirrors it.
 function Sprites.show(label: ImageLabel, index: number, cell: number, columns: number, look: number)
 	local x, y = index % columns * cell, index // columns * cell
@@ -369,9 +501,43 @@ function Sprites.show(label: ImageLabel, index: number, cell: number, columns: n
 	label.ImageRectSize = Vector2.new(cell * look, cell)
 end
 
--- A few extended poses need their origin moved to fit a 128px atlas cell, and
+local function resample(label: ImageLabel, smooth: boolean?)
+	label.ResampleMode = if smooth then Enum.ResamplerMode.Default else Enum.ResamplerMode.Pixelated
+end
+
+-- For labels that show a piece of `sheet.content` themselves.
+function Sprites.setResample(label: ImageLabel, sheet: { smooth: boolean? })
+	resample(label, sheet.smooth)
+end
+
+-- Painted art: the label takes the size of the frame. It remembers how big a whole cell
+-- was, and which sheet it shows.
+local function showRect(label: ImageLabel, rect: { number }, sheet: Sheet, look: number, white: boolean?)
+	local page, x, y, w, h, feetX, feetY = table.unpack(rect)
+	local whole = label:GetAttribute("Whole") :: number?
+	if not whole then
+		whole = label.Size.Y.Offset
+		label:SetAttribute("Whole", whole)
+		resample(label, sheet.smooth)
+	end
+	if (label:GetAttribute("Page") or 1) ~= page then
+		label:SetAttribute("Page", page)
+		label.ImageContent = if white then Sprites.white(sheet, page) else (sheet.pages :: { any })[page]
+	end
+	local scale = (whole :: number) / sheet.cell
+	label.Size = UDim2.fromOffset(w * scale, h * scale)
+	label.AnchorPoint = Vector2.new((if look > 0 then feetX else w - feetX) / w, feetY / h)
+	label.ImageRectOffset = Vector2.new(if look > 0 then x else x + w, y)
+	label.ImageRectSize = Vector2.new(w * look, h)
+end
+
+-- `white`: the label shows the silhouette. A few extended poses need their origin moved to fit a 128px atlas cell, and
 -- the longest take two cells side by side: the label is then twice as wide.
-function Sprites.showBody(label: ImageLabel, index: number, sheet: Sheet, look: number)
+function Sprites.showBody(label: ImageLabel, index: number, sheet: Sheet, look: number, white: boolean?)
+	if sheet.rects then
+		showRect(label, sheet.rects[index + 1], sheet, look, white)
+		return
+	end
 	local shift = sheet.anchors[index + 1]
 	local x = if shift then shift[1] * look else 0
 	local y = if shift then shift[2] else 0
@@ -395,8 +561,14 @@ function Sprites.showBody(label: ImageLabel, index: number, sheet: Sheet, look: 
 end
 
 -- FX are packed independently of body cells, with a square viewport per clip.
-function Sprites.showEffect(label: ImageLabel, anim: EffectAnim, index: number, look: number)
+function Sprites.showEffect(label: ImageLabel, anim: EffectAnim, index: number, look: number, sheet: Sheet)
 	local xy = anim.rects[index + 1]
+	local page = xy[3] or 1
+	if label:GetAttribute("FxPage") ~= page then
+		label.ImageContent = if page == 1 then Sprites.effects(sheet) else extra(sheet, "Effects", false, nil, page)
+		label:SetAttribute("FxPage", page)
+	end
+	resample(label, anim.smooth)
 	label.ImageRectOffset = Vector2.new(if look > 0 then xy[1] else xy[1] + anim.pixels, xy[2])
 	label.ImageRectSize = Vector2.new(anim.pixels * look, anim.pixels)
 end

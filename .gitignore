@@ -17,5 +17,9 @@ DevPackages/
 Thumbs.db
 .vscode/
 
+# Pictures packkit makes to look at
+assets/sprites/lineup.png
+assets/sprites/Heroes/*/Normal/contact.png
+
 # Python
 __pycache__/

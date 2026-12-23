@@ -24,7 +24,7 @@ export type UnitDef = {
 	kit: { ATTACK: string, SKILL: string, ULT: string, CHASE: string },
 	passive: string,
 	form: FormDef?,
-	isFixture: boolean?, -- engine-test unit, never shown to players
+	isFixture: boolean?, -- test unit: only in Studio, never shown to players
 	visualManifestId: string,
 }
 

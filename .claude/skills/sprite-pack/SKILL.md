@@ -5,6 +5,9 @@ description: Create or continue a character sprite pack for Anime Combo Quest (r
 
 # Sprite pack
 
+**New sprites are always 200 px tall**, in 448 × 448 cells, as `assets/sprites/README.md` describes. `packkit` checks this.
+Never resize art to make it fit: generate it again.
+
 Read `docs/02-visuals-and-audio/sprite-pack-workflow.md` first. It is the standard, and this file only says how an
 agent should run it.
 

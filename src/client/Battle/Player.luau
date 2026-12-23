@@ -479,9 +479,17 @@ function Player.clearPets(self: Player)
 	table.clear(self.pets)
 end
 
+-- Takes everything written over the arena away for a moment, for a move that needs the room.
+function Player.showWords(self: Player, visible: boolean)
+	self.hud.words.Visible = visible
+	self.stage.overlays.Visible = visible
+	self.fx:numberLayer().Visible = visible
+end
+
 function Player.setupUnits(self: Player, units: { Event }, pets: { [string]: Pet.Info })
 	self:clearPets()
 	self.stage:clearWorld()
+	self:showWords(true)
 	self.shot, self.finalHit = nil, nil
 	table.clear(self.actors)
 	table.clear(self.clones)
@@ -717,8 +725,8 @@ local function moveName(moveId: string?): (string, string)
 end
 
 -- Some moves show their name on their own artwork.
-local function hasTitle(moveId: string?): boolean
-	local staging = if moveId then MoveStaging[moveId] else nil
+local function hasTitle(unitId: string, moveId: string?): boolean
+	local staging = if moveId then MoveStaging.of(unitId, moveId) else nil
 	for _, placement in if staging then staging.effects or {} else {} do
 		if placement.titled then
 			return true
@@ -773,7 +781,7 @@ end
 -- Moves that fill the screen need the whole arena.
 function Player.frameBeat(self: Player, beat: Beat)
 	local fills = #beat.targets > 1 or #beat.hits == 0
-	local staging = if beat.moveId then MoveStaging[beat.moveId] else nil
+	local staging = if beat.moveId then MoveStaging.of(beat.caster.info.defId, beat.moveId) else nil
 	for _, placement in if staging then staging.effects or {} else {} do
 		fills = fills or placement.at == "SCREEN"
 	end
@@ -798,7 +806,7 @@ function Player.playBeat(self: Player, beat: Beat)
 		if move and move.slot == "ULT" then
 			self.sfx:play("ult")
 		end
-		if not (beat.clip and not self.skip and hasTitle(beat.moveId)) then
+		if not (beat.clip and not self.skip and hasTitle(beat.caster.info.defId, beat.moveId)) then
 			self:callout(beat.caster, beat.moveName)
 		end
 	elseif beat.kind == "CHASE_TRIGGERED" then

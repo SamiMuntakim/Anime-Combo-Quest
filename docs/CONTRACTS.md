@@ -1,6 +1,6 @@
 # Shared Cross-Domain Contracts (Single Source of Truth)
 
-> **Status:** Skeleton v0.3 · Last updated 2026-12-22 — sprites set to 128×128 with the 50-frame layout the finished units use (§6); currencies and duplicate copies follow PRD D-02 and D-05 (§2). Lock remaining `TBD` fields in Wave 0–1.  
+> **Status:** Skeleton v0.3 · Last updated 2026-12-23 — new sprites are 200 px tall in 448×448 cells (§6) — sprites use the 50-frame layout (§6); currencies and duplicate copies follow PRD D-02 and D-05 (§2). Lock remaining `TBD` fields in Wave 0–1.  
 > **Parent:** [PRD.md](./PRD.md) · **Governance:** [PLANNING_PROCESS.md](./PLANNING_PROCESS.md)
 
 Every domain (`01-gameplay` through `06-production-and-launch`) **must** reference these canonical IDs, taxonomies, and cross-domain interfaces rather than inventing local definitions.
@@ -185,13 +185,13 @@ The **entire game is 2D**, Anime Pixel Legends-style: battles, menus **and the S
 
 ### 6.1 Rules every domain builds against
 - `Players.CharacterAutoLoads = false`; the client is a full-screen `ScreenGui` app on a **852×480 reference canvas**, landscape, scaled to the device with `UIScale`. No letterboxing: the backdrop and HUD bars extend past the canvas to the screen edges.
-- All sprites use `ResamplerMode.Pixelated`. Unit sprite cells are **128×128 px**, with per-unit display scale. **Style (chosen by Sami, 2026-12-21): bright 16-bit sprites, not chibi.** Standing figures are 84 px tall, about 4 heads. Saturated flat colours with one shadow tone; no black lines inside the figure (areas are edged in a darker shade of their own colour); one dark outline around the silhouette. Heads are hand-placed pixels, bodies are posed by the rig.
+- All sprites use `ResamplerMode.Pixelated`. Units are drawn **200 px tall in 448×448 px cells**, with per-unit display scale (chosen by Sami, 2026-12-23). **Style (chosen by Sami, 2026-12-21): bright 16-bit sprites, not chibi.** Standing figures are about 4 heads tall. Saturated flat colours with one shadow tone; no black lines inside the figure (areas are edged in a darker shade of their own colour); one dark outline around the silhouette.
 - All positions in data (combo-state offsets, emitter sockets, hub stations) are in reference-canvas pixels.
 - **Social Hub = 2D side-view plaza.** Each player appears as their chosen showcase unit sprite (in its equipped skin), walking left/right; positions are relayed by the server at low rate and interpolated. Every station (Battle, Summon, Shop, Quests, Leaderboard) is also a HUD button (3-tap rule).
 
-### 6.2 Sprite sheet frame contract (per unit, 128×128 cells, 8 columns)
+### 6.2 Sprite frame contract (per unit, 448×448 cells)
 
-Art comes in as `assets/sprites/Heroes/<Name>-84px/Normal/` or `assets/sprites/Enemies/<group>/<Name>-84px/Normal/` and is imported with `tools/sprites/import_character.py`, which writes the game data to `src/client/Battle/SpriteData/<unit_id>/`. Pack format: [assets/sprites/README.md](../assets/sprites/README.md). All 8 finished units use exactly these clips and frame counts:
+Art comes in as `assets/sprites/Heroes/<Name>-200px/Normal/` or `assets/sprites/Enemies/<group>/<Name>-200px/Normal/` and is imported with `tools/sprites/import_character.py`, which writes the game data to `src/client/Battle/SpriteData/<unit_id>/`. Pack format: [assets/sprites/README.md](../assets/sprites/README.md). Every hero uses these clips. The frame counts are the standard; a move may have more (Yellow Flash's chase has 16):
 
 | Clip | Pose or slot | Frames | Used for |
 |---|---|---:|---|
@@ -208,9 +208,9 @@ Art comes in as `assets/sprites/Heroes/<Name>-84px/Normal/` or `assets/sprites/E
 | `ko` | `KO` | 1 | Defeated |
 | **Total** | | **50** | |
 
-The body sheet is 1024×896 (56 cells). 1024×1024 is the limit, so a unit can have at most 64 body frames. Effects go on their own sheet, also with 128×128 cells, centred on (64, 64).
+The importer cuts every frame to its own size and packs them into as many sheets of at most 1024×1024 as they need. Effects go on their own sheets.
 
-Sprites face right; the pivot is (64, 116), so feet sit on y = 116 of the cell. A 128×128 bust portrait per unit/skin is still to come.
+Sprites face right; the pivot is (224, 344), the middle of the feet. Motion data (hands, pins, effect positions) stays on a 128×128 grid with the feet at (64, 116). Orange Fox Ninja, Black Wolf, the Duskveil crew and the raid bosses are still in the old 84 px size until they are redrawn. A 128×128 bust portrait per unit/skin is still to come.
 
 ---
 

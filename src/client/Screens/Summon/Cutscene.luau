@@ -302,7 +302,7 @@ function Cutscene.play(parent: Frame, unitId: string, done: () -> ())
 				figure:play("ULT")
 				actor.clip = clip
 				local target = { pos = FAR, home = FAR, root = figure.root, pose = "IDLE" }
-				local staging: MoveStaging.Staging = MoveStaging[ult.id] or {}
+				local staging: MoveStaging.Staging = MoveStaging.of(def.id, ult.id) or {}
 				fx:attach(actor, clip, { target }, staging.effects or {}, ult.name, {})
 				fx:clones(actor, clip)
 			end

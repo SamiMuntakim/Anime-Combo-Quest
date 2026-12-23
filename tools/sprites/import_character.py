@@ -6,6 +6,7 @@
 The manifest conversion helpers also support the original art generators.
 """
 import resolution84
+import playback
 import json
 import shutil
 import subprocess
@@ -31,7 +32,8 @@ MOVES = {"ATTACK": "attack", "SKILL": "skill", "CHASE": "chase", "ULT": "ult"}
 # pack's `ticks` exactly: {clip: [effect]}. `cues` gives moves without a hit the
 # frame they take effect on. `rename` gives one use of an effect its own name, so
 # it can be placed differently: {clip: {(effect, frame): name}}. The delivered
-# pack stays as it came.
+# pack stays as it came. For painted art, `panel` is a picture that fills the arena:
+# {effect: (row below which the cells only hold stray specks, how much bigger it is shown)}.
 PACKS = {
     "lightning_avenger": {
         "folder": "LightningAvenger-Sprites",
@@ -141,7 +143,7 @@ def lua(value):
 
 
 def clip(data):
-    keep = ("ms", "hit", "hitDelay", "hits", "angle", "orbScale", *PINS)
+    keep = ("ms", "vanish", "hit", "hitDelay", "hits", "angle", "orbScale", *PINS)
     result = {
         "start": data["start"],
         "loop": data["loop"],
@@ -451,7 +453,7 @@ SPRITES = ROOT / "assets/sprites"
 def roster():
     catalog = {}
     # Every folder of a character is one form of it.
-    paths = list((SPRITES / "Heroes").glob("*/*/manifest.json"))
+    paths = list((SPRITES / "Heroes").glob("*/*/manifest.json")) + list((SPRITES / "Heroes").glob("*/manifest.json"))
     paths.extend((SPRITES / "Enemies").glob("*/*/*/manifest.json"))
     for path in sorted(paths):
         entry = json.loads(path.read_text(encoding="utf-8-sig"))
@@ -488,6 +490,10 @@ def main(unit, catalog=None):
     entry = (catalog if catalog is not None else roster())[unit]
     if "timeline" not in entry:
         return delivered(unit, entry)
+    if "idleLeft" in entry:
+        return native(unit, entry)
+    if entry["cell"] != [128, 128]:
+        return full_size(unit, entry)
     timeline, folder, side = entry["timeline"], entry["folder"], entry["fxCell"]
     assert entry["cell"] == [128, 128] and entry["pivot"] == [64, 116]
     body = timeline["body"]
@@ -580,6 +586,8 @@ def delivered(unit, manifest):
     """Builds a pack straight from its delivery: big cells, and timings in `moves` and `ticks`."""
     folder, pack = manifest["folder"], PACKS.get(unit, {})
     timeline = from_manifest(manifest, pack)
+    if manifest.get("standing_height", 84) > 84:
+        return large(unit, manifest, timeline)
     body, side, feet = timeline["body"], manifest["cell"][0], manifest["pivot"]
     images = {name: load(folder / "body" / name, len(c["frames"]), side) for name, c in body.items()}
     box = images["idle"][0].getbbox()
@@ -599,21 +607,230 @@ def delivered(unit, manifest):
         tidy(ROOT / "src/client/Battle/SpriteData" / unit)
 
 
-def emit(unit, timeline, moves, body_sheet, pictures, sheet, rects, anchors, display_size, height, scale, extra=None):
+# Painted art, too fine for 84 pixels and 51 colours. The body is stored about as tall as a
+# 1080p screen shows it, every frame cut to its own size, on as many sheets as that takes.
+LARGE_BODY, LARGE_FX, LARGE_PANEL = 7 / 12, 0.4, 0.6
+SHEET = 1024  # the biggest picture Roblox lets a game draw
+CODES = [c for c in range(35, 127) if c != 92]  # one character for each pixel; "!" starts a transparent run
+
+
+def reduced(image, ratio):
+    side = round(image.width * ratio)
+    small = image.convert("RGBa").resize((side, side), Image.Resampling.LANCZOS).convert("RGBA")
+    small.putalpha(small.getchannel("A").point(lambda a: 255 if a >= 128 else 0))
+    return small
+
+
+def pack_frames(images, body, feet, first, margin=16):
+    """Rows of frames, those of `first` before the rest. Returns the sheets, and for every
+    cell its sheet, place and size, and where the feet are in it."""
+    frames = [(name != first, 0 if margin > 16 and name == first else -image.height, name, i, image)
+              for name, clip in images.items() for i, full in enumerate(clip) for image in [full.crop(full.getbbox())]]
+    sheets, rects, x, y, row = [], {}, SHEET, SHEET, 0
+    placed = {}  # a picture used twice is stored once
+    for _, _, name, i, art in sorted(frames, key=lambda f: f[:4]):
+        same = art.size, art.tobytes()
+        if same in placed:
+            box = images[name][i].getbbox()
+            rects[body[name]["start"] + i + 1] = [*placed[same], feet[0] - box[0], feet[1] - box[1]]
+            continue
+        gap = margin if name == first else 2  # a portrait is cut from the first frame, with room around it
+        if x + art.width + gap > SHEET:
+            x, y, row = gap, y + row, 0
+        if y + art.height + gap > SHEET:
+            sheets.append(Image.new("RGBA", (SHEET, SHEET)))
+            x, y, row = gap, gap, 0
+        box = images[name][i].getbbox()
+        sheets[-1].paste(art, (x, y))
+        placed[same] = [len(sheets), x, y, art.width, art.height]
+        rects[body[name]["start"] + i + 1] = [
+            len(sheets), x, y, art.width, art.height, feet[0] - box[0], feet[1] - box[1]]
+        x += art.width + gap
+        row = max(row, art.height + gap)
+    return sheets, dict(sorted(rects.items()))
+
+
+def write_packed(out, name, sheets, single=False):
+    """Writes `name`.luau with the palette, and the pixels in modules beside it."""
+    pixels = [px[:3] for sheet in sheets for px in sheet.getdata() if px[3]]
+    strip = Image.new("RGB", (len(pixels), 1))
+    strip.putdata(pixels)
+    exact = sorted(set(pixels))
+    if len(exact) <= len(CODES):  # nothing to reduce
+        code = {color: i for i, color in enumerate(exact)}
+        colors, index = [v for color in exact for v in color], iter([code[px] for px in pixels])
+    else:
+        strip = strip.quantize(len(CODES), Image.Quantize.MEDIANCUT, kmeans=2, dither=Image.Dither.NONE)
+        colors, index = strip.getpalette(), iter(strip.getdata())
+    parts, pages = [], []
+    for sheet in sheets:
+        text = []
+        for solid, run in groupby(sheet.getchannel("A").getdata(), bool):
+            count = len(list(run))
+            if solid:
+                text += [chr(CODES[next(index)]) for _ in range(count)]
+            while not solid and count:
+                some = min(count, len(CODES) ** 2 - 1)
+                text.append("!" + chr(CODES[some // len(CODES)]) + chr(CODES[some % len(CODES)]))
+                count -= some
+        own, part = [], ""
+        for piece in text:  # a run is never split
+            part += piece
+            if len(part) > SOURCE_LIMIT - 1000:
+                own, part = own + [part], ""
+        own += [part] if part else []
+        pages.append([len(parts) + i for i in range(1, len(own) + 1)])
+        parts += own
+    for old in out.glob(f"{name}*.luau"):
+        old.unlink()
+    for i, part in enumerate(parts, 1):
+        write(out / f"{name}{i}.luau", f'return "{part}"\n')
+    lines = ["return {", "\tpalette = {"]
+    lines += [f"\t\t[{code}] = {{ {', '.join(map(str, colors[i * 3:i * 3 + 3]))} }}," for i, code in enumerate(CODES)
+              if len(colors) >= i * 3 + 3]
+    lines += ["\t},"]
+    size = [f"width = {SHEET}", f"height = {SHEET}"]
+    listed = ["{ " + ", ".join(f'require("./{name}{i}")' for i in page) + " }" for page in pages]
+    if single:
+        lines += [f"\t{s}," for s in size] + [f"\tpacked = {listed[0]},"]
+    else:
+        lines += ["\tpages = {"] + [f"\t\t{{ width = {sheet.width}, height = {sheet.height}, packed = {page} }}," 
+                                      for sheet, page in zip(sheets, listed)] + ["\t},"]
+    write(out / f"{name}.luau", "\n".join(lines + ["}", ""]))
+
+
+def effect_pages(pictures, art, side, display):
+    """Pack centered effect cells. Each frame records its one-based texture page."""
+    groups = []
+    for name, frames in pictures.items():
+        extent = max(abs(p - side // 2) for frame in frames for p in frame.getbbox())
+        size = 2 * extent + 2
+        groups.append((side if size >= side * 0.72 else size, name))
+    pages, places = [], {}
+    x = y = row = width = 0
+    page = Image.new("RGBA", (SHEET, SHEET))
+    for size, name in sorted(groups, reverse=True):
+        positions = []
+        pad = (side - size) // 2
+        for frame in pictures[name]:
+            if x + size > SHEET:
+                x, y, row = 0, y + row, 0
+            if y + size > SHEET:
+                pages.append(page.crop((0, 0, width, y)))
+                page = Image.new("RGBA", (SHEET, SHEET))
+                x = y = row = width = 0
+            page.paste(frame.crop((pad, pad, side - pad, side - pad)), (x, y))
+            positions.append([x, y, len(pages) + 1])
+            x += size
+            width, row = max(width, x), max(row, size)
+        places[art[name]["start"]] = dict(rects=positions, pixels=size, display=round(display * size / side, 5))
+    pages.append(page.crop((0, 0, width, y + row)))
+    return pages, places
+
+
+def native(unit, entry):
+    """Keep the original battle timeline and canvas scale independent of texture density."""
+    timeline, folder = entry["timeline"], entry["folder"]
+    side, small = entry["cell"][0], entry["fxCell"]
+    body = timeline["body"]
+    images = {k: load(folder / "body" / k, len(c["frames"]), side) for k, c in body.items()}
+    idle = images["idle"][0]
+    box = idle.getbbox()
+    assert box[3] - box[1] == entry["standingHeight"]
+    sheets, rects = pack_frames(images, body, entry["pivot"], "idle", 48)
+    sheets = [sheet.crop((0, 0, *sheet.getbbox()[2:])) for sheet in sheets]
+    art = {k: e for k, e in timeline["effects"].items() if not e.get("alias")}
+    pictures = {k: load(folder / "fx" / k, e["count"], small) for k, e in art.items()}
+    pages, places = effect_pages(pictures, art, small, timeline["cell"] * entry["scale"])
+    save_preview(folder / "reference.png", idle)
+    preview_sheet(entry, "body", images, side)
+    preview_sheet(entry, "fx", pictures, small)
+    out = ROOT / "src/client/Battle/SpriteData" / unit
+    out.mkdir(parents=True, exist_ok=True)
+    write_packed(out, "Body", sheets)
+    write_packed(out, "Effects", pages)
+    height = round(entry["standingHeight"] * entry["displaySize"] / side, 5)
+    emit(unit, timeline, entry["slots"], None, pictures, None, places, {}, entry["displaySize"], height,
+         entry["scale"], {"rects": rects}, (side, entry["pivot"][1]))
+
+
+def large(unit, manifest, timeline):
+    folder, side, tall = manifest["folder"], manifest["cell"][0], manifest["standing_height"]
+    body, effects = timeline["body"], timeline["effects"]
+    images = {name: load(folder / "body" / name, len(c["frames"]), side) for name, c in body.items()}
+    box = images["idle"][0].getbbox()
+    assert box[3] - box[1] == tall, f"{unit}: expected {tall}px standing height"
+    images = {name: [reduced(image, LARGE_BODY) for image in frames] for name, frames in images.items()}
+    feet = [round(p * LARGE_BODY) for p in manifest["pivot"]]
+    sheets, rects = pack_frames(images, body, feet, "idle")
+    art = {name: e for name, e in effects.items() if not e.get("alias")}
+    pictures = {name: load(folder / "fx" / name, e["count"], side) for name, e in art.items()}
+    panels = PACKS.get(unit, {}).get("panel", {})
+    for name, (row, _) in panels.items():
+        for i, image in enumerate(pictures[name]):
+            part = image.crop((0, 0, side, row))
+            box = part.getbbox()
+            pictures[name][i] = Image.new("RGBA", image.size)  # in the middle of its cell
+            pictures[name][i].paste(part.crop(box), ((side - box[2] + box[0]) // 2, (side - box[3] + box[1]) // 2))
+    pictures = {name: [reduced(image, LARGE_PANEL if name in panels else LARGE_FX) for image in frames]
+                for name, frames in pictures.items()}
+    scale = round(84 * PIXEL / tall, 5)
+    fx, places = resolution84.pack_effects(unit, pictures, art, None, side, scale)
+    for name, (_, grow) in panels.items():
+        places[art[name]["start"]]["display"] = round(places[art[name]["start"]]["display"] * grow, 5)
+    whole = Image.new("RGBA", (SHEET, SHEET))
+    whole.paste(fx, (0, 0))
+    out = ROOT / "src/client/Battle/SpriteData" / unit
+    out.mkdir(parents=True, exist_ok=True)
+    write_packed(out, "Body", sheets)
+    write_packed(out, "Effects", [whole], True)
+    emit(unit, timeline, manifest.get("slots", MOVES), None, pictures, None, places, {}, round(side * scale, 5),
+         round(84 * PIXEL), scale, {"smooth": True, "rects": rects}, (round(side * LARGE_BODY), feet[1]))
+    print(f"  {len(sheets)} body sheets")
+
+
+def full_size(unit, manifest):
+    """Pixel art of any height, kept pixel for pixel: the game only draws it smaller."""
+    timeline = playback.read(manifest)
+    side, tall, small = manifest["cell"][0], manifest["standingHeight"], manifest["fxCell"]
+    images = {name: load(manifest["folder"] / "body" / name, len(c["frames"]), side) for name, c in timeline["body"].items()}
+    box = images["idle"][0].getbbox()
+    assert box[3] - box[1] == tall, f"{unit}: expected {tall}px standing height"
+    sheets, rects = pack_frames(images, timeline["body"], timeline["feet"], "idle")
+    art = {name: e for name, e in timeline["effects"].items() if not e.get("alias")}
+    pictures = {name: load(manifest["folder"] / "fx" / name, e["count"], small) for name, e in art.items()}
+    scale = round(84 * PIXEL / tall, 5)
+    fx, places = resolution84.pack_effects(unit, pictures, art, None, small, scale)
+    whole = Image.new("RGBA", (SHEET, SHEET))
+    whole.paste(fx, (0, 0))
+    out = ROOT / "src/client/Battle/SpriteData" / unit
+    out.mkdir(parents=True, exist_ok=True)
+    write_packed(out, "Body", sheets)
+    write_packed(out, "Effects", [whole], True)
+    emit(unit, timeline, MOVES, None, pictures, None, places, {}, round(side * scale, 5), round(84 * PIXEL), scale,
+         {"smooth": True, "sharpEffects": True, "rects": rects}, (side, timeline["feet"][1]))
+    print(f"  {len(sheets)} body sheets")
+
+
+def emit(unit, timeline, moves, body_sheet, pictures, sheet, rects, anchors, display_size, height, scale, extra=None,
+         frame=(128, 116)):
     cell, foot_y = timeline["cell"], timeline["feet"][1]
     body, effects = timeline["body"], timeline["effects"]
     out = ROOT / "src/client/Battle/SpriteData" / unit
     out.mkdir(parents=True, exist_ok=True)
-    write_pixels(out / "Body.luau", body_sheet)
-    write_pixels(out / "Effects.luau", sheet, small_colors(pictures))
+    if body_sheet:
+        write_pixels(out / "Body.luau", body_sheet)
+        write_pixels(out / "Effects.luau", sheet, small_colors(pictures))
     offsets = ", ".join(f"[{i}] = {lua(a)}" for i, a in anchors.items())
     lines = [
-        "return {", "\tcell = 128,", "\tfeetY = 116,", f"\tdisplaySize = {display_size},",
+        "return {", f"\tcell = {frame[0]},", f"\tfeetY = {frame[1]},", f"\tdisplaySize = {display_size},",
         f"\tmotionCell = {cell},", f"\tmotionFeet = {foot_y},", f"\tmotionScale = {scale},",
         f"\tanchors = {{ {offsets} }},", f"\tbodyHeight = {height},",
     ]
     for key, value in (extra or {}).items():
-        if value:
+        if isinstance(value, bool):
+            lines.append(f"\t{key} = {lua(value)},")
+        elif value:
             inside = ", ".join(f"{f'[{k}]' if isinstance(k, int) else k} = {lua(v)}" for k, v in value.items())
             lines.append(f"\t{key} = {{ {inside} }},")
     lines.append("\tposes = {")

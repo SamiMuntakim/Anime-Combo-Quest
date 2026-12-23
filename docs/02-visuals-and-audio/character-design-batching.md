@@ -5,7 +5,7 @@
 > **Depends On:** [PRD.md](../PRD.md), [CONTRACTS.md](../CONTRACTS.md)  
 > **Feeds Into:** [roster-and-kits.md](../01-gameplay/roster-and-kits.md), [move-and-vfx-design.md](./move-and-vfx-design.md), [shop-catalog-and-pricing.md](../03-menus-and-shop/shop-catalog-and-pricing.md), [data-models-and-content-pipeline.md](../05-technical-architecture/data-models-and-content-pipeline.md)
 
-> **Production workflow:** [sprite-pack-workflow.md](./sprite-pack-workflow.md) is the step-by-step process and the current 128×128 standard for new packs. It replaces the TBD cell size, frame counts and batch stages in §3.1, §3.2 and §3.4 below.
+> **Production workflow:** [sprite-pack-workflow.md](./sprite-pack-workflow.md) is the step-by-step process, and [the 200 px standard](../../assets/sprites/README.md#the-200-px-standard) is the format of new packs. They replace the TBD cell size, frame counts and batch stages in §3.1, §3.2 and §3.4 below.
 
 ---
 
@@ -18,8 +18,8 @@
 
 ## 2. Locked Foundations
 
-- **One Sprite Sheet Per Unit (`GAME_DESIGN.md` §3):** Every unit packs into a single uniform sprite sheet (+ portrait crop) referenced by one `visualManifestId`, allowing hot-swaps for IP safety or quality upgrades without code changes.
-- **Roblox Texture Constraints:** Roblox caps single Decal/Image assets at **1024×1024 px** (auto-downscaled above that!). Every unit's entire animation sheet MUST fit cleanly inside `1024×1024` (or `512×512`) with pixel-exact integer grid cells and `ResamplerMode.Pixelated`.
+- **One Art Pack Per Unit (`GAME_DESIGN.md` §3):** Every unit's sheets (+ portrait crop) are referenced by one `visualManifestId`, allowing hot-swaps for IP safety or quality upgrades without code changes.
+- **Roblox Texture Constraints:** Roblox caps single Decal/Image assets at **1024×1024 px** (auto-downscaled above that!). The importer splits a unit's frames over as many sheets of that size as it needs. Draw with `ResamplerMode.Pixelated`.
 - **Cheap Weekly Monetization Dependency (`PLAYBOOK.md` & APL Store):** APL sells hero skins at **399–599 R** and seasonal 5-skin bundles at **1,999 R**. Our character pipeline MUST make creating **Skin Editions** (palette swap + headgear/aura/weapon tweak) take **~15–25% of the effort** of a brand-new unit!
 - **Parody Design Rules ([CONTRACTS.md](../CONTRACTS.md) §7):** Recognizable homage designs (signature hair, color scheme, outfit, weapon/prop) drawn 100% by us; zero copyrighted crests, headband symbols, kanji logos, or traced frames. Every unit also gets a pre-approved fallback manifest.
 
@@ -28,9 +28,9 @@
 ## 3. Structured Gaps to Fill
 
 ### 3.1 Master Sprite Technical Spec *(TBD — Lock in Wave 1B)*
-- [x] **Cell Size:** `128×128 px`, 8 columns, body sheet up to `1024×1024` (64 frames max). See [CONTRACTS.md](../CONTRACTS.md) §6.2.
-- [ ] **Pivot / Ground Anchor:** Feet center is `x=64, y=116`; hit-center is `TBD`. Keep both the same so `HIGH_FLOAT`, `KNOCKDOWN`, and chaser teleports align identically for every unit!
-- [ ] **Outline & Shading Rules:** Dark tinted outlines (or pure black), max palette colors per character (`12–16` colors for clean pixel readability + fast palette-swap skinning!), consistent top-left light source, facing right by default (flipped horizontally for enemy team).
+- [x] **Cell Size:** `448×448 px`, with the unit 200 px tall. See [CONTRACTS.md](../CONTRACTS.md) §6.2.
+- [ ] **Pivot / Ground Anchor:** Feet center is `x=224, y=344`; hit-center is `TBD`. Keep both the same so `HIGH_FLOAT`, `KNOCKDOWN`, and chaser teleports align identically for every unit!
+- [ ] **Outline & Shading Rules:** Dark tinted outlines (or pure black), max `24` palette colors per character, consistent top-left light source, facing right by default (flipped horizontally for enemy team).
 - [ ] **Portrait / Card Crop Spec:** Separate high-clarity `128×128` bust portrait (for Turn Order bar, Unit Card, Chain Cut-In banner, and Store Icons).
 
 ### 3.2 Canonical Pose & Frame Budget (The Shared Animation Grid)
@@ -81,7 +81,7 @@ Pets are drawn by scripts, not by hand, so all ten share one look:
 ## 5. Open Questions
 
 - [ ] Pixel art is made in-house (PRD D-03). What is the realistic unit-per-week rate?
-- [x] Cell size is `128×128` (PRD D-03).
+- [x] Cell size is `448×448`, units 200 px tall (PRD D-03).
 - [ ] Should Hub followers reuse the exact `IDLE` + `DASH/WALK` frames from the combat sheet (zero extra sprites needed for the Social Hub!)? *(Strong yes!)*
 
 ---

@@ -63,6 +63,7 @@ export type Actor = typeof(setmetatable(
 		idleSpeed: number?,
 		idleOffset: number,
 		clip: MoveClip.Clip?, -- set while pose is "MOVE"
+		depth: number?, -- during a clip: at least as far in front as someone standing at this height
 		spotlit: boolean,
 		shown: boolean,
 		home: Vector2,
@@ -226,6 +227,9 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		body.Visible, head.Visible = false, false
 		local silhouette = Sprites.white(sheet)
 		Sprites.effects(sheet) -- now, so the first move doesn't stutter
+		for page in sheet.pages or {} do
+			Sprites.white(sheet, page)
+		end
 		local function layer(content: any, z: number): ImageLabel
 			local label = Instance.new("ImageLabel")
 			label.BackgroundTransparency = 1
@@ -272,6 +276,7 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		idleSpeed = if mobIdle then idleRandom:NextNumber(0.36, 0.5) else nil,
 		idleOffset = if mobIdle then idleRandom:NextNumber() * MoveClip.duration(mobIdle) else 0,
 		clip = nil :: MoveClip.Clip?,
+		depth = nil :: number?,
 		spotlit = true,
 		shown = true,
 		home = home,
@@ -325,7 +330,7 @@ function Actor.setPos(self: Actor, pos: Vector2)
 	-- A unit playing its move stands in front of its row, with room behind it
 	-- for clones and held effects (Fx.attach).
 	self.root.ZIndex = 10
-		+ math.floor(pos.Y / 8)
+		+ math.floor(math.max(pos.Y, self.depth or 0) / 8)
 		+ (if self.spotlit then 100 else 0)
 		+ (if self.pose == "MOVE" then 3 else 0)
 	self.shadow.Position = UDim2.fromOffset(pos.X, self.home.Y)
@@ -353,6 +358,7 @@ local POSE_ROTATION: { [Pose]: number } = {
 function Actor.setPose(self: Actor, pose: Pose)
 	self.pose = pose
 	self.clip = nil
+	self.depth = nil
 	self.poseAt = self.clock.now
 	if self.sprite then
 		self:updateFrame()
@@ -466,12 +472,18 @@ function Actor.updateFrame(self: Actor)
 		-- Keep each mob's rhythm across pose changes, even when a whole group recovers together.
 		elapsed = self.clock.now * self.idleSpeed + self.idleOffset
 	end
-	local cellIndex = clip.start + MoveClip.frameAt(clip, elapsed) - 1
-	for _, label in { self.image, self.white } :: { ImageLabel } do
-		Sprites.showBody(label, cellIndex, sheet, self.look)
+	local seen = not (self.clip and MoveClip.vanished(clip, elapsed))
+	if self.image then
+		self.image.Visible = seen
 	end
 	for _, outline in self.outlines do
-		Sprites.showBody(outline, cellIndex, sheet, self.look)
+		outline.Visible = seen
+	end
+	local cellIndex = clip.start + MoveClip.frameAt(clip, elapsed) - 1
+	Sprites.showBody(self.image :: ImageLabel, cellIndex, sheet, self.look)
+	Sprites.showBody(self.white :: ImageLabel, cellIndex, sheet, self.look, true)
+	for _, outline in self.outlines do
+		Sprites.showBody(outline, cellIndex, sheet, self.look, true)
 	end
 end
 

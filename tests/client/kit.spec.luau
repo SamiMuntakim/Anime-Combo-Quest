@@ -269,6 +269,67 @@ return function(t)
 			end
 		end)
 
+		t.it("draws every portrait with little image memory, cut from the right place", function()
+			local page = Page.new()
+			limited(4)(page.world) -- less than one unit's sheets take
+			local Sprites = page:module("Battle/Sprites")
+			local portraits = page:module("Battle/IconData").portraits
+			page:run(function()
+				for id, at in portraits do
+					t.expect(at.faceX >= at.x and at.faceX + at.faceSize <= at.x + at.size).toBe(true)
+					t.expect(at.faceY >= at.y and at.faceY + at.faceSize <= at.y + at.size).toBe(true)
+					local head = Sprites.head(id, at)
+					t.expect(head ~= nil).toBe(true)
+					t.expect(Sprites.head(id, at) == head).toBe(true)
+				end
+			end)
+			t.expect(page.world.errors[1]).toBe(nil)
+		end)
+
+		t.it("a portrait has the same pixels as that part of the sheet", function()
+			local written: { any } = {}
+			local page = Page.new({
+				world = function(world: any)
+					world.services.AssetService.CreateEditableImage = function(_, options: any): any
+						return {
+							WritePixelsBuffer = function(_, _, _, pixels)
+								table.insert(written, { width = options.Size.X, pixels = pixels })
+							end,
+						}
+					end
+					world.environment.Content.fromObject = function(object: any): any
+						return { Object = object }
+					end
+				end,
+			})
+			local Sprites = page:module("Battle/Sprites")
+			local portraits = page:module("Battle/IconData").portraits
+			page:run(function()
+				-- One painted sheet, one run-length encoded.
+				for _, id in { "limitless_frost", "black_wolf" } do
+					local at = portraits[id]
+					table.clear(written)
+					Sprites.get(id)
+					local sheet = written[1]
+					table.clear(written)
+					Sprites.head(id, at)
+					local head = written[1]
+					local same, solid = true, 0
+					for y = 0, at.size - 1 do
+						for x = 0, at.size - 1 do
+							local pixel = buffer.readu32(head.pixels, (y * at.size + x) * 4)
+							local from = ((at.y + y) * sheet.width + at.x + x) * 4
+							same = same and pixel == buffer.readu32(sheet.pixels, from)
+							solid += if pixel ~= 0 then 1 else 0
+						end
+					end
+					t.expect(same).toBe(true)
+					t.expect(solid > 100).toBe(true)
+				end
+			end)
+			t.expect(page.world.errors[1]).toBe(nil)
+		end)
+
 		t.it("keeps only so much, and drops silhouettes and effects after a battle", function()
 			local page = Page.new()
 			local Sprites = page:module("Battle/Sprites")

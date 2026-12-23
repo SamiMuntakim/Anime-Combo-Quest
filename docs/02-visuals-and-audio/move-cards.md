@@ -1,12 +1,12 @@
-# Move Cards: First Four Units
+# Move Cards: First Units
 
 Production guide for body animations and effects. Hit counts, triggers and combo states match `src/shared/Data/Moves.luau`.
 
-The four looks below are **original characters**. They keep the existing kits and the fight-scene feel, but not another series' character designs. New names are proposals; the unit ids in code are unchanged.
+The looks below are **original characters**. They keep the existing kits and the fight-scene feel, but not another series' character designs. New names are proposals; the unit ids in code are unchanged.
 
 ## 1. Art spec
 
-- **Canvas:** 128×128 px per frame, transparent. Body about 60 px tall, feet at (64, 116).
+- **Canvas:** 448×448 px per frame, transparent. Body 200 px tall, feet at (224, 344). See [the 200 px standard](../../assets/sprites/README.md#the-200-px-standard).
 - **Direction:** facing right. The game mirrors the other side.
 - **Pixels:** hard edges, no semi-transparency, about 24 colours per character.
 - **Travel:** animate in place. Code moves the character across the screen.
@@ -39,7 +39,6 @@ Effects use their own prompt:
 | Unit id | Proposed name | Look for the prompt |
 |---|---|---|
 | `lightning_avenger` | **Storm Duelist** | Lean fencer, short silver hair with one long copper braid, high-collared teal half-cape, cream trousers, tall brown boots, curved sabre with a crescent guard. Coral-white lightning |
-| `yellow_flash` | **Blink Courier** | Lavender-white high ponytail, teal jacket, long red scarf, sand trousers, two golden ring blades. Matches `assets/sprites/blink_courier.png` |
 | `orange_fox_ninja` | **Echo Acrobat** | Stocky festival tumbler, shaved sides with a green topknot, cream and forest-green patchwork vest, wide striped sash, bare feet, wrapped hands. Copies are folded-paper doubles |
 | `cherry_blossom_medic` | **Ironbloom Healer** | Tall, broad-shouldered, short copper curls, moss-green work apron over a cream shirt, oversized brass gauntlets. Marigold petals |
 
@@ -47,7 +46,7 @@ Effects use their own prompt:
 
 ## 4. Storm Duelist (`lightning_avenger`)
 
-> **Status:** not what is in the game. The current art is in `assets/sprites/Heroes/Lightning-Avenger-84px/Normal/`.
+> **Status:** not what is in the game. The current art is in `assets/sprites/Heroes/Lightning-Avenger-200px/Normal/`.
 
 ### Attack: Arc Slash — 6 frames, 3 hits
 1. Sabre drawn back
@@ -88,54 +87,7 @@ Effects use their own prompt:
 
 ---
 
-## 5. Blink Courier (`yellow_flash`)
-
-> **Status:** not what is in the game. The current art is in `assets/sprites/Heroes/Yellow-Flash-84px/Normal/`.
-
-### Attack: Marked Rings — 6 frames, 3 hits, Defense Down
-1. Rings crossed at the chest
-2. Throws the first *(hit 1)*
-3. Turns with the throw
-4. Throws the second *(hit 2)*
-5. Snaps a hand back; both rings return through the target *(hit 3)*
-6. Catches them
-
-**Effects:** spinning ring (4, loop), glowing mark (3).
-
-### Skill: Blink Waltz — 10 frames, 5 hits, applies Knockdown
-- **1:** half-bow, scarf lifting
-- **2–3:** vanishes, appears behind with a cut *(hit 1)*
-- **4–5:** appears in front, crouched sweep *(hit 2)*
-- **6–7:** appears above, twisting cut *(hits 3–4)*
-- **8:** appears overhead, rings together
-- **9:** double-ring slam *(hit 5, hold)*
-- **10:** lands lightly
-
-**Effects:** blink flash (4), crescent cut (4).
-
-### Chase: Falling Star — 8 frames, 4 hits, High Float → Knockdown
-- **1:** throws a marked ring at the floating target
-- **2:** vanishes *(code moves the Courier above)*
-- **3–4:** appears upside down, clapping both rings around a faceted golden star
-- **5–6:** kicks off the air, driving the star into the target *(hits 1–3)*
-- **7:** both slam into the ground *(hit 4, hold)*
-- **8:** springs clear and blinks home
-
-**Effects:** ring (reuse), blink flash (reuse), spinning faceted star (6, loop), star-shaped ground burst (6), falling trail (4).
-
-### Ult: Golden Afterglow — 14 frames, 7 hits on all enemies, primary gets High Float
-- **1–3:** tosses both rings high
-- **4:** vanishes
-- **5–10:** six different slashing silhouettes, one flashing beside each enemy in turn *(hits 1–6)*
-- **11:** reappears at home, back turned, one hand raised
-- **12:** catches the rings; every mark detonates *(hit 7, hold)*
-- **13–14:** scarf settles, glances back
-
-**Effects:** light streak (4), mark (reuse), golden detonation (6).
-
----
-
-## 6. Echo Acrobat (`orange_fox_ninja`)
+## 5. Echo Acrobat (`orange_fox_ninja`)
 
 > **Status:** not what is in the game. The current art is in `assets/sprites/Heroes/Orange-Fox-Ninja-84px/Normal/`.
 
@@ -182,7 +134,7 @@ Paper doubles reuse the body frames with a paper tint, so they need no extra bod
 
 ---
 
-## 7. Ironbloom Healer (`cherry_blossom_medic`)
+## 6. Ironbloom Healer (`cherry_blossom_medic`)
 
 ### Attack: Petal Breaker — 6 frames, 2 hits, applies High Float
 1. Knocks gauntlets together
@@ -223,11 +175,10 @@ Paper doubles reuse the body frames with a paper tint, so they need no extra bod
 
 ---
 
-## 8. Order of work
+## 7. Order of work
 
 1. Approve one idle frame per unit.
-2. Finish **Falling Star** completely, in the game: it tests blinking, an upside-down pose, an attached effect and a slam.
-3. Finish the Blink Courier and use it as the quality bar.
-4. Do the other three units, one at a time.
+2. Finish one chase completely, in the game.
+3. Do the units one at a time.
 
 For each strip, check: same scale, feet on the ground line, same colours, contact on the marked frames, readable at phone size.

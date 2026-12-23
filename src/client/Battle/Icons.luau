@@ -97,16 +97,17 @@ local function setHead(
 	skin: Sprites.Skin?
 )
 	local at = (IconData.portraits :: { [string]: Portrait })[Manifests.sheetOf(defId)]
-	local sheet = if at then Sprites.get(defId, skin) else nil
-	if not at or not sheet then
+	local head = if at then Sprites.head(defId, { x = at.x, y = at.y, size = at.size }, skin) else nil
+	if not at or not head then
 		Icons.setGlyph(label, element)
 		return
 	end
 	local crop: Crop = if close
-		then { x = at.faceX, y = at.faceY, size = at.faceSize or FACE }
-		else { x = at.x, y = at.y, size = at.size }
+		then { x = at.faceX - at.x, y = at.faceY - at.y, size = at.faceSize or FACE }
+		else { x = 0, y = 0, size = at.size }
 	label.Visible = true
-	setCrop(label, sheet.content, crop)
+	setCrop(label, head.content, crop)
+	Sprites.setResample(label, head)
 	if look < 0 then
 		label.ImageRectOffset += Vector2.new(crop.size, 0)
 		label.ImageRectSize = Vector2.new(-crop.size, crop.size)

@@ -1,0 +1,268 @@
+{
+  "unit": "redwake_marksman",
+  "cell": [
+    448,
+    448
+  ],
+  "pivot": [
+    224,
+    344
+  ],
+  "atlas": {
+    "idle": [
+      "body",
+      0,
+      2
+    ],
+    "dash": [
+      "body",
+      1,
+      2
+    ],
+    "attack": [
+      "body",
+      2,
+      3
+    ],
+    "hurt": [
+      "body",
+      3,
+      1
+    ],
+    "airborne": [
+      "body",
+      4,
+      1
+    ],
+    "knockback": [
+      "body",
+      5,
+      1
+    ],
+    "knockdown": [
+      "body",
+      6,
+      1
+    ],
+    "ko": [
+      "body",
+      7,
+      1
+    ],
+    "spark": [
+      "fx",
+      0,
+      4
+    ],
+    "ignition": [
+      "fx",
+      1,
+      4
+    ]
+  },
+  "fxCell": 442,
+  "scale": 2,
+  "displaySize": 259.83999,
+  "standingHeight": 200,
+  "anchors": {},
+  "slots": {
+    "ATTACK": "attack"
+  },
+  "timeline": {
+    "cell": 128,
+    "feet": [
+      64,
+      116
+    ],
+    "body": {
+      "idle": {
+        "start": 0,
+        "loop": true,
+        "frames": [
+          {
+            "ms": 250
+          },
+          {
+            "ms": 250
+          }
+        ]
+      },
+      "dash": {
+        "start": 2,
+        "loop": true,
+        "frames": [
+          {
+            "ms": 100
+          },
+          {
+            "ms": 100
+          }
+        ]
+      },
+      "attack": {
+        "start": 4,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 100
+          },
+          {
+            "ms": 150,
+            "hand": [
+              90,
+              73
+            ],
+            "hit": true,
+            "hitDelay": 100
+          },
+          {
+            "ms": 150
+          }
+        ],
+        "events": [
+          {
+            "effect": "ignition",
+            "first": 2,
+            "pin": [
+              97,
+              73
+            ],
+            "angle": 0,
+            "track": [
+              {
+                "ms": 50,
+                "cell": 0,
+                "x": 97,
+                "y": 73,
+                "scale": 0.38
+              },
+              {
+                "ms": 50,
+                "cell": 1,
+                "x": 97,
+                "y": 73,
+                "scale": 0.38
+              },
+              {
+                "ms": 50,
+                "cell": 2,
+                "x": 97,
+                "y": 73,
+                "scale": 0.38
+              },
+              {
+                "ms": 50,
+                "cell": 3,
+                "x": 97,
+                "y": 73,
+                "scale": 0.38
+              }
+            ],
+            "last": 3
+          },
+          {
+            "effect": "spark",
+            "first": 2,
+            "pin": [
+              119,
+              73
+            ],
+            "angle": 0,
+            "track": [
+              {
+                "ms": 50,
+                "cell": 0,
+                "x": 119,
+                "y": 73,
+                "scale": 0.68
+              },
+              {
+                "ms": 50,
+                "cell": 1,
+                "x": 119,
+                "y": 73,
+                "scale": 0.68
+              },
+              {
+                "ms": 50,
+                "cell": 2,
+                "x": 119,
+                "y": 73,
+                "scale": 0.68
+              },
+              {
+                "ms": 50,
+                "cell": 3,
+                "x": 119,
+                "y": 73,
+                "scale": 0.68
+              }
+            ],
+            "delay": 100,
+            "last": 3
+          }
+        ]
+      },
+      "hurt": {
+        "start": 7,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 150
+          }
+        ]
+      },
+      "airborne": {
+        "start": 8,
+        "loop": true,
+        "frames": [
+          {
+            "ms": 200
+          }
+        ]
+      },
+      "knockback": {
+        "start": 9,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 200
+          }
+        ]
+      },
+      "knockdown": {
+        "start": 10,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 300
+          }
+        ]
+      },
+      "ko": {
+        "start": 11,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 600
+          }
+        ]
+      }
+    },
+    "effects": {
+      "spark": {
+        "start": 0,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "ignition": {
+        "start": 4,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      }
+    }
+  },
+  "idleLeft": 41
+}

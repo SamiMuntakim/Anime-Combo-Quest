@@ -173,7 +173,7 @@ Chosen by Sami. If another doc disagrees with this section, this section wins.
   - **Paid Gems** are a separate balance sold for Robux, and only pay for a **paid 10x summon** with better odds. Gems can't be turned into Paid Gems.
   - Robux also buys passes, bundles, skins and small helpers. Every Robux item has a gift version at the same price, except the server celebration, which is for everyone anyway. Prices are in §7.1.
   - **Required by Roblox, so not optional:** because Gems come in Robux bundles, *every* banner counts as a paid random item. All banners show full odds. Players flagged `ArePaidRandomItemsRestricted` can't buy Paid Gems or the paid 10x, get gem-free versions of bundles and VIP, and can buy units directly at fixed prices. They can still summon with Gems they earned.
-- [x] **D-03 Art & Roster — LOCKED 2026-12-22:** Art is made in-house. Sprites are **128×128** ([CONTRACTS.md](./CONTRACTS.md) §6). Launch with **12 units**:
+- [x] **D-03 Art & Roster — LOCKED 2026-12-22:** Art is made in-house. Sprites are **200 px tall in 448×448 cells**, changed from 128×128 on 2026-12-23 ([CONTRACTS.md](./CONTRACTS.md) §6). Launch with **12 units**:
   - **1 Mythic:** Limitless Frost.
   - **3 Legendary:** Yellow Flash, Shrine Tyrant, Lightning Avenger.
   - **4 Epic:** Orange Fox Ninja, Crimson Crow, Tidebreaker, Cherry Blossom Medic.

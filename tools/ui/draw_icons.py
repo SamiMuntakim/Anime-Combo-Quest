@@ -11,6 +11,7 @@ size they are shown at, because shrinking pixel art in the game garbles it.
 
 from itertools import groupby
 from pathlib import Path
+import json
 import re
 from string import ascii_letters
 import sys
@@ -695,9 +696,44 @@ HEADS = {
 }
 
 
+# Units that share the move icons of another, and painted art (import_character.py `large`):
+# where the face is in the first idle frame, as shares of the standing height from its top left.
+SAME_ICONS = {}
+LARGE_HEADS = {}
+
+
+def native_units():
+    for path in (ROOT / "assets/sprites").rglob("manifest.json"):
+        entry = json.loads(path.read_text(encoding="utf-8-sig"))
+        if "idleLeft" in entry:
+            yield entry["unit"], (entry, path.parent)
+
+
+NATIVE = dict(native_units())
+
+
 def portraits(shots):
     lines = []
+    for unit, (fx, fy) in LARGE_HEADS.items():
+        info = (SPRITES / unit / "init.luau").read_text(encoding="utf-8")
+        x, y, _, high = map(int, re.search(r"\[1\] = \{ 1, (\d+), (\d+), (\d+), (\d+)", info).groups())
+        size, face = round(high * 38 / 84), round(high * 18 / 84)
+        fx, fy = x + round(high * fx), y + round(high * fy)
+        lines.append(f"\t\t{unit} = {{ x = {fx - size // 2}, y = {y - 8}, size = {size}, "
+                     f"faceX = {fx - face // 2}, faceY = {fy - face // 2}, faceSize = {face} }},")
     for unit, (center, fx, fy) in HEADS.items():
+        if unit in NATIVE:
+            entry, _ = NATIVE[unit]
+            info = (SPRITES / unit / "init.luau").read_text(encoding="utf-8")
+            left, top = map(int, re.search(r"\[1\] = \{ 1, (\d+), (\d+),", info).groups())
+            ratio = entry["standingHeight"] / 84
+            size, face = round(38 * ratio), round(18 * ratio)
+            x, y = left + round((center - entry["idleLeft"]) * ratio) - size // 2, top - 8
+            face_x = left + round((fx - entry["idleLeft"]) * ratio) - face // 2
+            face_y = top + round(fy * ratio) - face // 2
+            lines.append(f"\t\t{unit} = {{ x = {x}, y = {y}, size = {size}, "
+                         f"faceX = {face_x}, faceY = {face_y}, faceSize = {face} }},")
+            continue
         body = cell_of(read_sheet(SPRITES / unit / "Body.luau"), 0)
         top = body.getbbox()[1]
         size, face = (48, 16) if unit.startswith("raid_") else (38, 18)
@@ -842,7 +878,7 @@ def main():
     small = Image.new("RGBA", (SMALL * len(slots), SMALL * len(MOVES)))
     shots = []
     for row, (unit, art) in enumerate(MOVES.items()):
-        effects = read_sheet(SPRITES / unit / "Effects.luau")
+        effects = None if unit in NATIVE else read_sheet(SPRITES / unit / "Effects.luau")
         info = (SPRITES / unit / "init.luau").read_text(encoding="utf-8")
         info = info[info.rindex("\teffects = {"):]
         for column, slot in enumerate(slots):
@@ -850,9 +886,15 @@ def main():
             # Effects use per-clip square regions in the 84px importer.
             block = re.search(rf"\b{effect}\s*=\s*\{{(.*?)\bpixels = (\d+),\s*display = ([.\d]+)", info, re.S)
             rects = re.findall(r"\{\s*(\d+),\s*(\d+)\s*\}", block[1])
-            left, top = map(int, rects[stage-1])
             side = int(block[2])
-            cell = effects.crop((left, top, left+side, top+side))
+            if unit in NATIVE:
+                _, folder = NATIVE[unit]
+                frame = Image.open(folder / "fx" / effect / f"{stage:02}.png").convert("RGBA")
+                pad = (frame.width - side) // 2
+                cell = frame.crop((pad, pad, pad + side, pad + side))
+            else:
+                left, top = map(int, rects[stage-1])
+                cell = effects.crop((left, top, left+side, top+side))
             if crop:
                 # Hand-picked crops use the old 128px logical coordinate space.
                 scale = 2 * side / float(block[3])
@@ -867,7 +909,8 @@ def main():
     small = small.convert("RGB").quantize(48, dither=Image.Dither.NONE).convert("RGBA")
     small.putalpha(solid)
     out += sheet_lines("moves", small, SMALL)
-    out += ["\t\trows = {"] + [f"\t\t\t{unit} = {i}," for i, unit in enumerate(MOVES)] + ["\t\t},"]
+    out += ["\t\trows = {"] + [f"\t\t\t{unit} = {i}," for i, unit in enumerate(MOVES)]
+    out += [f"\t\t\t{unit} = {list(MOVES).index(other)}," for unit, other in SAME_ICONS.items()] + ["\t\t},"]
     out += ["\t\tcolumns = {"] + [f"\t\t\t{slot} = {i}," for i, slot in enumerate(slots)] + ["\t\t},"]
     out += ["\t},", "\t-- Head of each unit in its Body sheet (first idle frame): shoulders up, and the face alone.", "\tportraits = {"]
     out += portraits(shots)

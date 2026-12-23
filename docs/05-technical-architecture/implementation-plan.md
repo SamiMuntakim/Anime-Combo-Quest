@@ -224,7 +224,7 @@ Async Arena (Update 1) uses `BattleSim.run` upfront with both teams on AI and st
 
 - `Players.CharacterAutoLoads = false` — no 3D avatar. Camera is fixed/unused; a full-screen `ScreenGui` (`IgnoreGuiInset = true`, `ScreenInsets = DeviceSafeInsets` for HUD) is the whole game.
 - **Virtual canvas:** an 852×480 `Frame` scaled with `UIScale` to fit any screen; the backdrop extends past it to the screen edges, so there are no black bars. All art, text and panels use one pixel size (2 canvas px), and on computers the scale snaps so that pixel covers a whole number of screen pixels. All positions in data/templates use these reference pixels (matching the review's trajectory table). Landscape only.
-- Sprites: 128×128 source cells drawn at 2× (256 reference px) with `ResamplerMode = Pixelated`. Final screen scale is rarely an exact integer on phones; on modern high-DPI screens this is acceptable — check on a real low-end Android early.
+- Sprites: 448×448 source cells with 200 px tall units, drawn at about 0.6× (`displaySize` 268.8 reference px) with `ResamplerMode = Pixelated`. Final screen scale is rarely an exact integer on phones; on modern high-DPI screens this is acceptable — check on a real low-end Android early.
 - Layering via `ZIndex` bands: background → back lane → units (sorted by Y) → VFX → floating numbers → HUD → cut-ins → modals.
 
 ### 5.2 Building blocks
@@ -261,7 +261,7 @@ A side-view 2D plaza screen. Each player is drawn as their chosen pixel unit (fo
 ## 7. Content & Art Pipeline
 
 ```text
-assets/sprites/Heroes/<Name>-84px/Normal/  (84px artwork and per-unit manifest.json)
+assets/sprites/Heroes/<Name>-200px/Normal/  (200px artwork and per-unit manifest.json)
    └─ tools/sprites/import_character.py
         └─ src/client/Battle/SpriteData/<unit_id>/  (clips, timings, pixels)
              └─ before launch: upload sheets → rbxassetid → Data/VisualManifests.luau
@@ -318,7 +318,7 @@ Battle screen with placeholder sprites: canvas, `SpriteActor`, `Clock`, 4 templa
 - **Impact:** `Sfx` + `SoundIds` (cues; pitch climbs through a combo), `Stage` camera (`look`, `toScreen`; follows chases, rests for moves that fill the screen), `Clock.slowMotion` on the final hit. Sounds are made by `python tools/sound/make_sounds.py` into `assets/sounds`; until their uploaded ids are in `SoundIds.luau`, sounds that ship with Roblox stand in.
 - **Chain forecast:** `BattleSim.forecast` plays the action on forked copies with their own dice, so it shows the likely chasers and damage without revealing the real roll. `BattleStats` adds up the log for the summary screen, with damage split by source (each move, counters, Burn, Poison).
 - **Animation:** 11 signature templates, colours from `Theme.style`, one heavy impact per move, spotlight on the fighters.
-- **Sprites:** `tools/sprites/rig.py` + one file per character; previewed through EditableImage (no upload needed in Studio). Lightning Avenger is done as the art test; the other three still use blocks.
+- **Sprites:** first drawn by scripts, since replaced by imported packs (§7); previewed through EditableImage (no upload needed in Studio). Lightning Avenger is done as the art test; the other three still use blocks.
 
 ### M3 — Server authority + manual play (1 week)
 `BattleService` + remotes + pull protocol, manual targeting UI with `legalActions` and chain preview, Auto/Focus toggle, anti-speedhack settle check, rate limits.

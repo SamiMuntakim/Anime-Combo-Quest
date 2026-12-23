@@ -5,6 +5,7 @@
 export type Point = { number }
 export type ClipFrame = {
 	ms: number,
+	vanish: number?, -- the body can't be seen for the last ms of the frame
 	hit: boolean?, -- contact frame
 	hitDelay: number?, -- ms into the frame before the hit lands (thrown weapons)
 	hits: { number }?, -- ms into the frame of each hit, when the pack times every one
@@ -17,7 +18,8 @@ export type ClipFrame = {
 	orbScale: number?,
 }
 -- One step of an effect that moves, grows or changes shape on its own timeline.
-export type TrackStep = { ms: number, cell: number, x: number, y: number, scale: number }
+-- `tall` is the height, if it is stretched.
+export type TrackStep = { ms: number, cell: number, x: number, y: number, scale: number, tall: number? }
 export type EffectEvent = {
 	effect: string,
 	first: number, -- frames, counted from 1
@@ -27,6 +29,7 @@ export type EffectEvent = {
 	delay: number?, -- ms after `first` begins
 	flight: number?, -- ms: flies from the pin to the target instead of staying put
 	scale: number?, -- size of a thrown effect
+	still: boolean?, -- stays where the body was when it began
 	track: { TrackStep }?, -- followed instead of the effect's own frames and the pin
 	stages: { { ms: number, scale: number } }?, -- length and size of each effect frame, if they vary
 }
@@ -74,6 +77,13 @@ function MoveClip.frameAt(clip: Clip, seconds: number): number
 		ms -= frame.ms
 	end
 	return #clip.frames
+end
+
+-- Whether the body is gone for a moment, between two places.
+function MoveClip.vanished(clip: Clip, seconds: number): boolean
+	local index = MoveClip.frameAt(clip, seconds)
+	local gone = clip.frames[index].vanish
+	return gone ~= nil and seconds >= MoveClip.frameStart(clip, index + 1) - gone / 1000
 end
 
 -- When each of `hits` hits lands. The combat data owns the hit count, the art

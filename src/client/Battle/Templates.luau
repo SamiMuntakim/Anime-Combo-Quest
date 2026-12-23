@@ -489,7 +489,7 @@ type Step = { frame: number, order: number, action: () -> () }
 -- The clip runs the show: travel, hits and effects all follow its frames.
 local function authored(d: any, beat: any, clip: MoveClip.Clip)
 	local c, t = beat.caster, beat.primary
-	local staging: MoveStaging.Staging = MoveStaging[beat.moveId] or {}
+	local staging: MoveStaging.Staging = MoveStaging.of(c.info.defId, beat.moveId) or {}
 	local distance = staging.distance or 70
 	if staging.dashIn then
 		c:setPose("DASH")
@@ -504,8 +504,12 @@ local function authored(d: any, beat: any, clip: MoveClip.Clip)
 		d.clock:wait(began + seconds - d.clock.now)
 	end
 	c:playClip(clip)
+	if staging.over then
+		c.depth = t.home.Y
+	end
 	d.fx:attach(c, clip, beat.targets, staging.effects or {}, beat.moveName, d:affected(beat))
 	d.fx:clones(c, clip)
+	d.fx:ghosts(c, clip, staging.ghosts or {})
 
 	-- Movement runs on the clock beside the hits, so it can happen before,
 	-- between or after them. Dropped if the clip is interrupted.
@@ -521,7 +525,25 @@ local function authored(d: any, beat: any, clip: MoveClip.Clip)
 			c:moveTo(d:front(c, t, distance) + Vector2.new(0, staging.drop or 0), seconds, "inQuad")
 		end)
 	end
+	local wide = staging.wide
+	if wide then
+		local shot = d.shot
+		d.shot = nil
+		atFrame(wide + 1, function()
+			d.shot = shot
+		end)
+	end
+	local clear = staging.clear
+	if clear then
+		atFrame(clear[1], function()
+			d:showWords(false)
+		end)
+		atFrame(clear[2] + 1, function()
+			d:showWords(true)
+		end)
+	end
 	local ground = t.home.Y
+	local focus = Vector2.new(t.pos.X, ground) -- what glides are measured from
 	for _, spot in staging.blinks or {} do
 		atFrame(spot.frame, function()
 			local target = if spot.target then beat.targets[(spot.target - 1) % #beat.targets + 1] else t
@@ -534,16 +556,35 @@ local function authored(d: any, beat: any, clip: MoveClip.Clip)
 				end
 				ground = at.Y
 			end
+			if spot.target or spot.center then
+				focus = Vector2.new(at.X, ground)
+			end
 			local side = if spot.behind then 1 else -1
 			c.look = -side * c.facing -- not setLook, which would end the clip
 			blink(d, c, at + Vector2.new(side * c.facing * (spot.distance or 0), -(spot.height or 0)), c.style.main)
 		end)
 	end
+	for _, glide in staging.glides or {} do
+		atFrame(glide.first, function()
+			local seconds = MoveClip.frameStart(clip, glide.last + 1) - MoveClip.frameStart(clip, glide.first)
+			c:moveTo(focus - Vector2.new(c.facing * glide.distance, glide.height), seconds, glide.easing or "linear")
+		end)
+	end
+	local sink = staging.sink
+	if sink then
+		atFrame(sink.frame, function()
+			local low = t.home.Y - sink.height
+			if t.airborne and t.pos.Y < low then
+				t:moveTo(Vector2.new(t.pos.X, low), clip.frames[sink.frame].ms / 1000, "inQuad")
+			end
+		end)
+	end
 	local dive = staging.dive
 	if dive then
 		atFrame(dive, function()
-			local seconds = clip.frames[dive].ms / 1000
-			c:moveTo(Vector2.new(c.pos.X, ground), seconds, "inQuad")
+			local seconds = MoveClip.frameStart(clip, (staging.diveLast or dive) + 1) - MoveClip.frameStart(clip, dive)
+			local x = if staging.diveDistance then d:front(c, t, staging.diveDistance).X else c.pos.X
+			c:moveTo(Vector2.new(x, ground), seconds, "inQuad")
 			if t.airborne then
 				t:moveTo(Vector2.new(t.pos.X, t.home.Y), seconds, "inQuad")
 			end
@@ -556,7 +597,7 @@ local function authored(d: any, beat: any, clip: MoveClip.Clip)
 		end)
 	end
 	if #steps > 0 then
-		-- On the same frame, a blink comes before the dive (they are added in that order).
+		-- On the same frame, a blink comes before a glide or the dive (they are added in that order).
 		table.sort(steps, function(x: Step, y: Step)
 			return if x.frame == y.frame then x.order < y.order else x.frame < y.frame
 		end)
@@ -595,6 +636,9 @@ local function authored(d: any, beat: any, clip: MoveClip.Clip)
 	end
 	d:finish(beat)
 	waitUntil(MoveClip.duration(clip))
+	if clear then
+		d:showWords(true) -- if the clip was cut short
+	end
 	if staging.dim then
 		d:dim(0, 0.15)
 	end

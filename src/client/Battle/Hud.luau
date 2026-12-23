@@ -32,6 +32,7 @@ export type Hud = typeof(setmetatable(
 		roundLabel: TextLabel,
 		strip: Frame,
 		cells: { [string]: Cell },
+		words: Frame, -- the counter and the banner
 		combo: Frame,
 		comboNumber: TextLabel,
 		comboScale: UIScale,
@@ -134,7 +135,8 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		TextColor3 = Theme.GOLD,
 	})
 
-	local combo = Theme.frame(root, {
+	local words = Theme.frame(root, { Name = "Words", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+	local combo = Theme.frame(words, {
 		Name = "Combo",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Size = UDim2.fromOffset(200, 44),
@@ -158,7 +160,7 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Bottom,
 	})
-	local banner = Theme.label(root, {
+	local banner = Theme.label(words, {
 		Name = "Banner",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Size = UDim2.fromOffset(600, 14),
@@ -209,6 +211,7 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		roundLabel = roundLabel,
 		strip = strip,
 		cells = {},
+		words = words,
 		combo = combo,
 		comboNumber = comboNumber,
 		comboScale = comboScale,

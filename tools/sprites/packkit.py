@@ -1,33 +1,36 @@
 """Sprite-pack production tool: one command set for every character.
 
-    python tools/sprites/packkit.py new <id>              start a pack (card.json + folders)
+    python tools/sprites/packkit.py new <id>              start a pack (folder + card.json)
     python tools/sprites/packkit.py prompt <id> [clip]    print generation prompts from the card
     python tools/sprites/packkit.py import <id> <clip> <strip.png|folder|anim.webp> [--frames N]
     python tools/sprites/packkit.py check <id> [--final]  validate what exists (--final: all of it)
-    python tools/sprites/packkit.py build <id> [--wip]    atlases, timeline, contact sheet, game data
-    python tools/sprites/packkit.py lineup                every reference side by side + silhouettes
+    python tools/sprites/packkit.py build <id> [--wip]    manifest, contact sheet, game data
+    python tools/sprites/packkit.py lineup                every 200 px hero side by side + silhouettes
     python tools/sprites/packkit.py status                which stage each pack is at
 
-Needs Pillow. Guide: docs/02-visuals-and-audio/sprite-pack-workflow.md
+A pack lives in assets/sprites/Heroes/<Name>-200px/Normal/, the folder the game importer reads.
+Sizes: assets/sprites/README.md. Needs Pillow. Guide: docs/02-visuals-and-audio/sprite-pack-workflow.md
 """
 import argparse
+import hashlib
 import json
 import re
 import sys
-from itertools import groupby
+import tempfile
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageSequence
 
 ROOT = Path(__file__).resolve().parents[2]
-CELL, COLUMNS = 128, 8
-FEET_X, FEET_Y = 64, 116  # last pixel row of a grounded pose is FEET_Y
+HEROES = "assets/sprites/Heroes"
+CELL, FX_CELL = 448, 428
+FEET_X, FEET_Y = 224, 344  # last pixel row of a grounded pose is FEET_Y
+HEIGHT = 200  # of the reference and the first idle frame, exactly
+DISPLAY = 268.8  # canvas pixels a cell is drawn at, which makes one art pixel 0.6
+GRID = 0.3  # the game keeps motion on a 128 px grid with the feet at (64, 116)
 MAX_COLORS = 24
-HEIGHT = (54, 72)  # standing height; ~60 is the norm, heavies may use the top of the range
-KEYS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXY"  # Z = transparent
-SCRIPT_LIMIT = 200_000  # characters Roblox accepts in one script
 
-# clip: (frames, loops, (shortest, longest) total ms or None)
+# clip: (frames, at least that many for a move, loops, (shortest, longest) total ms or None)
 CLIPS = {
     "idle": (4, True, None),
     "chase": (8, False, (650, 1000)),
@@ -46,34 +49,38 @@ SHARED = ("dash", "hurt", "airborne", "knockdown", "knockback", "ko")
 STATES = ("HIGH_FLOAT", "LOW_FLOAT", "KNOCKDOWN", "KNOCKBACK")
 GATES = ("originality", "design", "chase_in_game")
 
-# Poses the battle client plays today -> (clip, first frame, frame count).
-# SKILL and ULT are exported too, ready for when Actor.Pose gains them.
-GAME_POSES = {
-    "IDLE": ("idle", 0, 4), "DASH": ("dash", 0, 2), "WINDUP": ("skill", 0, 4),
-    "ATTACK": ("attack", 0, 6), "CHASE": ("chase", 0, 8), "CAST": ("skill", 4, 6),
-    "HURT": ("hurt", 0, 1), "AIR": ("airborne", 0, 2), "KNOCKDOWN": ("knockdown", 0, 1),
-    "KNOCKBACK": ("knockback", 0, 1), "KO": ("ko", 0, 1),
-    "SKILL": ("skill", 0, 10), "ULT": ("ult", 0, 14),
-}
+PINS = ("hand", "offhand", "tip", "blade", "orb")
+FRAME_KEYS = ("ms", "vanish", "hit", "hitDelay", "hits", "angle", "orbScale")  # copied to the game as they are
+EVENT_KEYS = ("delay", "flight", "scale", "still", "stages")
 
 BODY_RULES = ("Full body, same scale and ground line in every frame, animated in place. Crisp hard-edged pixels, "
               "dark outline, limited palette, plain flat background. No glow, effects, motion trails, shadow or text.")
 
 
+def folder_of(root, name):
+    return Path(root) / HEROES / f"{'-'.join(w.capitalize() for w in name.split('_'))}-200px" / "Normal"
+
+
 class Pack:
+    """`design.png` is the approved standing pose. The importer writes `reference.png` itself, from the idle."""
+
     def __init__(self, root, name):
         self.root, self.name = Path(root), name
-        self.dir = self.root / "assets/sprites/packs" / name
+        self.dir = folder_of(root, name)
         path = self.dir / "card.json"
         if not path.exists():
             sys.exit(f"{path} not found. Start it with: packkit.py new {name}")
         self.card = json.loads(path.read_text(encoding="utf-8"))
 
+    def count(self, clip):
+        """Moves may have more frames than the standard: as many as the card lists."""
+        return max(CLIPS[clip][0], len(self.card["clips"][clip]["frames"])) if clip in MOVES else CLIPS[clip][0]
+
     def frames(self, clip, kind="body"):
         return [Image.open(p).convert("RGBA") for p in sorted((self.dir / kind / clip).glob("*.png"))]
 
     def reference(self):
-        path = self.dir / "reference.png"
+        path = self.dir / "design.png"
         return Image.open(path).convert("RGBA") if path.exists() else None
 
 
@@ -83,12 +90,16 @@ def pixels(image):
 
 
 def colors(image):
-    return {p[:3] for p in pixels(image) if p[3]}
+    return {c[:3] for _, c in image.getcolors(image.width * image.height) if c[3]}
+
+
+def soft(image):
+    return any(a not in (0, 255) for _, a in image.getchannel("A").getcolors())
 
 
 def all_packs(root):
-    base = Path(root) / "assets/sprites/packs"
-    return [Pack(root, p.parent.name) for p in sorted(base.glob("*/card.json"))]
+    cards = sorted((Path(root) / HEROES).glob("*-200px/Normal/card.json"))
+    return [Pack(root, json.loads(p.read_text(encoding="utf-8"))["id"]) for p in cards]
 
 
 # ---------------------------------------------------------------- new
@@ -96,7 +107,7 @@ def all_packs(root):
 def cmd_new(args):
     if not re.fullmatch(r"[a-z][a-z0-9_]*", args.id):
         sys.exit("id must be snake_case, e.g. lantern_diver")
-    folder = Path(args.root) / "assets/sprites/packs" / args.id
+    folder = folder_of(args.root, args.id)
     if folder.exists():
         sys.exit(f"{folder} already exists")
 
@@ -148,12 +159,12 @@ def cmd_prompt(args):
     for name in names:
         if name == "reference":
             text = (f"Pixel art game sprite, original character, side view facing right, relaxed standing pose. "
-                    f"{look(card)}. About 60 pixels tall. {BODY_RULES}")
+                    f"{look(card)}. Exactly {HEIGHT} pixels tall. {BODY_RULES}")
         elif name in CLIPS:
             frames = card["clips"][name]["frames"]
             beats = " ".join(f"{i}) {f['beat']}." for i, f in enumerate(frames, 1))
             text = (f"Pixel art game sprite animation, side view facing right, same character as the reference. "
-                    f"Action, {len(frames)} frames: {beats} {BODY_RULES}")
+                    f"{HEIGHT} pixels tall when standing. Action, {len(frames)} frames: {beats} {BODY_RULES}")
         elif name in card["effects"]:
             fx = card["effects"][name]
             text = (f"Pixel art game effect: {fx['look']}. {fx['frames']} frames, centred, "
@@ -201,7 +212,7 @@ def cmd_import(args):
     is_ref, is_fx = clip == "reference", clip in pack.card["effects"]
     if not (is_ref or is_fx or clip in CLIPS):
         sys.exit(f"'{clip}' is not a clip, 'reference', or an effect listed in card.json")
-    want = 1 if is_ref else pack.card["effects"][clip]["frames"] if is_fx else CLIPS[clip][0]
+    want = 1 if is_ref else pack.card["effects"][clip]["frames"] if is_fx else pack.count(clip)
     frames = load_source(args.source, args.frames or want)
     if args.pick:
         frames = [frames[int(i) - 1] for i in args.pick.split(",")]
@@ -224,11 +235,12 @@ def cmd_import(args):
         sys.exit(f"frame {boxes.index(None) + 1} is empty")
 
     # One horizontal offset for the whole clip, so the motion between frames survives.
+    side = FX_CELL if is_fx else CELL
     if is_fx:
-        dx, dy = (CELL - frames[0].width) // 2, (CELL - frames[0].height) // 2
+        dx, dy = (side - frames[0].width) // 2, (side - frames[0].height) // 2
     else:
-        left, _, right, bottom = boxes[0]
-        feet = frames[0].crop((left, bottom - 4, right, bottom)).getbbox()
+        left, top, right, bottom = boxes[0]
+        feet = frames[0].crop((left, max(top, bottom - 12), right, bottom)).getbbox()
         dx = FEET_X - (left + (feet[0] + feet[2]) // 2)
         dy = FEET_Y + 1 - bottom
     snap = not is_fx and clip != "airborne" and not args.no_snap
@@ -237,16 +249,16 @@ def cmd_import(args):
         x = dx + args.dx
         y = (FEET_Y + 1 - box[3] if snap else dy) + args.dy
         placed = (box[0] + x, box[1] + y, box[2] + x, box[3] + y)
-        if min(placed[:2]) < 0 or max(placed[2:]) > CELL:
-            sys.exit(f"frame {i} would leave the {CELL}px cell {placed}. Fix the art or nudge with --dx/--dy")
-        cell = Image.new("RGBA", (CELL, CELL))
+        if min(placed[:2]) < 0 or max(placed[2:]) > side:
+            sys.exit(f"frame {i} would leave the {side}px cell {placed}. Fix the art or nudge with --dx/--dy")
+        cell = Image.new("RGBA", (side, side))
         cell.paste(frame.crop(box), placed[:2])
         out.append(cell)
 
     if is_ref:
-        out[0].save(pack.dir / "reference.png")
+        out[0].save(pack.dir / "design.png")
     else:
-        folder = pack.dir / ("effects" if is_fx else "body") / clip
+        folder = pack.dir / ("fx" if is_fx else "body") / clip
         folder.mkdir(parents=True, exist_ok=True)
         for old in folder.glob("*.png"):
             old.unlink()
@@ -265,6 +277,10 @@ def find_todos(value, path=""):
     return [path] if isinstance(value, str) and "TODO" in value else []
 
 
+def digest(image):
+    return hashlib.sha1(image.tobytes()).digest()
+
+
 def check(pack, final=False):
     """Returns (errors, warnings, missing). Missing work only blocks a final build."""
     errors, warnings, missing = [], [], []
@@ -279,7 +295,7 @@ def check(pack, final=False):
     ref = pack.reference()
     palette, ref_height = set(), None
     if ref is None:
-        missing.append("reference.png")
+        missing.append("design.png (import <id> reference)")
     else:
         palette, box = colors(ref), ref.getbbox()
         ref_height = box[3] - box[1]
@@ -287,20 +303,21 @@ def check(pack, final=False):
             errors.append(f"reference is {ref.size}, expected {CELL}x{CELL}")
         if len(palette) > MAX_COLORS:
             errors.append(f"reference has {len(palette)} colours, limit {MAX_COLORS}")
-        if not HEIGHT[0] <= ref_height <= HEIGHT[1]:
-            errors.append(f"reference is {ref_height}px tall, expected {HEIGHT[0]}-{HEIGHT[1]}")
+        if ref_height != HEIGHT:
+            errors.append(f"reference is {ref_height}px tall, expected {HEIGHT}. Draw it again, never resize it")
 
     seen = {}
-    for other in all_packs(pack.root):
-        if other.name != pack.name:
-            for path in (other.dir / "body").glob("*/*.png"):
-                seen[Image.open(path).convert("RGBA").tobytes()] = f"{other.name}/{path.parent.name}/{path.stem}"
+    for path in (pack.root / HEROES).glob("*-200px/*/body/*/*.png"):
+        folder = path.parents[2]
+        if folder != pack.dir:
+            seen[digest(Image.open(path).convert("RGBA"))] = f"{folder.parent.name}/{path.parent.name}/{path.stem}"
 
-    for clip, (count, _, span) in CLIPS.items():
+    for clip, (_, _, span) in CLIPS.items():
+        count = pack.count(clip)
         spec = card["clips"][clip]
         timing = spec["frames"]
         if len(timing) != count:
-            errors.append(f"{clip}: card lists {len(timing)} frames, standard is {count}")
+            errors.append(f"{clip}: card lists {len(timing)} frames, the standard is {CLIPS[clip][0]}")
         total = sum(f["ms"] for f in timing)
         if span and not span[0] <= total <= span[1]:
             errors.append(f"{clip}: {total} ms, expected {span[0]}-{span[1]}")
@@ -320,7 +337,7 @@ def check(pack, final=False):
             if box is None:
                 errors.append(f"{at}: empty")
                 continue
-            if {p[3] for p in pixels(frame)} - {0, 255}:
+            if soft(frame):
                 errors.append(f"{at}: soft alpha (baked glow or blur?)")
             if box[0] == 0 or box[1] == 0 or box[2] == CELL or box[3] == CELL:
                 errors.append(f"{at}: touches the cell edge {box}")
@@ -330,9 +347,10 @@ def check(pack, final=False):
             in_air = clip == "airborne" or (i < len(timing) and timing[i].get("air"))
             if not in_air and box[3] - 1 != FEET_Y:
                 errors.append(f"{at}: lowest pixel at y={box[3] - 1}, ground is y={FEET_Y} (mark \"air\": true if leaping)")
-            if clip == "idle" and ref_height and abs(box[3] - box[1] - ref_height) > 10:
-                errors.append(f"{at}: {box[3] - box[1]}px tall, reference is {ref_height}")
-            data = frame.tobytes()
+            tall = box[3] - box[1]
+            if clip == "idle" and (tall != HEIGHT if i == 0 else abs(tall - HEIGHT) > 24):
+                errors.append(f"{at}: {tall}px tall, expected {HEIGHT}{' exactly' if i == 0 else ''}")
+            data = digest(frame)
             if data in seen:
                 (warnings if seen[data].startswith(pack.name) else errors).append(f"{at}: identical to {seen[data]}")
             seen[data] = f"{pack.name}/{clip}/{i + 1:02}"
@@ -356,6 +374,8 @@ def check(pack, final=False):
                     errors.append(f"{clip}: effect '{event['effect']}' is not defined in card.effects")
                 if not 1 <= event["first"] <= event["last"] <= count:
                     errors.append(f"{clip}: effect '{event['effect']}' runs frames {event['first']}-{event['last']}")
+                elif isinstance(event["pin"], str) and event["pin"] not in PINS:
+                    errors.append(f"{clip}: pin '{event['pin']}' is not one of {', '.join(PINS)}")
                 elif isinstance(event["pin"], str) and any(
                         not timing[n - 1].get(event["pin"]) for n in range(event["first"], event["last"] + 1)):
                     errors.append(f"{clip}: effect '{event['effect']}' needs a \"{event['pin']}\" pin on every frame it covers")
@@ -369,18 +389,20 @@ def check(pack, final=False):
     if not 6 <= len(card["effects"]) <= 10:
         missing.append(f"effects: {len(card['effects'])} defined, aim for about 8 (6-10)")
     for name, fx in card["effects"].items():
-        frames = pack.frames(name, "effects")
+        frames = pack.frames(name, "fx")
         if not 4 <= fx["frames"] <= 6:
             errors.append(f"effect {name}: {fx['frames']} frames, expected 4-6")
         if not frames:
-            missing.append(f"effects/{name}")
+            missing.append(f"fx/{name}")
             continue
         if len(frames) != fx["frames"]:
             errors.append(f"effect {name}: {len(frames)} images, card says {fx['frames']}")
         for i, frame in enumerate(frames, 1):
-            if frame.size != (CELL, CELL):
-                errors.append(f"effect {name} {i:02}: {frame.size}, expected {CELL}x{CELL}")
-            if {p[3] for p in pixels(frame)} - {0, 255}:
+            if frame.size != (FX_CELL, FX_CELL):
+                errors.append(f"effect {name} {i:02}: {frame.size}, expected {FX_CELL}x{FX_CELL}")
+            if not frame.getbbox():
+                errors.append(f"effect {name} {i:02}: empty")
+            if soft(frame):
                 errors.append(f"effect {name} {i:02}: soft alpha")
     if final:
         errors, missing = errors + [f"missing {m}" for m in missing], []
@@ -403,110 +425,136 @@ def cmd_check(args):
 
 # ---------------------------------------------------------------- build
 
-def atlas(frames):
-    sheet = Image.new("RGBA", (COLUMNS * CELL, max(1, -(-len(frames) // COLUMNS)) * CELL))
-    for i, frame in enumerate(frames):
-        sheet.paste(frame, (i % COLUMNS * CELL, i // COLUMNS * CELL))
-    return sheet
-
-
-def contact_sheet(sheet, labels):
-    zoom = 2
-    out = Image.new("RGBA", (sheet.width * zoom, sheet.height * zoom), (110, 120, 135, 255))
-    out.alpha_composite(sheet.resize(out.size, Image.Resampling.NEAREST))
+def contact_sheet(clips, card):
+    """One row for each clip, with the pins and the ground line."""
+    out = Image.new("RGBA", (max(map(len, clips.values())) * CELL, len(clips) * CELL), (110, 120, 135, 255))
     draw = ImageDraw.Draw(out)
-    for i, (label, frame) in enumerate(labels):
-        x, y = i % COLUMNS * CELL * zoom, i // COLUMNS * CELL * zoom
-        draw.line((x, y + (FEET_Y + 1) * zoom, x + CELL * zoom, y + (FEET_Y + 1) * zoom), fill=(70, 80, 95, 255))
-        draw.text((x + 4, y + 4), label, fill="white")
-        for pin, color in (("hand", "yellow"), ("offhand", "cyan"), ("tip", "red")):
-            if frame.get(pin):
-                px, py = (v * zoom for v in frame[pin])
-                draw.rectangle((x + px - 2, y + py - 2, x + px + 2, y + py + 2), outline=color)
+    for row, (clip, frames) in enumerate(clips.items()):
+        for i, (image, frame) in enumerate(zip(frames, card["clips"][clip]["frames"])):
+            x, y = i * CELL, row * CELL
+            out.alpha_composite(image, (x, y))
+            draw.line((x, y + FEET_Y + 1, x + CELL, y + FEET_Y + 1), fill=(70, 80, 95, 255))
+            draw.text((x + 8, y + 8), f"{clip} {i + 1}{' HIT' if frame.get('hit') else ''}", fill="white", font_size=24)
+            for pin, color in (("hand", "yellow"), ("offhand", "cyan"), ("tip", "red")):
+                if frame.get(pin):
+                    px, py = x + frame[pin][0], y + frame[pin][1]
+                    draw.rectangle((px - 4, py - 4, px + 4, py + 4), outline=color, width=2)
     return out
 
 
-def sprite_data(pack, sheet, starts):
-    cells = [p[:3] if p[3] else None for p in pixels(sheet)]
-    used = sorted({c for c in cells if c})
-    key = {c: KEYS[i] for i, c in enumerate(used)}
-    key[None] = "Z"
-    runs = "".join(f"{len(list(g))}{k}" for k, g in groupby(key[c] for c in cells))
-    lines = ["--!strict", f"-- Generated from assets/sprites/packs/{pack.name}/ by tools/sprites/packkit.py.",
-             "-- Do not edit by hand.", "", "return {", f"\twidth = {sheet.width},", f"\theight = {sheet.height},",
-             f"\tcell = {CELL},", f"\tfeetY = {FEET_Y + 1},", f"\tdisplaySize = {CELL * 2},", "\tposes = {"]
-    for pose, (clip, first, count) in GAME_POSES.items():
-        if clip in starts:
-            ms = [f["ms"] for f in pack.card["clips"][clip]["frames"][first:first + count]]
-            fps = f"{count * 1000 / sum(ms):.2f}".rstrip("0").rstrip(".")
-            loop = str(CLIPS[clip][1]).lower()
-            lines.append(f"\t\t{pose} = {{ start = {starts[clip] + first}, count = {count}, fps = {fps}, loop = {loop} }},")
-    lines += ["\t},", "\tpalette = {"]
-    lines += [f"\t\t{key[c]} = {{ {c[0]}, {c[1]}, {c[2]} }}," for c in used]
-    lines += ["\t},", f'\tpixels = "{runs}",', "}", ""]
-    return "\n".join(lines)
+def on_grid(point):
+    """From pixels of the art to the grid the game keeps motion on."""
+    return [round(64 + (point[0] - FEET_X) * GRID, 1), round(116 + (point[1] - FEET_Y) * GRID, 1)]
+
+
+def manifest_of(pack, clips, effects):
+    """The manifest import_character.py reads. `clips` and `effects` are the pictures."""
+    card, body, fx, atlas = pack.card, {}, {}, {}
+    start = 0
+    for row, (clip, images) in enumerate(clips.items()):
+        frames = []
+        for frame in card["clips"][clip]["frames"]:
+            data = {k: frame[k] for k in FRAME_KEYS if k in frame}
+            data |= {pin: on_grid(frame[pin]) for pin in PINS if frame.get(pin)}
+            if "orb" in data:
+                data.setdefault("orbScale", 1)
+            frames.append(data)
+        if clip in MOVES and not any(f.get("hit") for f in frames):
+            frames[-1]["hit"] = True  # only in an unfinished pack
+        body[clip] = {"start": start, "loop": CLIPS[clip][1], "frames": frames}
+        if clip in MOVES:
+            body[clip]["events"] = [
+                {"effect": e["effect"], "first": e["first"], "last": e["last"],
+                 "pin": e["pin"] if isinstance(e["pin"], str) else on_grid(e["pin"]), "angle": e.get("angle", 0),
+                 **{k: e[k] for k in EVENT_KEYS if k in e}}
+                for e in card["clips"][clip]["effects"] if e["effect"] in effects]
+        atlas[clip] = ["body", row, len(images)]
+        start += len(images)
+    start = 0
+    for row, (name, images) in enumerate(effects.items()):
+        spec = card["effects"][name]
+        fx[name] = {"start": start, "count": len(images), "ms": spec["ms"], "loop": spec["loop"]}
+        atlas[name] = ["fx", row, len(images)]
+        start += len(images)
+    left = clips["idle"][0].getbbox()[0]
+    return {
+        "unit": pack.name, "cell": [CELL, CELL], "pivot": [FEET_X, FEET_Y], "atlas": atlas, "fxCell": FX_CELL,
+        "scale": 2, "displaySize": DISPLAY, "standingHeight": HEIGHT, "anchors": {},
+        "slots": {move.upper(): move for move in MOVES},
+        "timeline": {"cell": 128, "feet": [64, 116], "body": body, "effects": fx},
+        "idleLeft": round(64 + (left - FEET_X) * 0.42),
+    }
+
+
+def stamp(manifest):
+    """Tells whether a manifest is still as `build` wrote it."""
+    rest = {k: v for k, v in manifest.items() if k != "packkit"}
+    return hashlib.sha1(json.dumps(rest, sort_keys=True).encode()).hexdigest()
 
 
 def cmd_build(args):
+    import import_character
+
     pack = Pack(args.root, args.id)
     if not report(pack, final=not args.wip):
         sys.exit("Not built. Fix the errors above" + ("" if args.wip else ", or use --wip for an in-game test") + ".")
-    card = pack.card
-    body, labels, starts, timeline = [], [], {}, {"cell": CELL, "feet": [FEET_X, FEET_Y], "body": {}, "effects": {}}
-    for clip, (_, loop, _) in CLIPS.items():
-        frames = pack.frames(clip)
-        if frames:
-            starts[clip] = len(body)
-            body += frames
-            spec = card["clips"][clip]
-            labels += [(f"{clip} {i}{' HIT' if f.get('hit') else ''}", f) for i, f in enumerate(spec["frames"], 1)]
-            timeline["body"][clip] = {"start": starts[clip], "loop": loop, **spec}
-    if "idle" not in starts:
-        sys.exit("Not built. Idle is needed first: the game falls back to it.")
-    fx = []
-    for name, spec in card["effects"].items():
-        frames = pack.frames(name, "effects")
-        if frames:
-            timeline["effects"][name] = {"start": len(fx), "count": len(frames), "ms": spec["ms"], "loop": spec["loop"]}
-            fx += frames
+    path = pack.dir / "manifest.json"
+    if path.exists() and not args.force:
+        old = json.loads(path.read_text(encoding="utf-8-sig"))
+        if old.get("packkit") != stamp(old):
+            sys.exit(f"Not built. {path} was changed by hand. Move the change to card.json, or use --force to lose it.")
+    for other in (pack.root / "assets/sprites").rglob("manifest.json"):
+        if other != path and json.loads(other.read_text(encoding="utf-8-sig")).get("unit") == pack.name:
+            sys.exit(f"Not built. {other} already is the art of {pack.name}.")
 
-    sheet = atlas(body)
-    source = sprite_data(pack, sheet, starts)
-    if len(source) > SCRIPT_LIMIT:
-        sys.exit(f"Not built. Game data is {len(source)} characters, Roblox's limit is {SCRIPT_LIMIT}.")
-    out = pack.dir / "build"
-    out.mkdir(exist_ok=True)
-    sheet.save(out / "body_atlas.png")
-    if fx:
-        atlas(fx).save(out / "effects_atlas.png")
-    contact_sheet(sheet, labels).save(out / "contact_sheet.png")
-    (out / "timeline.json").write_text(json.dumps(timeline, indent=1) + "\n", encoding="utf-8")
-    data = pack.root / "src/client/Battle/SpriteData" / f"{pack.name}.luau"
-    data.parent.mkdir(parents=True, exist_ok=True)
-    data.write_text(source, encoding="utf-8", newline="\n")
-    print(f"Built {len(body)} body + {len(fx)} effect frames, {len(source) // 1000}k characters of game data -> {out}")
+    clips = {clip: pack.frames(clip) for clip in CLIPS}
+    effects = {name: images for name in pack.card["effects"] if (images := pack.frames(name, "fx"))}
+    if not clips["idle"] or not effects:
+        sys.exit("Not built. An in-game test needs the idle and at least one effect.")
+    drawn = {clip: images for clip, images in clips.items() if images}
+    for clip, images in clips.items():
+        if not images:  # stands still until it is drawn
+            clips[clip] = [clips["idle"][0]] * pack.count(clip)
+    manifest = manifest_of(pack, clips, effects)
+
+    import_character.ROOT = pack.root
+    if args.wip:  # the stand-ins stay out of the pack
+        with tempfile.TemporaryDirectory() as folder:
+            for kind, art in (("body", clips), ("fx", effects)):
+                for name, images in art.items():
+                    (Path(folder) / kind / name).mkdir(parents=True)
+                    for i, image in enumerate(images, 1):
+                        image.save(Path(folder) / kind / name / f"{i:02}.png")
+            import_character.native(pack.name, manifest | {"folder": Path(folder)})
+    else:
+        import_character.native(pack.name, manifest | {"folder": pack.dir})
+        path.write_text(json.dumps(manifest | {"packkit": stamp(manifest)}, indent=1) + "\n", encoding="utf-8")
+    contact_sheet(drawn, pack.card).save(pack.dir / "contact.png")
+    print(f"Built {sum(map(len, drawn.values()))} body + {sum(map(len, effects.values()))} effect frames of {pack.name}"
+          + (". Undrawn clips stand still." if args.wip else f" -> {path}"))
 
 
 # ---------------------------------------------------------------- roster views
 
 def cmd_lineup(args):
-    packs = [(p, p.reference()) for p in all_packs(args.root)]
-    packs = [(p, r) for p, r in packs if r]
-    if not packs:
+    looks = []
+    for folder in sorted((Path(args.root) / HEROES).glob("*-200px/Normal")):
+        found = [folder / n for n in ("design.png", "reference.png") if (folder / n).exists()]
+        if found:
+            looks.append((folder.parent.name.removesuffix("-200px"), Image.open(found[0]).convert("RGBA")))
+    if not looks:
         sys.exit("No references yet.")
-    zoom, per_row = 2, 8
-    size = CELL * zoom
-    out = Image.new("RGBA", (min(len(packs), per_row) * size, -(-len(packs) // per_row) * size * 2), (225, 228, 235, 255))
+    per_row = 6
+    out = Image.new("RGBA", (min(len(looks), per_row) * CELL, -(-len(looks) // per_row) * CELL * 2), (225, 228, 235, 255))
     draw = ImageDraw.Draw(out)
-    for i, (pack, ref) in enumerate(packs):
-        x, y = i % per_row * size, i // per_row * size * 2
-        big = ref.resize((size, size), Image.Resampling.NEAREST)
-        out.alpha_composite(big, (x, y))
-        out.paste((25, 25, 35, 255), (x, y + size), big.getchannel("A"))
-        draw.text((x + 6, y + 6), pack.name, fill=(40, 40, 60))
-    path = Path(args.root) / "assets/sprites/packs/lineup.png"
+    for i, (name, look) in enumerate(looks):
+        x, y = i % per_row * CELL, i // per_row * CELL * 2
+        out.alpha_composite(look, (x, y))
+        out.paste((25, 25, 35, 255), (x, y + CELL), look.getchannel("A"))
+        draw.text((x + 10, y + 10), name, fill=(40, 40, 60), font_size=24)
+    path = Path(args.root) / "assets/sprites/lineup.png"
     out.save(path)
-    print(f"{len(packs)} characters -> {path}")
+    print(f"{len(looks)} characters -> {path}")
 
 
 def stage(pack):
@@ -530,7 +578,7 @@ def stage(pack):
 def cmd_status(args):
     for pack in all_packs(args.root):
         count = sum(len(pack.frames(c)) for c in CLIPS)
-        print(f"{pack.name:28} {stage(pack):16} {count:2}/50 body frames")
+        print(f"{pack.name:28} {stage(pack):16} {count:2}/{sum(map(pack.count, CLIPS))} body frames")
 
 
 def main(argv=None):
@@ -549,6 +597,7 @@ def main(argv=None):
             p.add_argument("--final", action="store_true", help="treat missing work as errors")
         if name == "build":
             p.add_argument("--wip", action="store_true", help="build an unfinished pack for an in-game test")
+            p.add_argument("--force", action="store_true", help="overwrite a manifest that was changed by hand")
         if name == "import":
             p.add_argument("clip")
             p.add_argument("source")
