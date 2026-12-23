@@ -2,7 +2,7 @@
 -- Raid balance on Auto, against free teams (tests/lib/Ladder): the damage one
 -- battle does to each boss, and how much of a boss's HP a party of four gets
 -- through when everyone uses the best teams they have.
---   lune run tools/raid_check [battles=40]
+--   lune run tools/raid_check [battles=40] [boss id]
 
 local process = require("@lune/process")
 
@@ -35,9 +35,9 @@ local function damage(units: { string }, step: number, boss: Raids.BossDef, diff
 	local max = Raids.pool(boss, difficulty, Raids.SIZE)
 	local hp, total = math.floor(max * 0.7), 0
 	for seed = 1, battles do
-		local enemy = Raids.snapshot(boss, difficulty, Moves, hp, max)
-		local options: BattleSim.BattleOptions = { opener = "A", maxRounds = Raids.ROUNDS }
-		local state = BattleSim.run(Ladder.team(units, step), { enemy }, seed * 7919, options)
+		local enemies = Raids.team(boss, difficulty, Moves, hp, max)
+		local options: BattleSim.BattleOptions = { opener = "A", maxRounds = Raids.ROUNDS, field = boss.field }
+		local state = BattleSim.run(Ladder.team(units, step), enemies, seed * 7919, options)
 		total += math.max(0, hp - state.units.B1.hp) / battles
 	end
 	return total
@@ -53,6 +53,9 @@ local function overlap(units: { string }, used: { [string]: boolean }): boolean
 end
 
 for _, boss in Raids.ROTATION do
+	if process.args[2] and boss.id ~= process.args[2] then
+		continue
+	end
 	for _, difficulty in Raids.DIFFICULTIES do
 		print(`\n{boss.name}, {difficulty.name}`)
 		for _, player in PLAYERS do

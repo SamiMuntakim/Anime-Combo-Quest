@@ -273,7 +273,7 @@ function Fx.attach(
 		local anim = sheet.effects[event.effect]
 		local placement: MoveStaging.EffectPlacement = placements[event.effect] or {}
 		local offset = placement.offset or Vector2.zero
-		if placement.at == "DODGE" then
+		if placement.at == "DODGE" or placement.hidden then
 			continue
 		end
 		local onScreen = placement.at == "SCREEN"

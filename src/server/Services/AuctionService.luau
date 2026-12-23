@@ -198,7 +198,10 @@ local function readShelf(key: string, shelf: string, dearest: boolean)
 	if ok then
 		local fresh: { Card } = {}
 		for _, row in rows do
-			table.insert(fresh, AuctionIndex.unpack(shelf, row.key, row.sortKey, row.value))
+			local card = AuctionIndex.unpack(shelf, row.key, row.sortKey, row.value)
+			if AuctionIndex.known(card) then
+				table.insert(fresh, card)
+			end
 		end
 		cards = fresh
 	end
@@ -367,7 +370,7 @@ function AuctionService.price(player: Player, kind: string, id: string): Result
 		return err("FEATURE_OFF")
 	end
 	local filter = { kind = kind, rarity = "", unit = "", slot = "", quality = "" }
-	local shelf = `{kind}:{id}`
+	local shelf = Data.shelf({ kind = kind, id = id, paid = false } :: any) -- a set piece shares one
 	if not table.find(AuctionIndex.shelves(filter), shelf) then
 		return err("BAD_ARGS")
 	end

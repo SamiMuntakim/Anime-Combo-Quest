@@ -39,8 +39,26 @@ local KINDS = {
 	{ id = "VICTORY_POSE", text = "POSES" },
 }
 
-local function shelfOf(kind: string): { Loadout.ShelfItem }
-	return Loadout.shelf(Store.profile, Store.ctx(), kind :: any)
+local SHOW = {
+	{ id = "ALL", text = "ALL" },
+	{ id = "MINE", text = "MINE" },
+	{ id = "MISSING", text = "TO GET" },
+}
+
+-- The looks the player has come first, the one in use at the very front: there are
+-- dozens of each kind.
+local function shelfOf(kind: string, show: string?): { Loadout.ShelfItem }
+	local worn, mine, missing = {}, {}, {}
+	for _, item in Loadout.shelf(Store.profile, Store.ctx(), kind :: any) do
+		table.insert(if item.equipped then worn elseif item.owned then mine else missing, item)
+	end
+	table.move(mine, 1, #mine, #worn + 1, worn)
+	if show == "MISSING" then
+		return missing
+	elseif show ~= "MINE" then
+		table.move(missing, 1, #missing, #worn + 1, worn)
+	end
+	return worn
 end
 
 -- Face, name and title. `worn` is what is on, with the picked look tried on.
@@ -232,7 +250,7 @@ return {
 		local drawLooks: () -> ()
 
 		local function showPicked()
-			for i, item in if tab == "looks" then shelfOf(kind) else {} do
+			for i, item in if tab == "looks" then shelfOf(kind, params.show) else {} do
 				if item.id == picked then
 					grid.scrollTo(i)
 				end
@@ -299,16 +317,41 @@ return {
 				cell = CELL,
 				gap = 12,
 				columns = 5,
-				items = shelfOf(kind),
+				items = shelfOf(kind, params.show),
 				render = function(parent, item)
 					return shelfTile(parent, item, item.id == picked, function()
 						pick(item.id)
 					end)
 				end,
 			})
+			if #shelfOf(kind, params.show) == 0 then
+				Kit.empty(side, {
+					icon = "CROWN",
+					title = if params.show == "MINE" then "NONE YET" else "YOU HAVE THEM ALL",
+					text = if params.show == "MINE"
+						then "Quests, events, waves and raids give looks. TO GET shows how."
+						else "Every single one. Wow!",
+					Position = UDim2.fromOffset(0, 60),
+					Size = UDim2.new(1, 0, 0, 260),
+				})
+			end
 		end
 
+		local showButton = Kit.cycle(root, {
+			Name = "Show",
+			Position = UDim2.fromOffset(RIGHT.x + RIGHT.w - 124, 8),
+			Size = UDim2.fromOffset(124, 44),
+			icon = "FILTER",
+			options = SHOW,
+			selected = params.show,
+			onPick = function(id: string)
+				params.show = id
+				drawLooks()
+			end,
+		})
+
 		local function drawSide()
+			showButton.root.Visible = tab == "looks"
 			if tab == "looks" then
 				drawLooks()
 			else
@@ -320,7 +363,7 @@ return {
 
 		Kit.tabs(root, {
 			Position = UDim2.fromOffset(RIGHT.x, 8),
-			tabWidth = 170,
+			tabWidth = 158,
 			selected = tab,
 			tabs = {
 				{ id = "looks", text = "LOOKS", icon = "CROWN" },
@@ -338,7 +381,7 @@ return {
 		drawSide()
 		ctx.scope:add(Store.on({ "equipped", "cosmetics", "session" }, function()
 			if tab == "looks" then
-				grid.set(shelfOf(kind), true)
+				grid.set(shelfOf(kind, params.show), true)
 			end
 			drawMe()
 		end))

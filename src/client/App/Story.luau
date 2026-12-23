@@ -21,6 +21,7 @@ local REPORT_TRIES = 4
 -- The furthest scene played on this visit: the save hears of it a moment later,
 -- or never if the connection is bad.
 local told = 0
+local heard: { [string]: boolean } = {} -- by `Story.once`
 
 -- The first fighter of the team, in the skin they wear.
 local function lead(): { unitId: string, skin: string? }
@@ -57,6 +58,16 @@ function Story.tell(scene: StoryRules.Told?)
 	told = scene.mark
 	local finished = Kit.dialogue(scene.lines, lead(), scene.music)
 	task.spawn(report, scene.id, not finished)
+end
+
+-- A scene that doesn't belong to the chapters (Hero Stories): once a visit, unless
+-- scenes are switched off. The save says elsewhere how far that story is. Yields.
+function Story.once(id: string, lines: Scenes.Scene, music: Scenes.Music?)
+	if heard[id] or not Store.profile.settings.storyScenes then
+		return
+	end
+	heard[id] = true
+	Kit.dialogue(lines, lead(), music)
 end
 
 -- The same again for the story log; nobody counts this. Yields.

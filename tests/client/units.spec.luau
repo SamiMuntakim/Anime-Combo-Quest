@@ -118,6 +118,33 @@ return function(t)
 			clean(page)
 		end)
 
+		t.it("names the set a unit wears, or the half that is missing", function()
+			local page = open({
+				state = "midgame",
+				edit = function(state: any)
+					local p = state.profile
+					local item = next(p.gear)
+					for i, defId in { "weapon_snail_masterwork", "charm_snail_astral" } do
+						local piece = table.clone(p.gear[item])
+						piece.defId, piece.level, piece.favorite = defId, 0, false
+						p.gear[`set{i}`] = piece
+					end
+					p.roster.yellow_flash.weapon, p.roster.yellow_flash.charm = "set1", "set2"
+				end,
+			}, { unitId = "yellow_flash", tab = "gear" })
+			t.expect(page:has("Snail Shell set: Starts every battle with a Shield worth 10% of its HP.")).toBe(true)
+			clean(page)
+			page:click("Slot_CHARM.TakeOff")
+			page:step(0.5)
+			t.expect(page:has("Add the Snail Shell charm: Starts every battle with a Shield worth 10% of its HP."))
+				.toBe(true)
+			clean(page)
+			page:click("Slot_WEAPON.Change")
+			page:step(0.5)
+			t.expect(page:has("Masterwork weapon, Snail Shell set")).toBe(true)
+			clean(page)
+		end)
+
 		t.it("asks before taking gear from another unit", function()
 			local page = open({
 				state = "midgame",

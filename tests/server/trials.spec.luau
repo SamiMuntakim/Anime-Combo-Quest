@@ -4,9 +4,13 @@
 
 local FakeServer = require("../lib/FakeServer")
 local Fixtures = require("../lib/MetaFixtures")
+local Ftue = require("../../src/shared/Meta/Domains/Ftue")
 local Solutions = require("../lib/TrialSolutions")
 local TrialSolver = require("../lib/TrialSolver")
 local Trials = require("../../src/shared/Data/Trials")
+local task = require("@lune/task")
+
+local OPENS = Ftue.opensAt("TRIALS") :: string -- the stage that opens them
 
 local MODULES = {
 	["Services/CommerceService"] = { start = function() end } :: any,
@@ -17,7 +21,7 @@ local function start(flag: boolean): (any, any, any)
 	local cloud = FakeServer.cloud()
 	local data: any = Fixtures.profile(Fixtures.ctx(), { GOLD = 500 })
 	data.ftue.step = "DONE"
-	data.story.stars["s1-05"] = 1
+	data.story.stars[OPENS] = 1
 	cloud.stores.Profiles = {
 		["1"] = {
 			Data = data,
@@ -69,6 +73,40 @@ return function(t)
 			t.expect(server.request(player, "Trials.settle", { stageId = "trial-t1-01-21", inputs = stolen }).ok)
 				.toBe(false)
 			t.expect(session.profile.wallet.GOLD).toBe(500)
+		end)
+
+		t.it("pays once for two finishes at the same time, though the mode was switched off meanwhile", function()
+			local server, player, session = start(true)
+			local inputs = TrialSolver.inputs(Trials.byId["t1-01"], Solutions["t1-01"])
+			local older = server.request(player, "Battle.begin", { stageId = "trial-t1-01-21" })
+			local newer = server.request(player, "Battle.begin", { stageId = "trial-t1-01-21" })
+			server.require("Services/LiveConfig").flags().COMBO_TRIALS = false
+			server.skew += 100
+			t.expect(server.request(player, "Battle.begin", { stageId = "trial-t1-01-21" }).err).toBe("FEATURE_OFF")
+			t.expect(server.request(player, "Battle.finish", { battleId = older.data.battleId, inputs = inputs }).err)
+				.toBe("BATTLE_NOT_FOUND")
+			local send = { battleId = newer.data.battleId, inputs = inputs }
+			local answers = {}
+			for i = 1, 2 do
+				task.spawn(function()
+					answers[i] = server.request(player, "Battle.finish", send)
+				end)
+			end
+			server.waitFor("both answers", function()
+				return answers[1] and answers[2]
+			end)
+			t.expect(answers[1].ok or answers[2].ok).toBe(true)
+			t.expect(session.profile.wallet.GOLD).toBe(700)
+			-- After a new visit the old battle is gone and the trial stays solved.
+			server.leave(player)
+			player = server.join(1)
+			local sessions = server.require("Services/SessionService")
+			server.waitFor("the save to load", function()
+				return sessions.get(player)
+			end)
+			t.expect(server.request(player, "Battle.finish", send).err).toBe("BATTLE_NOT_FOUND")
+			t.expect(sessions.get(player).profile.wallet.GOLD).toBe(700)
+			t.expect(sessions.get(player).profile.trials.solved["t1-01"]).toBe(true)
 		end)
 
 		t.it("answers with why not: a later set, a wrong order, the switch", function()

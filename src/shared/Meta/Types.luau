@@ -9,6 +9,7 @@
 
 local Arena = require("./State/Arena")
 local Auction = require("./State/Auction")
+local HeroStories = require("./State/HeroStories")
 local Hub = require("./State/Hub")
 local Pets = require("./State/Pets")
 local Raid = require("./State/Raid")
@@ -172,8 +173,10 @@ export type Profile = {
 	auction: Auction.State,
 	hub: Hub.State,
 	trials: Trials.State,
+	heroStories: HeroStories.State,
 	settings: Settings,
-	ftue: { step: string, skipped: boolean },
+	-- `seen`: features (Domains/Ftue) the player has visited since they opened.
+	ftue: { step: string, skipped: boolean, seen: { [string]: boolean } },
 }
 
 -- One line of the economy / analytics log. The server forwards these.

@@ -1,15 +1,18 @@
 --!strict
 -- The story log of a chapter: a button on its map and a window where the scenes
--- the player has reached can be watched again.
+-- the player has reached can be watched again. The last chapter's ends with the
+-- credits.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Credits = require("./Credits")
 local Info = require("./Info")
 local Kit = require("../../UI")
 local Store = require("../../App/Store")
 local Story = require("../../App/Story")
 
 local StageData = require(ReplicatedStorage.Shared.Data.Stages)
+local Stages = require(ReplicatedStorage.Shared.Meta.Domains.Stages)
 local StoryRules = require(ReplicatedStorage.Shared.Meta.Domains.Story)
 
 local Theme = Kit.Theme
@@ -23,6 +26,15 @@ local GAP = 12
 -- `map` is what it opens over: once that is gone, it doesn't come back.
 local function open(map: Frame, chapter: StageData.Chapter)
 	local list = StoryRules.log(Store.profile, chapter)
+	if chapter.stages[#chapter.stages] == Credits.STAGE then
+		local won = Stages.stars(Store.profile, Credits.STAGE) > 0
+		table.insert(list, {
+			id = "credits",
+			title = "Everybody, one more time",
+			lines = if won then {} else nil,
+			opensAfter = Credits.STAGE,
+		})
+	end
 	local rows = math.ceil(#list / COLUMNS)
 	local window = Kit.window({
 		title = "STORY SO FAR",
@@ -41,7 +53,11 @@ local function open(map: Frame, chapter: StageData.Chapter)
 				if lines then
 					-- Over the map, not over this list; then back to it.
 					window.close()
-					Story.replay(lines, entry.music)
+					if entry.id == "credits" then
+						Credits.play()
+					else
+						Story.replay(lines, entry.music)
+					end
 					if map.Parent then
 						open(map, chapter)
 					end

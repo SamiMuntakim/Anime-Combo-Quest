@@ -4,6 +4,7 @@
 local Arena = require("./State/Arena")
 local Auction = require("./State/Auction")
 local Counters = require("./Counters")
+local HeroStories = require("./State/HeroStories")
 local Hub = require("./State/Hub")
 local Pets = require("./State/Pets")
 local Raid = require("./State/Raid")
@@ -81,6 +82,7 @@ function ProfileModule.new(now: number): Profile
 		auction = Auction.new(),
 		hub = Hub.new(),
 		trials = Trials.new(),
+		heroStories = HeroStories.new(),
 		settings = {
 			music = 0.6,
 			sfx = 0.8,
@@ -92,7 +94,7 @@ function ProfileModule.new(now: number): Profile
 			refuseGifts = false,
 			storyScenes = true,
 		},
-		ftue = { step = "PROLOGUE", skipped = false },
+		ftue = { step = "PROLOGUE", skipped = false, seen = {} },
 	}
 end
 

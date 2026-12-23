@@ -13,6 +13,8 @@ local Economy = require("../../src/shared/Data/Economy")
 local Events = require("../../src/shared/Data/Events")
 local Festivals = require("../../src/shared/Data/Cosmetics/Festivals")
 local Gear = require("../../src/shared/Data/Gear")
+local HeroStories = require("../../src/shared/Data/HeroStories")
+local HeroTitles = require("../../src/shared/Data/Cosmetics/HeroTitles")
 local Ladder = require("../lib/Ladder")
 local Products = require("../../src/shared/Data/Products")
 local Profile = require("../../src/shared/Meta/Profile")
@@ -81,11 +83,26 @@ local function rewards(): { { where: string, reward: any } }
 	end
 	for _, boss in Raids.ROTATION do
 		for _, difficulty in Raids.DIFFICULTIES do
-			add(`raid {boss.id}`, { gear = { Raids.drop(boss, difficulty) } })
+			for day = 0, 1 do -- its set's weapon, and its charm
+				add(`raid {boss.id}`, { gear = { Raids.drop(boss, difficulty, day) } })
+			end
 		end
+	end
+	for _, boss in Raids.ROTATION do
+		add(`raid {boss.id} week`, { pets = { boss.pet }, cosmetics = { `title_{boss.id}` } })
+	end
+	for n = 1, 200 do
+		-- (Its gems are counted with the stages', in content/economy.)
+		local first: any = Stages.wave(n).firstClear or {}
+		add(`wave {n}`, { gear = first.gear, pets = first.pets, cosmetics = first.cosmetics })
 	end
 	for _, set in Trials.sets do
 		add(`trials {set.name}`, set.all)
+	end
+	for _, hero in HeroStories.order do
+		for i, episode in HeroStories.byId[hero].episodes do
+			add(`hero story {hero} {i}`, episode.reward)
+		end
 	end
 	return out
 end
@@ -113,12 +130,13 @@ return function(t)
 			end
 		end)
 
-		t.it("keeps gems to check-in, the quest tracks, the Arena, raids, trials and codes", function()
+		t.it("keeps gems to check-in, the quest tracks, the Arena, raids, trials, hero stories and codes", function()
 			for _, entry in rewards() do
 				local where = entry.where
 				local elsewhere = string.find(where, "^code ")
 					or string.find(where, "^arena ")
 					or string.find(where, "^trials ")
+					or string.find(where, "^hero story [%l_]+ 3$")
 					or string.find(where, "^raid %u+ week$")
 				if gems(entry.reward) > 0 and not elsewhere then
 					t.expect(where == "weekly_track" or where == "daily_track").toBe(true)
@@ -198,6 +216,8 @@ return function(t)
 				end
 				if def.counter == "UNITS_OWNED" then
 					assert(def.tiers[#def.tiers].target <= #Units.roster, "more units than exist")
+				elseif def.counter == "HERO_STORIES" then
+					assert(def.tiers[#def.tiers].target <= #HeroStories.order, "more stories than exist")
 				end
 			end
 		end)
@@ -219,6 +239,7 @@ return function(t)
 			end
 			local all = table.clone(Earned)
 			table.move(Festivals, 1, #Festivals, #all + 1, all)
+			table.move(HeroTitles, 1, #HeroTitles, #all + 1, all)
 			for _, def in all do
 				assert(given[def.id], `{def.id} can't be earned anywhere`)
 				assert(#def.name <= 24 and #def.text > 0, def.id)

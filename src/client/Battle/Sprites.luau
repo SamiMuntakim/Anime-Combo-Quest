@@ -37,6 +37,7 @@ export type Sheet = {
 	bodyHeight: number?, -- standing height on the canvas
 	poses: { [string]: MoveClip.Clip },
 	moves: { [string]: MoveClip.Clip }, -- by kit slot; empty for generic sheets
+	drawn: { [string]: any }, -- those of `moves` that are really this slot's art
 	effects: { [string]: EffectAnim },
 	motionCell: number,
 	motionFeet: number,
@@ -223,6 +224,37 @@ local function toClip(pose: any): MoveClip.Clip
 	return { start = pose.start, loop = pose.loop, frames = frames, events = {} }
 end
 
+-- What Battle/Templates ask for beyond the usual poses, held still: cut from the unit's
+-- own Attack and Skill.
+local function addPoses(poses: { [string]: MoveClip.Clip }, moves: { [string]: MoveClip.Clip })
+	local attack = moves.ATTACK
+	if not attack then
+		return
+	end
+	local function contact(clip: MoveClip.Clip): number
+		for i, frame in clip.frames do
+			if frame.hit then
+				return i
+			end
+		end
+		return 1
+	end
+	local function part(clip: MoveClip.Clip, first: number, last: number): MoveClip.Clip
+		return {
+			start = clip.start + first - 1,
+			loop = false,
+			frames = table.move(clip.frames, first, last, 1, {}),
+			events = {},
+		}
+	end
+	local cast = moves.SKILL or attack
+	local lands, casts = contact(attack), contact(cast)
+	poses.WINDUP = poses.WINDUP or part(cast, math.max(1, casts - 1), math.max(1, casts - 1))
+	poses.CAST = poses.CAST or part(cast, casts, casts)
+	poses.ATTACK = poses.ATTACK or part(attack, lands, #attack.frames)
+	poses.CHASE = poses.CHASE or part(attack, lands, lands)
+end
+
 local function moduleOf(sheetId: string): Instance?
 	local folder = script.Parent:FindFirstChild("SpriteData")
 	return if folder then folder:FindFirstChild(sheetId) else nil
@@ -248,6 +280,7 @@ local function load(sheetId: string, module: Instance, skin: Skin?): (Sheet?, nu
 	for name, pose in data.poses do
 		poses[name] = toClip(pose)
 	end
+	addPoses(poses, data.moves or {})
 
 	return {
 		sheetId = sheetId,
@@ -259,6 +292,7 @@ local function load(sheetId: string, module: Instance, skin: Skin?): (Sheet?, nu
 		bodyHeight = data.bodyHeight,
 		poses = poses,
 		moves = table.clone(data.moves or {}),
+		drawn = data.moves or {},
 		effects = data.effects or {},
 		motionCell = data.motionCell or data.cell,
 		motionFeet = data.motionFeet or data.feetY,

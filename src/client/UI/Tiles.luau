@@ -271,7 +271,8 @@ function Tiles.unit(parent: Instance, props: Props.Props): Tile
 			ZIndex = 3,
 		})
 	end
-	stars(root, props.awakening or 0, 12, 88)
+	-- Three and more would run into the level: they get a row of their own.
+	stars(root, props.awakening or 0, 12, if props.level and (props.awakening or 0) >= 3 then 70 else 88)
 	if props.locked then
 		art.ImageColor3 = Color3.fromRGB(58, 50, 82)
 		Icon.new(root, "LOCK", {
@@ -374,6 +375,15 @@ function Tiles.gear(parent: Instance, props: Props.Props): Tile
 		mark.Position = UDim2.fromOffset(10, 4 + i * 8)
 		mark.Size = UDim2.fromOffset(6, 6)
 		mark.Parent = tile.root
+	end
+	-- Two links: it is one half of a set.
+	if def.set then
+		Icon.new(tile.root, "SET", {
+			Name = "Set",
+			Position = UDim2.fromOffset(20, 8),
+			Size = UDim2.fromOffset(18, 18),
+			ZIndex = 3,
+		})
 	end
 	if props.favorite then
 		Icon.new(tile.root, "HEART", {

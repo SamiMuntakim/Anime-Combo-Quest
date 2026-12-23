@@ -77,10 +77,6 @@ local SKIPS_TURN: { [StatusId]: boolean } = { STUN = true, CHARM = true, FREEZE 
 Statuses.ORDER = ALL
 Statuses.CLEANSE_ORDER = CLEANSE_ORDER
 
-function Statuses.skipsTurn(id: StatusId): boolean
-	return SKIPS_TURN[id] == true
-end
-
 function Statuses.isDebuff(id: StatusId): boolean
 	return DEBUFFS[id] == true
 end

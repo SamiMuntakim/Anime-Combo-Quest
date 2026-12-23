@@ -51,8 +51,9 @@ function Stages.chapterStars(p: Profile, id: number, hard: boolean?): number
 end
 
 -- The stage to win first; nil if there is none. A chapter opens after the boss of
--- the one before it, its Hard Mode after its own. The HARD_MODE flag is checked
--- separately.
+-- the one before it, its Hard Mode after its own; the first Hard Mode comes a
+-- little later, so it doesn't open together with the Waves. The HARD_MODE flag is
+-- checked separately.
 function Stages.opensAfter(stage: StageDef): string?
 	local index, id = stage.index or 0, stage.chapter or 0
 	if stage.kind == "WAVE" then
@@ -61,6 +62,8 @@ function Stages.opensAfter(stage: StageDef): string?
 		return nil
 	elseif index > 1 then
 		return StageData.chapterOf(stage).stages[index - 1]
+	elseif stage.hard and id == 1 then
+		return StageData.HARD_AFTER
 	end
 	local before = StageData.chapters[if stage.hard then id else id - 1]
 	return if before then before.stages[#before.stages] else nil

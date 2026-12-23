@@ -20,6 +20,7 @@ local Router = require("./Router")
 local Screen = require("./Screen")
 local Store = require("./Store")
 local Tiles = require("../UI/Tiles")
+local Unlocks = require("./Unlocks")
 
 local LiveOps = require(ReplicatedStorage.Shared.Meta.LiveOps)
 
@@ -118,6 +119,7 @@ function Shell.start()
 		return phase == "ACTIVE"
 	end
 	Router.changed:connect(Kit.Music.screen)
+	Unlocks.start()
 	firstScreen()
 	splash:Destroy()
 	if not drawn then

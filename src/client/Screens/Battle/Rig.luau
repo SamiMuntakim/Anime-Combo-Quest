@@ -21,6 +21,7 @@ local Stage = require("../../Battle/Stage")
 local Store = require("../../App/Store")
 
 local Teams = require(ReplicatedStorage.Shared.Meta.Domains.Teams)
+local WaveCrews = require(ReplicatedStorage.Shared.Data.WaveCrews)
 
 export type Rig = {
 	holder: Frame,
@@ -176,7 +177,11 @@ function Rig.reset(rig: Rig, stageId: string?, tint: { number }?, ownTeam: boole
 	rig.player.skip = Rig.skip
 	rig.stage.calm = settings.reducedMotion
 	if stageId then
-		rig.stage:setArena(Arenas.pick(stageId))
+		local wave = string.match(stageId, "^wave%-(%d+)$")
+		rig.stage:setArena(
+			Arenas.pick(stageId, if wave then WaveCrews.world(tonumber(wave) :: number) else nil),
+			Arenas.color(stageId)
+		)
 	else
 		rig.stage:clearArena()
 	end

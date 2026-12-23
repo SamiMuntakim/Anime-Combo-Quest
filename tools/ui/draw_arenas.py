@@ -12,7 +12,7 @@ from PIL import Image
 
 from arenas import kit
 
-NAMES = ["Harbor", "Village", "Storm", "Colosseum", "Lair", "Yard"]
+NAMES = ["Harbor", "Village", "Storm", "Colosseum", "Lair", "Yard", "EclipseKeep", "MidnightRailway", "CurseboundAcademy", "CapelineCity", "BlankPage", "PalebellCourt", "CloudpeakTournament", "LastRampart"]
 
 if __name__ == "__main__":
     out = next((Path(a[4:]) for a in sys.argv[1:] if a.startswith("out=")), None)

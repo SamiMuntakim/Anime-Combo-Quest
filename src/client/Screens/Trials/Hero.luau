@@ -1,5 +1,5 @@
 --!strict
--- Everything a borrowed hero can do, as it is in this trial: without luck.
+-- Everything a borrowed hero can do, as it is in this fight. A trial has no luck in it.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -19,14 +19,10 @@ local Hero = {}
 local PARTS = { "ATTACK", "SKILL", "ULT", "CHASE", "PASSIVE" }
 local ROW = 74
 
-function Hero.open(trial: Data.Trial, unitId: string)
+-- `unit` is the hero as it is in that fight, `note` a line about lent heroes there.
+function Hero.show(unit: any, note: string)
+	local unitId = unit.defId
 	local def = Units.byId[unitId]
-	local unit: any = nil
-	for _, member in TrialFight.ticket(trial, TrialFight.order(trial)).teamA do
-		if member.defId == unitId then
-			unit = member
-		end
-	end
 	local window = Kit.window({ title = string.upper(def.name), size = Vector2.new(760, 470) })
 	local body = window.body
 	Kit.figure(body, { unitId = unitId, scale = 1, Position = UDim2.fromOffset(84, 190) })
@@ -37,7 +33,7 @@ function Hero.open(trial: Data.Trial, unitId: string)
 		tone = if Store.profile.roster[unitId] then "green" else "violet",
 		text = if Store.profile.roster[unitId] then "YOU HAVE THIS ONE" else "BORROWED",
 	})
-	Kit.body(body, "In a trial everyone is level 10, and nobody gets lucky hits.", {
+	Kit.body(body, note, {
 		Name = "Note",
 		Position = UDim2.fromOffset(4, 244),
 		Size = UDim2.fromOffset(164, 100),
@@ -100,6 +96,14 @@ function Hero.open(trial: Data.Trial, unitId: string)
 				TextYAlignment = Enum.TextYAlignment.Center,
 				fit = true,
 			})
+		end
+	end
+end
+
+function Hero.open(trial: Data.Trial, unitId: string)
+	for _, unit in TrialFight.ticket(trial, TrialFight.order(trial)).teamA do
+		if unit.defId == unitId then
+			Hero.show(unit, "In a trial everyone is level 10, and nobody gets lucky hits.")
 		end
 	end
 end

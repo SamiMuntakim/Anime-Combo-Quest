@@ -22,14 +22,17 @@ local function mini(name: string): (parent: Frame) -> GuiObject
 	end
 end
 
--- `x` from the middle of the body, `y` up from the feet.
-local function at(gui: GuiObject, x: number, y: number)
-	gui.Position = UDim2.new(0.5, x, 1, -y)
-end
-
--- How much wider than usual a unit of this height is; 1 for all but raid bosses.
+-- How much wider than usual a unit of this height is; 1 for all but giants.
 local function giant(height: number): number
 	return math.max(1, height / 130)
+end
+
+local wide = 1 -- of the unit being drawn
+
+-- `x` from the middle of the body, `y` up from the feet. This runs for every piece in
+-- every frame, so it sets each position once and makes nothing else.
+local function at(gui: GuiObject, x: number, y: number)
+	gui.Position = UDim2.new(0.5, x * wide, 1, -y)
 end
 
 -- Pieces that drift up (or down) beside the body and fade.
@@ -118,7 +121,7 @@ local LOOKS: { [string]: Look } = {
 		end,
 		place = function(gui, _, _, t, height, lying)
 			local tall = if lying then 48 else height + 8
-			gui.Size = UDim2.fromOffset(80 * giant(height), tall)
+			gui.Size = UDim2.fromOffset(80 * wide, tall)
 			gui.Glint.Position = UDim2.fromOffset(12, 10 + t * 0.6 % 1 * (tall - 26))
 			at(gui, 0, tall / 2 - 4)
 		end,
@@ -169,7 +172,6 @@ local LOOKS: { [string]: Look } = {
 		end,
 		place = function(gui, _, _, t, height, lying)
 			local pulse = math.sin(t * 2.5)
-			local wide = giant(height)
 			local tall = if lying then 50 * wide else height + 14
 			gui.Size = UDim2.fromOffset(82 * wide + pulse * 2, tall + pulse * 2)
 			gui.BackgroundTransparency = 0.84 - pulse * 0.04
@@ -230,23 +232,28 @@ end
 
 -- Called every frame.
 function StatusFx.update(self: StatusFx, t: number, height: number, lying: boolean)
+	wide = giant(height)
 	for status, pieces in self.pieces do
+		local place, count = LOOKS[status].place, #pieces
 		for i, piece in pieces do
-			LOOKS[status].place(piece.gui, i, #pieces, t, height, lying)
-			local place = piece.gui.Position
-			piece.gui.Position = UDim2.new(0.5, place.X.Offset * giant(height), 1, place.Y.Offset)
+			place(piece.gui, i, count, t, height, lying)
 		end
 	end
 end
 
+local WHITE = Color3.new(1, 1, 1)
+local WORST = { "STUN", "FREEZE", "SLEEP", "CHARM", "BURN", "POISON" }
+
 -- Body colour for the worst status, pulsing; white if there is none.
 function StatusFx.tint(self: StatusFx, t: number): Color3
-	for _, status in { "STUN", "FREEZE", "SLEEP", "CHARM", "BURN", "POISON" } do
-		if self.pieces[status] then
-			return Color3.new(1, 1, 1):Lerp(TINT[status], 0.65 + 0.35 * math.sin(t * 6))
+	if next(self.pieces) then
+		for _, status in WORST do
+			if self.pieces[status] then
+				return WHITE:Lerp(TINT[status], 0.65 + 0.35 * math.sin(t * 6))
+			end
 		end
 	end
-	return Color3.new(1, 1, 1)
+	return WHITE
 end
 
 return StatusFx

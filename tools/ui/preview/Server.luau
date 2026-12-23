@@ -193,6 +193,12 @@ local HANDLERS: { [string]: (self: Server, world: any, args: any) -> Types.Resul
 			self.battle = if result.ok then result.data else nil
 			return result
 		end
+		if string.find(args.stageId, "^hero%-") then
+			local with = { stageId = args.stageId, battleId = "preview-battle", seed = 7 }
+			local result = self:run(world, "HeroStories.begin", with, false)
+			self.battle = if result.ok then result.data else nil
+			return result
+		end
 		local result = Meta.run(self.state.profile, self.ctx, "Stages.begin", { stageId = args.stageId, seed = 7 })
 		if result.ok then
 			self.battle = result.data
@@ -219,6 +225,8 @@ local HANDLERS: { [string]: (self: Server, world: any, args: any) -> Types.Resul
 			result = self.party:settle(world, self.battle, args)
 		elseif mode.kind == "SPAR" then
 			result = { ok = true, data = { stageId = self.battle.stageId } }
+		elseif mode.kind == "HERO_STORY" then
+			result = self:run(world, "HeroStories.settle", { stageId = self.battle.stageId, won = true }, false)
 		elseif mode.kind == "TRIAL" then
 			-- Judged for real: solved only if the inputs do it.
 			result = self:run(world, "Trials.settle", { stageId = self.battle.stageId, inputs = inputs }, false)

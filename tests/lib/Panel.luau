@@ -1,0 +1,76 @@
+--!strict
+-- A dozen teams a player might really have, from the live roster: what a stage must
+-- be fair to, besides the four starters. Each has a plan, none is a silly one, and
+-- some stand in a mediocre order. Slots 1 and 3 are the front row.
+-- `quick` marks the few that the tests play; tools/team_check plays all of them.
+
+export type Team = { name: string, about: string, units: { string }, quick: boolean? }
+
+local Panel: { Team } = {
+	{
+		name = "Starters",
+		about = "the four free Rares",
+		units = { "iron_monk", "gale_ronin", "venom_shade", "lotus_sage" },
+	},
+	{
+		name = "Wall",
+		about = "tank and healer, one Legendary",
+		units = { "iron_monk", "shrine_tyrant", "crimson_crow", "cherry_blossom_medic" },
+	},
+	{
+		name = "NoHealer",
+		about = "a tank, nobody heals",
+		units = { "iron_monk", "lightning_avenger", "gale_ronin", "crimson_crow" },
+	},
+	{
+		name = "Summons",
+		about = "no tank, sturdy healer in front",
+		units = { "jade_empress", "gale_ronin", "shrine_tyrant", "crimson_crow" },
+	},
+	{
+		name = "Foxtide",
+		about = "no tank, healer in the back",
+		units = { "tidebreaker", "orange_fox_ninja", "yellow_flash", "jade_empress" },
+		quick = true,
+	},
+	{
+		name = "AllDamage",
+		about = "four attackers, no tank, no healer",
+		units = { "black_wolf", "shrine_tyrant", "tidebreaker", "lightning_avenger" },
+		quick = true,
+	},
+	{
+		name = "Mythics",
+		about = "two Mythics, a healer, no tank",
+		units = { "black_wolf", "limitless_frost", "tidebreaker", "lotus_sage" },
+		quick = true,
+	},
+	{
+		name = "Frost",
+		about = "one Mythic in a starter team",
+		units = { "iron_monk", "limitless_frost", "gale_ronin", "lotus_sage" },
+	},
+	{
+		name = "Control",
+		about = "Stun, Charm, Silence",
+		units = { "limitless_frost", "venom_shade", "jade_empress", "crimson_crow" },
+	},
+	{
+		name = "Embers",
+		about = "Poison and Burn",
+		units = { "shrine_tyrant", "lightning_avenger", "venom_shade", "cherry_blossom_medic" },
+	},
+	{
+		name = "Budget",
+		about = "Rares and Epics without a tank",
+		units = { "orange_fox_ninja", "gale_ronin", "tidebreaker", "cherry_blossom_medic" },
+		quick = true,
+	},
+	{
+		name = "BadOrder",
+		about = "a fine team, standing the wrong way around",
+		units = { "yellow_flash", "lotus_sage", "gale_ronin", "iron_monk" },
+	},
+}
+
+return table.freeze(Panel)

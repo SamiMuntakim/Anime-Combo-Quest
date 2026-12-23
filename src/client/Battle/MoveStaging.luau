@@ -20,6 +20,7 @@ export type EffectPlacement = {
 	behind: boolean?, -- draw it behind the target (TARGETS) or behind the caster
 	air: boolean?, -- TARGETS: at the height of the target, and where it was when the effect began
 	spread: { center: Vector2, amount: number }?, -- TARGETS: scatter by where the art puts it, around `center` (in the cell)
+	hidden: boolean?, -- leave it out: borrowed art may bring one that says the wrong thing
 	titled: boolean?, -- write the move's name on it (SCREEN panels with an empty title strip)
 }
 
@@ -34,6 +35,10 @@ export type Blink = {
 }
 
 export type Staging = {
+	-- For art that isn't the unit's own:
+	clip: string?, -- play the clip of this kit slot instead of the move's own
+	template: string?, -- no clip at all, but one of Battle/Templates
+	power: number?, -- size of what the template draws; default 1
 	dashIn: boolean?, -- run up in the DASH pose before the clip starts
 	travel: { number }?, -- { first, last } clip frames during which the unit closes in
 	blinks: { Blink }?,
@@ -47,8 +52,12 @@ export type Staging = {
 	effects: { [string]: EffectPlacement }?,
 }
 
+local Look = require("./Worlds/Look")
 local Worlds = require("./Worlds")
 
+-- Borrowed art (Battle/Manifests) is staged like its owner's: a move without an entry here
+-- takes the one of the owner's move in the same slot (Player.stagingOf). `distance` is
+-- how far the weapon reaches in the contact frame.
 local MoveStaging: { [string]: Staging } = {
 	lightning_avenger_attack = { dashIn = true, distance = 88 },
 	-- Charges at home, sprints on frame 5, palm lands on frame 6.
@@ -387,6 +396,35 @@ local MoveStaging: { [string]: Staging } = {
 		dim = 0.35,
 		effects = { aegis = { at = "AFFECTED", by = "ATTACK_UP", offset = Vector2.new(0, -66) } },
 	},
+
+	-- Duskveil Village.
+	duskveil_trainee_attack = { dashIn = true, distance = 76 },
+	duskveil_smoke_attack = { dashIn = true, distance = 72 },
+	duskveil_thorn_attack = { dashIn = true, distance = 90 },
+	duskveil_twin_attack = { dashIn = true, distance = 76 },
+	duskveil_boulder_attack = { dashIn = true, distance = 82 },
+	duskveil_sealer_attack = {
+		effects = { pierce = { at = "TARGETS", offset = Look.CHEST, scale = 1.75 } },
+	},
+	duskveil_medic_attack = {
+		effects = { renew = { at = "AFFECTED", by = "HEAL" } },
+	},
+	duskveil_cleaver_attack = { dashIn = true, distance = 64 },
+	-- Runs with the axe up; it comes down on frame 6.
+	duskveil_cleaver_skill = {
+		travel = { 3, 5 },
+		distance = 60,
+		dim = 0.4,
+		effects = { fault = { at = "TARGETS" } },
+	},
+	duskveil_cleaver_chase = { dashIn = true, distance = 64 },
+	duskveil_umbra_attack = { dashIn = true, distance = 86 },
+	-- Shadow gathers in one hand and bursts on everyone.
+	duskveil_umbra_skill = {
+		dim = 0.45,
+		effects = { discharge = { at = "TARGETS", offset = Look.CHEST, scale = 1.4 } },
+	},
+	duskveil_umbra_chase = { travel = { 1, 3 }, distance = 80 },
 
 	orange_fox_ninja_attack = { dashIn = true, distance = 76 },
 	-- Clones appear on frame 3 and rush in with him; the slam erupts under the target.

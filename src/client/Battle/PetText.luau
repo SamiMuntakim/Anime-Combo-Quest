@@ -13,6 +13,8 @@ local STATS: { { string } } =
 
 local WHO: { [string]: string } = {
 	ALLIES = "your whole team",
+	FRONT_ALLIES = "your front row",
+	FRONT_ENEMY = "the first enemy in front",
 	FRONT_ENEMIES = "the enemy front row",
 	ENEMIES = "every enemy",
 }
@@ -53,22 +55,63 @@ local STATUS: { [string]: (who: string, amount: string) -> string } = {
 	POISON = function(who)
 		return `Poisons {who}`
 	end,
+	BURN = function(who)
+		return `Burns {who}`
+	end,
+	COUNTERATTACK = function(who)
+		return `Lets {who} hit back`
+	end,
+	MARK = function(who, amount)
+		return `Marks {who}: the next chase hits {amount} harder`
+	end,
+}
+-- These have no turns to count.
+local LOST_TURN: { [string]: string } = { FREEZE = "freeze", SLEEP = "put to sleep" }
+
+-- What comes on top for the same ones, kept short: there is room for two lines.
+local EXTRA: { [string]: (effect: any) -> string } = {
+	SHIELD = function(effect)
+		return `Shield: {percent(effect.mult)} of HP.`
+	end,
+	ATTACK_UP = function(effect)
+		return `{percent(effect.amount)} more Attack for {effect.duration} turns.`
+	end,
 }
 
--- What it does as the battle starts, in one sentence.
+local function sentence(effect: any, who: string): string
+	local op, status = effect.op, effect.status or ""
+	if op == "SHIELD" then
+		return `Gives {who} a shield worth {percent(effect.mult or 0)} of their HP.`
+	elseif op == "DAMAGE" then
+		return `Hits {who} with {percent(effect.mult or 0)} of your team's Attack.`
+	elseif op == "CLEANSE" then
+		return `Takes {effect.count} bad {if effect.count == 1 then "effect" else "effects"} off {who}.`
+	elseif op == "ULT_CHARGE" then
+		return `Ults are ready {effect.count} turn sooner.`
+	elseif op == "SKILL_CHARGE" then
+		return "So are Skills."
+	elseif LOST_TURN[status] then
+		return `{percent(effect.chance or 1)} chance to {LOST_TURN[status]} {who}.`
+	end
+	local turns = effect.duration or 1
+	local text = STATUS[status](who, percent(effect.amount or 0))
+	return `{text} for {turns} {if turns == 1 then "turn" else "turns"}.`
+end
+
+-- When it does its thing: as the battle starts, or a round of it.
+function PetText.moment(petId: string): string
+	local round = Pets.byId[petId].start.round
+	return if round then `AS ROUND {round} STARTS` else "AS THE BATTLE STARTS"
+end
+
+-- What it does then, in a sentence or three.
 function PetText.start(petId: string, level: number): string
-	local who = WHO[Pets.byId[petId].start.on]
+	local start = Pets.byId[petId].start
+	local who = WHO[start.on]
 	local parts = {}
-	for _, effect in Pets.effects(petId, level) do
-		if effect.op == "SHIELD" then
-			table.insert(parts, `Gives {who} a shield worth {percent(effect.mult or 0)} of their HP.`)
-		elseif effect.op == "DAMAGE" then
-			table.insert(parts, `Hits {who} with {percent(effect.mult or 0)} of your team's Attack.`)
-		else
-			local turns = effect.duration or 1
-			local text = STATUS[effect.status :: string](who, percent(effect.amount or 0))
-			table.insert(parts, `{text} for {turns} {if turns == 1 then "turn" else "turns"}.`)
-		end
+	for i, effect in Pets.effects(petId, level) do
+		local extra = if i > 1 then EXTRA[(effect.status or effect.op) :: string] else nil
+		table.insert(parts, if extra then extra(effect) else sentence(effect, who))
 	end
 	return table.concat(parts, " ")
 end

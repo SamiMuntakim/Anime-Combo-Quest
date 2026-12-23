@@ -76,6 +76,11 @@ Seven places, all drawn by script at one art pixel = two canvas pixels, 576×340
 | `Lanterns` (Sami's, `tools/ui/draw_arena.py`) | Prologue, events, anything unknown | — | 49 K | 765 KB |
 | `Harbor` | Chapter 1, Redwake Harbor | Water, light on it, pennants | 62 K | 1,660 KB |
 | `Village` | Chapter 2, Duskveil Village | Waterfall; bamboo leaves | 76 K | 879 KB |
+| `PalebellCourt` | Chapter 3, Palebell Court | Bells, spirits in the queue; loose forms | 52 K | 1,044 KB |
+| `MidnightRailway` | Chapter 4, Midnight Railway | Wheels, steam; snow | 59 K | 1,172 KB |
+| `CurseboundAcademy` | Chapter 5, Cursebound Academy | City lights, curses, snack machine; ink rising | 48 K | 1,086 KB |
+| `LastRampart` | Chapter 6, The Last Rampart | Chimney steam, flags, a lift, a giant's blink; scraps of paper | 50 K | 1,406 KB |
+| `BlankPage` | Chapter 10, The Blank Page | Sea of ink, a pencil at work; flecks of paint | 36 K | 1,399 KB |
 | `Storm` | Infinite Waves | Sea of clouds, blue flames; rain | 56 K | 1,012 KB |
 | `Colosseum` | PvP Arena | Crowd, banners, torches; confetti | 50 K | 1,084 KB |
 | `Lair` | Raids (open centre for the boss) | Lava; embers | 78 K | 1,526 KB |

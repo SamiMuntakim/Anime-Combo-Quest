@@ -539,6 +539,21 @@ CosmeticLooks.PLATES = {
 	title_cloudpeak_tournament = { pattern = "waves", emblem = "peak" },
 	title_eclipse_keep = { pattern = "stars", emblem = "eclipse" },
 	title_blank_page = { pattern = "stripes", emblem = "pencil" },
+	-- Hero Stories. One without a line here has a plain plate.
+	title_story_gale_ronin = { pattern = "waves", emblem = "leaf" },
+	title_story_iron_monk = { pattern = "bricks", emblem = "knot" },
+	title_story_venom_shade = { pattern = "waves", emblem = "flower" },
+	title_story_lotus_sage = { pattern = "check", emblem = "bowl" },
+	title_story_yellow_flash = { pattern = "stripes", emblem = "bolt" },
+	title_story_lightning_avenger = { pattern = "rain", emblem = "scroll" },
+	title_story_orange_fox_ninja = { pattern = "check", emblem = "mask" },
+	title_story_crimson_crow = { pattern = "stripes", emblem = "moon" },
+	title_story_limitless_frost = { pattern = "stars", emblem = "flake" },
+	title_story_shrine_tyrant = { pattern = "bricks", emblem = "crown" },
+	title_story_tidebreaker = { pattern = "waves", emblem = "wave" },
+	title_story_jade_empress = { pattern = "stripes", emblem = "crown" },
+	title_story_cherry_blossom_medic = { pattern = "stars", emblem = "flower" },
+	title_story_black_wolf = { pattern = "rain", emblem = "moon" },
 } :: { [string]: PlateLook }
 
 -- `mote` is how the lights move (CosmeticFx), `bit` what they are.

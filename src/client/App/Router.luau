@@ -121,6 +121,10 @@ function Router.replace(id: string, params: { [string]: any }?): boolean
 		return false
 	end
 	table.remove(history)
+	-- Stages, a battle, and on to Stages: back must not show the same screen twice.
+	while #history > 0 and history[#history].id == id do
+		table.remove(history)
+	end
 	return Router.open(id, params)
 end
 

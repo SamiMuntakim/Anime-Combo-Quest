@@ -9,6 +9,7 @@ local Kit = require("../../UI")
 local Router = require("../../App/Router")
 local Store = require("../../App/Store")
 local Text = require("../../App/Text")
+local Unlocks = require("../../App/Unlocks")
 
 local Fighters = require(ReplicatedStorage.Shared.Data.Fighters)
 local Mobs = require(ReplicatedStorage.Shared.Data.Mobs)
@@ -129,6 +130,18 @@ local function enemies(parent: Frame, stage: Info.StageDef, team: { string })
 				Size = UDim2.fromOffset(16, 16),
 			})
 		end
+		local mob = Mobs.byId[enemy.unitId]
+		local trick = if mob then mob.passive else nil
+		if trick and trick.text then
+			-- It can do something of its own: worth a tap.
+			Kit.icon(tile, "INFO", {
+				Name = "Trick",
+				AnchorPoint = Vector2.new(0, 1),
+				Position = UDim2.new(0, -6, 1, 4),
+				Size = UDim2.fromOffset(24, 24),
+				ZIndex = 4,
+			})
+		end
 		tile.Activated:Connect(function()
 			local lines = {}
 			if #good > 0 then
@@ -140,8 +153,6 @@ local function enemies(parent: Frame, stage: Info.StageDef, team: { string })
 			if #lines == 0 then
 				table.insert(lines, "An even match for your team.")
 			end
-			local mob = Mobs.byId[enemy.unitId]
-			local trick = if mob then mob.passive else nil
 			if trick and trick.text then
 				table.insert(lines, 1, `{trick.name}: {trick.text}`)
 			end
@@ -256,14 +267,33 @@ local function goals(parent: Frame, stage: Info.StageDef)
 	)
 end
 
+-- What the first win opens, where the best result is shown later on.
+local function opensChip(parent: Frame, item: Unlocks.Item)
+	local chip: Kit.Button
+	chip = Kit.button(parent, {
+		Name = "Opens",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromOffset(WIDE - 12, 166),
+		Size = UDim2.fromOffset(118, 40),
+		text = "OPENS",
+		textSize = Theme.SMALL,
+		icon = item.icon,
+		iconSize = 28,
+		tone = "pink",
+		onPress = function()
+			Kit.tip(chip.root, string.upper(item.name), item.text)
+		end,
+	})
+end
+
 -- The battlefield's own rule: its name beside the goals, and all of it on a tap.
-local function fieldChip(parent: Frame, field: { name: string, text: string })
+local function fieldChip(parent: Frame, field: { name: string, text: string }, y: number)
 	local chip: Kit.Button
 	chip = Kit.button(parent, {
 		Name = "Field",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromOffset(WIDE - 12, 198),
-		Size = UDim2.fromOffset(118, 42),
+		Position = UDim2.fromOffset(WIDE - 12, y),
+		Size = UDim2.fromOffset(118, 40),
 		text = field.name,
 		textSize = Theme.SMALL,
 		note = "Battlefield",
@@ -351,7 +381,9 @@ function Detail.draw(parent: Frame, stage: Info.StageDef)
 	-- A wave's modifier has a box of its own; in Hard Mode it matters more than the
 	-- story, which the player knows by now.
 	local about = if stage.kind == "WAVE"
-		then "Win to go one wave deeper. You can stop any time."
+		then if stage.field
+			then `{stage.field.name}: {stage.field.text}`
+			else "Win to go one wave deeper. You can stop any time."
 		elseif stage.modifier then `{stage.modifier.name}! {stage.modifier.text}`
 		elseif stage.field then `{stage.field.name}: {stage.field.text}`
 		elseif stage.text ~= "" then stage.text
@@ -374,8 +406,13 @@ function Detail.draw(parent: Frame, stage: Info.StageDef)
 	end
 	enemies(card, stage, team)
 	goals(card, stage)
-	if stage.field then
-		fieldChip(card, stage.field)
+	local opens = Unlocks.at(stage.id)
+	if opens and stage.kind == "STORY" and not Info.cleared(stage) then
+		opensChip(card, opens)
+	end
+	-- (A wave has its rule in the line above, and its modifier where the chip would be.)
+	if stage.field and stage.kind ~= "WAVE" then
+		fieldChip(card, stage.field, if card:FindFirstChild("Opens") then 208 else 200)
 	end
 	local won = Info.cleared(stage) and (stage.kind ~= "WAVE" or stage.index :: number <= p.waves.best)
 	if stage.firstClear then

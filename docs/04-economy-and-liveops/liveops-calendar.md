@@ -36,7 +36,7 @@ The end date is the first day it is over.
 
 | Event | Its own idea | Boss of the last stage |
 |---|---|---|
-| The Great Noodle War | Train hard and spend: levels, gold and gear | Knuckles |
+| The Great Noodle War | Train hard and spend: levels, gold and gear | Thump |
 | Upside-Down Carnival | Win in odd ways, even without chases | Captain Rosa |
 | The Great Kite Race | Win within 5 rounds | Mistral |
 | The Pillow Fort Siege | Win without losing a teammate | Lord Umbra |

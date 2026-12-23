@@ -23,11 +23,33 @@ export type Context = {
 	skipCombo: boolean, -- counters never apply combo states
 	isPassive: boolean, -- triggered effects can't be dodged and never set off onKill
 	chase: number, -- which chase of the chain this is; 0 for everything else
+	isUlt: boolean?,
 	loose: boolean?, -- hits that belong to no move: of passives, phases and the battlefield
 }
 
 function Effects.newContext(): Context
 	return { combo = 0, hitBy = {}, multScale = 1, skipCombo = false, isPassive = false, chase = 0 }
+end
+
+-- How much more (1 = nothing) a unit's gear set makes of the damage it does now.
+local function setDamage(state: BattleState, attacker: Unit, target: Unit, ctx: Context): number
+	local set = attacker.set
+	if not set then
+		return 1
+	end
+	local bonus = (set.chase or 0) * ctx.chase + (if ctx.isUlt then set.ult or 0 else 0)
+	if set.early and state.round <= set.early.rounds then
+		bonus += set.early.bonus
+	end
+	if set.versus then
+		for _, id in set.versus.statuses do
+			if target.statuses[id] then
+				bonus += set.versus.bonus
+				break
+			end
+		end
+	end
+	return 1 + bonus
 end
 
 ---------------------------------------------------------------------------
@@ -318,6 +340,7 @@ function Effects.computeDamage(
 		local steps = math.floor((attacker.maxHp - attacker.hp) / (missing.step * attacker.maxHp) + 1e-9)
 		damage *= 1 + math.min(missing.max, missing.bonus * steps)
 	end
+	damage *= setDamage(state, attacker, target, ctx)
 	if target.statuses.BRACE then
 		damage *= 1 - Config.BRACE_MOD
 	end
@@ -425,7 +448,8 @@ function Effects.executeMove(
 ): Types.ComboState?
 	local targets = Effects.resolveTargets(state, caster, move, primary)
 	local applied: Types.ComboState? = nil
-	local passive = caster.passive
+	local passive, set = caster.passive, caster.set
+	ctx.isUlt = move.slot == "ULT"
 	local kills = 0
 	local blocked = false
 	local inflicted: { [Types.StatusId]: boolean } = {} -- landed on enemies
@@ -483,6 +507,10 @@ function Effects.executeMove(
 						elseif effect.scale == "CASTER_MAX_HP" then caster.maxHp
 						else Query.effectiveAtk(caster)
 					local amount = base * (effect.mult or 1)
+					if set then
+						local healing = if op == "HEAL" then set.healing or 0 else 0
+						amount *= 1 + healing + (if ctx.isUlt then set.ult or 0 else 0)
+					end
 					if op == "HEAL" then
 						if passive and passive.healingPct then
 							amount *= 1 + passive.healingPct

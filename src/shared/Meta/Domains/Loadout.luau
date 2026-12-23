@@ -6,6 +6,7 @@ local ChapterCosmetics = require("../../Data/Cosmetics/Chapters")
 local Cosmetics = require("../../Data/Cosmetics")
 local Events = require("../../Data/Events")
 local Flags = require("../Flags")
+local HeroStories = require("../../Data/HeroStories")
 local LiveOps = require("../LiveOps")
 local Ownership = require("../Ownership")
 local Products = require("../../Data/Products")
@@ -78,6 +79,9 @@ for _, difficulty in Raids.DIFFICULTIES do
 end
 for _, set in Trials.sets do
 	came(set.all.cosmetics, "flags", "COMBO_TRIALS")
+end
+for _, story in HeroStories.byId do
+	came({ story.title.id }, "flags", "HERO_STORIES")
 end
 local switches = Flags.resolve(true)
 for _, achievement in Quests.achievements do

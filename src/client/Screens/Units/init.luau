@@ -18,6 +18,7 @@ local KitTab = require("@self/KitTab")
 local LevelTab = require("@self/LevelTab")
 local Lineup = require("./Team/Lineup")
 local Parts = require("@self/Parts")
+local Router = require("../App/Router")
 local Screens = require("../Screens")
 local SkinsTab = require("@self/SkinsTab")
 local Store = require("../App/Store")
@@ -26,8 +27,10 @@ local Text = require("../App/Text")
 local Banners = require(ReplicatedStorage.Shared.Data.Banners)
 local Economy = require(ReplicatedStorage.Shared.Data.Economy)
 local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
+local HeroStories = require(ReplicatedStorage.Shared.Data.HeroStories)
 local Ledger = require(ReplicatedStorage.Shared.Meta.Ledger)
 local Snapshot = require(ReplicatedStorage.Shared.Content.Snapshot)
+local Teams = require(ReplicatedStorage.Shared.Meta.Domains.Teams)
 local Units = require(ReplicatedStorage.Shared.Data.Units)
 local Upgrades = require(ReplicatedStorage.Shared.Meta.Upgrades)
 
@@ -208,6 +211,17 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		end
 		figureSpot = Kit.group(card, { Name = "Spot", Size = UDim2.fromScale(1, 1), ZIndex = 3 })
 		drawFigure(if unit then unit.skin else nil)
+		if HeroStories.byId[chosen] and Screens.canOpen("HeroStories") then
+			Kit.iconButton(card, "HERO_STORIES", {
+				Name = "HeroStory",
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -10, 0, 74),
+				ZIndex = 6,
+				onPress = function()
+					Router.open("HeroStories", { hero = chosen })
+				end,
+			})
+		end
 		if unit then
 			for i = 1, #Economy.AWAKEN do
 				Kit.icon(card, if i <= unit.awakening then "STAR" else "STAR_EMPTY", {
@@ -424,7 +438,8 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				skin = if unit then unit.skin else nil,
 				locked = unit == nil,
 				selected = unitId == chosen,
-				ready = canAwaken(unitId),
+				-- Only the team's, as on the hub: with Shards saved up it would be on all of them.
+				ready = table.find(Teams.active(Store.profile).slots, unitId) ~= nil and canAwaken(unitId),
 				onPress = function()
 					choose(unitId)
 				end,

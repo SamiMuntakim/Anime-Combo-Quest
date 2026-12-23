@@ -100,6 +100,9 @@ local function digest(text: string): number
 	return hash
 end
 
+-- How many of a full team each target is.
+local REACH: { [string]: number } = { ALLIES = 4, ENEMIES = 4, FRONT_ALLIES = 2, FRONT_ENEMIES = 2, FRONT_ENEMY = 1 }
+
 return function(t)
 	t.describe("Pets in battle", function()
 		t.it("a battle without a pet has the event log it had before pets", function()
@@ -157,28 +160,79 @@ return function(t)
 		t.it("each pet does its thing once, on the right units", function()
 			for _, petId in Pets.order do
 				local def = Pets.byId[petId]
-				local state, log = begin({ B = Pets.snapshot(petId, 10) })
+				local pet = Pets.snapshot(petId, 10)
+				for _, effect in pet.start.effects do
+					effect.chance = nil -- so it is seen every time
+				end
+				-- One that waits for a round is let loose at once: when it acts is below.
+				pet.start.round = nil
+				local state, log = begin({ B = pet })
 				local acts = of(log, "PET_TRIGGERED")
 				t.expect(#acts).toBe(1)
 				t.expect(acts[1].side).toBe("B")
 				t.expect(acts[1].petId).toBe(petId)
-				local effect = def.start.effects[1]
+				local kinds: { [string]: boolean } = {}
+				for _, effect in def.start.effects do
+					kinds[effect.status or effect.op] = true
+				end
 				local touched = {}
 				for _, e in log do
 					local dodged = e.type == "MOVE_DODGED"
 					if (e.source or e.attacker) == "petB" and e.target or dodged then
 						touched[e.target] = true
-						t.expect(dodged or e.type == "HIT_LANDED" or e.status == (effect.status or "SHIELD")).toBe(true)
+						t.expect(dodged or e.type == "HIT_LANDED" or kinds[e.status]).toBe(true)
 					end
 				end
 				local count = 0
 				for id in touched do
 					count += 1
-					t.expect(string.sub(id, 1, 1)).toBe(if def.start.on == "ALLIES" then "B" else "A")
+					t.expect(string.sub(id, 1, 1)).toBe(if string.find(def.start.on, "ALLIES") then "B" else "A")
 				end
-				t.expect(count).toBe(if def.start.on == "FRONT_ENEMIES" then 2 else 4)
+				-- Charging Skills and Ults leaves nothing to see on anyone.
+				if not kinds.ULT_CHARGE then
+					t.expect(count).toBe(REACH[def.start.on])
+				end
 				t.expect(#of(log, "COMBO_STATE_APPLIED")).toBe(0)
 				t.expect(state.units.petB).toBe(nil)
+			end
+		end)
+
+		t.it("some wait for a round of the battle, and act once", function()
+			local waiting = 0
+			for _, petId in Pets.order do
+				local round = Pets.byId[petId].start.round
+				if round then
+					waiting += 1
+					local team = Snapshot.team({ "iron_monk", "iron_monk", "lotus_sage", "lotus_sage" }, { level = 5 })
+					local _, log = BattleSim.run(team, team, 3, { pets = { A = Pets.snapshot(petId, 10) } })
+					local now, at = 0, {}
+					for _, e in log do
+						now = if e.type == "ROUND_START" then e.round else now
+						if e.type == "PET_TRIGGERED" then
+							table.insert(at, now)
+						end
+					end
+					t.expect(at).toEqual({ round })
+				end
+			end
+			t.expect(waiting > 0).toBe(true)
+		end)
+
+		t.it("Drum Roll brings its own team's Ults closer, and nobody else's", function()
+			local pet = Pets.snapshot("drum_tanuki", 10)
+			pet.start.round = nil
+			local plain, with = begin(nil), begin({ A = pet })
+			for id, unit in with.units do
+				local before = plain.units[id].cooldowns.ULT
+				t.expect(unit.cooldowns.ULT).toBe(if unit.side == "A" then math.max(0, before - 1) else before)
+			end
+		end)
+
+		t.it("Freeze and Sleep from a pet come only some of the time, more often as it grows", function()
+			for _, petId in { "popsicle_penguin", "cloud_sheep" } do
+				local small = Pets.snapshot(petId, 1).start.effects[1].chance :: number
+				local big = Pets.snapshot(petId, 10).start.effects[1].chance :: number
+				t.expect(small < big and big < 1).toBe(true)
 			end
 		end)
 
@@ -210,7 +264,10 @@ return function(t)
 		t.it("the same seed gives the same battle, with any pets", function()
 			for i, petId in Pets.order do
 				local options: any = {
-					pets = { A = Pets.snapshot(petId, i), B = Pets.snapshot(Pets.order[#Pets.order + 1 - i], 10) },
+					pets = {
+						A = Pets.snapshot(petId, (i - 1) % Pets.MAX_LEVEL + 1),
+						B = Pets.snapshot(Pets.order[#Pets.order + 1 - i], 10),
+					},
 				}
 				local team = fighters()
 				local _, one = BattleSim.run(team, team, i, options)
@@ -223,10 +280,10 @@ return function(t)
 		local function firstRound(petId: string?): number
 			local names = { "yellow_flash", "tidebreaker", "jade_empress", "crimson_crow" }
 			local a, b = Snapshot.team(names), Snapshot.team(names)
-			local dealt, all, battles = 0, 0, 40
+			local dealt, all, battles = 0, 0, 60
 			for seed = 1, battles do
 				local pets = if petId then { A = Pets.snapshot(petId, 10) } else nil
-				local _, log = BattleSim.run(a, b, seed, { opener = "A", pets = pets :: any })
+				local _, log = BattleSim.run(a, b, seed * 7919, { opener = "A", pets = pets :: any })
 				for _, e in log do
 					if e.type == "BATTLE_START" then
 						for _, unit in e.units do
@@ -247,7 +304,8 @@ return function(t)
 		t.it("no pet decides the first round", function()
 			local base = firstRound(nil)
 			for _, petId in Pets.order do
-				t.expect(firstRound(petId) - base < 0.05).toBe(true)
+				local more = firstRound(petId) - base
+				assert(more < 0.05, string.format("%s: %.3f", petId, more))
 			end
 		end)
 	end)

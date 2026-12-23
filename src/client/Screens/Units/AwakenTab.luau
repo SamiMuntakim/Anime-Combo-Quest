@@ -51,6 +51,18 @@ local function tiers(unitId: string): { { title: string, text: string } }
 	}
 end
 
+-- The chapter whose boss lifts the top level to `level`.
+local function capChapter(level: number): number
+	local cap = Economy.LEVEL_CAP_START
+	for id, gain in Economy.LEVEL_CAP_GAIN do
+		cap += gain
+		if cap >= level then
+			return id
+		end
+	end
+	return #Economy.LEVEL_CAP_GAIN
+end
+
 function AwakenTab.draw(view: Parts.View)
 	local area, unitId, p = view.area, view.unitId, Store.profile
 	area:ClearAllChildren()
@@ -138,7 +150,7 @@ function AwakenTab.draw(view: Parts.View)
 		iconSize = 36,
 		enabled = low == nil,
 		note = if low
-			then "Reach it first"
+			then (if low > Upgrades.levelCap(p) then `Beat Chapter {capChapter(low)} for it` else "Reach it first")
 			elseif short then "Ways to earn it"
 			elseif after > before then `Power {Text.number(before)} > {Text.number(after)}`
 			else `Star {unit.awakening + 1} of {#Economy.AWAKEN}`,

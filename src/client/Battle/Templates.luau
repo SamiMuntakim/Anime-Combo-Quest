@@ -101,18 +101,19 @@ end
 
 local function beam(d: any, beat: any)
 	local c, t = beat.caster, beat.primary
+	local power = beat.staging.power or 1
 	c:setPose("WINDUP")
 	d:dim(0.45, 0.1)
 	d.clock:await(d.fx:orb(function()
 		return hand(c)
-	end, 6, 26, c.style.main, 0.35))
+	end, 6, 26 * power, c.style.main, 0.35 * power))
 	c:setPose("CAST")
 	local from = hand(c)
 	local to = Vector2.new(if c.facing > 0 then d.stage.full.Max.X + 40 else d.stage.full.Min.X - 40, chest(t).Y)
-	local outer = d.fx:line(from, to, 46, c.style.main, 3)
-	local inner = d.fx:line(from, to, 22, WHITE, 4)
-	d.stage:shake(8)
-	d:strike(beat, 0.05)
+	local outer = d.fx:line(from, to, 46 * power, c.style.main, 3)
+	local inner = d.fx:line(from, to, 22 * power, WHITE, 4)
+	d.stage:shake(8 * power)
+	d:strike(beat, 0.05 * power)
 	d.fx:fade({ outer, inner }, 0.2, true)
 	d:finish(beat)
 	d:dim(0, 0.15)
@@ -489,7 +490,7 @@ type Step = { frame: number, order: number, action: () -> () }
 -- The clip runs the show: travel, hits and effects all follow its frames.
 local function authored(d: any, beat: any, clip: MoveClip.Clip)
 	local c, t = beat.caster, beat.primary
-	local staging: MoveStaging.Staging = MoveStaging[beat.moveId] or {}
+	local staging: MoveStaging.Staging = beat.staging
 	local distance = staging.distance or 70
 	if staging.dashIn then
 		c:setPose("DASH")
@@ -625,6 +626,10 @@ local REGISTRY: { [string]: Template } = {
 	POWER_PUNCH = powerPunch,
 	GROUND_QUAKE = groundQuake,
 }
+
+function Templates.has(name: string): boolean
+	return REGISTRY[name] ~= nil
+end
 
 function Templates.play(d: any, beat: any)
 	if beat.clip then

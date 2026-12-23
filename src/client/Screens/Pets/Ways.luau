@@ -10,6 +10,7 @@ local Store = require("../../App/Store")
 local LiveOps = require(ReplicatedStorage.Shared.Meta.LiveOps)
 local Pets = require(ReplicatedStorage.Shared.Meta.Domains.Pets)
 local QuestData = require(ReplicatedStorage.Shared.Data.Quests)
+local Raids = require(ReplicatedStorage.Shared.Data.Raids)
 local StageData = require(ReplicatedStorage.Shared.Data.Stages)
 local Stages = require(ReplicatedStorage.Shared.Meta.Domains.Stages)
 
@@ -20,7 +21,7 @@ export type Way = {
 	params: { [string]: any }?,
 }
 
-local LAST_WAVE = 100 -- how far to look for pets in the waves
+local LAST_WAVE = 200 -- how far to look for pets in the waves
 
 local Ways = {}
 
@@ -75,6 +76,15 @@ function Ways.of(petId: string): { Way }
 					params = { tab = "achievements" },
 				})
 			end
+		end
+	end
+	for _, boss in if Store.flag("RAIDS") then Raids.ROTATION else {} do
+		if boss.pet == petId then
+			table.insert(out, {
+				icon = "RAID",
+				text = `Extreme Raid: first win of the week against {boss.name}`,
+				screen = "Raid",
+			})
 		end
 	end
 	local ctx = Store.ctx()

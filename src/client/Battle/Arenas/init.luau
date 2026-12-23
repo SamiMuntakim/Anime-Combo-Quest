@@ -69,12 +69,48 @@ Arenas.PLACES = {
 	dummy = "Yard",
 } :: { [string]: string }
 
-function Arenas.pick(stageId: string): string
+-- `world`: the chapter a deep wave is in (Data/WaveCrews.world).
+function Arenas.pick(stageId: string, world: number?): string
+	if world then
+		return Arenas.PLACES[`s{world}`]
+	end
 	return Arenas.PLACES[string.match(stageId, "^[^-]+") or ""] or Arenas.DEFAULT
 end
 
-function Arenas.load(name: string): Arena
-	return (require :: any)(if name == "Lanterns" then script.Parent.ArenaData else script:FindFirstChild(name))
+-- How much colour a place has got: 0 is a drawing in grey, 1 is all of it. Only The Blank
+-- Page isn't finished from the start: every stage of the chapter paints more of it.
+function Arenas.color(stageId: string): number
+	local n = string.match(stageId, "^[sh]10%-(%d+)$")
+	return if n then math.min(1, 0.1 + (tonumber(n) :: number - 1) * 0.1) else 1
+end
+
+local function drain(colors: { [any]: { number } }, color: number): { [any]: { number } }
+	local out = {}
+	for key, rgb in colors do
+		local grey = rgb[1] * 0.3 + rgb[2] * 0.59 + rgb[3] * 0.11
+		out[key] = table.create(3, 0)
+		for i = 1, 3 do
+			out[key][i] = math.round(grey + (rgb[i] - grey) * color)
+		end
+	end
+	return out
+end
+
+-- `color`: see Arenas.color. The palette changes, so it takes no extra image memory.
+function Arenas.load(name: string, color: number?): Arena
+	local arena: Arena = (require :: any)(
+		if name == "Lanterns" then script.Parent.ArenaData else script:FindFirstChild(name)
+	)
+	if not color or color >= 1 then
+		return arena
+	end
+	arena = table.clone(arena)
+	arena.palette = drain(arena.palette, color)
+	if arena.drift then
+		arena.drift = table.clone(arena.drift)
+		arena.drift.colors = drain(arena.drift.colors, color)
+	end
+	return arena
 end
 
 return Arenas

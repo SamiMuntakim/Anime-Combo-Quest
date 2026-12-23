@@ -74,6 +74,19 @@ function Ladder.stepFor(units: { string }, power: number): number
 	return Ladder.TOP
 end
 
+-- A team of exactly this much power: the ladder has whole levels, so the step above
+-- it gets a little less HP and ATK. Use it to compare teams.
+function Ladder.exact(units: { string }, power: number): any
+	local step = Ladder.stepFor(units, power)
+	local team, share = Ladder.team(units, step), math.min(1, power / Ladder.power(units, step))
+	for _, unit in team do
+		for _, stat in { "hp", "atk" } do
+			unit.stats[stat] *= share
+		end
+	end
+	return team
+end
+
 -- Averages over a few battles on Auto. Everything but `rounds` and `hp` is a share
 -- of all battles: won, won without losing anyone, won with the third star's goal.
 export type Outcome = { win: number, flawless: number, goal: number, rounds: number, hp: number }

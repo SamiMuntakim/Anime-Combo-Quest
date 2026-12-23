@@ -43,6 +43,7 @@ local PLACES: { [string]: Place } = {
 	BOSS_WINS = { screen = "Stages", icon = "SWORD" },
 	EVENT_WINS = { screen = "Event", icon = "PLAY" },
 	REPEAT_WINS = { screen = "Stages", icon = "PLAY" },
+	HERO_STORIES = { screen = "HeroStories", icon = "HERO_STORIES" },
 }
 
 local CHIP = 46

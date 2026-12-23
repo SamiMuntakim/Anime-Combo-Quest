@@ -34,6 +34,7 @@ local LIST: { [string]: Flag } = {
 	HUB = { live = true, studio = true, milestone = "M3", note = "The plaza with other players in it" },
 	HARD_MODE = { live = true, studio = true, milestone = "M3", note = "Harder story stages after a chapter" },
 	COMBO_TRIALS = { live = true, studio = true, milestone = "M3", note = "Puzzle fights with borrowed units" },
+	HERO_STORIES = { live = true, studio = true, milestone = "M3", note = "A small story for every unit" },
 	ARENA = { live = false, studio = true, milestone = "M4", note = "Async PvP with weekly seasons" },
 	PETS = { live = false, studio = true, milestone = "M4", note = "Update 1" },
 	RAIDS = { live = false, studio = true, milestone = "M6", note = "Co-op bosses" },

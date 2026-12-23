@@ -332,6 +332,18 @@ local achievements: { AchievementDef } = {
 			{ target = 20, reward = { resources = { GOLD = 2000 }, cosmetics = { "title_raid_captain" } } },
 		},
 	},
+	{
+		id = "hero_stories",
+		text = "Finish %d Hero Stories",
+		counter = "HERO_STORIES",
+		feature = "HERO_STORIES",
+		tiers = {
+			{ target = 1, reward = { resources = { GOLD = 300, UNIT_XP = 150 } } },
+			{ target = 4, reward = { resources = { GOLD = 1000, AWAKEN_MAT = 10 } } },
+			{ target = 8, reward = { resources = { GOLD = 2000, AWAKEN_MAT = 20 } } },
+			{ target = 14, reward = { resources = { GOLD = 4000, AWAKEN_MAT = 40 } } },
+		},
+	},
 }
 
 return table.freeze({

@@ -22,6 +22,7 @@ local PLACES: { [string]: Way } = {
 	["Check-in"] = { screen = "CheckIn" },
 	Code = { screen = "Codes" },
 	["Combo Trials"] = { screen = "Trials" },
+	["Hero Stories"] = { screen = "HeroStories" },
 	["Hard raids"] = { screen = "Raid" },
 	["Extreme raids"] = { screen = "Raid" },
 }

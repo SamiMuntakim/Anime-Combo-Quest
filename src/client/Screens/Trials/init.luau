@@ -7,19 +7,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Desk = require("@self/Desk")
 local Kit = require("../UI")
-local MoveText = require("../Battle/MoveText")
 local Order = require("@self/Order")
-local Press = require("../UI/Press")
+local Pieces = require("@self/Pieces")
 local Screens = require("../Screens")
 local Store = require("../App/Store")
 local Text = require("../App/Text")
 
 local Cosmetics = require(ReplicatedStorage.Shared.Data.Cosmetics)
 local Data = require(ReplicatedStorage.Shared.Data.Trials)
-local Mobs = require(ReplicatedStorage.Shared.Data.Mobs)
 local TrialFight = require(ReplicatedStorage.Shared.Content.TrialFight)
 local Trials = require(ReplicatedStorage.Shared.Meta.Domains.Trials)
-local Units = require(ReplicatedStorage.Shared.Data.Units)
 
 local Theme = Kit.Theme
 
@@ -36,16 +33,6 @@ local function stageName(stageId: string): string
 	return `{chapter}-{index}`
 end
 
--- A panel that can be tapped.
-local function card(parent: Frame, name: string, props: { [string]: any }, onPress: (() -> ())?): GuiButton
-	local button = Press.button(name)
-	button.Position, button.Size = props.Position, props.Size
-	button.Parent = parent
-	Kit.panel(button, { Name = "Back", tone = props.tone, edge = props.edge, Size = UDim2.fromScale(1, 1), ZIndex = 0 })
-	Press.bind(button, { press = onPress or function() end })
-	return button
-end
-
 local function drawSets(parent: Frame, chosen: Data.Trial, choose: (id: string) -> ())
 	local p = Store.profile
 	local pitch = (HEIGHT + 6) / #Data.sets
@@ -53,7 +40,7 @@ local function drawSets(parent: Frame, chosen: Data.Trial, choose: (id: string) 
 		local open = Trials.setOpen(p, i)
 		local solved = Trials.count(p, i)
 		local here = chosen.set == i
-		local plate = card(parent, "Set" .. i, {
+		local plate = Pieces.card(parent, "Set" .. i, {
 			Position = UDim2.fromOffset(0, (i - 1) * pitch),
 			Size = UDim2.fromOffset(SETS.width, pitch - 6),
 			tone = if here then "violet" elseif open then "raised" else "quiet",
@@ -112,7 +99,7 @@ local function drawList(parent: Frame, chosen: Data.Trial, choose: (id: string) 
 	for i, id in set.trials do
 		local trial = Data.byId[id]
 		local solved = Trials.isSolved(p, id)
-		local row = card(parent, "Trial_" .. id, {
+		local row = Pieces.card(parent, "Trial_" .. id, {
 			Position = UDim2.fromOffset(0, (i - 1) * 48),
 			Size = UDim2.fromOffset(LIST.width, 44),
 			tone = if id == chosen.id then "violet" else "raised",
@@ -175,24 +162,10 @@ local function drawEnemies(parent: Frame, trial: Data.Trial)
 	})
 	local x = 108
 	local names = {}
-	for i, enemy in trial.enemies do
-		local name = if Mobs.byId[enemy.id] then Mobs.byId[enemy.id].name else Units.byId[enemy.id].name
-		table.insert(names, name)
-		local face: GuiButton
-		face = card(parent, "Enemy" .. i, {
-			Position = UDim2.fromOffset(x, 88),
-			Size = UDim2.fromOffset(52, 52),
-			tone = "raised",
-			edge = Theme.BAD,
-		}, function()
-			local kit: any = ticket.teamB[i].kit
-			local lines = { MoveText.describe(kit.ATTACK) }
-			if kit.SKILL then
-				table.insert(lines, `{kit.SKILL.name}: {MoveText.describe(kit.SKILL)}`)
-			end
-			Kit.tip(face, name, table.concat(lines, "\n"))
-		end)
-		Kit.portrait(face, enemy.id, { Position = UDim2.fromOffset(4, 3), Size = UDim2.fromOffset(44, 44) })
+	for i in trial.enemies do
+		local unit = ticket.teamB[i]
+		table.insert(names, unit.name)
+		local face = Pieces.face(parent, "Enemy" .. i, unit, UDim2.fromOffset(x, 88), 52)
 		if trial.shield then
 			Kit.icon(face, "SHIELD", {
 				Name = "Shield",
@@ -326,13 +299,6 @@ local function drawDetail(parent: Frame, trial: Data.Trial, redraw: () -> ())
 	Order.draw(team, trial)
 	drawHints(panel, trial, redraw)
 
-	local each = Data.sets[trial.set].each.resources or {}
-	local parts = {}
-	for _, id in { "GOLD", "UNIT_XP", "GEAR_ORE", "AWAKEN_MAT" } do
-		if each[id] then
-			table.insert(parts, { id = id, amount = each[id] })
-		end
-	end
 	local start = Kit.hero(panel, {
 		Name = "Start",
 		Position = UDim2.fromOffset(276, 378),
@@ -345,24 +311,7 @@ local function drawDetail(parent: Frame, trial: Data.Trial, redraw: () -> ())
 		end,
 	})
 	if not solved then
-		local row = Kit.stack(start.face, {
-			Name = "Pays",
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -6),
-			Size = UDim2.fromOffset(190, 22),
-			across = true,
-			alignX = "Center",
-			gap = 2,
-		})
-		for i, part in parts do
-			Kit.icon(row, part.id, { LayoutOrder = i * 2 - 1, Size = UDim2.fromOffset(20, 20) })
-			Kit.heading(row, tostring(part.amount), {
-				LayoutOrder = i * 2,
-				Size = UDim2.fromOffset(if part.amount > 99 then 36 else 24, 20),
-				TextSize = Theme.SMALL,
-				TextXAlignment = Enum.TextXAlignment.Left,
-			})
-		end
+		Pieces.pays(start.face, Data.sets[trial.set].each.resources or {}, 190)
 	end
 	Kit.focus(start.root)
 end

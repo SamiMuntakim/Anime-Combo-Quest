@@ -19,3 +19,6 @@ Thumbs.db
 
 # Python
 __pycache__/
+
+# Copies macOS makes when files sync ("init 2.luau")
+* 2.*

@@ -62,10 +62,17 @@ local GATES: { [string]: Gate } = {
 			return Store.flag("ARENA")
 		end,
 	},
+	Modes = { feature = "WAVES" }, -- the first of them; before that PLAY is all there is
 	Trials = {
 		feature = "TRIALS",
 		open = function()
 			return Store.flag("COMBO_TRIALS")
+		end,
+	},
+	HeroStories = {
+		feature = "HERO_STORIES",
+		open = function()
+			return Store.flag("HERO_STORIES")
 		end,
 	},
 	Raid = {

@@ -20,8 +20,11 @@ local CELL, CELL_PITCH = 32, 34
 local COLOR_ALLY = Theme.HP
 local COLOR_ENEMY = Theme.HP_ENEMY
 
-local FIELD_WIDTH = 256 -- the card with the battlefield's rule
-local FIELD_SECONDS, TITLE_SECONDS = 6, 1.4
+local FIELD_WIDTH = 790 -- the widest the card with the battlefield's rule gets
+local FIELD_BOTTOM = 112 -- its lower edge, over the move cards and the line above them
+local FIELD_SECONDS, TITLE_SECONDS = 4.5, 1.4
+
+local COMBO_HALF = 70 -- "12 HITS!"
 
 local PLATE_SIZE = UDim2.fromOffset(PLATE.X, PLATE.Y)
 
@@ -44,6 +47,7 @@ export type Hud = typeof(setmetatable(
 		title: TextLabel, -- a boss phase, or the battlefield at work
 		titleScale: UIScale,
 		titles: number, -- shown so far
+		titleHalf: number, -- half its width
 		field: Theme.Button, -- the battlefield's rule
 		fieldCard: Frame,
 		fieldText: TextLabel,
@@ -54,6 +58,7 @@ export type Hud = typeof(setmetatable(
 		backButton: Theme.Button, -- previous stage
 		nextButton: Theme.Button, -- next stage
 		stageLabel: TextLabel,
+		stage: Stage.Stage,
 		autoButton: Theme.Button,
 		soundButton: Theme.Button,
 		againButton: Theme.Button, -- on the result screen
@@ -156,13 +161,13 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 	Icons.mini(fieldChip.plaque.root, "FIELD", { Position = UDim2.fromOffset(9, 7) })
 	local fieldCard = Theme.plaque(root, {
 		Name = "FieldCard",
-		AnchorPoint = Vector2.new(1, 0),
-		Size = UDim2.fromOffset(FIELD_WIDTH, 60),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Size = UDim2.fromOffset(FIELD_WIDTH, 36),
 		Visible = false,
 		ZIndex = 45,
 	}, Theme.panelSkin(Theme.MINT)).root
 	local fieldText = Theme.label(fieldCard, {
-		Position = UDim2.fromOffset(12, 11),
+		Position = UDim2.fromOffset(12, 10),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Top,
 		TextWrapped = true,
@@ -218,10 +223,11 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		local top = math.floor(safe.Min.Y / 2) * 2 + MARGIN
 		middle.Position = UDim2.fromOffset(center - PLATE.X / 2, top)
 		corner.Position = UDim2.fromOffset(math.floor(safe.Max.X / 2) * 2 - MARGIN - 152, top)
-		banner.Position = UDim2.fromOffset(center, top + 126)
-		combo.Position = UDim2.fromOffset(center, top + 172)
+		banner.Position = UDim2.fromOffset(center, top + 113)
+		combo.Position = UDim2.fromOffset(center - 14, top + 147) -- between and over the front fighters' bars
 		title.Position = UDim2.fromOffset(center, top + 136)
-		fieldCard.Position = UDim2.fromOffset(math.floor(safe.Max.X / 2) * 2 - MARGIN, top + 110)
+		-- Under the fighters' feet: anywhere else it covers somebody.
+		fieldCard.Position = UDim2.fromOffset(center, math.floor(safe.Max.Y / 2) * 2 - FIELD_BOTTOM)
 	end)
 
 	-- Beside the HUD rather than in it, so it also covers the move bar.
@@ -266,6 +272,7 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		title = title,
 		titleScale = titleScale,
 		titles = 0,
+		titleHalf = 0,
 		field = fieldChip,
 		fieldCard = fieldCard,
 		fieldText = fieldText,
@@ -276,6 +283,7 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		backButton = backButton,
 		nextButton = nextButton,
 		stageLabel = stageLabel,
+		stage = stage,
 		autoButton = autoButton,
 		soundButton = soundButton,
 		againButton = againButton,
@@ -303,6 +311,28 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 	return self
 end
 
+-- The lowest edge of the HUD's upper part over a spot `half` wide to each side of `x`: words
+-- and health bars stay below it. `words` also keep off the combo counter.
+function Hud.floor(self: Hud, x: number, half: number, words: boolean?): number
+	local safe = self.stage.safe
+	local top = safe.Min.Y + MARGIN
+	local aside = math.abs(x - Theme.CANVAS.X / 2) - half
+	local floor = safe.Min.Y
+	if self.title.Visible and math.abs(x - self.title.Position.X.Offset) - half < self.titleHalf then
+		floor = top + 154
+	elseif words and self.combo.Visible and aside < COMBO_HALF then
+		floor = top + 170
+	elseif aside < 134 then
+		floor = top + 116 -- SKIP, speed and AUTO
+	elseif aside < PLATE.X / 2 then
+		floor = top + PLATE.Y
+	end
+	if x + half > safe.Max.X - MARGIN - 152 then
+		floor = math.max(floor, top + (if self.field.hit.Visible then 106 else 66))
+	end
+	return floor
+end
+
 -- Shows the rule of the battlefield: its name on the chip, and what it does for a while.
 function Hud.setField(self: Hud, field: { name: string, text: string }?)
 	self.field.hit.Visible = field ~= nil
@@ -311,8 +341,9 @@ function Hud.setField(self: Hud, field: { name: string, text: string }?)
 		local lines = PixelText.wrap(field.text, 15, FIELD_WIDTH - 24)
 		local height = PixelText.height(#lines, 15)
 		self.fieldText.Text = field.text
-		self.fieldText.Size = UDim2.fromOffset(FIELD_WIDTH - 24, height)
-		self.fieldCard.Size = UDim2.fromOffset(FIELD_WIDTH, height + 26)
+		local width = if #lines > 1 then FIELD_WIDTH - 24 else PixelText.measure(field.text, 15) + 2
+		self.fieldText.Size = UDim2.fromOffset(width, height)
+		self.fieldCard.Size = UDim2.fromOffset(math.ceil(width / 2) * 2 + 24, height + 22)
 	end
 	self:peekField(if field then FIELD_SECONDS else 0)
 end
@@ -340,12 +371,17 @@ function Hud.flashField(self: Hud)
 	end)
 end
 
--- Big words under the turn order, in place of the banner.
-function Hud.setTitle(self: Hud, text: string, color: Color3)
+-- Big words under the turn order, in place of the banner. `room`: how far from the middle
+-- they may reach to the right, where the boss they are about stands.
+function Hud.setTitle(self: Hud, text: string, color: Color3, room: number?)
 	self:setBanner("")
 	self.titles += 1
 	local mine = self.titles
 	self.title.Text, self.title.TextColor3 = text, color
+	local half = PixelText.measure(text, self.title.TextSize) / 2
+	self.titleHalf = half
+	self.title.Position =
+		UDim2.fromOffset(Theme.CANVAS.X / 2 - math.max(0, half - (room or half)), self.title.Position.Y.Offset)
 	self.title.Visible = true
 	self.clock:animate(0.15, "outQuad", function(a)
 		self.titleScale.Scale = 1.6 - 0.6 * a

@@ -632,7 +632,7 @@ local SETS: { any } = {
 	{
 		name = "First Links",
 		text = "Small teams, one idea at a time.",
-		after = "s1-05",
+		after = "s2-02",
 		each = { resources = { GOLD = 200, UNIT_XP = 100 } },
 		all = { resources = { FREE_GEMS = 30 } },
 		trials = FIRST_LINKS,
@@ -640,7 +640,7 @@ local SETS: { any } = {
 	{
 		name = "Mind the Order",
 		text = "Same heroes, new line-up, longer chain.",
-		after = "s1-10",
+		after = "s3-06",
 		each = { resources = { GOLD = 300, UNIT_XP = 150 } },
 		all = { resources = { FREE_GEMS = 45 }, cosmetics = { "title_line_leader" } },
 		trials = MIND_THE_ORDER,
@@ -648,7 +648,7 @@ local SETS: { any } = {
 	{
 		name = "Pick Your Moment",
 		text = "The big move can wait. Can you?",
-		after = "s2-05",
+		after = "s4-07",
 		each = { resources = { GOLD = 400, GEAR_ORE = 15 } },
 		all = { resources = { FREE_GEMS = 60 }, cosmetics = { "trail_chalk_dust" } },
 		trials = PICK_YOUR_MOMENT,
@@ -656,7 +656,7 @@ local SETS: { any } = {
 	{
 		name = "Tricky Company",
 		text = "They dodge, they heal, they hit back.",
-		after = "s2-10",
+		after = "s5-07",
 		each = { resources = { GOLD = 500, AWAKEN_MAT = 5 } },
 		all = { resources = { FREE_GEMS = 75 }, cosmetics = { "frame_blackboard" } },
 		trials = TRICKY_COMPANY,
@@ -664,7 +664,7 @@ local SETS: { any } = {
 	{
 		name = "Master Links",
 		text = "For people who count hits in their sleep.",
-		after = "s3-05",
+		after = "s6-06",
 		each = { resources = { GOLD = 600, AWAKEN_MAT = 8, GEAR_ORE = 20 } },
 		all = { resources = { FREE_GEMS = 90 }, cosmetics = { "title_puzzle_master" } },
 		trials = MASTER_LINKS,

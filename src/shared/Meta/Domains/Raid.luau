@@ -180,10 +180,13 @@ function Raid.payout(
 		out.kill = difficulty.kill
 		table.insert(parts, difficulty.kill)
 		if Raid.weeklyLeft(p, ctx, difficulty.id) then
-			out.weekly = difficulty.weekly
-			table.insert(parts, difficulty.weekly)
+			local weekly: Reward = table.clone(difficulty.weekly)
+			weekly.pets = if difficulty.pet then { boss.pet } else nil
+			weekly.cosmetics = if difficulty.title then { `title_{boss.id}` } else nil
+			out.weekly = weekly
+			table.insert(parts, weekly)
 		end
-		local drop = Raids.drop(boss, difficulty)
+		local drop = Raids.drop(boss, difficulty, Calendar.day(ctx.now))
 		if drop and p.raid.gearDay ~= Calendar.day(ctx.now) then
 			local gear: Reward = { gear = { drop } }
 			out.gear = gear
@@ -286,13 +289,14 @@ local function begin(p: Profile, ctx: Ctx, args: any): Result
 			battleId = args.battleId,
 			stageId = args.stageId,
 			teamA = Snapshot.teamFromProfile(p, units),
-			teamB = { Raids.snapshot(boss, difficulty, Moves, args.hp, args.max) },
+			teamB = Raids.team(boss, difficulty, Moves, args.hp, args.max),
 			seed = args.seed,
 			options = {
 				opener = "A",
 				manual = { A = true },
 				maxRounds = Raids.ROUNDS,
 				pets = { A = Pets.forBattle(p, ctx) },
+				field = boss.field,
 			},
 			mode = mode,
 		},

@@ -12,25 +12,25 @@ local Economy = {
 	LEVEL_CAP_START = 30,
 	LEVEL_CAP_GAIN = { 0, 5, 5, 5, 5, 5, 5, 5, 5, 10 },
 	-- Leveling, from level L to L + 1. From LEVEL_LATE on it costs more on top, a
-	-- fixed part and one that grows, so later chapters take days, not one evening.
+	-- fixed part and one that grows, so chapters from the 4th on take days, not one evening.
 	LEVEL_XP_BASE = 10,
 	LEVEL_XP_STEP = 5,
 	LEVEL_GOLD_BASE = 20,
 	LEVEL_GOLD_STEP = 10,
-	LEVEL_LATE = 30,
-	LEVEL_XP_LATE = 430,
-	LEVEL_XP_LATE_STEP = 14,
-	LEVEL_GOLD_LATE = 1050,
-	LEVEL_GOLD_LATE_STEP = 40,
+	LEVEL_LATE = 22,
+	LEVEL_XP_LATE = 450,
+	LEVEL_XP_LATE_STEP = 45,
+	LEVEL_GOLD_LATE = 1300,
+	LEVEL_GOLD_LATE_STEP = 135,
 
 	-- Awakening tiers 1..5. `level`: what the unit has to reach first, so the last
 	-- two belong to chapters 5 and 8.
 	AWAKEN = {
 		{ shards = 25, gold = 500 }, -- passive +20%, or something extra
-		{ shards = 50, gold = 1000 }, -- ult +10%
-		{ shards = 100, gold = 2000 }, -- HP / ATK / DEF +5%
-		{ shards = 200, gold = 5000, level = 45 }, -- skill +10%
-		{ shards = 300, gold = 12000, level = 60 }, -- HP / ATK / DEF +5% again
+		{ shards = 100, gold = 1000 }, -- ult +10%
+		{ shards = 250, gold = 2000 }, -- HP / ATK / DEF +5%
+		{ shards = 350, gold = 5000, level = 45 }, -- skill +10%
+		{ shards = 450, gold = 12000, level = 60 }, -- HP / ATK / DEF +5% again
 	} :: { { shards: number, gold: number, level: number? } },
 	AWAKEN_PASSIVE = 0.2, -- tier 1
 	AWAKEN_ULT = 0.1, -- tier 2

@@ -9,6 +9,7 @@ local MoveText = require("../../Battle/MoveText")
 local Parts = require("./Parts")
 local Press = require("../../UI/Press")
 local Store = require("../../App/Store")
+local Text = require("../../App/Text")
 
 local Config = require(ReplicatedStorage.Shared.BattleSim.Config)
 local Snapshot = require(ReplicatedStorage.Shared.Content.Snapshot)
@@ -28,6 +29,18 @@ local function rest(move: any, slot: string): string
 		elseif slot == "ULT" then move.cooldown or Config.ULT_COOLDOWN
 		else nil
 	return if turns then `Rests {turns} turns` elseif slot == "ATTACK" then "Any time" else "By itself"
+end
+
+-- When it can be used again, and the statuses in it in plain words.
+local function about(move: any, slot: string): string
+	local lines = { rest(move, slot) .. "." }
+	for _, effect in move.effects or {} do
+		local line = if effect.status then Text.status(effect.status) else nil
+		if line and not table.find(lines, line) then
+			table.insert(lines, line)
+		end
+	end
+	return table.concat(lines, " ")
 end
 
 function KitTab.draw(view: Parts.View)
@@ -100,7 +113,7 @@ function KitTab.draw(view: Parts.View)
 				if slot ~= "PASSIVE" then
 					view.play(slot)
 				end
-				Kit.tip(row, move.name, rest(move, slot))
+				Kit.tip(row, move.name, about(move, slot))
 			end,
 		})
 	end

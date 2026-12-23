@@ -109,7 +109,7 @@ Two crews, in `Data/Mobs.luau` and `Data/MobMoves.luau`. They have an Attack onl
 | Penny | Gunner | Inka | Can Silence |
 | Mistral | Storm witch | Salve | Heals 15% and removes a debuff |
 | Doc Brine | Healer | Bramble | Hits back when struck |
-| Knuckles | Bruiser | Boulder | Big shield for the back row, Knockdown |
+| Thump | Bruiser | Boulder | Big shield for the back row, Knockdown |
 | Dredge | Tank | **Old Cleaver** | Mid-boss: splash and Defense Down, chases Knockback |
 | **Cinder** | Mid-boss | **Lord Umbra** | Boss: hits everyone and dodges, chases Knockback and Knockdown |
 | **Captain Rosa** | Boss | | |

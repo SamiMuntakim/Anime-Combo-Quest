@@ -61,6 +61,9 @@ export type Actor = typeof(setmetatable(
 		image: ImageLabel?,
 		white: ImageLabel?,
 		poseAt: number,
+		shownCell: number, -- what the labels show now
+		shownLook: number,
+		shownSheet: Sprites.Sheet?,
 		idleSpeed: number?,
 		idleOffset: number,
 		clip: MoveClip.Clip?, -- set while pose is "MOVE"
@@ -88,6 +91,8 @@ export type Actor = typeof(setmetatable(
 		bar: HealthBar.HealthBar,
 		chips: Frame,
 		chipsHeight: number,
+		close: boolean, -- it stands in front of the one it hits
+		lowered: number, -- the bar hangs this much lower, clear of the buttons
 		statusVersion: number, -- goes up on every status change
 		stateLabel: TextLabel,
 		marker: Frame,
@@ -272,6 +277,9 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		image = image,
 		white = white,
 		poseAt = clock.now,
+		shownCell = -1,
+		shownLook = 0,
+		shownSheet = nil :: Sprites.Sheet?,
 		idleSpeed = if mobIdle then idleRandom:NextNumber(0.36, 0.5) else nil,
 		idleOffset = if mobIdle then idleRandom:NextNumber() * MoveClip.duration(mobIdle) else 0,
 		clip = nil :: MoveClip.Clip?,
@@ -299,6 +307,8 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		bar = bar,
 		chips = chips,
 		chipsHeight = 0,
+		close = false,
+		lowered = 0,
 		statusVersion = 0,
 		stateLabel = stateLabel,
 		marker = marker,
@@ -327,7 +337,39 @@ end
 
 -- Just above the health bar and status chips, where callouts go.
 function Actor.labelTop(self: Actor): Vector2
-	return self.pos - Vector2.new(0, self:height() + 8 + BAR_HEIGHT + self.chipsHeight)
+	return self.pos - Vector2.new(0, self:height() + 8 + BAR_HEIGHT + self.chipsHeight - self.lowered)
+end
+
+-- From the feet to the foot of the health bar.
+local function barFoot(self: Actor): number
+	local lying = self.pose == "KNOCKDOWN" or self.pose == "KO"
+	return if lying then math.max(50, self:height() * 0.36) else self:height() + 4
+end
+
+-- The top of the health bar and its chips, where they belong.
+function Actor.barTop(self: Actor): Vector2
+	return self.pos - Vector2.new(0, barFoot(self) + BAR_HEIGHT + self.chipsHeight)
+end
+
+-- An attacker in front of its target drops its own bar, which would cover the other.
+function Actor.setClose(self: Actor, close: boolean)
+	if close ~= self.close then
+		self.close = close
+		self:refreshOverlay()
+	end
+end
+
+-- Moves the bar down over the body, but never past the middle of it.
+function Actor.lowerBar(self: Actor, by: number)
+	by = math.clamp(math.round(by), 0, self:height() * 0.7)
+	if by ~= self.lowered then
+		self.lowered = by
+		self:placeBar()
+	end
+end
+
+function Actor.placeBar(self: Actor)
+	self.overlay.Position = UDim2.fromOffset(self.pos.X, self.pos.Y - barFoot(self) + self.lowered)
 end
 
 function Actor.setPos(self: Actor, pos: Vector2)
@@ -341,8 +383,7 @@ function Actor.setPos(self: Actor, pos: Vector2)
 		+ (if self.spotlit then 100 else 0)
 		+ (if self.pose == "MOVE" then 3 else 0)
 	self.shadow.Position = UDim2.fromOffset(pos.X, self.home.Y)
-	local overlayY = if lying then pos.Y - math.max(50, self:height() * 0.36) else pos.Y - self:height() - 4
-	self.overlay.Position = UDim2.fromOffset(pos.X, overlayY)
+	self:placeBar()
 	self.stateLabel.Position = UDim2.fromOffset(pos.X, pos.Y + 6)
 	self.marker.Position = UDim2.fromOffset(self.home.X, self.home.Y + 10)
 end
@@ -483,9 +524,13 @@ function Actor.updateFrame(self: Actor)
 		elapsed = 0 -- frozen stiff
 	end
 	local cellIndex = clip.start + MoveClip.frameAt(clip, elapsed) - 1
-	for _, label in { self.image, self.white } :: { ImageLabel } do
-		Sprites.showBody(label, cellIndex, sheet, self.look)
+	-- Most frames show the same cell as the last.
+	if cellIndex == self.shownCell and self.look == self.shownLook and sheet == self.shownSheet then
+		return
 	end
+	self.shownCell, self.shownLook, self.shownSheet = cellIndex, self.look, sheet
+	Sprites.showBody(self.image :: ImageLabel, cellIndex, sheet, self.look)
+	Sprites.showBody(self.white :: ImageLabel, cellIndex, sheet, self.look)
 	for _, outline in self.outlines do
 		Sprites.showBody(outline, cellIndex, sheet, self.look)
 	end
@@ -507,7 +552,7 @@ end
 
 function Actor.refreshOverlay(self: Actor)
 	local visible = self.shown and self.alive and self.spotlit
-	self.overlay.Visible = visible
+	self.overlay.Visible = visible and not self.close
 	self.stateLabel.Visible = visible
 end
 

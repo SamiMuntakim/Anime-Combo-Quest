@@ -14,7 +14,7 @@ The `lua` examples on this page are run by `tests/content/toolbox`, so they can 
 |---|---|
 | Enemies, their moves and passives | `src/shared/Data/Worlds/<World>.luau`: `mobs` and `moves` |
 | Stages, and the battlefield rule of a stage | `src/shared/Data/Story/<World>.luau`: `field = { … }` in a stage |
-| Borrowed art, move staging, a tip per stage | `src/client/Battle/Worlds/<World>.luau`: `standIns`, `staging`, `tips` |
+| Borrowed art, move staging, colours of a boss's fire and flashes, a tip per stage | `src/client/Battle/Worlds/<World>.luau`: `standIns`, `staging`, `styles`, `tips` |
 
 A whole world file with one boss:
 
@@ -32,7 +32,7 @@ local mobs: { Crew.MobDef } = {
 		name = "Second Wick",
 		text = "At half HP, lights a bigger lamp and gets a new Skill.",
 		phases = {
-			{ below = 0.5, name = "Bigger Lamp!", moves = { SKILL = "lantern_keeper_skill2" } },
+			{ below = 0.5, name = "Bigger Lamp", moves = { SKILL = "lantern_keeper_skill2" } },
 		},
 	}),
 }
@@ -56,6 +56,7 @@ return { mobs = mobs, moves = moves }
 - Move ids are `<prefix>_<key>_attack`, `_skill`, `_ult`, `_chase`. Moves a phase switches to may have any new id. All of them go into `moves`.
 - An enemy with a slot list is an elite and must have `"SKILL"`. An enemy without one can still have a passive: pass `nil` for the slots.
 - `name` and `text` of the passive are what the player reads. Tapping the enemy shows them, in battle and on the stage screen. At most 24 and 90 letters.
+- Write names of passives, phases and battlefield pulses without a `!` at the end. The battle shouts them and adds one, unless the name already ends in `!`, `?` or `.`.
 - An Ult is first ready on the enemy's 2nd turn and then every 5th; a Skill on the 1st and every 3rd. `cooldown` and `initialCooldown` on the move change that.
 
 ---
@@ -164,7 +165,7 @@ passive = {
 ```lua
 passive = {
 	id = "example_grief",
-	name = "Hey, My Crew!",
+	name = "Hey, My Crew",
 	text = "Hits harder when a friend falls.",
 	onAllyDefeated = { { op = "STATUS", status = "ATTACK_UP", amount = 0.2 } },
 },
@@ -189,7 +190,7 @@ passive = {
 ```lua
 passive = {
 	id = "example_grudge",
-	name = "I Saw That!",
+	name = "I Saw That",
 	text = "Marks whoever ends a chain of 2 on it, and hits them harder.",
 	onChained = { chases = 2, effects = { { op = "STATUS", status = "MARK" } } },
 	damageVsStatus = { MARK = 0.3 },
@@ -213,7 +214,7 @@ Takes `share` of the damage aimed at `ally` (a mob id; leave it out for everyone
 ```lua
 passive = {
 	id = "example_bodyguard",
-	name = "Behind Me!",
+	name = "Behind Me",
 	text = "Takes a third of the damage aimed at its friends.",
 	protects = { share = 0.35 },
 },
@@ -235,7 +236,7 @@ One hit effect takes at most this share of its max HP. Each chase counts by itse
 ```lua
 passive = {
 	id = "example_cap",
-	name = "Too Tough!",
+	name = "Too Tough",
 	text = "No single move takes more than a tenth of its HP. Chain it!",
 	damageCap = 0.1,
 },
@@ -302,7 +303,7 @@ passive = {
 	phases = {
 		{
 			below = 0.6,
-			name = "Now I'm Awake!",
+			name = "Now I'm Awake",
 			effects = {
 				{ op = "CLEANSE", count = 3 },
 				{ op = "SHIELD", scale = "MAX_HP", mult = 0.1 },
@@ -311,7 +312,7 @@ passive = {
 		},
 		{
 			below = 0.3,
-			name = "No More Mr. Nice!",
+			name = "No More Mr. Nice",
 			holds = true,
 			moves = { SKILL = "duskveil_umbra_skill" },
 			effects = { { op = "STATUS", status = "ATTACK_UP", amount = 0.2 } },
@@ -332,7 +333,7 @@ passive = {
 
 ## 6. The battlefield's rule
 
-`field` in a stage. It works on both sides, and Hard Mode has it too. The player reads it on the stage screen, and in battle under PAUSE.
+`field` in a stage. It works on both sides, and Hard Mode has it too. The player reads it on the stage screen, and in battle under the fighters at the start; tapping its name under PAUSE shows it again.
 
 | Field | Meaning |
 |---|---|
@@ -363,7 +364,7 @@ field = {
 	name = "Snowball Yard",
 	text = "Every 3rd round, a snowball freezes someone on each side.",
 	pulses = {
-		{ every = 3, on = "RANDOM_EACH", name = "Snowball!", effects = { { op = "STATUS", status = "FREEZE" } } },
+		{ every = 3, on = "RANDOM_EACH", name = "Snowball", effects = { { op = "STATUS", status = "FREEZE" } } },
 	},
 },
 ```

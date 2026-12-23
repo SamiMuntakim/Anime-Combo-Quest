@@ -8,6 +8,7 @@ local Store = require("../../App/Store")
 local Text = require("../../App/Text")
 
 local Gear = require(ReplicatedStorage.Shared.Data.Gear)
+local Pets = require(ReplicatedStorage.Shared.Data.Pets)
 local Raid = require(ReplicatedStorage.Shared.Meta.Domains.Raid)
 local Raids = require(ReplicatedStorage.Shared.Data.Raids)
 
@@ -25,7 +26,15 @@ function Pay.extras(payout: Raid.Payout): { { icon: string, text: string } }
 	local out = {}
 	for _, item in payout.total.gear or {} do
 		local def = Gear.byId[item.defId]
-		table.insert(out, { icon = def.slot, text = `{Gear.QUALITY[def.quality].name} gear` })
+		-- A set's name is enough beside its better kind: the cards are narrow.
+		local set, quality = if def.set then Gear.sets[def.set].name else "gear", Gear.QUALITY[def.quality].name
+		table.insert(
+			out,
+			{ icon = def.slot, text = if def.set and def.quality == "MASTERWORK" then set else `{quality} {set}` }
+		)
+	end
+	for _, petId in if Store.flag("PETS") then payout.total.pets or {} else {} do
+		table.insert(out, { icon = "PETS", text = Pets.byId[petId].name })
 	end
 	for _, id in payout.total.cosmetics or {} do
 		if not Store.profile.cosmetics[id] then

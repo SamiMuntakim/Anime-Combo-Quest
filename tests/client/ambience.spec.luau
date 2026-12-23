@@ -178,6 +178,12 @@ return function(t: any)
 			for _, id in { "wave-3", "dummy", "prologue", "something-new" } do
 				t.expect(Music.forStage(id, false)).toBe("battle")
 			end
+			-- Deep waves are in the worlds, ten in each.
+			t.expect(Music.forStage("wave-60", true)).toBe("boss")
+			t.expect(Music.forStage("wave-61", false)).toBe(Music.WORLDS[3])
+			t.expect(Music.forStage("wave-70", true)).toBe(Music.BOSSES[3])
+			t.expect(Music.forStage("wave-131", false)).toBe(Music.WORLDS[10])
+			t.expect(Music.forStage("wave-141", false)).toBe(Music.WORLDS[1])
 			-- They all play, one after the other.
 			local songs = page:module("UI/SongIds")
 			for _, id in { "s1-01", "s6-05", "s10-10", "raid-1", "event-1", "s9-01" } do

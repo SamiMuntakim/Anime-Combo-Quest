@@ -86,5 +86,5 @@ Small edits in files that belong to other systems:
 ## Known problems and open questions
 - **`limitless_frost` before `spiky_gold_warrior` wins 77.9%**, at the limit of 78%. Measure again before releasing the Warrior; lower his chase first.
 - **`iron_monk` (40.7%) and `lotus_sage` (40.8%) sit at the bottom of the Rare band** once all 26 are in. Raise Iron Monk's chase, not his Shields.
-- **The starters' Attacks have no staging**, so they strike from where they stand. Add `<id>_attack` lines in `MoveStaging.luau`.
+- The starters' Attacks run up like the mobs whose art they wear, and their Skills, Ults and chases play their own templates, since [battlelook](./battlelook.md).
 - **`client/battle` fails** at "hundreds of battles come out the same on the server": no event stage opened (`events` is 0). It fails with the old unit numbers too. Look at the event calendar and the test's clock.

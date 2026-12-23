@@ -45,6 +45,19 @@ function GearText.lines(item: Types.GearInstance, level: number?, secondary: str
 	return { line(def.main, def.main), line(item.secondary, (secondary or item.secondary) :: Types.StatId) }
 end
 
+-- What the two pieces of its set do together; nil for gear without a set.
+function GearText.set(defId: string): { name: string, text: string }?
+	local id = GearData.byId[defId].set
+	return if id then { name = GearData.sets[id].name, text = GearData.sets[id].text } else nil
+end
+
+-- "Astral weapon", or "Astral weapon, Snail Shell set"
+function GearText.kind(defId: string): string
+	local def, set = GearData.byId[defId], GearText.set(defId)
+	local kind = `{GearData.QUALITY[def.quality].name} {string.lower(def.slot)}`
+	return if set then `{kind}, {set.name} set` else kind
+end
+
 -- "ATK +8%, CRIT +3%"
 function GearText.short(item: Types.GearInstance): string
 	local parts = {}

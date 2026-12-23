@@ -116,7 +116,7 @@ function Filters.bar(
 			Position = UDim2.fromScale(0.45, 0),
 			Size = UDim2.fromScale(0.55, 1),
 			kind = "quiet",
-			icon = "SWAP",
+			icon = "SORT",
 			iconSize = 24,
 			text = state.sort,
 			textSize = Theme.SMALL,

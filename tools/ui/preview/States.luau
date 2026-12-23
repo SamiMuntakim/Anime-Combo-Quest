@@ -9,12 +9,14 @@ local AuctionData = require("../../../src/shared/Data/Auction")
 local Economy = require("../../../src/shared/Data/Economy")
 local Events = require("../../../src/shared/Meta/Domains/Events")
 local Flags = require("../../../src/shared/Meta/Flags")
+local Ftue = require("../../../src/shared/Meta/Domains/Ftue")
 local GearData = require("../../../src/shared/Data/Gear")
 local Ledger = require("../../../src/shared/Meta/Ledger")
 local Meta = require("../../../src/shared/Meta")
 local MetaFixtures = require("../../../tests/lib/MetaFixtures")
 local Profile = require("../../../src/shared/Meta/Profile")
 local StageData = require("../../../src/shared/Data/Stages")
+local Stages = require("../../../src/shared/Meta/Domains/Stages")
 local Types = require("../../../src/shared/Meta/Types")
 local Units = require("../../../src/shared/Data/Units")
 
@@ -31,7 +33,15 @@ export type State = {
 
 local States = {}
 
-States.order = { "new", "midgame", "buyer", "rich", "everything" }
+States.order = { "new", "midgame", "buyer", "rich", "everything", "first" }
+
+-- Players a certain way into the story: "at-1-3" has just won stage 1-3 with the
+-- guide still running, "at-10-10" has seen it all. They show Studio's features;
+-- "live-1-3" is the same player on a public server (Flags' `live` values).
+for _, at in { "1-1", "1-3", "1-5", "1-10", "2-2", "2-5", "2-10", "5-5", "10-10" } do
+	table.insert(States.order, `at-{at}`)
+	table.insert(States.order, `live-{at}`)
+end
 
 local STORY: { string } = {}
 for _, chapter in StageData.chapters do
@@ -76,6 +86,10 @@ local function givePets(p: Types.Profile, ctx: Types.Ctx)
 end
 
 local BUILD: { [string]: (ctx: Types.Ctx) -> Types.Profile } = {
+	-- Joins for the first time: the prologue starts by itself.
+	first = function(ctx)
+		return Profile.new(ctx.now)
+	end,
 	-- Just won the prologue: four starters, first gems, nothing cleared.
 	new = function(ctx)
 		local p = MetaFixtures.profile(ctx, { FREE_GEMS = Economy.PROLOGUE_GEMS }, Profile.STARTERS)
@@ -141,6 +155,57 @@ local BUILD: { [string]: (ctx: Types.Ctx) -> Types.Profile } = {
 		return p
 	end,
 }
+
+-- Someone who won the story up to a stage, a little of everything else to match.
+local function storyPlayer(ctx: Types.Ctx, chapter: number, index: number): Types.Profile
+	local cleared = (chapter - 1) * 10 + index
+	local far = cleared / #STORY
+	local p = MetaFixtures.profile(ctx, {
+		GOLD = 600 + cleared * 900,
+		FREE_GEMS = 120 + cleared * 14 % 900,
+		UNIT_XP = 150 + cleared * 160,
+		AWAKEN_MAT = cleared * 3 % 80,
+		GEAR_ORE = cleared * 9,
+	}, Profile.STARTERS)
+	for i = 1, math.floor(3 + far * (#Units.roster - 3)) do
+		Ledger.addUnit(p, ctx, Units.roster[i], "preview")
+	end
+	for i, unitId in p.teams.presets[1].slots do
+		p.roster[unitId].level = math.max(1, math.floor(cleared * 0.75) + 5 - i)
+		p.roster[unitId].awakening = if cleared < 10 then 0 else math.min(5, 1 + chapter // 2)
+	end
+	clearStory(p, cleared, 3)
+	-- The scenes on the way here were watched.
+	p.story.scene = chapter * 100 + index * 2
+	-- Chests are opened as they come, all but the newest chapter's.
+	for id = 1, chapter - 1 do
+		for _, chest in StageData.chapters[id].chests do
+			if Stages.chapterStars(p, id) >= chest.stars then
+				p.story.chests[Stages.chestKey(id, chest.stars)] = true
+			end
+		end
+	end
+	-- The guide moves on by itself past every stage that is won.
+	p.ftue.step = if chapter == 1 or cleared == 10 then "SUMMON" else "DONE"
+	if cleared >= 6 then
+		giveGear(p, ctx, math.min(120, cleared))
+	end
+	if cleared > 10 then
+		p.waves.best, p.waves.checkpoint = cleared - 6, (cleared - 6) // 10 * 10
+	end
+	-- They looked at everything but what this very stage opened.
+	for _, id in Ftue.NEWS do
+		if Ftue.unlocked(p, id) and Ftue.opensAt(id) ~= STORY[cleared] then
+			p.ftue.seen[id] = true
+		end
+	end
+	Meta.refresh(p, ctx)
+	local life = p.counters.life.values
+	life.SUMMONS_PERFORMED, life.UNITS_LEVELED = 10 + cleared, cleared * 2
+	life.UNITS_AWAKENED = if cleared < 10 then 0 else 4 * p.roster[Profile.STARTERS[1]].awakening
+	life.UNITS_OWNED, life.WAVES_CLEARED = 7, p.waves.best
+	return p
+end
 
 local MIDNIGHT = { "skin_yellow_flash_midnight", "frame_midnight", "trail_midnight" }
 
@@ -275,6 +340,12 @@ end
 -- `at` (UTC seconds) puts the player on another date, to see another event.
 function States.get(name: string, at: number?): State
 	local build = BUILD[name]
+	local on, chapter, index = string.match(name, "^(%a+)%-(%d+)%-(%d+)$")
+	if on == "at" or on == "live" then
+		build = function(ctx)
+			return storyPlayer(ctx, tonumber(chapter) :: number, tonumber(index) :: number)
+		end
+	end
 	assert(build, `no state "{name}". Try: {table.concat(States.order, ", ")}`)
 	local now = at or clockFor(name)
 	local ctx = MetaFixtures.ctx({ now = now })
@@ -287,10 +358,15 @@ function States.get(name: string, at: number?): State
 		playArena(profile, ctx, if name == "rich" then 1312 else 2204)
 		playAuction(profile, ctx)
 	end
+	if not on then
+		for _, id in Ftue.NEWS do
+			profile.ftue.seen[id] = Ftue.unlocked(profile, id) or nil
+		end
+	end
 	return {
 		profile = profile,
-		-- "new", "midgame" and "buyer" are what players have at launch.
-		flags = Flags.resolve(name == "everything" or name == "rich"),
+		-- "new", "midgame", "buyer" and "live-..." are what players have at launch.
+		flags = Flags.resolve(name == "everything" or name == "rich" or on == "at"),
 		passes = if name == "everything"
 			then { PASS_VIP = true, PASS_GEAR_BAG = true }
 			elseif name == "buyer" then { PASS_COMBO_SOUND = true }

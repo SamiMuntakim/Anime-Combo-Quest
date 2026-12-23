@@ -24,7 +24,7 @@ function Header.new(parent: Frame, screen: any, scope: Kit.Scope, onBack: () -> 
 	local title = Kit.plate(left, {
 		Name = "TitlePlate",
 		Position = UDim2.fromOffset(44, 8),
-		text = screen.title,
+		text = string.upper(screen.title), -- events and seasons bring their own names
 		tone = screen.tone or "blue",
 		width = math.clamp(#screen.title * 18 + 80, 200, 400),
 		height = 48,

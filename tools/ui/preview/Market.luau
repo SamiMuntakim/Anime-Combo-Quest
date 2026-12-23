@@ -9,11 +9,15 @@ local FakeServer = require("../../../tests/lib/FakeServer")
 local Gear = require("../../../src/shared/Data/Gear")
 local Types = require("../../../src/shared/Meta/Types")
 
-local Index = FakeServer.new(FakeServer.cloud()).require("Lib/AuctionIndex")
+local host = FakeServer.new(FakeServer.cloud())
+local Index = host.require("Lib/AuctionIndex")
+host.crash() -- its heartbeat would keep every tool that draws a page from ending
 
 local Market = {}
 
 local COPIES = { "yellow_flash", "lightning_avenger", "limitless_frost", "shrine_tyrant", "jade_empress" }
+
+local PLAIN = 12 -- items without a set, first in Gear.order
 
 -- 45 stalls, always the same ones.
 function Market.cards(now: number): { any }
@@ -23,7 +27,10 @@ function Market.cards(now: number): { any }
 		if i % 3 == 0 then
 			item = { kind = "COPY", id = COPIES[i // 3 % #COPIES + 1], paid = i % 2 == 0 }
 		else
-			local id = Gear.order[(i * 7 + i // 9) % #Gear.order + 1]
+			-- The last few are pieces of sets.
+			local id = if i > 40
+				then Gear.order[PLAIN + i * 5 % (#Gear.order - PLAIN) + 1]
+				else Gear.order[(i * 7 + i // 9) % PLAIN + 1]
 			local secondaries = Gear.legalSecondaries(id)
 			item = {
 				kind = "GEAR",

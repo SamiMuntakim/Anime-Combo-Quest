@@ -88,7 +88,7 @@ local ERRORS: { [string]: string } = {
 	ILLEGAL_INPUT = "We couldn't check that battle, so it didn't count. Please try again.",
 	EXTRA_INPUT = "We couldn't check that battle, so it didn't count. Please try again.",
 	-- Arena
-	ARENA_LOCKED = "Beat Stage 1-10 to enter the Arena.",
+	ARENA_LOCKED = "Beat Stage 3-4 to enter the Arena.",
 	NO_TICKETS = "No Arena tickets left today. You get 5 new ones tomorrow!",
 	NO_REVENGE = "You already answered that one.",
 	RIVAL_GONE = "That team isn't there anymore. Pick another one.",
@@ -100,9 +100,14 @@ local ERRORS: { [string]: string } = {
 	REVIVE_NOT_NEEDED = "You can start from that wave for free.",
 	REVIVE_LIMIT = "You already used 3 revives in this run.",
 	NO_REVIVE = "You don't have a revive.",
-	-- Raids
+	-- Hero Stories, Combo Trials
+	STORIES_LOCKED = "Hero Stories open after Stage 2-6.",
+	EPISODE_LOCKED = "Win the episode before this one first.",
+	EPISODE_NEEDS_HERO = "The first episode is for everyone. For the rest, this hero has to be on your team.",
 	TRIAL_LOCKED = "This set of trials opens a little later in the story.",
-	RAID_LOCKED = "Beat the last stage of Chapter 2 to join raids.",
+	-- Raids
+	RAID_LOCKED = "Beat Stage 3-8 to join raids.",
+	RAID_ULTRA_LOCKED = "You can open Ultra raids after Stage 8-5. Joining a friend's works any time!",
 	RAID_FULL = "That party is full. Join another one or start your own!",
 	RAID_GONE = "That raid isn't open anymore. Pick another one!",
 	RAID_OVER = "This raid is over. No new battles can start.",
@@ -111,7 +116,7 @@ local ERRORS: { [string]: string } = {
 	NOT_ALL_READY = "Wait until everyone is ready.",
 	NO_UNITS_LEFT = "All your units have fought in this raid. Cheer for your friends!",
 	-- Auction house
-	AUCTION_LOCKED = "Beat the last stage of Chapter 2 to open the auction house.",
+	AUCTION_LOCKED = "Beat Stage 4-4 to open the auction house.",
 	MARKET_CLOSED = "The market is taking a break. You can still collect your Gold and items.",
 	MARKET_BUSY = "The market is very busy. Try again in a minute.",
 	TRADER_TOO_NEW = "Check in on a few more days, then you can trade here.",
@@ -232,6 +237,24 @@ local RESOURCES: { [string]: string } = {
 
 function Text.resource(id: string): string
 	return RESOURCES[id] or id
+end
+
+-- What a status does, for someone who reads about it in a menu. In a battle a tap on
+-- it says more, with the real numbers (Battle/StatusTips).
+local STATUSES: { [string]: string } = {
+	BURN = "Burn: hurts at the start of every turn.",
+	POISON = "Poison: hurts every turn, and it stacks.",
+	STUN = "Stun: skips the next turn.",
+	CHARM = "Charm: skips the next turn, but still chases.",
+	FREEZE = "Freeze: loses the next turn, and the next hit shatters the ice for extra damage.",
+	SLEEP = "Sleep: can't do anything until somebody hits it.",
+	MARK = "Mark: the next chase on it hits a lot harder.",
+	SILENCE = "Silence: no Skill and no Ult.",
+	PROVOKE = "Taunt: it has to aim at whoever taunted it.",
+}
+
+function Text.status(id: string): string?
+	return STATUSES[id]
 end
 
 -- Where to get more of something: by playing, except for Paid Gems.

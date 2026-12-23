@@ -58,19 +58,23 @@ local function read(text: string): (string?, Snapshot.UnitOptions, string?)
 		return nil, {}, nil
 	end
 	local gear: { [MetaTypes.StatId]: number } = {}
+	local worn: { string } = {}
 	for i = 5, 6 do
 		local defId, level, secondary = string.match(part[i], "^([%w_]+)%.(%d+)%.([%u_]+)$")
 		if defId and Gear.byId[defId] then
+			table.insert(worn, defId)
 			for stat, amount in Gear.bonuses(defId, tonumber(level) :: number, secondary :: any) do
 				gear[stat] = (gear[stat] or 0) + amount
 			end
 		end
 	end
+	local set = Gear.setOf(worn[1], worn[2])
 	local options: Snapshot.UnitOptions = {
 		level = tonumber(part[2]) or 1,
 		awakening = tonumber(part[3]) or 0,
 		grade = tonumber(part[4]) or 0,
 		gear = gear,
+		set = if set then set.bonus else nil,
 	}
 	return part[1], options, if part[7] ~= "" then part[7] else nil
 end

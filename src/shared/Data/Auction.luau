@@ -38,12 +38,20 @@ local Auction = {
 	FLOOR = 50,
 	CEILING = 300,
 
+	SET_SHELF = "set_",
+
 	SALES_KEPT = 20, -- recent sales the suggested price comes from
 	SALES_NEEDED = 3, -- with fewer, it is just the worth
 }
 
--- What sells alike: every copy of one unit, every item of one kind.
+-- What sells alike: every copy of one unit, every item of one kind. Set pieces of one
+-- slot and quality share a shelf: looking at all gear reads every shelf, and those reads
+-- are rationed.
 function Auction.shelf(item: Goods): string
+	local gear = if item.kind == "GEAR" then Gear.byId[item.id] else nil
+	if gear and gear.set then
+		return `GEAR:{Auction.SET_SHELF}{gear.slot}_{gear.quality}`
+	end
 	return `{item.kind}:{item.id}`
 end
 

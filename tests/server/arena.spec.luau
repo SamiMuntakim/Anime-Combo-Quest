@@ -7,6 +7,9 @@ local Calendar = require("../../src/shared/Meta/Calendar")
 local Data = require("../../src/shared/Data/Arena")
 local FakeServer = require("../lib/FakeServer")
 local Fixtures = require("../lib/MetaFixtures")
+local Ftue = require("../../src/shared/Meta/Domains/Ftue")
+
+local OPENS = Ftue.opensAt("ARENA") :: string -- the stage that opens them
 
 local MODULES = {
 	["Services/CommerceService"] = { start = function() end } :: any,
@@ -28,7 +31,7 @@ end
 local function seed(cloud: any, userId: number, edit: ((any) -> ())?)
 	local data: any = Fixtures.profile(Fixtures.ctx(), { GOLD = 500 })
 	data.ftue.step = "DONE"
-	data.story.stars["s1-10"] = 1
+	data.story.stars[OPENS] = 1
 	for _, unit in data.roster do
 		unit.level = 12
 	end
@@ -257,7 +260,7 @@ return function(t)
 			server.request(player, "Session.hello")
 			local profile = server.sessions.get(player).profile
 			profile.ftue.step = "DONE"
-			profile.story.stars["s1-10"] = 1
+			profile.story.stars[OPENS] = 1
 			for i, id in Fixtures.TEAM do
 				profile.roster[id] = { level = 5, awakening = 0, grade = 0, obtainedAt = 0 }
 				profile.teams.presets[1].slots[i] = id

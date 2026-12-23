@@ -12,6 +12,7 @@ local Store = require("../../App/Store")
 local Text = require("../../App/Text")
 
 local Calendar = require(ReplicatedStorage.Shared.Meta.Calendar)
+local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
 local Protocol = require(ReplicatedStorage.Shared.Net.Protocol)
 local Raid = require(ReplicatedStorage.Shared.Meta.Domains.Raid)
 local Raids = require(ReplicatedStorage.Shared.Data.Raids)
@@ -27,11 +28,16 @@ local GAP = 8
 local CARD = Vector2.new((WIDE + GAP) // #Raids.DIFFICULTIES - GAP, 262)
 local ROW = Vector2.new(536, 42)
 
+-- Ultra is for the end of the story; joining a friend's always works.
+function Hall.canOpen(difficulty: string): boolean
+	return difficulty ~= "ULTRA" or Ftue.unlocked(Store.profile, "RAID_ULTRA")
+end
+
 -- The hardest one the player's team is ready for, or else the first.
 local function suggested(power: number): string
 	local best = Raids.DIFFICULTIES[1].id
 	for _, difficulty in Raids.DIFFICULTIES do
-		if power >= difficulty.power then
+		if power >= difficulty.power and Hall.canOpen(difficulty.id) then
 			best = difficulty.id
 		end
 	end
@@ -67,36 +73,42 @@ local function card(parent: Frame, index: number, difficulty: Raids.DifficultyDe
 	local payout = Pay.best(boss, difficulty)
 	Kit.heading(root, "UP TO", {
 		Name = "UpTo",
-		Position = UDim2.fromOffset(12, 78),
+		Position = UDim2.fromOffset(12, 74),
 		Size = UDim2.fromOffset(CARD.X - 24, 16),
 		TextSize = Theme.SMALL,
 		TextColor3 = Theme.MUTED,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	})
-	Pay.row(root, payout, 10, 98, (CARD.X - 16) // 2, 2)
+	Pay.row(root, payout, 10, 92, (CARD.X - 16) // 2, 2)
 	for i, extra in Pay.extras(payout) do
-		if i > 2 then
+		if i > 3 then
 			break
 		end
-		local y = 154 + (i - 1) * 22
-		Kit.icon(root, extra.icon, { Position = UDim2.fromOffset(12, y), Size = UDim2.fromOffset(20, 20), ZIndex = 3 })
+		local y = 146 + (i - 1) * 19
+		Kit.icon(root, extra.icon, { Position = UDim2.fromOffset(12, y), Size = UDim2.fromOffset(18, 18), ZIndex = 3 })
 		Kit.body(root, extra.text, {
 			Name = "Extra" .. i,
 			Position = UDim2.fromOffset(36, y),
-			Size = UDim2.new(1, -42, 0, 20),
+			Size = UDim2.new(1, -42, 0, 18),
 			TextSize = Theme.NOTE,
 			TextColor3 = Theme.GOLD,
 			TextYAlignment = Enum.TextYAlignment.Center,
 			fit = true,
 		})
 	end
+	local closed = not Hall.canOpen(difficulty.id)
 	Kit.button(root, {
 		Name = "Open",
 		Position = UDim2.fromOffset(10, CARD.Y - 58),
 		Size = UDim2.new(1, -20, 0, 50),
-		text = "OPEN",
+		text = if closed then "8-5" else "OPEN",
+		icon = if closed then "LOCK" else nil,
 		textSize = Theme.LABEL,
-		kind = if best then "primary" else "secondary",
+		kind = if closed then "quiet" elseif best then "primary" else "secondary",
+		enabled = not closed,
+		onDenied = function()
+			Kit.toast(Text.error("RAID_ULTRA_LOCKED"), "info")
+		end,
 		onPress = function(button)
 			Act.run(button, "Raid.create", { difficulty = difficulty.id })
 		end,

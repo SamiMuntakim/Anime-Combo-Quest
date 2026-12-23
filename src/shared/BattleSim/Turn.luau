@@ -80,6 +80,7 @@ local function makeUnit(
 		},
 		statuses = {},
 		healing = if pet then pet.team.healing else nil,
+		set = snapshot.set,
 		poisonHp = snapshot.poisonHp,
 		comboState = nil,
 		chasedThisRound = false,
@@ -203,8 +204,17 @@ function Turn.new(
 		end
 	end
 	for _, side in { state.opener, Query.other(state.opener) } do
+		for _, id in state.sides[side] do
+			local unit = state.units[id]
+			if unit.set and unit.set.shield then
+				local value = math.floor(unit.maxHp * unit.set.shield)
+				Statuses.apply(state, unit, "SHIELD", { value = value, adds = true })
+			end
+		end
+	end
+	for _, side in { state.opener, Query.other(state.opener) } do
 		local pet = pets[side]
-		if pet then
+		if pet and not pet.start.round then
 			Pets.act(state, side, pet)
 		end
 	end
@@ -249,6 +259,12 @@ local function nextActor(state: BattleState): Unit?
 			end
 			Log.emit(state, "ROUND_START", { round = state.round, order = table.clone(state.turnOrder) })
 			Field.startRound(state)
+			for _, side in { state.opener, Query.other(state.opener) } do
+				local pet = (state.options.pets or {} :: any)[side]
+				if pet and pet.start.round == state.round and #Query.living(state, side) > 0 then
+					Pets.act(state, side, pet)
+				end
+			end
 			Reactions.settle(state)
 			if checkEnd(state) then
 				return nil

@@ -76,7 +76,7 @@ function Demo.start()
 
 		won = false
 		local fight = FIGHTS[current]
-		stage:setArena(Arenas.pick(fight.stageId))
+		stage:setArena(Arenas.pick(fight.stageId), Arenas.color(fight.stageId))
 		hud.stageLabel.Text = fight.id
 		hud:setBanner(`{fight.id}  {string.upper(fight.name)}`)
 

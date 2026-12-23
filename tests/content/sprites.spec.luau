@@ -188,7 +188,8 @@ return function(t: any)
 		for _, world in Worlds do
 			for id, look in world.standIns do
 				assert(Mobs.byId[id], `{id} is no mob`)
-				assert(Mobs.byId[look.sheet], `{id} borrows from {look.sheet}, which is no mob`)
+				local lender = Mobs.byId[look.sheet] or Raids.bosses[look.sheet] -- a raid boss lends to giants
+				assert(lender, `{id} borrows from {look.sheet}, which is no mob`)
 				assert(fs.isDir(`{ROOT}/{look.sheet}`), `{look.sheet} has no sprites`)
 				known[id] = true
 			end

@@ -1,6 +1,7 @@
 --!strict
 -- The buttons around the plaza. Below: say something, the four big menus and
--- PLAY. On the left what is waiting for the player, on the right ways to play.
+-- PLAY. On the left what is waiting for the player, on the right what else there is
+-- to do: the modes share one button, so the town stays visible.
 -- Buttons exist only for screens the player can open, so a new screen shows up
 -- by itself once it is in one of the lists.
 
@@ -12,6 +13,7 @@ local Ready = require("../../App/Ready")
 local Router = require("../../App/Router")
 local Screens = require("../../Screens")
 local Store = require("../../App/Store")
+local Unlocks = require("../../App/Unlocks")
 
 local PlazaData = require(ReplicatedStorage.Shared.Data.Plaza)
 local StageData = require(ReplicatedStorage.Shared.Data.Stages)
@@ -23,7 +25,7 @@ type Destination = { id: string, text: string, icon: string, tone: string? }
 
 local MAIN: { Destination } = {
 	{ id = "Team", text = "TEAM", icon = "TEAM", tone = "blue" },
-	{ id = "Units", text = "UNITS", icon = "WEAPON", tone = "teal" },
+	{ id = "Units", text = "UNITS", icon = "UNITS", tone = "teal" },
 	{ id = "Summon", text = "SUMMON", icon = "SUMMON", tone = "pink" },
 	{ id = "Shop", text = "SHOP", icon = "SHOP", tone = "violet" },
 }
@@ -37,9 +39,7 @@ local LEFT: { Destination } = {
 local RIGHT: { Destination } = {
 	{ id = "Event", text = "Event", icon = "EVENT" },
 	{ id = "Season", text = "Season", icon = "SEASON" },
-	{ id = "Trials", text = "Trials", icon = "TRIALS" },
-	{ id = "Arena", text = "Arena", icon = "ARENA" },
-	{ id = "Raid", text = "Raid", icon = "RAID" },
+	{ id = "Modes", text = "Modes", icon = "MODES" }, -- Waves, Trials, Hero Stories, Arena, Raids, ...
 	{ id = "Pets", text = "Pets", icon = "PETS" },
 	{ id = "Auction", text = "Auction", icon = "AUCTION" },
 }
@@ -78,6 +78,16 @@ local function openList(list: { Destination }): { Destination }
 		end
 	end
 	return open
+end
+
+-- Something here has never been visited. Modes stands for everything inside it.
+local function isNew(screen: string): boolean
+	local news = Unlocks.news()
+	if not news then
+		return false
+	end
+	local tile = news.screen == "Season" or news.screen == "Event" or news.screen == "Pets" or news.screen == "Auction"
+	return news.screen == screen or (screen == "Modes" and not tile)
 end
 
 local function mainButtons(root: Frame, scope: Kit.Scope)
@@ -160,6 +170,16 @@ local function tiles(root: Frame, scope: Kit.Scope, name: string, list: { Destin
 				TextXAlignment = Enum.TextXAlignment.Center,
 				fit = true,
 			})
+			if isNew(item.id) then
+				Kit.pill(button.root, {
+					Name = "New",
+					tone = "pink",
+					text = "NEW",
+					AnchorPoint = Vector2.new(0.5, 0),
+					Position = UDim2.new(0.5, 0, 0, -18), -- above the picture
+					ZIndex = 9,
+				})
+			end
 			Kit.anchor("Home." .. item.id, button.root)
 		end
 	end

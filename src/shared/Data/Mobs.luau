@@ -21,9 +21,9 @@ local list: { MobDef } = {
 	pirate("marksman", "Penny", "Gunner", "FIRE", 560, 380, 40),
 	pirate("tempest", "Mistral", "Storm Witch", "WIND", 580, 370, 45),
 	pirate("surgeon", "Doc Brine", "Healer", "LIGHT", 600, 240, 60),
-	pirate("brute", "Knuckles", "Bruiser", "FIRE", 780, 400, 60),
+	pirate("brute", "Thump", "Bruiser", "FIRE", 780, 400, 60),
 	pirate("guard", "Dredge", "Tank", "WATER", 900, 310, 110),
-	pirate("headsman", "Cinder", "Elite Executioner", "FIRE", 1100, 370, 80, { "SKILL" }),
+	pirate("headsman", "Cinder", "Elite Axe Master", "FIRE", 1100, 370, 80, { "SKILL" }),
 	pirate("captain", "Captain Rosa", "Elite Leader", "DARK", 1250, 370, 90, { "SKILL" }),
 
 	ninja("trainee", "Pip", "Masked Trainee", "WIND", 580, 340, 50),

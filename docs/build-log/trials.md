@@ -74,7 +74,7 @@ Don't add a ninth trial to an old set: the set bonus is paid when the last unsol
 - **Small edits elsewhere:**
   - `src/shared/Meta`: `init`, `Profile`, `Types`, `Counters`, `Flags`, `Domains/Ftue`, `Domains/Loadout` (the four looks are hidden while the flag is off); `Data/Cosmetics/Earned`.
   - `src/server`: `init.server`, `Lib/AnalyticsPlan`.
-  - `src/client`: `Screens/init` (gate), `Screens/Stages/init` (button beside the tabs), `Screens/Home/Hud` (tile), `Screens/Profile/WayTo`, `App/Text` (`TRIAL_LOCKED`), `Battle/MoveText` ("only vs …" when a chance is 0), `Battle/Arenas/init` (trials use `Yard`), `UI/CosmeticLooks`.
+  - `src/client`: `Screens/init` (gate), `Screens/Stages/init` (button beside the tabs) and `Screens/Home/Hud` (tile), both replaced by the Modes page in [ux](./ux.md), which also moved the openings of the sets, `Screens/Profile/WayTo`, `App/Text` (`TRIAL_LOCKED`), `Battle/MoveText` ("only vs …" when a chance is 0), `Battle/Arenas/init` (trials use `Yard`), `UI/CosmeticLooks`.
   - Icon `TRIALS` in `tools/ui/draw_menu_icons.py`, which writes `UI/MenuIconData.luau`.
   - Test and preview servers: `tests/lib/BattleHost.luau`, `tools/ui/preview/Server.luau`.
   - Docs: design doc §3.6, `quests-and-onboarding.md`, `currency-and-sinks.md`.

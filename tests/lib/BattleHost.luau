@@ -19,6 +19,8 @@ export type Host = {
 local BattleHost = {}
 
 local PLAYER = 1
+-- Battles with a lent team: leaving one costs nothing.
+local LENT = { TRIAL = true, HERO_STORY = true }
 
 -- Page.new with real battles, from the first screen on.
 function BattleHost.page(options: Page.Options): (Page.Page, Host)
@@ -66,6 +68,9 @@ function BattleHost.install(server: any): Host
 		elseif mode.kind == "TRIAL" then
 			local trial = { stageId = live.ticket.stageId, inputs = args.inputs }
 			result = server:run(world, "Trials.settle", trial, false)
+		elseif mode.kind == "HERO_STORY" then
+			local story = { stageId = live.ticket.stageId, won = replay.won }
+			result = server:run(world, "HeroStories.settle", story, false)
 		elseif mode.kind == "RAID" then
 			settle.damage = replay.damage
 			result = server.party:settle(world, live.ticket, settle)
@@ -109,6 +114,12 @@ function BattleHost.install(server: any): Host
 					{ stageId = args.stageId, battleId = battleId },
 					false
 				)
+				elseif string.find(args.stageId, "^hero%-") then self:run(
+					world,
+					"HeroStories.begin",
+					{ stageId = args.stageId, battleId = battleId, seed = host.seed },
+					false
+				)
 				else self:run(world, "Stages.begin", { stageId = args.stageId, seed = host.seed }, false)
 			host.seed += 1
 			if result.ok then
@@ -130,7 +141,7 @@ function BattleHost.install(server: any): Host
 			BattleTickets.abandon(tickets, PLAYER, args.battleId)
 			if left and left.ticket.mode and left.ticket.mode.kind == "RAID" then
 				self.party:abandon(world, args.battleId)
-			elseif left and left.ticket.mode and left.ticket.mode.kind ~= "TRIAL" then
+			elseif left and left.ticket.mode and not LENT[left.ticket.mode.kind] then
 				self:run(world, "Arena.giveUp", { battleId = args.battleId }, false)
 			elseif left and not left.ticket.mode and not left.settled then
 				self:run(world, "Stages.leave", { stageId = left.ticket.stageId }, false)

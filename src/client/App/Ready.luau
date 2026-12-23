@@ -3,6 +3,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Screens = require("../Screens")
 local Store = require("./Store")
 
 local Auction = require(ReplicatedStorage.Shared.Meta.Domains.Auction)
@@ -15,9 +16,13 @@ local Quests = require(ReplicatedStorage.Shared.Meta.Domains.Quests)
 local Season = require(ReplicatedStorage.Shared.Meta.Domains.Season)
 local StageData = require(ReplicatedStorage.Shared.Data.Stages)
 local Stages = require(ReplicatedStorage.Shared.Meta.Domains.Stages)
+local Teams = require(ReplicatedStorage.Shared.Meta.Domains.Teams)
 local Upgrades = require(ReplicatedStorage.Shared.Meta.Upgrades)
 
 local Ready = {}
+
+-- What the hub's Modes button stands for, so it wears their dots.
+local MODES = { "Event", "Arena", "Raid" }
 
 local function any(tasks: { any }): boolean
 	for _, view in tasks do
@@ -69,6 +74,14 @@ local CHECKS: { [string]: (p: any, ctx: any) -> boolean } = {
 	Auction = function(p, ctx)
 		return Auction.waiting(p, ctx.now)
 	end,
+	Modes = function()
+		for _, id in MODES do
+			if Screens.canOpen(id) and Ready.check(id) then
+				return true
+			end
+		end
+		return false
+	end,
 	Inbox = function(p)
 		for _, item in p.commerce.inbox do
 			if item.reward or item.skuId then
@@ -98,8 +111,9 @@ local CHECKS: { [string]: (p: any, ctx: any) -> boolean } = {
 		if not Ftue.unlocked(p, "AWAKEN") then
 			return false
 		end
-		for unitId in p.roster do
-			if Upgrades.canAwaken(p, unitId) then
+		-- Only the team's: with Shards saved up nearly every unit could be awakened.
+		for _, unitId in Teams.active(p).slots do
+			if p.roster[unitId] and Upgrades.canAwaken(p, unitId) then
 				return true
 			end
 		end

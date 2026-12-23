@@ -4,6 +4,7 @@
 -- every size and position here is an even number.
 
 local PixelText = require("./PixelText")
+local Worlds = require("./Worlds")
 
 local Theme = {}
 
@@ -197,6 +198,16 @@ Theme.STATUS = STATUS
 
 local rgb = Color3.fromRGB
 
+local function toRgb(color: { number }): Color3
+	return rgb(color[1], color[2], color[3])
+end
+for _, world in Worlds do
+	for id, style in world.styles or {} do
+		local main, dark = toRgb(style.main), toRgb(style.dark)
+		STYLES[id] = { main = main, dark = dark, burst = { main, main:Lerp(Color3.new(1, 1, 1), 0.6), dark } }
+	end
+end
+
 Theme.TEXT = rgb(255, 255, 255)
 Theme.OUTLINE = rgb(21, 10, 30)
 Theme.DAMAGE = rgb(255, 255, 255)
@@ -245,6 +256,11 @@ end
 
 function Theme.selectedSkin(color: Color3): Skin
 	return skin(color:Lerp(Color3.new(), 0.15), color, rgb(90, 36, 80), rgb(70, 28, 66))
+end
+
+-- A name as the battle calls it out: "BEHIND ME!". Some names end with their own mark.
+function Theme.shout(name: string): string
+	return string.upper(name) .. (if string.find(name, "[!?.]$") then "" else "!")
 end
 
 -- `TextSize` picks a whole multiple of the pixel font: up to 22 is 1x, up to 37 is 2x.

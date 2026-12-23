@@ -14,6 +14,7 @@ local Router = require("../App/Router")
 local Screens = require("../Screens")
 local Store = require("../App/Store")
 local Story = require("../App/Story")
+local Unlocks = require("../App/Unlocks")
 local Waves = require("@self/Waves")
 
 local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
@@ -70,7 +71,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			Kit.tabs(tabs, {
 				tabs = list,
 				selected = open,
-				tabWidth = 168,
+				tabWidth = if #list > 2 then 150 else 160,
 				onSelect = function(id: string)
 					if id == "waves" then
 						choose(Info.wave())
@@ -83,29 +84,35 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			})
 		end
 
+		-- At the end of the row: everything that isn't on this screen.
+		if Screens.canOpen("Modes") then
+			Kit.button(tabs, {
+				Name = "Modes",
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.fromOffset(588, 2),
+				Size = UDim2.fromOffset(if #list > 2 then 120 else 156, 42),
+				kind = "secondary",
+				icon = "MODES",
+				iconSize = 28,
+				text = if #list > 2 then "MODES" else "ALL MODES",
+				textSize = Kit.Theme.SMALL,
+				onPress = function()
+					Router.open("Modes")
+				end,
+			})
+		end
+
 		if open == "waves" then
+			Unlocks.visit("WAVES")
 			Waves.draw(place, chosen.id, choose)
 		elseif open == "event" and event then
 			EventRoad.draw(place, event, chosen.id, choose)
 		else
 			local chapter = StageData.chapterOf(chosen)
-			Map.draw(place, chapter, chosen.id, choose)
-			if Screens.canOpen("Trials") then
-				Kit.button(tabs, {
-					Name = "Trials",
-					-- At the end of the row; only the picture when there are three tabs.
-					AnchorPoint = Vector2.new(1, 0),
-					Position = UDim2.fromOffset(588, 2),
-					Size = UDim2.fromOffset(if #list > 2 then 56 else 200, 42),
-					kind = "secondary",
-					icon = "TRIALS",
-					text = if #list > 2 then "" else "COMBO TRIALS",
-					textSize = Kit.Theme.SMALL,
-					onPress = function()
-						Router.open("Trials")
-					end,
-				})
+			if chapter.hard then
+				Unlocks.visit("HARD_MODE")
 			end
+			Map.draw(place, chapter, chosen.id, choose)
 			-- The first look at a new chapter.
 			task.spawn(Story.tell, StoryRules.opening(p, chapter))
 		end

@@ -2,8 +2,9 @@
 -- Promo codes. Server only, so nobody can read them out of the client.
 --
 -- `id` is the code itself in capitals. It works from `firstDay` (left out: from
--- the start) through `lastDay`, both UTC; before that nobody is told it exists. Keep an expired code in this list for at
--- least 28 days after its last day: the gem limit looks its reward up again.
+-- the start) through `lastDay`, both UTC; before that nobody is told it exists.
+-- Keep an expired code in this list for at least 28 days after its last day: the
+-- gem limit looks its reward up again.
 
 local list: { any } = {
 	-- The public test and the first months.

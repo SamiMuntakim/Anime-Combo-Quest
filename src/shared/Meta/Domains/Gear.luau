@@ -71,8 +71,38 @@ local function unequip(p: Profile, _ctx: Ctx, args: any): Result
 	return { ok = true, data = {} }
 end
 
--- The items that would give the unit the most power, without taking anything
--- another unit is wearing.
+-- What equipBest thinks a set is worth: about as much as its bonus really is, which the
+-- power number doesn't show.
+local SET_WORTH = 1.015
+
+-- The strongest free item for each slot, and the strongest of each set.
+local function candidates(p: Profile, unitId: string, slot: string, wearers: { [string]: string }): { string }
+	local best: { [string]: { uid: string, power: number } } = {}
+	local current = worn(p.roster[unitId], slot)
+	for _, uid in Table.sortedKeys(p.gear) do
+		local def = GearData.byId[p.gear[uid].defId]
+		if def.slot == slot and (wearers[uid] == nil or wearers[uid] == unitId) then
+			local power = Snapshot.unitPower(p, unitId, if slot == "WEAPON" then { weapon = uid } else { charm = uid })
+			for _, key in { "", def.set or "" } do
+				-- What it wears already wins a draw.
+				local known = best[key]
+				if not known or power > known.power or (power == known.power and uid == current) then
+					best[key] = { uid = uid, power = power }
+				end
+			end
+		end
+	end
+	local out: { string } = {}
+	for _, key in Table.sortedKeys(best) do
+		if not table.find(out, best[key].uid) then
+			table.insert(out, best[key].uid)
+		end
+	end
+	return out
+end
+
+-- The items that would make the unit the strongest, without taking anything another unit
+-- is wearing.
 local function equipBest(p: Profile, _ctx: Ctx, args: any): Result
 	local unitId: string = args.unitId
 	local unit = p.roster[unitId]
@@ -81,18 +111,22 @@ local function equipBest(p: Profile, _ctx: Ctx, args: any): Result
 	end
 	local wearers = Gear.wearers(p)
 	local before = { unit.weapon, unit.charm }
-	for _, slot in { "WEAPON", "CHARM" } do
-		local bestUid, bestPower = worn(unit, slot), Snapshot.unitPower(p, unitId)
-		for _, uid in Table.sortedKeys(p.gear) do
-			if GearData.byId[p.gear[uid].defId].slot == slot and (wearers[uid] == nil or wearers[uid] == unitId) then
-				local power =
-					Snapshot.unitPower(p, unitId, if slot == "WEAPON" then { weapon = uid } else { charm = uid })
-				if power > bestPower then
-					bestUid, bestPower = uid, power
-				end
+	local weapons: { string } = candidates(p, unitId, "WEAPON", wearers)
+	local charms: { string } = candidates(p, unitId, "CHARM", wearers)
+	local most = -1
+	for _, weapon: string in if #weapons > 0 then weapons else { "" } do
+		for _, charm: string in if #charms > 0 then charms else { "" } do
+			local worth = Snapshot.unitPower(p, unitId, { weapon = weapon, charm = charm })
+			if weapon ~= "" and charm ~= "" and GearData.setOf(p.gear[weapon].defId, p.gear[charm].defId) then
+				worth *= SET_WORTH
+			end
+			local same = weapon == (before[1] or "") and charm == (before[2] or "")
+			if worth > most or (worth == most and same) then
+				most = worth
+				unit.weapon = if weapon ~= "" then weapon else nil
+				unit.charm = if charm ~= "" then charm else nil
 			end
 		end
-		wear(unit, slot, bestUid)
 	end
 	return {
 		ok = true,

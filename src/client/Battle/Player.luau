@@ -37,6 +37,7 @@ export type Beat = {
 	template: string,
 	moveId: string?,
 	clip: MoveClip.Clip?, -- the caster's own animation for this move, if it has one
+	staging: MoveStaging.Staging,
 	hits: { Event },
 	after: { Event },
 	dodges: { Event },
@@ -44,7 +45,14 @@ export type Beat = {
 	hp: { [string]: number }, -- of everyone it touched, once it is over
 }
 
-type Shot = { a: Actor.Actor, b: Actor.Actor?, zoom: number }
+-- `aside`: beside the middle of the screen, clear of the big words there.
+type Shot = { a: Actor.Actor, b: Actor.Actor?, zoom: number, aside: boolean? }
+
+local ASIDE = 205 -- canvas pixels
+-- Half as wide as a bar, less what may stick under a button; and how much may from below.
+local BAR_HALF, BAR_SLACK = 46, 8
+local CALLOUT = 18
+local BAR_WIDTH = 124
 
 local Player = {}
 Player.__index = Player
@@ -64,6 +72,7 @@ export type Player = typeof(setmetatable(
 		skip: boolean,
 		combo: number,
 		lastCaster: Actor.Actor?,
+		hitting: Actor.Actor?, -- whom the move playing now is aimed at
 		immuneAt: { [Actor.Actor]: number }, -- when IMMUNE was last said over a unit
 		favored: string?, -- whose passive just went off in this move, for the healing that follows
 		clones: { Actor.Actor },
@@ -105,11 +114,14 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 		skip = false,
 		combo = 0,
 		lastCaster = nil :: Actor.Actor?,
+		hitting = nil :: Actor.Actor?,
 		immuneAt = {},
 		favored = nil :: string?,
 		clones = {},
 		tallies = {},
-		callouts = Callouts.new(clock, stage),
+		callouts = Callouts.new(clock, stage, function(x, half)
+			return hud:floor(x, half, true)
+		end),
 		links = 0,
 		onEnd = nil :: ((boolean) -> boolean)?,
 		onPassive = nil :: ((unitId: string) -> ())?,
@@ -127,6 +139,7 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 			pet:update()
 		end
 		self:aimCamera()
+		self:clearBars()
 		self.callouts:update()
 	end)
 	-- Units spread out on wider screens, so follow the screen when it changes.
@@ -158,11 +171,34 @@ function Player.aimCamera(self: Player)
 		return
 	end
 	local center, zoom = shot.a.pos, shot.zoom
+	if shot.aside then
+		center += Vector2.new(shot.a.facing * ASIDE / zoom, 0)
+	end
 	if shot.b then
 		center = center:Lerp(shot.b.pos, 0.4)
 		zoom = math.min(zoom, Theme.CANVAS.X / (math.abs(shot.a.pos.X - shot.b.pos.X) + 280))
 	end
 	self.stage:look(center - Vector2.new(0, 60), zoom)
+end
+
+-- Close shots push the fighters' health bars under the buttons: those come down to where
+-- they can be read, with room for one callout above.
+function Player.clearBars(self: Player)
+	local stage, zoom = self.stage, self.stage.view.zoom
+	local hitting = self.hitting
+	for _, actor in self.actors do
+		local close = false
+		if hitting and actor == self.lastCaster and actor ~= hitting then
+			local apart = actor.pos - hitting.pos
+			close = math.abs(apart.X) < BAR_WIDTH and math.abs(apart.Y) < 60 and (actor.pos - actor.home).Magnitude > 20
+		end
+		actor:setClose(close)
+		if actor.overlay.Visible then
+			local at = stage:toScreen(actor:barTop())
+			local floor = self.hud:floor(at.X, BAR_HALF * zoom)
+			actor:lowerBar(if at.Y < floor - BAR_SLACK then (floor + CALLOUT - at.Y) / zoom else 0)
+		end
+	end
 end
 
 -- Floating words over a unit.
@@ -326,7 +362,8 @@ function Player.finalBlow(self: Player, actor: Actor.Actor)
 	if self.skip then
 		return
 	end
-	self.shot = { a = actor, b = nil, zoom = 1.7 }
+	-- When the enemies win, the one who did it stays in the picture.
+	self.shot = if actor.info.side == "B" then { a = actor, b = nil, zoom = 1.7 } else nil
 	self.fx:screenFlash(Color3.new(1, 1, 1), 0.35, 0.12)
 	self.clock:hitstop(0.12)
 	self.clock:slowMotion(0.22, 1.5)
@@ -395,6 +432,7 @@ function Player.applyHit(self: Player, beat: Beat?, e: Event)
 	if target == beat.primary then
 		self.combo += 1
 		self.hud:setCombo(self.combo)
+		self.callouts:update() -- a hitstop may hold everything right now
 	end
 	if self.onHit then
 		self.onHit(beat.caster, target, e, self.combo)
@@ -531,7 +569,7 @@ end
 function Player.setupUnits(self: Player, units: { Event }, pets: { [string]: Pet.Info })
 	self:clearPets()
 	self.stage:clearWorld()
-	self.shot, self.finalHit = nil, nil
+	self.shot, self.finalHit, self.hitting = nil, nil, nil
 	table.clear(self.actors)
 	table.clear(self.immuneAt)
 	table.clear(self.clones)
@@ -564,7 +602,7 @@ function Player.playPet(self: Player, e: Event, rest: { Event })
 	pet:hop()
 	self.sfx:play("dash")
 	-- A pet has a place for words over it, just like a unit.
-	self:callout(pet :: any, string.upper(e.name) .. "!", Theme.GOLD)
+	self:callout(pet :: any, Theme.shout(e.name), Theme.GOLD)
 	self:pause(0.4)
 	local struck = false
 	for _, result in rest do
@@ -703,13 +741,13 @@ function Player.handle(self: Player, e: Event)
 		local actor = self.actors[e.unit]
 		actor:setForm(e.form)
 		self.hud:setForm(e.unit, e.form)
-		self:callout(actor, string.upper(e.name) .. "!", actor.style.main)
+		self:callout(actor, Theme.shout(e.name), actor.style.main)
 	elseif t == "FORM_ENDED" then
 		self:playRevert(self.actors[e.unit])
 	elseif t == "HIT_LANDED" or t == "GUARD_REDIRECT" then
 		self:looseHit(e)
 	elseif t == "FIELD_TRIGGERED" then
-		self.hud:setTitle(string.upper(e.name) .. "!", Theme.MINT)
+		self.hud:setTitle(Theme.shout(e.name), Theme.MINT)
 		self.hud:flashField()
 		self.sfx:play("field")
 		self.fx:screenFlash(Theme.MINT, 0.2, 0.4)
@@ -720,9 +758,9 @@ function Player.handle(self: Player, e: Event)
 		self:pause(0.7)
 	elseif t == "PHASE_STARTED" then
 		local actor = self.actors[e.unit]
-		self.shot = { a = actor, b = nil, zoom = 1.35 }
+		self.shot = { a = actor, b = nil, zoom = 1.2, aside = true }
 		self.hud:hideCombo()
-		self.hud:setTitle(string.upper(e.name) .. "!", Theme.HP_ENEMY:Lerp(Theme.GOLD, 0.35))
+		self.hud:setTitle(Theme.shout(e.name), Theme.HP_ENEMY:Lerp(Theme.GOLD, 0.35), ASIDE - 80)
 		self.sfx:play("phase")
 		self.stage:shake(8)
 		self.fx:screenFlash(actor.style.main, 0.3, 0.35)
@@ -760,7 +798,7 @@ function Player.handle(self: Player, e: Event)
 		end
 	elseif t == "PASSIVE_TRIGGERED" then
 		self.favored = e.unit
-		self:callout(self.actors[e.unit], string.upper(e.name) .. "!", Theme.GOLD)
+		self:callout(self.actors[e.unit], Theme.shout(e.name), Theme.GOLD)
 		if self.onPassive then
 			self.onPassive(e.unit)
 		end
@@ -852,10 +890,39 @@ local function moveName(moveId: string?): (string, string)
 	return moveId or "?", "MELEE_DASH_STRIKE"
 end
 
+local NO_STAGING: MoveStaging.Staging = {}
+-- A move that hits nobody has nowhere to run to.
+local STAY: MoveStaging.Staging = { dim = 0.3 }
+
+-- How a move is staged: its own entry, else the one of whoever the art is from. Borrowed
+-- sheets know one or two moves, so their attack stands in for the rest.
+local function stagingOf(move: any, sheet: Sprites.Sheet?, hits: boolean): MoveStaging.Staging
+	local staging = if move then MoveStaging[move.id] else nil
+	if staging or not move or not sheet then
+		return staging or NO_STAGING
+	end
+	local owner = MoveStaging[`{sheet.sheetId}_{string.lower(move.slot)}`]
+		or MoveStaging[`{sheet.sheetId}_attack`]
+		or NO_STAGING
+	return if hits or not (owner.dashIn or owner.travel) then owner else STAY
+end
+
+-- The clip for a move, or nil if a template plays it: one asked for by its staging, or
+-- the move's own where the borrowed art has nothing drawn for that part of the kit.
+local function clipOf(move: any, sheet: Sprites.Sheet?, staging: MoveStaging.Staging): MoveClip.Clip?
+	if not move or not sheet or staging.template then
+		return nil
+	end
+	local slot = staging.clip or move.slot
+	if move.template and not sheet.drawn[slot] and not MoveStaging[move.id] then
+		return nil
+	end
+	return sheet.moves[slot]
+end
+
 -- Some moves show their name on their own artwork.
-local function hasTitle(moveId: string?): boolean
-	local staging = if moveId then MoveStaging[moveId] else nil
-	for _, placement in if staging then staging.effects or {} else {} do
+local function hasTitle(beat: Beat): boolean
+	for _, placement in beat.staging.effects or {} do
 		if placement.titled then
 			return true
 		end
@@ -869,15 +936,21 @@ function Player.buildBeat(self: Player, start: Event, rest: { Event }): Beat
 	local name, template = moveName(start.moveId)
 	local move = if start.moveId then Moves[start.moveId] else nil
 	local sheet = self.actors[casterId].sprite
+	local hits = false
+	for _, e in rest do
+		hits = hits or e.type == "HIT_LANDED" or e.type == "MOVE_DODGED"
+	end
+	local staging = stagingOf(move, sheet, hits)
 	local beat: Beat = {
 		kind = start.type,
 		caster = self.actors[casterId],
 		primary = self.actors[primaryId],
 		targets = {},
 		moveName = name,
-		template = template,
+		template = staging.template or template,
 		moveId = start.moveId,
-		clip = if sheet and move then sheet.moves[move.slot] else nil,
+		clip = clipOf(move, sheet, staging),
+		staging = staging,
 		hits = {},
 		after = {},
 		dodges = {},
@@ -928,8 +1001,7 @@ end
 -- Moves that fill the screen need the whole arena.
 function Player.frameBeat(self: Player, beat: Beat)
 	local fills = #beat.targets > 1 or #beat.hits == 0
-	local staging = if beat.moveId then MoveStaging[beat.moveId] else nil
-	for _, placement in if staging then staging.effects or {} else {} do
+	for _, placement in beat.staging.effects or {} do
 		fills = fills or placement.at == "SCREEN"
 	end
 	if fills then
@@ -953,13 +1025,13 @@ function Player.playBeat(self: Player, beat: Beat)
 		if move and move.slot == "ULT" then
 			self.sfx:play("ult")
 		end
-		if not (beat.clip and not self.skip and hasTitle(beat.moveId)) then
+		if not (beat.clip and not self.skip and hasTitle(beat)) then
 			self:callout(beat.caster, beat.moveName)
 		end
 	elseif beat.kind == "CHASE_TRIGGERED" then
 		self.links += 1
 		self.sfx:play("chase", Sfx.link(self.links))
-		self.hud:setBanner(`{string.upper(beat.caster.info.name)}  >>  {string.upper(beat.moveName)}!`)
+		self.hud:setBanner(`{string.upper(beat.caster.info.name)}  >>  {Theme.shout(beat.moveName)}`)
 	elseif beat.kind == "COUNTERATTACK_TRIGGERED" then
 		self:callout(beat.caster, "COUNTER!", Theme.STATUS.COUNTERATTACK.color, "COUNTERATTACK")
 	end
@@ -979,7 +1051,9 @@ function Player.playBeat(self: Player, beat: Beat)
 		self.clock:wait(0.12)
 		return
 	end
+	self.hitting = if #beat.hits > 0 then beat.primary else nil
 	Templates.play(self, beat)
+	self.hitting = nil
 	self:closeTallies()
 end
 

@@ -31,8 +31,8 @@ return function(t)
 
 	t.describe("Roster", function()
 		t.it("charges the documented total from level 1 to 30", function()
-			t.expect(Upgrades.levelCost(1, 29)).toEqual({ UNIT_XP = 2465, GOLD = 4930 })
-			local p, ctx = setup({ GOLD = 4930, UNIT_XP = 2465 })
+			t.expect(Upgrades.levelCost(1, 29)).toEqual({ UNIT_XP = 7325, GOLD = 19110 })
+			local p, ctx = setup({ GOLD = 19110, UNIT_XP = 7325 })
 			t.expect(Upgrades.affordableLevels(p, "yellow_flash")).toBe(29)
 			t.expect((Meta.run(p, ctx, "Roster.levelUp", { unitId = "yellow_flash", levels = 29 }, true)).ok).toBe(true)
 			t.expect(p.roster.yellow_flash.level).toBe(30)
@@ -76,14 +76,16 @@ return function(t)
 			fails(p, ctx, "Roster.levelUp", { unitId = "yellow_flash", levels = 1 }, "MAX_LEVEL")
 		end)
 
-		t.it("asks more for every level, and clearly more from 30 on", function()
+		t.it("asks more for every level, and clearly more from LEVEL_LATE on", function()
 			for _, resource in { "UNIT_XP", "GOLD" } do
 				for level = 1, 78 do
 					local now, later =
 						Upgrades.levelCost(level, 1)[resource], Upgrades.levelCost(level + 1, 1)[resource]
 					t.expect(later > now).toBe(true)
 				end
-				t.expect(Upgrades.levelCost(30, 1)[resource] > 3 * Upgrades.levelCost(29, 1)[resource]).toBe(true)
+				local late = Economy.LEVEL_LATE
+				t.expect(Upgrades.levelCost(late, 1)[resource] > 3 * Upgrades.levelCost(late - 1, 1)[resource])
+					.toBe(true)
 			end
 		end)
 

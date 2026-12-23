@@ -1,6 +1,8 @@
 # Progression for ten chapters
 
 > **Date:** 2026-12-22 · **State:** built headlessly, looked at in desktop renders, never run in Studio · **Design doc:** [progression-gear-pets.md](../01-gameplay/progression-gear-pets.md), [currency-and-sinks.md](../04-economy-and-liveops/currency-and-sinks.md)
+>
+> **Replaced since:** late level costs start at level 22, awakening costs 25/100/250/350/450 Shards, and the stages have other `hp` and `atk`. The days, Gold and levels measured below are from before that; the current ones are in [balance](./balance.md).
 
 ## What it is
 The power curve that carries the story from 2 to 10 chapters over about 40 to 50 days. The story raises the level cap from 30 to 80, units awaken up to 5 times, gear has a fourth quality (`ASTRAL`), raids a fourth difficulty (`ULTRA`), and Infinite Waves stay winnable past 60. Chapters 3 to 10 have their real power, enemy levels and rewards, but placeholder enemies and texts.

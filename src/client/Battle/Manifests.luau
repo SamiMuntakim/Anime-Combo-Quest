@@ -1,13 +1,15 @@
 --!strict
 -- Which art a unit is drawn with (docs/CONTRACTS.md §7). Most units have their
--- own sheet in SpriteData, named by their visualManifestId. Three kinds borrow a
--- recoloured mob sheet instead: the enemies of later worlds (Battle/Worlds), units
--- whose art isn't drawn yet, and units whose art the live config has switched off
+-- own sheet in SpriteData, named by their visualManifestId. Some borrow a recoloured
+-- one instead: the enemies of later worlds (Battle/Worlds) and the later raid bosses
+-- (RaidLooks), units whose art isn't drawn yet, and units whose art the live config has switched off
 -- (`disabledArt`), which works without a new release.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Units = require(ReplicatedStorage.Shared.Data.Units)
+
+local RaidLooks = require("./RaidLooks")
 local Worlds = require("./Worlds")
 
 export type Recolor = { hue: number, saturation: number, value: number, keepSkin: boolean }
@@ -46,14 +48,22 @@ local UPCOMING: { [string]: Manifest } = {
 	hairpin_healer = borrow("redwake_marksman", 10, 0.85, 1.25),
 }
 
-for _, world in Worlds do
-	for mobId, look in world.standIns do
-		local keepSkin = look.keepSkin ~= false
-		STAND_INS[mobId] = {
+local function wear(looks: { [string]: any })
+	for id, look in looks do
+		STAND_INS[id] = {
 			sheet = look.sheet,
-			recolor = { hue = look.hue, saturation = look.saturation, value = look.value, keepSkin = keepSkin },
+			recolor = {
+				hue = look.hue,
+				saturation = look.saturation,
+				value = look.value,
+				keepSkin = look.keepSkin ~= false,
+			},
 		}
 	end
+end
+wear(RaidLooks)
+for _, world in Worlds do
+	wear(world.standIns)
 end
 
 -- For switched-off art: a grey stranger, one per element.

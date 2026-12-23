@@ -204,6 +204,16 @@ export type Form = {
 	kit: Kit,
 }
 
+-- What two pieces of gear of one set add (Data/Gear). One of these, not all.
+export type SetBonus = {
+	chase: number?, -- chases do this much more for each link: twice as much on the second
+	shield: number?, -- starts with a Shield of this share of max HP, on top of any other
+	healing: number?, -- its heals are this much bigger
+	early: { rounds: number, bonus: number }?, -- more damage in the first rounds
+	versus: { statuses: { StatusId }, bonus: number }?, -- more damage to a target with any of these
+	ult: number?, -- its Ult's damage, heals and shields
+}
+
 -- Fully resolved unit going into a battle (level, gear, awakening already applied).
 export type UnitSnapshot = {
 	defId: string,
@@ -213,6 +223,7 @@ export type UnitSnapshot = {
 	kit: Kit,
 	passive: PassiveDef?,
 	form: Form?,
+	set: SetBonus?,
 	-- Raid bosses, whose HP belongs to several battles at once.
 	startHp: number?, -- HP it has left; default all of it
 	poisonHp: number?, -- Poison takes its share of this instead of max HP
@@ -220,6 +231,9 @@ export type UnitSnapshot = {
 
 -- Index = formation slot (1..4) = turn order.
 export type TeamSnapshot = { UnitSnapshot }
+
+-- Who a pet's act lands on. FRONT_ENEMY is the first enemy standing in the front row.
+export type PetTarget = "ALLIES" | "FRONT_ALLIES" | "ENEMIES" | "FRONT_ENEMIES" | "FRONT_ENEMY"
 
 -- A pet helps one side: a small bonus for the whole team, and one act as the
 -- battle starts. It isn't a unit, so nothing can target or hurt it.
@@ -232,8 +246,8 @@ export type PetSnapshot = {
 	-- every heal the team gets bigger.
 	team: { hp: number?, atk: number?, def: number?, critRate: number?, healing: number? },
 	-- `on` picks who `effects` land on, one after the other. DAMAGE uses the
-	-- team's average ATK.
-	start: { name: string, on: "ALLIES" | "FRONT_ENEMIES" | "ENEMIES", effects: { Effect } },
+	-- team's average ATK. With `round` it waits until that round begins.
+	start: { name: string, on: PetTarget, effects: { Effect }, round: number? },
 }
 
 -- Who a field's pulse lands on. *_EACH: one unit of each side.
@@ -287,6 +301,7 @@ export type Unit = {
 	cooldowns: { [ActionSlot]: number }, -- ATTACK is always 0
 	statuses: { [StatusId]: StatusInstance },
 	healing: number?, -- share added to every heal it gets, from the team's pet
+	set: SetBonus?,
 	poisonHp: number?, -- see UnitSnapshot
 	comboState: ComboState?,
 	chasedThisRound: boolean, -- as often as it may

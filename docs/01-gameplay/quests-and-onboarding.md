@@ -40,33 +40,46 @@ The steps are in `Meta/Domains/Ftue.luau`. The guide only points: it works out f
 | **6:00** | Team screen, then the first mid-boss, 1-5 | A new order makes a longer chain | 100 Gems, 10 Awakening Shards |
 | **8:00** | 1-6, wear the new gear, 1-7, 1-8 | Gear | First weapon and charm |
 | **12:00** | First awakening, then the captain, 1-10 | Shards from 1-5 and 1-8 pay for exactly one | 500 Gems, a refined weapon |
-| **15:00+** | Quests, then the new world | | Duskveil Village, Hard Mode and Infinite Waves open together |
+| **15:00+** | Quests, then the new world | | Duskveil Village and Infinite Waves open |
 
 ### 3.2 When Features Open — built
-From `Ftue.unlocked`. A locked feature stays hidden until one stage before it opens. A feature behind a flag also needs that flag.
+From `Ftue.UNLOCKS` (`Meta/Domains/Ftue.luau`); the trial sets' stages are in `Data/Trials.luau`, the Waves' and the first Hard Mode's in `Data/Stages.luau`. One new thing at a time, and one every few stages. A locked feature stays hidden until one stage before it opens, except that the Modes page shows the next one and the story map puts its picture on the stage that opens it. A feature behind a flag also needs that flag, and is never promised without it.
 
-| After | Opens |
-|---|---|
-| Always | Hub |
-| First fight | Story, Summon, Team, Units, Shop, Check-in, Codes, Best players |
-| 1-1 | Leveling, Quests |
-| 1-5 | Events, Season Pass, Combo Trials set 1 |
-| 1-6 | Gear |
-| 1-8 | Gear upgrades, Awakening |
-| 1-10 | Chapter 2, Hard Mode of chapter 1, Infinite Waves, Arena, Combo Trials set 2 |
-| 2-5 | Pets, Combo Trials set 3 |
-| 2-10 | Hard Mode of chapter 2, Raids, Auction House, Combo Trials set 4 |
-| 3-5 | Combo Trials set 5 |
+| After | Opens | Live today |
+|---|---|---|
+| Always | Hub | yes |
+| First fight | Story, Summon, Team, Units, Shop, Check-in, Codes, Best players | yes |
+| 1-1 | Leveling, Quests | yes |
+| 1-5 | Events, while one is on | no |
+| 1-6 | Gear | yes |
+| 1-8 | Gear upgrades, Awakening | yes |
+| 1-10 | World 2, Infinite Waves, the Modes page | yes |
+| 2-2 | Combo Trials set 1 | yes |
+| 2-4 | Hard Mode of chapter 1 | yes |
+| 2-6 | Hero Stories | yes |
+| 2-8 | Pets | no |
+| 3-2 | Season Pass | no |
+| 3-4 | Arena | no |
+| 3-6 | Combo Trials set 2 | yes |
+| 3-8 | Raids | no |
+| 4-4 | Auction House | no |
+| 4-7 | Combo Trials set 3 | yes |
+| 5-7 | Combo Trials set 4 | yes |
+| 6-6 | Combo Trials set 5 | yes |
+| 8-5 | Opening Ultra raids (joining one always works) | no |
+| Each chapter's last boss | The next world, a higher level cap (chapters 2–10), Hard Mode of that chapter (2–10). With the cap of chapter 4 the fourth awakening, of chapter 7 the fifth | yes |
+
+**One introduction each.** What the guide (3.1) doesn't cover is introduced by one sentence, in `client/App/Unlocks.luau`: on the results of the win that opened it, with SHOW ME, or on the page that ends a chapter. After that a NEW tag leads there from the hub until it is visited (`ftue.seen` in the save, action `Ftue.visit`). There is never more than one NEW tag, also for someone who comes back to five new things.
 
 ### 3.3 Quests — built
 All in `Data/Quests.luau`. Progress starts counting when the day or week does, whether or not the screen was opened.
 - **Daily:** 5 small quests, the same for everyone, from 10 sets in turn. Any 3 finish the day. Quests about waves are swapped for story quests until waves open.
 - **Weekly:** 5 longer quests from 6 sets. Any 3 finish the week. Most quest Gems are here, so a missed day costs little.
-- **Achievements:** one-time goals in steps (battles, story, bosses, flawless and quick wins, combos, chases, units, levels, stars, gear, awakenings, best wave, Arena, Raids, days, pets). Star goals go up to all 600 stars of ten chapters and their Hard Mode.
+- **Achievements:** one-time goals in steps (battles, story, bosses, flawless and quick wins, combos, chases, units, levels, stars, gear, awakenings, best wave, Arena, Raids, days, pets, Hero Stories). Star goals go up to all 600 stars of ten chapters and their Hard Mode.
 - **Main goal:** the guide (3.1) and the PLAY button, which always leads to the next stage.
 
 ### 3.4 What Quests Can Count — built
-`Meta/Counters.luau` is the only list. Every counter exists for the day, week, event, season and lifetime, so a new quest is one line of data: `BATTLES_WON`, `CHASES_TRIGGERED`, `MAX_COMBO_REACHED`, `NON_CHAIN_WINS`, `UNITS_LEVELED`, `UNITS_AWAKENED`, `GEAR_UPGRADED`, `UPGRADES_DONE`, `SUMMONS_PERFORMED`, `UNITS_OWNED`, `STORY_CLEARED`, `STARS_EARNED`, `WAVES_CLEARED`, `BEST_WAVE`, `TEAM_TESTED`, `DAYS_PLAYED`, `GOLD_SPENT`, `PETS_FOUND`, `ARENA_WON`, `REPEAT_WINS`, `RAIDS_WON`, `RAIDS_TOGETHER`, `TRIALS_SOLVED` (different ones), `TRIAL_WINS`, and for wins in Story, Waves and events `FLAWLESS_WINS`, `QUICK_WINS` (5 rounds), `BIG_COMBO_WINS` (10 hits), `BOSS_WINS` and `EVENT_WINS`.
+`Meta/Counters.luau` is the only list. Every counter exists for the day, week, event, season and lifetime, so a new quest is one line of data: `BATTLES_WON`, `CHASES_TRIGGERED`, `MAX_COMBO_REACHED`, `NON_CHAIN_WINS`, `UNITS_LEVELED`, `UNITS_AWAKENED`, `GEAR_UPGRADED`, `UPGRADES_DONE`, `SUMMONS_PERFORMED`, `UNITS_OWNED`, `STORY_CLEARED`, `STARS_EARNED`, `WAVES_CLEARED`, `BEST_WAVE`, `TEAM_TESTED`, `DAYS_PLAYED`, `GOLD_SPENT`, `PETS_FOUND`, `ARENA_WON`, `REPEAT_WINS`, `RAIDS_WON`, `RAIDS_TOGETHER`, `TRIALS_SOLVED` (different ones), `TRIAL_WINS`, `HERO_STORIES` (won to the end), and for wins in Story, Waves and events `FLAWLESS_WINS`, `QUICK_WINS` (5 rounds), `BIG_COMBO_WINS` (10 hits), `BOSS_WINS` and `EVENT_WINS`.
 
 ---
 

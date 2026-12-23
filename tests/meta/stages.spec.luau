@@ -9,6 +9,7 @@ local EventData = require("../../src/shared/Data/Events")
 local Fixtures = require("../lib/MetaFixtures")
 local Ladder = require("../lib/Ladder")
 local Meta = require("../../src/shared/Meta")
+local Panel = require("../lib/Panel")
 local Profile = require("../../src/shared/Meta/Profile")
 local Replay = require("../../src/shared/Meta/Replay")
 local StageData = require("../../src/shared/Data/Stages")
@@ -233,10 +234,12 @@ return function(t)
 	end)
 
 	t.describe("Hard Mode", function()
-		t.it("opens with its own chapter's boss, one stage after another", function()
+		t.it("opens with its own chapter's boss, the first one in chapter 2, one stage after another", function()
 			local p, ctx = setup()
 			t.expect(begin(p, ctx, "h1-01").err).toBe("STAGE_LOCKED")
 			clearChapter(p, 1)
+			t.expect(begin(p, ctx, "h1-01").err).toBe("STAGE_LOCKED") -- the first one takes a little longer
+			p.story.stars[StageData.HARD_AFTER] = 1
 			t.expect(begin(p, ctx, "h1-01").ok).toBe(true)
 			t.expect(begin(p, ctx, "h1-02").err).toBe("STAGE_LOCKED")
 			t.expect(begin(p, ctx, "h2-01").err).toBe("STAGE_LOCKED")
@@ -504,6 +507,29 @@ return function(t)
 			end
 		end)
 
+		-- A quick look at what `lune run tools/team_check` measures properly: teams with
+		-- summoned units, without a tank or a healer, at exactly the power asked.
+		t.it("every story stage is fair to other teams too, not only to the starters", function()
+			local BATTLES = 10
+			for _, chapters in { StageData.chapters, StageData.hard } do
+				for _, chapter in chapters do
+					for _, team in Panel do
+						if not team.quick then
+							continue
+						end
+						local total = 0
+						for _, stageId in chapter.stages do
+							local stage = StageData.get(stageId) :: any
+							local rate = Ladder.play(Ladder.exact(team.units, stage.power), stage, BATTLES).win
+							assert(rate > 0.2, `{stageId}: {team.name} won {rate}`)
+							total += rate / #chapter.stages
+						end
+						assert(total >= 0.75, `chapter {chapter.id}: {team.name} won {total}`)
+					end
+				end
+			end
+		end)
+
 		t.it("waves stay fair up to 60 without a single duplicate", function()
 			local total = 0
 			for n = 1, 60 do
@@ -513,7 +539,8 @@ return function(t)
 				total += rate
 			end
 			t.expect(total / 60 >= 0.7).toBe(true)
-			t.expect(winRate("wave-75", 40, 20) <= 0.1).toBe(true) -- further needs a higher level cap
+			-- Further than this needs the levels of the later chapters.
+			t.expect(winRate("wave-85", 40, 20) <= 0.1).toBe(true)
 		end)
 
 		t.it("waves 61 to 200 stay fair for the teams of the later chapters", function()

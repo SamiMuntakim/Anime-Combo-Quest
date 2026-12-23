@@ -35,6 +35,21 @@ local function asCaster(state: BattleState, side: Side, pet: PetSnapshot): Unit
 	return Query.standIn("pet" .. side, side, pet.name, pet.element, atk)
 end
 
+local function targets(state: BattleState, side: Side, on: Types.PetTarget): { Unit }
+	local ours = on == "ALLIES" or on == "FRONT_ALLIES"
+	local units = Query.living(state, if ours then side else Query.other(side))
+	if on == "ALLIES" or on == "ENEMIES" then
+		return units
+	end
+	local front = {}
+	for _, unit in units do
+		if not Query.isBackRow(unit) then
+			table.insert(front, unit)
+		end
+	end
+	return if on == "FRONT_ENEMY" then { front[1] } else front
+end
+
 function Pets.act(state: BattleState, side: Side, pet: PetSnapshot)
 	local start = pet.start
 	Log.emit(state, "PET_TRIGGERED", { side = side, petId = pet.id, name = start.name })
@@ -43,17 +58,15 @@ function Pets.act(state: BattleState, side: Side, pet: PetSnapshot)
 	ctx.hitBy = nil
 	ctx.isPassive = true
 	ctx.skipCombo = true
-	for _, target in Query.living(state, if start.on == "ALLIES" then side else Query.other(side)) do
-		if start.on ~= "FRONT_ENEMIES" or not Query.isBackRow(target) then
-			Effects.executeMove(state, caster, {
-				id = pet.id,
-				name = start.name,
-				slot = "ATTACK",
-				target = "SELF", -- hits only `target`
-				hits = 1,
-				effects = start.effects,
-			}, target, ctx)
-		end
+	for _, target in targets(state, side, start.on) do
+		Effects.executeMove(state, caster, {
+			id = pet.id,
+			name = start.name,
+			slot = "ATTACK",
+			target = "SELF", -- hits only `target`
+			hits = 1,
+			effects = start.effects,
+		}, target, ctx)
 	end
 end
 

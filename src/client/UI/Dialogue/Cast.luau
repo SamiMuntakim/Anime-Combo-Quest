@@ -23,6 +23,8 @@ export type Actor = {
 local Cast = {}
 
 local CREASE = "paper_crane"
+-- The Editor in person, from the end of chapter 10 on: still the same voice.
+local EDITOR_ID = "blank_editor"
 local FEET = 436 -- behind the text box, so everyone is seen from the knees up
 local SPOT = { LEFT = 190, RIGHT = 770 }
 -- Crease flies beside whoever stands there.
@@ -44,7 +46,7 @@ end
 function Cast.voice(who: string, lead: Lead): (string, string, number)
 	if who == "CREASE" then
 		return "Crease", "teal", 1.5
-	elseif who == "EDITOR" then
+	elseif who == "EDITOR" or who == EDITOR_ID then
 		return "The Editor", "quiet", 0.7
 	end
 	local id = if who == "LEAD" then lead.unitId else who

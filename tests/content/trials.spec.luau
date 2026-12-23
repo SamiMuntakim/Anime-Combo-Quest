@@ -31,7 +31,7 @@ return function(t)
 				assert(at and at > last, `set {set.id} opens after {set.after}`)
 				last = at
 			end
-			t.expect(Trials.sets[1].after).toBe("s1-05")
+			t.expect(Trials.sets[1].after).toBe("s2-02")
 		end)
 
 		t.it("have names, goals and two hints that fit, and units that exist", function()

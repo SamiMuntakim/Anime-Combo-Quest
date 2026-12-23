@@ -68,6 +68,7 @@ return table.freeze({
 	iconButton = Button.icon,
 	priceButton = Button.price,
 	tabs = Widgets.tabs,
+	cycle = Widgets.cycle,
 	toggle = Inputs.toggle,
 	slider = Inputs.slider,
 	textInput = Inputs.text,

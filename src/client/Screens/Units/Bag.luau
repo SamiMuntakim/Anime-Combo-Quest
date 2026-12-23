@@ -37,12 +37,13 @@ local function rank(defId: string): number
 	return table.find(GearData.QUALITIES, GearData.byId[defId].quality) :: number
 end
 
--- Gear for a slot (or all of it): the best first, then by name.
-function Bag.list(slot: string?): { string }
+-- Gear for a slot (or all of it), of one set or any: the best first, then by name.
+function Bag.list(slot: string?, set: string?): { string }
 	local gear = Store.profile.gear
 	local out: { string } = {}
 	for uid, item in gear do
-		if not slot or GearData.byId[item.defId].slot == slot then
+		local def = GearData.byId[item.defId]
+		if (not slot or def.slot == slot) and (not set or def.set == set) then
 			table.insert(out, uid)
 		end
 	end
@@ -100,6 +101,67 @@ local function lines(parent: Instance, y: number, rows: { GearText.Line })
 	end
 end
 
+-- All gear sets: what each does with both pieces on, and which the player has.
+local function pickSet(slot: string?, chosen: string?, onPick: (set: string?) -> ())
+	local window = Kit.window({ title = "GEAR SETS", tone = "teal", size = Vector2.new(860, 446) })
+	Kit.body(window.body, "Wear a weapon and a charm of the same set, and the set's bonus is on.", {
+		Name = "How",
+		Size = UDim2.new(1, 0, 0, 24),
+		TextColor3 = Theme.MUTED,
+	})
+	local list: { string } = { "" }
+	table.move(GearData.setOrder, 1, #GearData.setOrder, 2, list)
+	for i, id in list do
+		local set = GearData.sets[id]
+		local weapons, charms = #Bag.list("WEAPON", id), #Bag.list("CHARM", id)
+		local card = Kit.button(window.body, {
+			Name = "Set_" .. (if set then id else "ANY"),
+			Position = UDim2.fromOffset((i - 1) % 2 * 412, 32 + (i - 1) // 2 * 82),
+			Size = UDim2.fromOffset(406, 78),
+			tone = if (chosen or "") == id then "gold" else "raised",
+			onPress = function()
+				window.close()
+				onPick(if set then id else nil)
+			end,
+		})
+		Kit.heading(card.face, if set then string.upper(set.name) else "ALL GEAR", {
+			Name = "SetName",
+			Position = UDim2.fromOffset(14, 6),
+			Size = UDim2.new(1, -150, 0, 22),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			fit = true,
+		})
+		Kit.body(card.face, if set then set.text else "Every piece in the bag, with a set or without.", {
+			Name = "SetDoes",
+			Position = UDim2.fromOffset(14, 30),
+			Size = UDim2.new(1, -28, 0, 38),
+			TextSize = Theme.NOTE,
+			TextYAlignment = Enum.TextYAlignment.Center,
+			fit = true,
+		})
+		if not set then
+			continue
+		end
+		for n, have in { { "WEAPON", weapons }, { "CHARM", charms } } :: { { any } } do
+			if not slot or slot == have[1] then
+				local x = -120 + (n - 1) * 56
+				Kit.icon(card.face, have[1], {
+					Position = UDim2.new(1, x, 0, 5),
+					Size = UDim2.fromOffset(24, 24),
+					ImageTransparency = if have[2] > 0 then 0 else 0.6,
+				})
+				Kit.heading(card.face, tostring(have[2]), {
+					Name = have[1] .. "Count",
+					Position = UDim2.new(1, x + 26, 0, 5),
+					Size = UDim2.fromOffset(28, 24),
+					TextSize = Theme.SMALL,
+					TextXAlignment = Enum.TextXAlignment.Left,
+				})
+			end
+		end
+	end
+end
+
 function Bag.open(options: Options)
 	local unitId, slot = options.unitId, options.slot
 	local p = Store.profile
@@ -115,6 +177,7 @@ function Bag.open(options: Options)
 		Size = UDim2.new(1, -LEFT - 12, 1, 0),
 	})
 	local filter = slot -- the bag on its own can show one kind
+	local onlySet: string? = nil
 	local chosen: string? = nil
 	local many: { [string]: boolean }? = nil -- salvaging many: what is picked
 	local wearers = GearDomain.wearers(p)
@@ -133,7 +196,6 @@ function Bag.open(options: Options)
 	local function drawPiece(uid: string)
 		local item: Types.GearInstance = p.gear[uid]
 		local def = GearData.byId[item.defId]
-		local quality = GearData.QUALITY[def.quality]
 		local owner = wearers[uid]
 		local canUpgrade = Ftue.unlocked(p, "GEAR_UPGRADE")
 		local cost = if canUpgrade then Upgrades.gearCost(item.defId, item.level) else nil
@@ -146,11 +208,13 @@ function Bag.open(options: Options)
 			TextColor3 = Theme.GOLD,
 			fit = true,
 		})
-		Kit.body(detail, `{quality.name} {string.lower(def.slot)}`, {
+		Kit.body(detail, GearText.kind(item.defId), {
+			Name = "PieceKind",
 			Position = UDim2.fromOffset(104, 28),
 			Size = UDim2.new(1, -156, 0, 22),
 			TextSize = Theme.NOTE,
 			TextColor3 = Theme.MUTED,
+			fit = true,
 		})
 		if owner then
 			Kit.body(detail, `Worn by {Units.byId[owner].name}`, {
@@ -176,6 +240,19 @@ function Bag.open(options: Options)
 
 		lines(detail, 104, GearText.lines(item, if cost then item.level + 1 else nil))
 		local y = 158
+		local set = GearText.set(item.defId)
+		if set then
+			Kit.body(detail, `With both pieces on: {set.text}`, {
+				Name = "SetText",
+				Position = UDim2.fromOffset(0, 150),
+				Size = UDim2.new(1, 0, 0, 34),
+				TextSize = Theme.NOTE,
+				TextColor3 = Theme.GOLD,
+				TextYAlignment = Enum.TextYAlignment.Center,
+				fit = true,
+			})
+			y += 26
+		end
 		if cost then
 			local short = Parts.short(cost)
 			local full = item.level + 1 >= Economy.GEAR_MAX_LEVEL
@@ -300,7 +377,7 @@ function Bag.open(options: Options)
 				text = `PICK ALL {string.upper(GearData.QUALITY[quality :: any].name)}`,
 				textSize = Theme.SMALL,
 				onPress = function()
-					for _, uid in Bag.list(filter) do
+					for _, uid in Bag.list(filter, onlySet) do
 						if GearData.byId[p.gear[uid].defId].quality == quality and canSalvage(uid, wearers) then
 							picked[uid] = true
 						end
@@ -391,6 +468,23 @@ function Bag.open(options: Options)
 				end,
 			})
 		end
+		local shown = if onlySet then GearData.sets[onlySet] else nil
+		Kit.button(top, {
+			Name = "Sets",
+			Position = UDim2.fromOffset(if unitId then 146 else 316, 0),
+			Size = UDim2.fromOffset(if unitId then 230 else 88, 44),
+			kind = if shown then "primary" else "quiet",
+			icon = "SET",
+			iconSize = 26,
+			text = if not unitId then "SET" elseif shown then string.upper(shown.name) else "ANY SET",
+			textSize = Theme.SMALL,
+			onPress = function()
+				pickSet(slot, onlySet, function(set)
+					onlySet = set
+					draw(false)
+				end)
+			end,
+		})
 		if unitId then
 			return
 		end
@@ -398,8 +492,8 @@ function Bag.open(options: Options)
 			local on = (filter or "ALL") == kind
 			Kit.button(top, {
 				Name = "Show_" .. kind,
-				Position = UDim2.fromOffset(146 + (i - 1) * 62, 0),
-				Size = UDim2.fromOffset(58, 44),
+				Position = UDim2.fromOffset(142 + (i - 1) * 57, 0),
+				Size = UDim2.fromOffset(54, 44),
 				kind = if on then "primary" else "quiet",
 				icon = if kind == "ALL" then nil else kind,
 				iconSize = 26,
@@ -413,11 +507,9 @@ function Bag.open(options: Options)
 		end
 		Kit.button(top, {
 			Name = "Many",
-			Position = UDim2.fromOffset(340, 0),
-			Size = UDim2.fromOffset(160, 44),
+			Position = UDim2.fromOffset(408, 0),
+			Size = UDim2.fromOffset(94, 44),
 			kind = if many then "primary" else "quiet",
-			icon = "TRASH",
-			iconSize = 24,
 			text = "SALVAGE",
 			textSize = Theme.SMALL,
 			onPress = function()
@@ -473,7 +565,7 @@ function Bag.open(options: Options)
 	function draw(keepPlace: boolean)
 		p = Store.profile
 		wearers = GearDomain.wearers(p)
-		local list = Bag.list(filter)
+		local list = Bag.list(filter, onlySet)
 		if many then
 			-- What can be salvaged comes first, plainest first.
 			local free, safe = {}, {}
@@ -499,9 +591,11 @@ function Bag.open(options: Options)
 			drawPiece(chosen)
 		else
 			Kit.empty(detail, {
-				icon = "WEAPON",
-				title = "NO GEAR YET",
-				text = "Bosses and boss waves drop gear.",
+				icon = if onlySet then "SET" else "WEAPON",
+				title = if onlySet then "NONE OF THIS SET" else "NO GEAR YET",
+				text = if onlySet
+					then "Bosses, deep waves and raids drop sets. Tap SET to see all gear."
+					else "Bosses and boss waves drop gear.",
 			})
 		end
 	end

@@ -13,6 +13,8 @@ local Shapes = require("../../UI/Shapes")
 local Store = require("../../App/Store")
 local StoryLog = require("./StoryLog")
 local Text = require("../../App/Text")
+local Unlocks = require("../../App/Unlocks")
+local WorldPicker = require("./WorldPicker")
 
 local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
 local StageData = require(ReplicatedStorage.Shared.Data.Stages)
@@ -139,6 +141,23 @@ local function drawStage(parent: Frame, stage: StageData.StageDef, chosen: boole
 			})
 		end
 	end
+	-- What winning it opens, so there is always something to look forward to.
+	local opens = if stars == 0 then Unlocks.at(stage.id) else nil
+	if opens then
+		local chip = Kit.panel(button, {
+			Name = "Opens_" .. opens.id,
+			tone = "pink",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(4, 6),
+			Size = UDim2.fromOffset(34, 34),
+			ZIndex = 5,
+		})
+		Kit.icon(chip, opens.icon, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(24, 24),
+		})
+	end
 	if chosen then
 		Shapes.brackets(button, Theme.TEXT, { ZIndex = 5 })
 	end
@@ -250,14 +269,22 @@ end
 local function header(parent: Frame, chapter: StageData.Chapter, onChoose: (stageId: string) -> ())
 	local p = Store.profile
 	local list = if chapter.hard then StageData.hard else StageData.chapters
-	Kit.plate(parent, {
+	-- The name is a button too: it opens the list of all worlds.
+	Kit.hero(parent, {
 		Name = "Chapter",
-		Position = UDim2.fromOffset(298, 56),
-		width = 252,
-		height = 40,
+		Position = UDim2.fromOffset(292, 52),
+		Size = UDim2.fromOffset(264, 46),
 		tone = if chapter.hard then "red" else "violet",
+		icon = "MAP",
+		iconSize = 24,
 		text = string.upper(`{chapter.id}. {chapter.name}`),
 		textSize = Theme.SMALL,
+		ZIndex = 2,
+		onPress = function()
+			WorldPicker.open(chapter, function(other)
+				onChoose(Map.enter(other))
+			end)
+		end,
 	})
 	for _, step in { -1, 1 } do
 		local other = list[chapter.id + step]

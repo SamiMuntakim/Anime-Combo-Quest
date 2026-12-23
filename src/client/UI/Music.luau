@@ -4,10 +4,12 @@
 -- its own song while it lasts. A song that isn't uploaded yet is played by its
 -- `standIn` (UI/SongIds), so a new one never makes a place silent.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 
 local Motion = require("./Motion")
 local SongIds = require("./SongIds")
+local WaveCrews = require(ReplicatedStorage.Shared.Data.WaveCrews)
 
 local Music = {}
 
@@ -152,6 +154,12 @@ function Music.forStage(stageId: string, boss: boolean?): string
 			return Music.LAST.song
 		end
 		return (if boss then Music.BOSSES[world] else Music.WORLDS[world]) or (if boss then "boss" else "battle")
+	end
+	-- Deep waves have the songs of the world they are in.
+	local wave = string.match(stageId, "^wave%-(%d+)$")
+	local world = if wave then WaveCrews.world(tonumber(wave) :: number) else nil
+	if world then
+		return if boss then Music.BOSSES[world] else Music.WORLDS[world]
 	end
 	local place = string.match(stageId, "^[^-]+") or ""
 	return Music.BATTLES[place] or (if boss then "boss" else Music.PLACES[place]) or "battle"

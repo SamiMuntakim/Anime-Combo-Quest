@@ -6,14 +6,19 @@ local BattleHost = require("../lib/BattleHost")
 local EventData = require("../../src/shared/Data/Events")
 local StageData = require("../../src/shared/Data/Stages")
 
-local STORY = StageData.chapters[1].stages
+local STORY: { string } = {}
+for _, chapter in StageData.chapters do
+	for _, stageId in chapter.stages do
+		table.insert(STORY, stageId)
+	end
+end
 
 return function(t)
 	local function title(stageId: string): string
 		local stage = StageData.get(stageId) :: any
 		return `{if stage.hard then "Hard " else ""}{stage.chapter}-{stage.index} {stage.name}`
 	end
-	-- `cleared` stages of chapter 1 done with three stars each.
+	-- `cleared` stages of the story done with three stars each.
 	local function player(cleared: number): (any) -> ()
 		return function(state: any)
 			local p = state.profile
@@ -73,12 +78,12 @@ return function(t)
 			t.expect(#host.tickets).toBe(0)
 		end)
 
-		t.it("Hard Mode shows up near the end of a chapter, with stars and chests of its own", function()
+		t.it("Hard Mode shows up in chapter 2, with stars and chests of its own", function()
 			local page = BattleHost.page({ state = "midgame", edit = player(5) })
 			page:open("Stages")
 			t.expect(page:has("Hard")).toBe(false)
 			local host
-			page, host = BattleHost.page({ state = "midgame", edit = player(10) })
+			page, host = BattleHost.page({ state = "midgame", edit = player(14) })
 			page:open("Stages", { stageId = "s1-01" })
 			page:click("Hard")
 			page:step(0.5)
@@ -123,6 +128,27 @@ return function(t)
 			page:click("Fight")
 			page:step(1)
 			t.expect(host.tickets[1].stageId).toBe("wave-1")
+		end)
+
+		t.it("deep waves say where they are, their rule and their prizes", function()
+			for _, device in { "desktop", "phone" } do
+				local page = BattleHost.page({
+					state = "rich",
+					device = device,
+					edit = function(state: any)
+						state.profile.waves.best, state.profile.waves.checkpoint = 99, 90
+					end,
+				})
+				page:open("Stages", { stageId = "wave-91" })
+				page:step(0.6)
+				local stage = StageData.wave(91) :: any
+				t.expect(page:has(`{stage.field.name}: {stage.field.text}`)).toBe(true)
+				t.expect(page:has(`{stage.modifier.name}: {stage.modifier.text}`)).toBe(true)
+				t.expect(page:has("Goal100.Place")).toBe(true)
+				t.expect(page:has("Goal100.Prize_loaf_cat")).toBe(true)
+				t.expect(page:has("Goal100.Prize_title_wave_hundred")).toBe(true)
+				t.expect(table.concat(page:problems(), "\n")).toBe("")
+			end
 		end)
 
 		t.it("waves stay hidden until they are near, then say how to open them", function()

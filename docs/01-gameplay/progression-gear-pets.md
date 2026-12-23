@@ -30,7 +30,7 @@
 ### 3.1 Unit Leveling & Grades
 
 - [x] **The level cap grows with the story:** 30 at the start, +5 for beating the boss of each of chapters 2 to 9, +10 for chapter 10. So 70 when chapter 10 opens and 80 at the end. Nothing saves it: `Upgrades.levelCap` works it out from the story stars and is the only place that knows it (`Economy.LEVEL_CAP_START`, `LEVEL_CAP_GAIN`). A unit at the top is told which boss raises it.
-- [x] From level L to L+1: `10 + 5L` Training XP and `20 + 10L` Gold. Level 1 to 30 costs 2,465 XP and 4,930 Gold. From level 30 on, `430 + 14(L-30)` XP and `1,050 + 40(L-30)` Gold come on top: 590 XP and 1,370 Gold at 30, 1,331 XP and 3,320 Gold at 69. The higher cap is a goal for weeks, not for one evening.
+- [x] From level L to L+1: `10 + 5L` Training XP and `20 + 10L` Gold. From level 22 on, `450 + 45(L-22)` XP and `1,300 + 135(L-22)` Gold come on top: 570 XP and 1,540 Gold at 22, 970 and 2,700 at 30, 2,920 and 8,355 at 69. Level 1 to 30 costs 7,325 XP and 19,110 Gold. The higher cap is a goal for weeks, not for one evening.
 - [x] Level +1 / +5 / Max, with the new stats shown first.
 - [x] **Grades (PRD D-05):** getting a unit again raises its grade, up to 5. Each grade gives +2% HP, ATK and DEF. The Units screen shows them as five gems, with what the next one gives and how many spare copies there are. All content is balanced for grade 0.
 
@@ -41,10 +41,10 @@ Five tiers, paid with shards and Gold. Never with duplicates. The last two also 
 | Tier | Cost | What it does |
 |---|---|---|
 | 1 | 25 Shards, 500 Gold | The passive gets 20% stronger. A passive without numbers gets a small extra instead (`Content/Awakening.luau`). |
-| 2 | 50 Shards, 1,000 Gold | The Ult's damage, healing and shields +10% |
-| 3 | 100 Shards, 2,000 Gold | +5% HP, ATK and DEF |
-| 4 | 200 Shards, 5,000 Gold, level 45 | The Skill's damage, healing and shields +10%. A Skill without numbers gets a small Shield instead. |
-| 5 | 300 Shards, 12,000 Gold, level 60 | +5% HP, ATK and DEF again |
+| 2 | 100 Shards, 1,000 Gold | The Ult's damage, healing and shields +10% |
+| 3 | 250 Shards, 2,000 Gold | +5% HP, ATK and DEF |
+| 4 | 350 Shards, 5,000 Gold, level 45 | The Skill's damage, healing and shields +10%. A Skill without numbers gets a small Shield instead. |
+| 5 | 450 Shards, 12,000 Gold, level 60 | +5% HP, ATK and DEF again |
 
 - [x] The Units screen says for every unit what tier 1 really changes. Stars on the card show the tier.
 - [ ] A special card frame or Hub aura at tier 5.
@@ -52,14 +52,26 @@ Five tiers, paid with shards and Gold. Never with duplicates. The last two also 
 ### 3.3 Gear System (MVP Basic → Full) *(TBD)*
 - [x] **Slot Count per Unit:** 2 slots (PRD D-07), e.g. Weapon + Charm/Relic.
 - [x] **Quality and stats:** Common, Refined, Masterwork, Astral. Astral is 40% better than Masterwork, costs twice as much to upgrade, and comes from chapter 5 on: story bosses, waves from 110, and the Ultra raid. One main stat (ATK, HP or DEF) and one secondary. The same item always has the same numbers. Each + adds 10% of the item's own bonus, so +10 doubles it.
-- [ ] **Set bonuses (optional):** none yet.
+- [x] **Sets:** seven, a weapon and a charm each, as Masterwork and Astral. The pieces have the numbers of any other item of their quality; a unit that wears both gets a small fixed bonus. The two may differ in quality. Never needed for the story, and worth at most about 3% power (`lune run tools/set_matrix`; the limit is 6%):
+
+| Set | Both pieces on | From | Win rate, whole team in it |
+|---|---|---|---:|
+| Kite String | Chases hit 8% harder for each link of the chain | Baron Boomerang | +2.4 |
+| Snail Shell | Starts with a Shield, 10% of HP | King Basalt | +5.2 |
+| Tea Time | Heals are 20% bigger | Lady Wildroot | +3.2 |
+| Early Bird | 10% harder in the first 2 rounds | Lord Redmoon | +7.3 |
+| Snow Day | 20% harder against Mark, Freeze, Sleep, Stun, Charm | Grandpa Brrr | +0.8 |
+| Pepper Pot | 12% harder against Burn, Poison | Duke Fairshare | +3.7 |
+| Drum Roll | Ults do 12% more | Lady Lullaby | +5.5 |
+
+  For comparison, 3% more HP and ATK is worth +6.5 and 6% is worth +14.3. Sets come from Extreme and Ultra raids and from every tenth wave from 70 on. In the auction all set pieces of one slot and quality share a shelf.
 - [x] **Upgrading:** +0 to +10, always works, nothing random. +5 costs 100 Ore and 500 Gold in all, +10 costs 400 Ore and 3,500 Gold. A main team (8 items) reaches +5 in the first week, +10 in the third, and all Astral +10 around day 40. No reforging.
 - [x] **Salvage:** 5, 10, 20 or 40 Ore by quality. Worn, favorite and upgraded items are safe. The bag holds 150, or 400 with the pass.
 
 ### 3.4 Pets System *(Update 1, flag `PETS`)*
-Built, not yet run in Studio: `Data/Pets.luau` (the pets), `Meta/Domains/Pets.luau` (rules), `BattleSim/Pets.luau` (battle), `Data/Economy.luau` (prices). Opens after stage 2-5.
+Built, not yet run in Studio: `Data/Pets.luau` (the pets), `Meta/Domains/Pets.luau` (rules), `BattleSim/Pets.luau` (battle), `Data/Economy.luau` (prices). Opens after stage 2-8.
 
-- [x] **One pet helps the whole team.** It gives a team bonus all battle and does one thing as the battle starts, after the passives; the side that opens goes first. Numbers at level 10; level 1 has half:
+- [x] **One pet helps the whole team.** It gives a team bonus all battle and does one thing as the battle starts (one pet waits for round 3), after the passives; the side that opens goes first. Numbers at level 10; level 1 has half:
 
 | Pet | Rarity | Team bonus | Battle start | Win rate |
 |---|---|---|---|---|
@@ -67,24 +79,39 @@ Built, not yet run in Studio: `Data/Pets.luau` (the pets), `Meta/Domains/Pets.lu
 | Ember Chick | Rare | ATK +3% | **Pep Peep:** Attack Up 5%, 2 turns | +5.5 |
 | Pebble Turtle | Rare | DEF +3% | **Shell Up:** Defense Up 20%, 2 turns | +4.4 |
 | Button Mouse | Rare | CRIT +3% | **Button Toss:** 40% ATK hit on the front row | +3.2 |
+| Sock Bat | Rare | ATK +1.5%, healing +4% | **Cold Feet:** Defense Down 10% on the front row, 1 turn | +4.2 |
+| Ticket Crab | Rare | CRIT +2%, DEF +2% | **Snip Snip:** Attack Down 10% on the front row, 2 turns | +4.1 |
+| Loaf Cat | Rare | HP +2%, DEF +2% | **Fresh From the Oven:** Regen 2% of HP, 3 turns | +4.5 |
+| Chalk Snail | Rare | HP +2%, DEF +3% | **Chalk Circle:** 80% Mark on the first enemy, 2 turns | +2.5 |
 | Lantern Moth | Epic | DEF +3%, healing +8% | **Warm Glow:** Regen 3% of HP, 3 turns | +4.3 |
 | Paper Crane | Epic | DEF +5% | **Paper Cut:** Attack Down 15% on the front row, 2 turns | +4.8 |
 | Spore Cap | Epic | HP +4% | **Big Sneeze:** Poison on the front row, 1 turn | +5.9 |
+| Bullseye Owl | Epic | ATK +4% | **Bullseye:** 60% Mark on the front row, 2 turns | +3.9 |
+| Hug Cactus | Epic | DEF +4% | **Free Hugs:** the front row hits back, 1 turn | +3.4 |
+| Cloud Sheep | Epic | HP +2% | **Bedtime:** 35% chance to put the first enemy to sleep | +6.6 |
+| Spark Hedgehog | Epic | CRIT +4% | **Hot Needles:** Burn on the front row, 1 turn | +5.2 |
+| Umbrella Frog | Epic | HP +3%, healing +4% | **Rain Check:** cleanse 1 and a team shield, 3% of HP | +6.0 |
 | Moon Rabbit | Legendary | HP +4%, healing +6% | **Midnight Snack:** team shield, 5% of HP | +7.3 |
 | Ink Octopus | Legendary | ATK +3%, CRIT +3% | **Ink Splash:** Defense Down 15% on the front row, 1 turn | +6.8 |
+| Candle Fox | Legendary | ATK +4%, CRIT +2% | **Spooky Lights:** 40% Mark on every enemy, 2 turns | +6.6 |
+| Drum Tanuki | Legendary | HP +3% | **Drum Roll:** in round 3, the team's Ults and Skills are ready a turn sooner | +7.4 |
+| Popsicle Penguin | Legendary | HP +2%, DEF +2% | **Brain Freeze:** 35% chance to freeze the first enemy | +5.7 |
 | Star Whale | Mythic | HP +5%, DEF +3% | **Falling Stars:** 20% ATK hit on every enemy | +7.3 |
+| Comma Dragon | Mythic | ATK +3%, CRIT +2% | **To Be Continued:** Attack Down 8% on every enemy, 2 turns | +8.6 |
+| Sun Lion | Mythic | HP +3%, ATK +1.5% | **Good Morning!:** cleanse 2, Attack Up 4%, team shield 2% of HP | +8.7 |
 
-- [x] **Win rate** is in points over the same team without a pet, at equal power (`lune run tools/pet_matrix 8000`). Aim for +3 to +8. No pet adds more than 2.4% of the enemy team's HP to round 1 damage; a test stops it at 5%.
+- [x] **Win rate** is in points over the same team without a pet, at equal power (`lune run tools/pet_matrix 8000`). Aim for +3 to +8. No pet adds more than 3.2% of the enemy team's HP to round 1 damage; a test stops it at 5%.
 - [x] **Where they come from.** Always fixed and shown, never random, never for Robux:
 
 | Source | Pets |
 |---|---|
 | Story, first clear | 2-5 Dewdrop, 2-7 Ember Chick, 2-10 Button Mouse |
 | Hard Mode boss, first clear | 1-10 Paper Crane, 2-10 Moon Rabbit |
-| Infinite Waves, first clear | 20 Pebble Turtle, 40 Spore Cap, 70 Ink Octopus |
+| Infinite Waves, first clear | 20 Pebble Turtle, 40 Spore Cap, 70 Ink Octopus, 80 Ticket Crab, 90 Umbrella Frog, 100 Loaf Cat, 110 Spark Hedgehog, 130 Candle Fox, 150 Drum Tanuki, 170 Comma Dragon, 200 Sun Lion |
+| Raid, first Extreme win of the week | King Basalt: Chalk Snail. Lady Wildroot: Hug Cactus. Lord Redmoon: Sock Bat. Grandpa Brrr: Popsicle Penguin. Duke Fairshare: Bullseye Owl. Lady Lullaby: Cloud Sheep. Baron Boomerang: Umbrella Frog |
 | Achievement "Find different pets" | 6 Lantern Moth, 9 Star Whale |
 | Event shops | One in most events, listed in `Data/Events.luau` |
-| Pet Den | All of them, three a week |
+| Pet Den | All of them, three a week, all within 16 weeks |
 
 - [x] **Pet Den:** every battle won leaves a track, and tracks never expire. Each week shows one Rare (20 tracks), one Epic (45) and one Legendary (100) or Mythic (200). The player picks what to hatch, each one once a week. The rarest stays for two weeks. Next week's are shown too.
 - [x] **Growing:** levels 1 to 10 by fusing spare pets, plus 100 Gold per heart. It always works and shows the result first. A spare is worth 1, 2, 4 or 8 hearts by rarity, double for the same kind, plus everything it was given before. Level 10 takes 25 hearts.
@@ -98,17 +125,18 @@ Built, not yet run in Studio: `Data/Pets.luau` (the pets), `Meta/Domains/Pets.lu
 
 | Chapter | Level cap | Story power | Won on day | Hard Mode power | Won on day |
 |---|---:|---:|---:|---:|---:|
-| 1 | 30 | 950–1,850 | 1 | 2,800–3,750 | 5 |
-| 2 | 30 | 1,900–2,750 | 3 | 3,500–4,050 | 7 |
-| 3 | 35 | 2,900–4,100 | 5 | 4,500–5,200 | 12 |
-| 4 | 40 | 4,250–4,950 | 8 | 5,300–5,900 | 16 |
-| 5 | 45 | 5,050–5,650 | 13 | 6,000–6,600 | 19 |
-| 6 | 50 | 5,750–6,250 | 17 | 6,700–7,400 | 22 |
-| 7 | 55 | 6,400–7,100 | 25 | 7,500–8,300 | 31 |
-| 8 | 60 | 7,150–7,750 | 26 | 8,500–9,500 | 34 |
-| 9 | 65 | 7,950–9,150 | 32 | 9,700–10,600 | 40 |
-| 10 | 70 | 9,300–10,400 | 40 | 10,800–11,800 | 45 |
+| 1 | 30 | 950–1,850 | 1 | 2,800–3,750 | 4 |
+| 2 | 30 | 1,900–2,750 | 1 | 3,500–4,050 | 6 |
+| 3 | 35 | 2,900–4,100 | 2 | 4,500–5,200 | 11 |
+| 4 | 40 | 4,250–4,950 | 5–6 | 5,300–5,900 | 13–14 |
+| 5 | 45 | 5,050–5,650 | 11–12 | 6,000–6,600 | 16–17 |
+| 6 | 50 | 5,750–6,250 | 12–13 | 6,700–7,400 | 21 |
+| 7 | 55 | 6,400–7,100 | 17 | 7,500–8,300 | 32 |
+| 8 | 60 | 7,150–7,750 | 20–21 | 8,500–9,500 | 41 |
+| 9 | 65 | 7,950–9,150 | 37 | 9,700–10,600 | 53 |
+| 10 | 70 | 9,300–10,400 | 41 | 10,800–11,800 | after 60 |
 
+- [ ] **Chapters 3 to 8 come earlier than planned** (goals: chapter 3 day 5–7, 5 day 13–15, 7 day 22–26, 8 day 28–32, 10 day 40–50). Ten simulated players won chapter 5 between day 6 and 16 and chapter 10 between day 30 and later than 60. Why it wasn't slowed further: [build-log/balance.md](../build-log/balance.md).
 - [x] The strength of an ordinary free player is one number, a step, in `tests/lib/Ladder.luau`: levels, gear and awakenings, starter units, no duplicates. Up to 40 a step is as it always was; past 40 the level is the step less ten.
 - [x] No chapter asks more than the starters can have at the level cap it is played with, and every stage is won at its power and lost at 75% of it (`tests/meta/stages.spec.luau`).
 - [x] **Waves** ask 1,650 + 40 a wave, without an end. Past wave 60 the enemies' levels climb slower, so that waves up to 200 stay fair for the teams of the later chapters: wave 100 asks 5,650, wave 200 9,650.

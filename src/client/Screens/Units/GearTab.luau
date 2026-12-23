@@ -13,10 +13,29 @@ local Store = require("../../App/Store")
 local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
 local GearData = require(ReplicatedStorage.Shared.Data.Gear)
 local Snapshot = require(ReplicatedStorage.Shared.Content.Snapshot)
+local Types = require(ReplicatedStorage.Shared.Meta.Types)
 
 local Theme = Kit.Theme
 
 local GearTab = {}
+
+-- The set the unit wears, or the one it wears half of.
+local function setNote(p: Types.Profile, unit: Types.RosterUnit): { text: string, on: boolean }?
+	local weapon = if unit.weapon then p.gear[unit.weapon] else nil
+	local charm = if unit.charm then p.gear[unit.charm] else nil
+	if weapon and charm and GearData.setOf(weapon.defId, charm.defId) then
+		local set = GearText.set(weapon.defId) :: { name: string, text: string }
+		return { text = `{set.name} set: {set.text}`, on = true }
+	end
+	for _, item in { weapon or false, charm or false } :: { any } do
+		local set = if item then GearText.set(item.defId) else nil
+		if set then
+			local other = if item == weapon then "charm" else "weapon"
+			return { text = `Add the {set.name} {other}: {set.text}`, on = false }
+		end
+	end
+	return nil
+end
 
 function GearTab.draw(view: Parts.View)
 	local area, unitId, p = view.area, view.unitId, Store.profile
@@ -115,21 +134,33 @@ function GearTab.draw(view: Parts.View)
 			table.insert(gains, `+{gain} {stat[2]}`)
 		end
 	end
+	local note = setNote(p, unit)
 	local total = Kit.panel(area, {
 		Name = "Gains",
-		Position = UDim2.fromOffset(0, 226),
-		Size = UDim2.new(1, 0, 0, 62),
+		Position = UDim2.fromOffset(0, 224),
+		Size = UDim2.new(1, 0, 0, if note then 80 else 62),
 	})
+	if note then
+		Kit.body(total, note.text, {
+			Name = "Set",
+			Position = UDim2.fromOffset(16, 32),
+			Size = UDim2.new(1, -32, 0, 42),
+			TextSize = Theme.NOTE,
+			TextColor3 = if note.on then Theme.GOLD else Theme.MUTED,
+			TextYAlignment = Enum.TextYAlignment.Center,
+			fit = true,
+		})
+	end
 	Kit.body(total, if #gains > 0 then `Gear adds {table.concat(gains, ", ")}.` else "No gear on yet.", {
-		Position = UDim2.fromOffset(16, 0),
-		Size = UDim2.new(1, -32, 1, 0),
+		Position = UDim2.fromOffset(16, if note then 6 else 0),
+		Size = if note then UDim2.new(1, -32, 0, 26) else UDim2.new(1, -32, 1, 0),
 		TextColor3 = if #gains > 0 then Theme.GOOD else Theme.MUTED,
 		TextYAlignment = Enum.TextYAlignment.Center,
 		fit = true,
 	})
 	local best = Kit.hero(area, {
 		Name = "EquipBest",
-		Position = UDim2.fromOffset(-4, 304),
+		Position = UDim2.fromOffset(-4, 308),
 		Size = UDim2.fromOffset(352, 92),
 		kind = "primary",
 		text = "EQUIP BEST",

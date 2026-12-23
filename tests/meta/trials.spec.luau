@@ -4,12 +4,15 @@
 local Counters = require("../../src/shared/Meta/Counters")
 local Data = require("../../src/shared/Data/Trials")
 local Fixtures = require("../lib/MetaFixtures")
+local Ftue = require("../../src/shared/Meta/Domains/Ftue")
 local Loadout = require("../../src/shared/Meta/Domains/Loadout")
 local Meta = require("../../src/shared/Meta")
 local Profile = require("../../src/shared/Meta/Profile")
 local Solutions = require("../lib/TrialSolutions")
 local TrialSolver = require("../lib/TrialSolver")
 local Trials = require("../../src/shared/Meta/Domains/Trials")
+
+local OPENS = Ftue.opensAt("TRIALS") :: string -- the stage that opens them
 
 local function player(ctx: any, stage: string): any
 	local p = Fixtures.profile(ctx)
@@ -43,14 +46,14 @@ return function(t)
 	t.describe("Combo Trials rules", function()
 		t.it("open with the story, a set at a time, and close with the flag", function()
 			local ctx = open()
-			local p = player(ctx, "s1-04")
+			local p = player(ctx, "s2-01")
 			t.expect(Trials.isOpen(p, ctx)).toBe(false)
 			t.expect(begin(p, ctx, "trial-t1-01-12").err).toBe("TRIAL_LOCKED")
-			p.story.stars["s1-05"] = 1
+			p.story.stars[OPENS] = 1
 			t.expect(Trials.isOpen(p, ctx)).toBe(true)
 			t.expect(begin(p, ctx, "trial-t1-08-12").ok).toBe(true)
 			t.expect(begin(p, ctx, "trial-t2-01-1234").err).toBe("TRIAL_LOCKED")
-			p.story.stars["s1-10"] = 1
+			p.story.stars[Data.sets[2].after] = 1
 			t.expect(begin(p, ctx, "trial-t2-01-1234").ok).toBe(true)
 			ctx.flags.COMBO_TRIALS = false
 			t.expect(Trials.isOpen(p, ctx)).toBe(false)
@@ -59,7 +62,7 @@ return function(t)
 
 		t.it("builds the team in the order asked for, and refuses nonsense", function()
 			local ctx = open()
-			local p = player(ctx, "s1-05")
+			local p = player(ctx, OPENS)
 			local ticket = begin(p, ctx, "trial-t1-01-21").data
 			t.expect(ticket.teamA[1].defId).toBe("tidebreaker")
 			t.expect(ticket.battleId).toBe("b1")
@@ -74,7 +77,7 @@ return function(t)
 
 		t.it("pays a trial once, and counts every win", function()
 			local ctx = open()
-			local p = player(ctx, "s1-05")
+			local p = player(ctx, OPENS)
 			local gold = p.wallet.GOLD
 			local data = solve(p, ctx, "t1-01").data
 			t.expect(data.solved and data.first).toBe(true)
@@ -94,7 +97,7 @@ return function(t)
 
 		t.it("pays nothing for the wrong order, and refuses made-up inputs", function()
 			local ctx = open()
-			local p = player(ctx, "s1-05")
+			local p = player(ctx, OPENS)
 			local trial = Data.byId["t1-01"]
 			local wrong = TrialSolver.inputs(trial, { order = "12", line = "" })
 			local result: any = Meta.run(p, ctx, "Trials.settle", { stageId = "trial-t1-01-12", inputs = wrong })
@@ -117,9 +120,9 @@ return function(t)
 
 		t.it("adds the set's bonus with its last trial: 300 Gems and four looks over all", function()
 			local ctx = open()
-			local p = player(ctx, "s3-05")
-			for _, chapter in { "s1-10", "s2-10" } do
-				p.story.stars[chapter] = 1
+			local p = player(ctx, OPENS)
+			for _, set in Data.sets do
+				p.story.stars[set.after] = 1
 			end
 			local gems = p.wallet.FREE_GEMS
 			for i, id in Data.order do
@@ -136,14 +139,14 @@ return function(t)
 
 		t.it("still pays a battle that was running when the mode was switched off", function()
 			local ctx = open()
-			local p = player(ctx, "s1-05")
+			local p = player(ctx, OPENS)
 			ctx.flags.COMBO_TRIALS = false
 			t.expect(solve(p, ctx, "t1-01").data.first).toBe(true)
 		end)
 
 		t.it("says what is next: the one after, then what was left out, in open sets", function()
 			local ctx = open()
-			local p = player(ctx, "s1-05")
+			local p = player(ctx, OPENS)
 			t.expect(Trials.next(p)).toBe("t1-01")
 			t.expect(Trials.next(p, "t1-03")).toBe("t1-04")
 			t.expect(Trials.next(p, "t1-08")).toBe("t1-01")

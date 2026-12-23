@@ -14,8 +14,9 @@ local Units = require(ReplicatedStorage.Shared.Data.Units)
 
 export type Card = Protocol.MarketCard
 -- As small as it can be: MemoryStore gives a game about 1 KB for each player.
--- The key holds the listing's id, the shelf what it is, the sort key the price.
-export type Packed = { s: number, n: string, e: number, l: number?, x: string?, p: boolean? }
+-- The key holds the listing's id, the shelf what it is, the sort key the price. `i` is
+-- the item, on shelves that hold more than one kind (gear sets).
+export type Packed = { s: number, n: string, e: number, l: number?, x: string?, p: boolean?, i: string? }
 
 local AuctionIndex = {}
 
@@ -31,6 +32,7 @@ function AuctionIndex.pack(record: AuctionBook.Record): Packed
 		l = item.level,
 		x = item.secondary,
 		p = if item.paid then true else nil,
+		i = if Data.shelf(item) ~= `{item.kind}:{item.id}` then item.id else nil,
 	}
 end
 
@@ -44,12 +46,18 @@ function AuctionIndex.unpack(shelf: string, id: string, price: number, packed: P
 		expiresAt = packed.e,
 		item = {
 			kind = kind :: any,
-			id = itemId :: string,
+			id = packed.i or itemId :: string,
 			paid = packed.p == true,
 			level = packed.l,
 			secondary = packed.x,
 		},
 	}
+end
+
+-- A newer version of the game may have put a set piece on a shared shelf that this
+-- server has never heard of.
+function AuctionIndex.known(card: Card): boolean
+	return card.item.kind == "COPY" or Gear.byId[card.item.id] ~= nil
 end
 
 local function matches(wanted: string, value: string): boolean
@@ -71,7 +79,10 @@ function AuctionIndex.shelves(filter: Protocol.MarketFilter): { string }
 		for _, defId in Gear.order do
 			local def = Gear.byId[defId]
 			if matches(filter.slot, def.slot) and matches(filter.quality, def.quality) then
-				table.insert(out, `GEAR:{defId}`)
+				local shelf = Data.shelf({ kind = "GEAR", id = defId, paid = false })
+				if not table.find(out, shelf) then
+					table.insert(out, shelf)
+				end
 			end
 		end
 	end

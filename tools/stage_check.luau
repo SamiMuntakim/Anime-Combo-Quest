@@ -51,7 +51,7 @@ end
 
 print(table.concat(team, " > "))
 if what == "waves" then
-	for wave = 1, 70 do
+	for wave = 1, 200 do
 		row(tostring(wave), StageData.wave(wave))
 	end
 elseif what == "events" then
