@@ -49,8 +49,8 @@ local Budgets: { Budget } = {
 	budget("battle.values", "UDim2, Vector2 and Color3 made in a frame, mean", "", 180),
 	budget("battle.made", "Instances made in a frame, mean", "", 8),
 	budget("battle.instances", "Instances on the battle screen", "", 1200),
-	budget("battle.images", "Images held in a heavy battle", "MB", 85),
-	budget("battle.pixels", "Pixels painted while it plays: each is a hitch", "Mpx", 0.6),
+	budget("battle.images", "Images held in a heavy battle", "MB", 50),
+	budget("battle.pixels", "Pixels painted while it plays, a few ms a frame: effects", "Mpx", 12),
 	budget("battle.ms", "Script time in a frame, mean", "ms", nil, "here"),
 	budget("battle.worst", "Script time in a frame, worst", "ms", nil, "here"),
 
@@ -67,7 +67,7 @@ local Budgets: { Budget } = {
 	budget("screens.redraw", "Instances remade by one profile change, worst screen", "", 750),
 	budget("screens.idle", "Property writes in a frame, busiest screen", "", 110),
 
-	budget("worlds.peak", "Most images held in any of ten battles, one per world", "MB", 155),
+	budget("worlds.peak", "Most images held in any of ten battles, one per world", "MB", 95),
 	budget("worlds.after", "Images held in the town afterwards", "MB", 60),
 	budget("worlds.growth", "How much more the last three held than the first three", "MB", 12),
 	budget("worlds.lost", "Images left for Luau to find instead of destroyed", "", 0),

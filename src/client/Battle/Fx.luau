@@ -250,6 +250,11 @@ function Fx.afterimage(self: Fx, pos: Vector2, color: Color3)
 	end)
 end
 
+-- Keeps the picture of an effect for as long as the label exists.
+local function hold(label: ImageLabel, sheet: Sprites.Sheet, effect: string)
+	label.Destroying:Once(Sprites.holdEffects(sheet, { effect }))
+end
+
 -- Stretches a beam effect from the caster's hand through the farthest target.
 local BEAM_LEFT, BEAM_WIDTH = 12 / 128, 103 / 128 -- where the beam art sits in its cell
 local BEAM_OVERSHOOT = 70
@@ -319,6 +324,7 @@ function Fx.attach(
 		for i = 1, if under then #under else 1 do
 			local label = Instance.new("ImageLabel")
 			label.Name = event.effect
+			hold(label, sheet, event.effect)
 			label.AnchorPoint = Vector2.new(0.5, 0.5)
 			label.BackgroundTransparency = 1
 			label.ResampleMode = Enum.ResamplerMode.Pixelated
@@ -454,6 +460,7 @@ function Fx.throw(self: Fx, actor: any, clip: MoveClip.Clip, event: MoveClip.Eff
 	local from = MoveClip.frameStart(clip, event.first)
 	local label = Instance.new("ImageLabel")
 	label.Name = event.effect
+	hold(label, sheet, event.effect)
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.BackgroundTransparency = 1
 	label.ResampleMode = Enum.ResamplerMode.Pixelated
@@ -491,6 +498,7 @@ function Fx.once(self: Fx, actor: any, effect: string, pos: Vector2, scale: numb
 	local anim = sheet.effects[effect]
 	local label = Instance.new("ImageLabel")
 	label.Name = effect
+	hold(label, sheet, effect)
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.BackgroundTransparency = 1
 	label.ResampleMode = Enum.ResamplerMode.Pixelated
@@ -577,7 +585,7 @@ function Fx.ghosts(self: Fx, actor: any, clip: MoveClip.Clip, ranges: { { number
 		local label = Instance.new("ImageLabel")
 		label.Name = "Ghost"
 		label.BackgroundTransparency = 1
-		label.ImageContent = Sprites.white(sheet)
+		label.ImageContent = Sprites.shape(sheet)
 		label.ImageColor3 = color
 		label.ResampleMode = Enum.ResamplerMode.Pixelated
 		label.Size = UDim2.fromOffset(sheet.displaySize, sheet.displaySize)

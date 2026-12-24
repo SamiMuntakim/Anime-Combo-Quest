@@ -81,10 +81,10 @@ local function newShelf(full: number): Shelf
 	return { entries = {}, bytes = 0, room = full, full = full }
 end
 
--- Bodies, "sheet" or "sheet#skin", and what only battles need: "sheet/white" and
--- "sheet/Effects", with the number of the page for painted art. A painted hero is 5 to 7 MB
--- as a body, as much again as a silhouette, and 5 to 20 MB of effects.
-local bodies, extras = newShelf(48 * MB), newShelf(64 * MB)
+-- Bodies, "sheet" or "sheet#skin", and the silhouettes only battles need, "sheet/shape",
+-- with the number of the page for painted art. A painted hero is 5 to 7 MB as a body and a
+-- quarter of that as a silhouette. Its 5 to 20 MB of effects are on no shelf: see `holdEffects`.
+local bodies, extras = newShelf(48 * MB), newShelf(32 * MB)
 -- Portraits: just the head, about 0.03 MB each, so a whole roster fits.
 local heads = newShelf(8 * MB)
 local failedAt = -RECOVER
@@ -203,7 +203,10 @@ end
 -- has 80,000 pairs, and a battle loads about 20 sheets. `rows` stops early.
 -- Painted art would only get longer that way: it has a character for every pixel instead
 -- (its palette goes by byte), and "!" with two digits for a transparent run.
-local function decode(data: any, white: boolean?, rows: number): buffer
+-- `rest` is called now and then, and may yield.
+local REST_EVERY = 4096
+local function decode(data: any, white: boolean?, rows: number, rest: (() -> ())?): buffer
+	local steps = 0
 	local size = data.width * rows * 4
 	local out = buffer.create(size)
 	local packed = table.create(255, 0)
@@ -220,6 +223,10 @@ local function decode(data: any, white: boolean?, rows: number): buffer
 			local bytes = buffer.fromstring(part)
 			local i, last = 0, buffer.len(bytes)
 			while i < last and at < size do
+				steps += 1
+				if rest and steps % REST_EVERY == 0 then
+					rest()
+				end
 				local byte = buffer.readu8(bytes, i)
 				if byte == 33 then
 					at += (digit(buffer.readu8(bytes, i + 1)) * 91 + digit(buffer.readu8(bytes, i + 2))) * 4
@@ -236,6 +243,10 @@ local function decode(data: any, white: boolean?, rows: number): buffer
 	local text = buffer.fromstring(data.pixels)
 	local i, last = 0, buffer.len(text)
 	while i < last and at < size do
+		steps += 1
+		if rest and steps % REST_EVERY == 0 then
+			rest()
+		end
 		local count, byte = buffer.readu8(text, i) - 48, buffer.readu8(text, i + 1)
 		i += 2
 		while byte < 58 do -- another digit
@@ -632,7 +643,33 @@ local function getBorrowed(defId: string, manifest: Manifests.Manifest, small: b
 	return sheet
 end
 
-local function extra(sheet: Sheet, name: string, white: boolean?, skin: Skin?, page: number?): any
+-- The silhouettes of painted art at half size, a quarter of the memory. Every frame starts on
+-- a pixel of its own (`bodyCell` knows where), and a pixel is solid if any of its four was.
+local function drawHalf(data: any, rects: { [number]: { number } }, page: number): any
+	local width, height = (data.width + 1) // 2, (data.height + 1) // 2
+	return toImage(width, height, function()
+		local all, out = decode(data, true, data.height), buffer.create(width * height * 4)
+		for _, rect in rects do
+			if rect[1] ~= page then
+				continue
+			end
+			local left, top = rect[2], rect[3]
+			for y = 0, rect[5] - 1 do
+				local from = ((top + y) * data.width + left) * 4
+				local to = ((top // 2 + y // 2) * width + left // 2) * 4
+				for x = 0, rect[4] - 1 do
+					if buffer.readu32(all, from + x * 4) ~= 0 then
+						buffer.writeu32(out, to + x // 2 * 4, 0xFFFFFFFF)
+					end
+				end
+			end
+		end
+		return out
+	end)
+end
+
+local function extra(sheet: Sheet, name: string, skin: Skin?, page: number?): any
+	local white = name == "white" or name == "shape"
 	local key = `{sheet.sheetId}/{name}{page or 1}` .. (if skin then `#{skin.key}` else "")
 	local known = take(extras, key)
 	if known then
@@ -648,25 +685,14 @@ local function extra(sheet: Sheet, name: string, white: boolean?, skin: Skin?, p
 		data = table.clone(data)
 		data.palette = shifted(data.palette, skin.recolor, sheet.sheetId)
 	end
-	local rows = data.height
-	if name == "Effects" then
-		-- Many of these sheets are half empty at the bottom.
-		rows = 1
-		for _, anim in sheet.effects do
-			for _, rect in anim.rects do
-				if (rect[3] or 1) == (page or 1) then
-					rows = math.max(rows, math.min(rect[2] + anim.pixels, data.height))
-				end
-			end
-		end
-	end
-	local bytes = data.width * rows * 4
+	local half = if name == "shape" then sheet.rects else nil
+	local bytes = if half then (data.width + 1) // 2 * ((data.height + 1) // 2) * 4 else data.width * data.height * 4
 	-- An actor may hold it still.
 	local content = take(extras, key, function()
 		return bytes
 	end)
 	if not content then
-		content = draw(data, white, rows)
+		content = if half then drawHalf(data, half, page or 1) else draw(data, white)
 		if content then
 			store(extras, key, content, bytes)
 		end
@@ -674,17 +700,23 @@ local function extra(sheet: Sheet, name: string, white: boolean?, skin: Skin?, p
 	return content or Content.none
 end
 
--- The same frames as a white silhouette, for hit flashes and outlines.
+-- The same sheet in white, to swap for the body's own picture.
 function Sprites.white(sheet: Sheet, page: number?): any
-	return extra(sheet, "white", true, nil, page)
+	return extra(sheet, "white", nil, page)
 end
 
--- Every page of the silhouettes, or of the effects. Whoever keeps the list never has to
--- wait for one of them to be drawn. `rest` is called after each.
+-- The frames as white silhouettes, for hit flashes and outlines. Painted art has them at
+-- half size: place them with `bodyCell` or `showBody`, and `white` set.
+function Sprites.shape(sheet: Sheet, page: number?): any
+	return extra(sheet, "shape", nil, page)
+end
+
+-- Every page of the silhouettes. Whoever keeps the list never has to wait for one of them
+-- to be drawn. `rest` is called after each.
 function Sprites.whites(sheet: Sheet, rest: (() -> ())?): { any }
 	local out = {}
 	for page = 1, if sheet.pages then #sheet.pages else 1 do
-		out[page] = Sprites.white(sheet, page)
+		out[page] = Sprites.shape(sheet, page)
 		if rest then
 			rest()
 		end
@@ -692,32 +724,153 @@ function Sprites.whites(sheet: Sheet, rest: (() -> ())?): { any }
 	return out
 end
 
-function Sprites.effects(sheet: Sheet, rest: (() -> ())?): { any }
-	local pages = 1
+-- One sheet of effects. It exists while somebody holds it: all the effects of a team don't
+-- fit in Roblox's image memory, and then it gives nothing without an error in the game.
+type EffectPage = {
+	key: string,
+	sheet: Sheet,
+	page: number,
+	users: number,
+	image: any, -- made, but perhaps not painted yet
+	content: any, -- once it is painted
+	failed: boolean, -- there was no memory; the next to hold it tries again
+	painter: thread?, -- half way through the pixels
+}
+local effectPages: { [string]: EffectPage } = {}
+local queue: { EffectPage } = {}
+local working = false
+local SLICE = 0.006 -- seconds of a frame that painting ahead may take
+
+local function freeEffects(entry: EffectPage)
+	if effectPages[entry.key] == entry then
+		effectPages[entry.key] = nil
+	end
+	if entry.image then
+		entry.image:Destroy()
+	end
+	entry.image, entry.content, entry.painter = nil, nil, nil
+end
+
+-- Yields now and then, for `paintEffects`.
+local function drawEffects(entry: EffectPage)
+	local sheet = entry.sheet
+	local data = pageOf(partOf(moduleOf(sheet.sheetId) :: Instance, "Effects"), entry.page)
+	-- Many of these sheets are half empty at the bottom.
+	local rows = 1
 	for _, anim in sheet.effects do
 		for _, rect in anim.rects do
-			pages = math.max(pages, rect[3] or 1)
+			if (rect[3] or 1) == entry.page then
+				rows = math.max(rows, math.min(rect[2] + anim.pixels, data.height))
+			end
 		end
 	end
-	local out = {}
-	for page = 1, pages do
-		out[page] = extra(sheet, "Effects", false, nil, page)
-		if rest then
-			rest()
+	local size = Vector2.new(data.width, rows)
+	local ok, image = pcall(function()
+		return AssetService:CreateEditableImage({ Size = size })
+	end)
+	if not ok or not image then
+		entry.failed = true
+		shrink()
+		return
+	end
+	entry.image = image
+	image:WritePixelsBuffer(Vector2.zero, size, decode(data, false, rows, coroutine.yield))
+	entry.content = Content.fromObject(image)
+end
+
+-- Paints until it is done, or until `stop` (os.clock). Goes on where it stopped before.
+local function paintEffects(entry: EffectPage, stop: number?)
+	local painter = entry.painter or coroutine.create(drawEffects)
+	entry.painter = painter
+	repeat
+		local ok, problem = coroutine.resume(painter, entry)
+		if not ok then
+			warn(`effects of {entry.key} failed to load: {problem}`)
+			entry.failed = true
+		end
+	until coroutine.status(painter) == "dead" or (stop and os.clock() > stop)
+	if coroutine.status(painter) == "dead" then
+		entry.painter = nil
+	end
+end
+
+local function work()
+	working = true
+	local stop = os.clock() + SLICE
+	while queue[1] do
+		local entry = queue[1]
+		if effectPages[entry.key] ~= entry or entry.content or entry.failed then
+			table.remove(queue, 1) -- let go of, done, or no memory
+		elseif os.clock() > stop then
+			task.wait()
+			stop = os.clock() + SLICE
+		else
+			paintEffects(entry, stop)
 		end
 	end
-	return out
+	working = false
+end
+
+-- Keeps the sheets of these effects until the function it returns is called, and paints
+-- them a little every frame. The last one to let go frees the memory at once, so whoever
+-- shows an effect has to hold it too.
+function Sprites.holdEffects(sheet: Sheet, names: { string }): () -> ()
+	local held: { [string]: EffectPage } = {}
+	for _, name in names do
+		for _, rect in sheet.effects[name].rects do
+			local page = rect[3] or 1
+			local key = `{sheet.sheetId}/{page}`
+			if held[key] then
+				continue
+			end
+			local entry = effectPages[key]
+			if not entry then
+				entry = {
+					key = key,
+					sheet = sheet,
+					page = page,
+					users = 0,
+					image = nil :: any,
+					content = nil :: any,
+					failed = true, -- to be queued below
+					painter = nil :: thread?,
+				}
+				effectPages[key] = entry
+			end
+			if entry.failed then
+				entry.failed = false
+				table.insert(queue, entry)
+			end
+			entry.users += 1
+			held[key] = entry
+		end
+	end
+	if queue[1] and not working then
+		task.spawn(work)
+	end
+	return function()
+		for _, entry in held do
+			entry.users -= 1
+			if entry.users == 0 then
+				freeEffects(entry)
+			end
+		end
+		table.clear(held)
+	end
 end
 
 -- The pictures of `sheet.revert`, in the colours of the skin: they show the body.
 function Sprites.revert(sheet: Sheet): any
-	return extra(sheet, "Revert", false, sheet.skin)
+	return extra(sheet, "Revert", sheet.skin)
 end
 
 -- When a battle or the summon screen has closed, or before the next battle in a row:
 -- nothing shows silhouettes or effects then. Destroying them frees their memory at once.
 -- `keep` names the units whose extras are needed again right away.
 function Sprites.releaseExtras(keep: { [string]: boolean }?)
+	for _, entry in table.clone(effectPages) do
+		freeEffects(entry)
+	end
 	local sheets = {}
 	for defId in keep or {} do
 		sheets[Manifests.sheetOf(defId)] = true
@@ -857,23 +1010,34 @@ end
 
 -- The picture a body cell is on, or its silhouette.
 function Sprites.page(sheet: Sheet, page: number, white: boolean?): any
-	return if white then Sprites.white(sheet, page) elseif sheet.pages then sheet.pages[page] else sheet.content
+	return if white then Sprites.shape(sheet, page) elseif sheet.pages then sheet.pages[page] else sheet.content
 end
 
 -- What a label shows for one cell of a body, if a whole cell is `high` tall: rect offset,
 -- rect size, anchor point, size and page. A few extended poses need their origin moved to
 -- fit a 128px atlas cell, and the longest take two cells side by side: the label is then
--- twice as wide. In painted art it is as big as the frame.
+-- twice as wide. In painted art it is as big as the frame. `white`: on the silhouettes.
 function Sprites.bodyCell(
 	index: number,
 	sheet: Sheet,
 	look: number,
-	high: number
+	high: number,
+	white: boolean?
 ): (Vector2, Vector2, Vector2, UDim2, number)
 	local cell = sheet.cell
 	if sheet.rects then
 		local page, x, y, w, h, feetX, feetY = table.unpack(sheet.rects[index + 1])
 		local scale = high / cell
+		if white then
+			local across, down = (w + 1) // 2, (h + 1) // 2 -- half size, see drawHalf
+			x //= 2
+			w, h = across * 2, down * 2
+			return Vector2.new(if look > 0 then x else x + across, y // 2),
+				Vector2.new(across * look, down),
+				Vector2.new((if look > 0 then feetX else w - feetX) / w, feetY / h),
+				UDim2.fromOffset(w * scale, h * scale),
+				page
+		end
 		return Vector2.new(if look > 0 then x else x + w, y),
 			Vector2.new(w * look, h),
 			Vector2.new((if look > 0 then feetX else w - feetX) / w, feetY / h),
@@ -907,7 +1071,7 @@ function Sprites.showBody(label: ImageLabel, index: number, sheet: Sheet, look: 
 		end
 		high = whole or high
 	end
-	local offset, size, anchor, shape, page = Sprites.bodyCell(index, sheet, look, high)
+	local offset, size, anchor, shape, page = Sprites.bodyCell(index, sheet, look, high, white)
 	label.ImageRectOffset, label.ImageRectSize, label.AnchorPoint = offset, size, anchor
 	if sheet.wide or sheet.rects then
 		label.Size = shape
@@ -924,13 +1088,18 @@ function Sprites.changeSheet(label: ImageLabel, sheet: Sheet)
 	label:SetAttribute("Page", nil)
 end
 
--- FX are packed independently of body cells, with a square viewport per clip.
+-- FX are packed independently of body cells, with a square viewport per clip. The label must
+-- hold them (`holdEffects`). If they aren't painted yet, they are now.
 function Sprites.showEffect(label: ImageLabel, anim: EffectAnim, index: number, look: number, sheet: Sheet)
 	local xy = anim.rects[index + 1]
 	local page = xy[3] or 1
 	if label:GetAttribute("FxPage") ~= page then
 		label:SetAttribute("FxPage", page)
-		label.ImageContent = extra(sheet, "Effects", false, nil, page)
+		local entry = effectPages[`{sheet.sheetId}/{page}`]
+		if entry and not entry.content and not entry.failed then
+			paintEffects(entry)
+		end
+		label.ImageContent = if entry and entry.content then entry.content else Content.none
 		resample(label, anim.smooth)
 	end
 	label.ImageRectOffset = Vector2.new(if look > 0 then xy[1] else xy[1] + anim.pixels, xy[2])

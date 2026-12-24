@@ -81,15 +81,32 @@ Painted heroes and pirates (200 pixels tall, up to ten sheets of effects each) w
 | Most images in ten battles in a row | 88.3 MB | 148.6 MB | 95, now 155 |
 | Images in town after those | 39.7 MB | 56.3 MB | 50, now 60 |
 
-Every frame of painted art has its own size, which is where the extra writes come from. Images left to the collector are still 0, and a fight still paints next to nothing (0.01 Mpx): `Actor.load` draws every page behind the loading text. Shelves are now 48 MB for bodies, 64 MB for effects and silhouettes and 8 MB for portraits.
+Every frame of painted art has its own size, which is where the extra writes come from. Images left to the collector are still 0. The next section replaces the image figures of a battle.
 
-**150 MB in a battle is a lot for a phone.** Measure it on a real one before launch. If it is too much, draw the later pages of effects only when a move needs them (`Sprites.effects` in `Actor.load`), at the price of a hitch, or make those sheets smaller.
+## Effects come and go with each move
+
+With the 200px art, Studio's log said "Failed to create empty EditableImage ... reaching memory budget limits", and effects such as the Ult of Limitless Frost didn't show: they were painted last, and a missing picture is no error in the game.
+
+- **Effects are on no shelf.** `Sprites.holdEffects` keeps the sheets of a move, and the last one to let go destroys them. `Player.prepare` holds those of the next move while the one before it plays, or the Attack and Skill of a unit whose turn begins. Every label in `Fx` holds its own too.
+- **They are painted a little every frame** (`SLICE`, 6 ms). What isn't ready when it has to show is finished at once, which is a hitch.
+- **Silhouettes of painted art have half the size**, a quarter of the memory. Pixel art keeps them whole: its pixels are bigger.
+
+| | Before | Now | Limit, before and now |
+|---|---|---|---|
+| Most images at any moment of the fight `s10-10` | 128 MB | 74 MB | a test plays it with 100 MB |
+| Images held in a heavy battle | 80 MB | 41 MB | 85, now 50 |
+| Most images in ten battles in a row | 148.6 MB | 86.6 MB | 155, now 95 |
+| Pixels painted while a fight plays | 0.01 Mpx | 9.3 Mpx | 0.6, now 12 |
+| Frames over 20 ms in Lune, `s10-10` and `s9-10` at 1× | 0 after loading | 0 and 1 | |
+| The same at 3× | 0 after loading | 4 and 4 | |
+
+Shelves are now 48 MB for bodies, 32 MB for silhouettes and 8 MB for portraits. Not checked in Studio or on a phone yet.
 
 ## Decisions
 
 - **Menus use small sheets.** A card needs one pose, not the unit's whole body sheet. This was most of the menus' memory.
 - **Images are destroyed, not dropped.** `Sprites.sweep` runs when a screen closes and before a battle loads. It never destroys what a label in the game still shows.
-- **Shelves:** bodies 32 MB (was 48), effects and white shapes 48 MB as before (larger since the 200px art, above). This replaces the figures in [battlelook](./battlelook.md).
+- **Shelves:** bodies 32 MB (was 48), effects and white shapes 48 MB as before (changed twice since, above). This replaces the figures in [battlelook](./battlelook.md).
 - **The Battle screen has no backdrop** (`backdrop = "NONE"`): the arena covered it completely.
 - **Not done: loading unit sheets and arenas on demand.** It would save up to 1.8 of 2.7 MB, but turns every `require` of art into a wait. Decide after timing a real join.
 - **Not done: partial redraws of menus.** Team remakes 626 instances after a change to the roster, Units 424, others up to 280, but only after something the player did.

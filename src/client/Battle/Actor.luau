@@ -55,8 +55,7 @@ export type Actor = typeof(setmetatable(
 		look: number, -- which way the sprite looks right now (usually = facing)
 		style: Theme.Style,
 		sprite: Sprites.Sheet?,
-		whites: { any }, -- every page of its silhouettes, and of its effects
-		effects: { any },
+		whites: { any }, -- every page of its silhouettes
 		formId: string?, -- the other form it is in
 		image: ImageLabel?,
 		white: ImageLabel?,
@@ -234,11 +233,11 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		BackgroundColor3 = Theme.GOLD,
 	})
 	local image: ImageLabel?, white: ImageLabel? = nil, nil
-	local whites: { any }, effects: { any } = {}, {}
+	local whites: { any } = {}
 	local outlines: { ImageLabel } = {}
 	if sheet then
 		body.Visible, head.Visible = false, false
-		whites, effects = Sprites.whites(sheet), Sprites.effects(sheet) -- kept here, so no move ever waits for them
+		whites = Sprites.whites(sheet) -- kept here, so no hit ever waits for them
 		local silhouette = whites[1]
 		local function layer(content: any, z: number): ImageLabel
 			local label = Instance.new("ImageLabel")
@@ -279,7 +278,6 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		style = Theme.style(info.defId, info.element),
 		sprite = sheet,
 		whites = whites,
-		effects = effects,
 		formId = nil :: string?,
 		image = image,
 		white = white,
@@ -338,6 +336,7 @@ end
 
 -- Draws every sheet `new` will ask for, and calls `rest` after each: a big one takes a
 -- phone several frames, so the battle screen spreads them out behind its loading text.
+-- Not the effects: they come and go with each move (Player.prepare).
 function Actor.load(defId: string, skin: Sprites.Skin?, rest: () -> ())
 	local sheet = Sprites.get(defId, skin)
 	rest()
@@ -345,7 +344,6 @@ function Actor.load(defId: string, skin: Sprites.Skin?, rest: () -> ())
 		return
 	end
 	Sprites.whites(sheet, rest)
-	Sprites.effects(sheet, rest)
 	local def = Units.byId[defId]
 	local formId = if def and def.form then Manifests.formOf(defId, def.form.id) else defId
 	local other = if formId ~= defId then Sprites.get(formId, skin) else nil
@@ -354,7 +352,6 @@ function Actor.load(defId: string, skin: Sprites.Skin?, rest: () -> ())
 		Sprites.whites(other, rest)
 		Sprites.revert(other)
 		rest()
-		Sprites.effects(other, rest)
 	end
 end
 
@@ -472,7 +469,7 @@ function Actor.setForm(self: Actor, formId: string?)
 		return -- no room for the picture: it fights on as it looks now
 	end
 	self.sprite = sheet
-	self.whites, self.effects = Sprites.whites(sheet), Sprites.effects(sheet)
+	self.whites = Sprites.whites(sheet)
 	self.shownPage = 1
 	self.style = Theme.style(artId, self.info.element)
 	local silhouette = self.whites[1]
@@ -600,6 +597,9 @@ function Actor.updateFrame(self: Actor)
 	end
 	local silhouette = self.whites[page]
 	show(image, Sprites.page(sheet, page))
+	if sheet.rects then -- the silhouettes are smaller pictures
+		offset, size, anchor, shape = Sprites.bodyCell(cellIndex, sheet, self.look, sheet.displaySize, true)
+	end
 	show(self.white :: ImageLabel, silhouette)
 	for _, outline in self.outlines do
 		show(outline, silhouette)

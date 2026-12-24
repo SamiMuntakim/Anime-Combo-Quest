@@ -64,14 +64,14 @@ The target is 60 FPS and never below 30 on an Android phone with 4 GB ([PRD, D-0
 - **True on a phone too:** megabytes of our images, number of instances, property writes per frame, size of the scripts.
 - **Not true on a phone:** everything in milliseconds. That is Lune on a computer: no engine, no layout, no drawing. Use it only to compare two versions.
 
-Measure this in a **published** place (Studio has no image limit). Open the Developer Console with `/console`; the MicroProfiler is in Roblox's settings menu.
+Measure this in a **published** place (Studio has an image limit too, but a phone's may be lower). Open the Developer Console with `/console`; the MicroProfiler is in Roblox's settings menu.
 
 | # | Do this | We expect | If not |
 |---|---|---|---|
 | 1 | Join with a new save, on mobile data. Time it from the tap to the first turn of the prologue | 2.7 MB of scripts packed; 0.6 s from the start of our code to the units, plus the phone's own work | Load arenas and unit sheets when they are needed: they are 1.8 of the 2.7 MB |
 | 2 | Open every screen once, watch for a freeze | Each backdrop is painted once, on first use. Slowest: the event scenes `AuroraStation`, `ClockworkRelay`, `UpsideDown` | Spread the painting in `Paint.picture` over frames, as `Rig.load` does for sheets |
-| 3 | Memory tab after that | Our images hold about 35 MB, 25 in a town with 20 players. Roblox may keep a second copy on the graphics chip: look at the texture rows too | Lower the two `newShelf` sizes in `src/client/Battle/Sprites.luau` (32 MB bodies, 48 MB effects) |
-| 4 | A battle in each of the ten worlds in a row, note the memory after each | 77 to 88 MB of images, no climb from the first to the tenth, about 40 MB back in town | Something isn't destroyed: compare with `lune run tools/perf_report worlds` |
+| 3 | Memory tab after that | Our images hold about 35 MB, 25 in a town with 20 players. Roblox may keep a second copy on the graphics chip: look at the texture rows too | Lower the two `newShelf` sizes in `src/client/Battle/Sprites.luau` (48 MB bodies, 32 MB silhouettes) |
+| 4 | A battle in each of the ten worlds in a row, note the memory after each | 67 to 87 MB of images, no climb from the first to the tenth, about 40 MB back in town | Something isn't destroyed: compare with `lune run tools/perf_report worlds` |
 | 5 | A chain of 20 hits or more at 3×, MicroProfiler open | 60 FPS. About 220 property writes a frame, 60 of them make Roblox lay out again | Layout is the long bar: move fewer nodes per hit (numbers, sparks). Scripts are: see the entry below |
 | 6 | The town with 20 players in auras and trails, fireworks on | 60 FPS. About 320 writes a frame, 1,300 instances | Draw fewer auras of others on phones |
 | 7 | The loading text before a battle | It moves, and is gone within 2 seconds | Raise `LOAD_TIME` in `src/client/Screens/Battle/Rig.luau` if it is smooth but slow |

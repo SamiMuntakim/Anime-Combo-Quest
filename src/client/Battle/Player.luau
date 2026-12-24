@@ -86,6 +86,8 @@ export type Player = typeof(setmetatable(
 		onPassive: ((unitId: string) -> ())?,
 		onHit: ((by: Actor.Actor, target: Actor.Actor, hit: Event, combo: number) -> ())?,
 		skins: { [string]: Sprites.Skin }, -- by unit id, "A1"
+		during: (() -> ())?, -- lets go of the effects of the move playing now,
+		ahead: (() -> ())?, -- and of the next one
 	},
 	Player
 ))
@@ -131,6 +133,8 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 		onPassive = nil :: ((unitId: string) -> ())?,
 		onHit = nil :: ((Actor.Actor, Actor.Actor, Event, number) -> ())?,
 		skins = {},
+		during = nil :: (() -> ())?,
+		ahead = nil :: (() -> ())?,
 	}, Player)
 	table.insert(clock.onStep, function()
 		for _, actor in self.actors do
@@ -599,9 +603,22 @@ function Player.showWords(self: Player, visible: boolean)
 	self.fx:numberLayer().Visible = visible
 end
 
+-- Frees the effects that were kept for moves, if a battle was left in the middle of one.
+function Player.letGo(self: Player)
+	local during, ahead = self.during, self.ahead
+	self.during, self.ahead = nil, nil
+	if during then
+		during()
+	end
+	if ahead then
+		ahead()
+	end
+end
+
 function Player.setupUnits(self: Player, units: { Event }, pets: { [string]: Pet.Info })
 	self:clearPets()
 	self.stage:clearWorld()
+	self:letGo()
 	self:showWords(true)
 	self.shot, self.finalHit, self.hitting = nil, nil, nil
 	table.clear(self.actors)
@@ -1121,6 +1138,75 @@ local function findFinalHit(events: { Event }): Event?
 	return nil
 end
 
+-- The index after the last event that belongs to the beat starting at `i`.
+local function beatEnd(events: { Event }, i: number): number
+	local j = i + 1
+	while j <= #events and not BEAT_START[events[j].type] and not BEAT_END[events[j].type] do
+		j += 1
+	end
+	return j
+end
+
+-- The effects that a move shows, the first one first.
+local function effectsOf(clip: MoveClip.Clip?, staging: MoveStaging.Staging): { string }
+	local events: { MoveClip.EffectEvent } = if clip then table.clone(clip.events) else {}
+	table.sort(events, function(a: MoveClip.EffectEvent, b: MoveClip.EffectEvent)
+		return a.first < b.first
+	end)
+	local names = {}
+	for _, event in events do
+		local placement = (staging.effects or {})[event.effect]
+		if not placement or not (placement.hidden or placement.at == "DODGE") then
+			table.insert(names, event.effect)
+		end
+	end
+	return names
+end
+
+-- Starts painting the effects of the first move from event `i` on, while what comes before it
+-- plays. Returns the index of that move. If the log ends with a player about to choose, it
+-- is the Attack and Skill of the unit whose turn it is: an Ult has time until its first effect.
+function Player.prepare(self: Player, events: { Event }, i: number): number
+	local turn: Actor.Actor? = nil
+	while i <= #events and not BEAT_START[events[i].type] do
+		if events[i].type == "TURN_START" then
+			turn = self.actors[events[i].unit]
+		end
+		i += 1
+	end
+	local releases: { () -> () } = {}
+	local function hold(actor: Actor.Actor?, names: { string })
+		local sheet = if actor then actor.sprite else nil
+		if sheet and #names > 0 then
+			table.insert(releases, Sprites.holdEffects(sheet, names))
+		end
+	end
+	if self.skip then
+		turn = nil -- nothing will show
+	elseif i <= #events then
+		local beat = self:buildBeat(events[i], table.move(events, i + 1, beatEnd(events, i) - 1, 1, {}))
+		hold(beat.caster, effectsOf(beat.clip, beat.staging))
+		for _, e in beat.dodges do
+			local actor = self.actors[e.target]
+			hold(actor, if actor.sprite and actor.sprite.effects.blackout then { "blackout" } else {})
+		end
+	elseif turn and turn.sprite then
+		for _, slot in { "ATTACK", "SKILL" } do
+			hold(turn, effectsOf(turn.sprite.moves[slot], NO_STAGING))
+		end
+	end
+	local before = self.ahead
+	self.ahead = function()
+		for _, release in releases do
+			release()
+		end
+	end
+	if before then
+		before() -- after the new ones are held: they are often the same
+	end
+	return i
+end
+
 -- Plays a whole log. Call from a thread spawned with task.spawn.
 function Player.play(self: Player, events: { Event })
 	for _, e in events do
@@ -1131,14 +1217,21 @@ function Player.play(self: Player, events: { Event })
 	end
 	self.finalHit = findFinalHit(events)
 	local i = 1
+	local prepared = 0 -- the last move whose effects were asked for
 	while i <= #events do
 		local e = events[i]
+		if i > prepared and e.type ~= "BATTLE_START" then -- before that there are no units
+			prepared = self:prepare(events, i)
+		end
 		if BEAT_START[e.type] then
-			local j = i + 1
-			while j <= #events and not BEAT_START[events[j].type] and not BEAT_END[events[j].type] do
-				j += 1
-			end
+			local j = beatEnd(events, i)
+			self.during, self.ahead = self.ahead, nil
+			prepared = self:prepare(events, j)
 			self:playBeat(self:buildBeat(e, table.move(events, i + 1, j - 1, 1, {})))
+			if self.during then
+				self.during()
+				self.during = nil
+			end
 			i = j
 		elseif e.type == "PET_TRIGGERED" then
 			local j = i + 1

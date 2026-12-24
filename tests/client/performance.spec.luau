@@ -4,6 +4,7 @@
 -- exceeded by a quarter; `lune run tools/perf_report` shows everything.
 
 local Instances = require("../../tools/ui/preview/Instances")
+local Meter = require("../../tools/perf/Meter")
 local Page = require("../../tools/ui/preview/Page")
 local Scenes = require("../../tools/perf/Scenes")
 
@@ -28,7 +29,8 @@ return function(t: any)
 			within(Scenes.plaza(2))
 		end)
 		t.it("battles in a row free what the last one had", function()
-			local values = Scenes.worlds(3, function() end)
+			-- Four: the first two against the last two, as the cache of bodies still fills up in the first.
+			local values = Scenes.worlds(4, function() end)
 			within(values)
 			t.expect(values["worlds.lost"]).toBe(0)
 		end)
@@ -57,6 +59,146 @@ return function(t: any)
 			t.expect(page:has("Overlays.A1_Overlay")).toBe(true)
 			t.expect(page.world.errors).toEqual({})
 		end)
+	end)
+
+	t.describe("Effects", function()
+		t.it("all show in a fight with 100 MB of image memory", function()
+			-- As in Roblox: no image once it is full, and destroying one makes room.
+			local images: { [any]: number } = {}
+			local most, refused = 0, 0
+			local meter = Scenes.fighter(function()
+				return Scenes.fight(Scenes.BATTLE)
+			end, function(world)
+				local assets = world.services.AssetService
+				local create = assets.CreateEditableImage
+				assets.CreateEditableImage = function(self: any, options: any): any
+					local bytes = options.Size.X * options.Size.Y * 4
+					local used = bytes
+					for image, size in images do
+						if Instances.state(image).destroyed then
+							images[image] = nil
+						else
+							used += size
+						end
+					end
+					if used > 100e6 then
+						refused += 1
+						return nil
+					end
+					most = math.max(most, used)
+					local image = create(self, options)
+					images[image] = bytes
+					return image
+				end
+			end)
+			local page = meter.page
+			page:open("Battle", { stageId = Scenes.BATTLE })
+			local shown: { [string]: boolean } = {}
+			local empty: { [string]: boolean } = {}
+			Meter.unseen(meter, function()
+				for _ = 1, 60 * 30 do
+					page:step(1 / 60)
+					for _, node in page.world.gui:GetDescendants() do
+						if node:IsA("ImageLabel") and node.Visible and node:GetAttribute("FxPage") then
+							shown[node.Name] = true
+							local content = node.ImageContent
+							if not content.Object or Instances.state(content.Object).destroyed then
+								empty[node.Name] = true
+							end
+						end
+					end
+				end
+			end)
+			t.expect(page.world.errors).toEqual({})
+			t.expect(empty).toEqual({})
+			t.expect(refused).toBe(0)
+			t.expect(shown.beam and shown.infinity and shown.nova).toBe(true) -- the Ult of limitless_frost
+			t.expect(most > 50e6).toBe(true) -- or the limit proves nothing
+		end)
+
+		t.it("are there while somebody holds them, and freed after the last", function()
+			local page = Page.new()
+			local Sprites = page:module("Battle/Sprites")
+			page:run(function()
+				local sheet = Sprites.get("limitless_frost")
+				local label = page:module("Battle/Icons").image(page.world.gui, {})
+				local first = Sprites.holdEffects(sheet, { "infinity" })
+				local second = Sprites.holdEffects(sheet, { "infinity", "collapse" })
+				Sprites.showEffect(label, sheet.effects.infinity, 0, 1, sheet)
+				local image = Instances.state(label.ImageContent.Object)
+				first()
+				first() -- twice is once
+				t.expect(image.destroyed).toBe(false)
+				second()
+				t.expect(image.destroyed).toBe(true)
+			end)
+			t.expect(page.world.errors).toEqual({})
+		end)
+
+		t.it("are tried again when there was no memory", function()
+			local page = Page.new()
+			local Sprites = page:module("Battle/Sprites")
+			page:run(function()
+				local sheet = Sprites.get("limitless_frost")
+				local assets = page.world.services.AssetService
+				local create = assets.CreateEditableImage
+				assets.CreateEditableImage = function(): any
+					return nil
+				end
+				local ahead = Sprites.holdEffects(sheet, { "infinity" })
+				assets.CreateEditableImage = create
+				local now = Sprites.holdEffects(sheet, { "infinity" })
+				local label = page:module("Battle/Icons").image(page.world.gui, {})
+				Sprites.showEffect(label, sheet.effects.infinity, 0, 1, sheet)
+				t.expect(label.ImageContent.Object ~= nil).toBe(true)
+				ahead()
+				now()
+			end)
+			t.expect(page.world.errors).toEqual({})
+		end)
+	end)
+
+	t.describe("Silhouettes", function()
+		for _, id in { "limitless_frost", "tidebreaker", "redwake_brute", "black_wolf" } do
+			t.it(`{id} has the shape and place of the body`, function()
+				local page = Page.new()
+				local Sprites = page:module("Battle/Sprites")
+				local sheet = Sprites.get(id)
+				local step = if sheet.rects then 2 else 1
+				local last = 0
+				for _, clip in sheet.moves do
+					last = math.max(last, clip.start + #clip.frames - 1)
+				end
+				for index = 0, last do
+					local at, size, _, _, number = Sprites.bodyCell(index, sheet, 1, sheet.cell)
+					local to, small, anchor, shape = Sprites.bodyCell(index, sheet, 1, sheet.cell, true)
+					local body = Instances.state(Sprites.page(sheet, number).Object).pixels
+					local white = Instances.state(Sprites.shape(sheet, number).Object).pixels
+					assert(shape.X.Offset == small.X * step and shape.Y.Offset == small.Y * step, `size of {index}`)
+					if sheet.rects then
+						local rect = sheet.rects[index + 1]
+						assert(math.abs(anchor.X * shape.X.Offset - rect[6]) < 0.01, `feet of {index}`)
+						assert(math.abs(anchor.Y * shape.Y.Offset - rect[7]) < 0.01, `feet of {index}`)
+					end
+					for y = 0, small.Y - 1 do
+						for x = 0, small.X - 1 do
+							local solid = false
+							for dy = 0, step - 1 do
+								for dx = 0, step - 1 do
+									local px, py = x * step + dx, y * step + dy
+									if px < size.X and py < size.Y then
+										local from = ((at.Y + py) * body.width + at.X + px) * 4
+										solid = solid or buffer.readu8(body.data, from + 3) > 0
+									end
+								end
+							end
+							local seen = buffer.readu32(white.data, ((to.Y + y) * white.width + to.X + x) * 4)
+							assert(seen == if solid then 0xFFFFFFFF else 0, `{index} at {x}, {y}`)
+						end
+					end
+				end
+			end)
+		end
 	end)
 
 	t.describe("Small sheets", function()

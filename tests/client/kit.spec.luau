@@ -2,6 +2,8 @@
 -- The UI kit on a simulated client: what taps do, options, windows, long lists,
 -- reduced motion, and recoloured unit art.
 
+local fs = require("@lune/fs")
+
 local roblox = require("@lune/roblox")
 
 local Page = require("../../tools/ui/preview/Page")
@@ -357,14 +359,23 @@ return function(t)
 			t.expect(page.world.errors[1]).toBe(nil)
 		end)
 
-		t.it("a fight makes no sheet after it began, even if an image failed before", function()
+		t.it("a fight makes no body after it began, even if an image failed before", function()
 			local made, failing = 0, false
+			-- By size. The sheets of effects come and go with the moves.
+			local sizes: { [string]: boolean } = {}
+			for _, id in fs.readDir("src/client/Battle/SpriteData") do
+				local body = (require :: any)(`../../src/client/Battle/SpriteData/{id}/Body`)
+				for _, sheet in body.pages or { body } do
+					sizes[`{sheet.width}x{sheet.height}`] = true
+					sizes[`{(sheet.width + 1) // 2}x{(sheet.height + 1) // 2}`] = true -- silhouettes
+				end
+			end
 			local page = Page.new({
 				world = function(world: any)
 					local assets = world.services.AssetService
 					local create = assets.CreateEditableImage
 					assets.CreateEditableImage = function(self: any, options: any): any
-						made += if options.Size.X >= 1024 then 1 else 0
+						made += if sizes[`{options.Size.X}x{options.Size.Y}`] then 1 else 0
 						return if failing then nil else create(self, options)
 					end
 				end,
@@ -376,6 +387,7 @@ return function(t)
 			failing = false
 			page:open("Battle", { stageId = "s1-10" })
 			page:step(1.5)
+			t.expect(made > 0).toBe(true)
 			made = 0
 			page:step(25)
 			t.expect(made).toBe(0)

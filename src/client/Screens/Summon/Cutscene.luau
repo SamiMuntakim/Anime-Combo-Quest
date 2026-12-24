@@ -204,8 +204,7 @@ function Cutscene.play(parent: Frame, unitId: string, done: () -> ())
 	})
 	local sheet = figure.sheet :: BattleSprites.Sheet
 	local clip = sheet.moves.ULT
-	local actor: any =
-		{ sprite = sheet, effects = BattleSprites.effects(sheet), pos = FEET, look = 1, root = figure.root }
+	local actor: any = { sprite = sheet, pos = FEET, look = 1, root = figure.root }
 
 	local function aim(focus: Vector2, scale: number)
 		zoom.Scale = scale
@@ -269,6 +268,14 @@ function Cutscene.play(parent: Frame, unitId: string, done: () -> ())
 		return
 	end
 
+	if clip then
+		-- Painted while the face flies past.
+		local names = {}
+		for i, event in clip.events do
+			names[i] = event.effect
+		end
+		root.Destroying:Once(BattleSprites.holdEffects(sheet, names))
+	end
 	local face, moveFace = faceBand(root, unitId)
 	Kit.Sound.play("ult", 1.2)
 	local fx = Fx.new(Kit.Motion.clock, stage, stage, function()
