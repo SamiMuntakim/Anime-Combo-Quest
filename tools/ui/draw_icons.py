@@ -5,8 +5,8 @@
 
 Writes src/client/Battle/IconData.luau. Status, combo-state and element glyphs
 are drawn below; move icons and portraits come from each unit's own sprite
-sheets, so they always match the animations. Move icons are shrunk here to the
-size they are shown at, because shrinking pixel art in the game garbles it.
+sheets, so they always match the animations. Move icons retain the source FX
+resolution up to 200 px and are loaded individually by the HUD.
 """
 
 from itertools import groupby
@@ -707,7 +707,7 @@ MINIS = {
     "TRICK": "...yyy...|...yyy...|...yyy...|...yyy...|...yyy...|....y....|.........|...yyy...|...yyy...",
     "FIELD": "oo.......|ooyyyyy..|ooyyyyyyy|ooyyyyy..|oo.......|oo.......|oo...g...|ggg.ggg.g|ggggggggg",
 }
-SMALL = 16  # move icons on the cards
+MOVE_MAX = 200
 
 # unit -> slot -> (effect, stage from 1, crop or None for the whole shape)
 # A crop is (x, y, size) inside the 128 x 128 cell.
@@ -773,9 +773,8 @@ HEADS = {
 }
 
 
-# Units that share the move icons of another, and painted art (import_character.py `large`):
+# Painted art (import_character.py `large`):
 # where the face is in the first idle frame, as shares of the standing height from its top left.
-SAME_ICONS = {}
 LARGE_HEADS = {}
 
 
@@ -877,16 +876,17 @@ def draw_mini(name, art):
     return icon
 
 
-def shrink(art):
-    """Averages the art down to an icon, ignoring the empty pixels, with hard edges."""
-    a = np.array(art).astype(float)
-    a[..., :3] *= a[..., 3:] / 255
-    a = np.array(Image.fromarray(a.astype("uint8")).resize((SMALL, SMALL), Image.BOX)).astype(float)
-    solid = a[..., 3] > 90
-    a[solid, :3] = (a[solid, :3] * 255 / a[solid, 3:]).clip(0, 255)
-    a[..., 3] = solid * 255
-    a[~solid] = 0
-    return Image.fromarray(a.astype("uint8"))
+def move_icon(art):
+    """Keep small FX at native resolution. Each icon has its own RLE palette."""
+    if not art.getbbox():
+        raise ValueError("Empty move icon crop")
+    if art.width > MOVE_MAX:
+        art = art.resize((MOVE_MAX, MOVE_MAX), Image.Resampling.NEAREST)
+    alpha = art.getchannel("A")
+    if art.getcolors(51) is None:
+        art = art.convert("RGB").quantize(51, dither=Image.Dither.NONE).convert("RGBA")
+        art.putalpha(alpha)
+    return art
 
 
 def encode(image, keys=None):
@@ -950,17 +950,16 @@ def main():
     out += sheet_lines("minis", minis, MINI) + ["\t\tcells = {"]
     out += [f"\t\t\t{name} = {i}," for i, name in enumerate(MINIS)] + ["\t\t},", "\t},"]
 
-    out.append("\t-- Move icons: one row per unit, cut from its Effects sheet.")
+    out += ["\t-- Individual FX crops, loaded on demand.", "\tmoves = {"]
     slots = list(next(iter(MOVES.values())))
-    small = Image.new("RGBA", (SMALL * len(slots), SMALL * len(MOVES)))
     shots = []
-    for row, (unit, art) in enumerate(MOVES.items()):
+    for unit, art in MOVES.items():
+        out.append(f"\t\t{unit} = {{")
         effects = None if unit in NATIVE else read_sheet(SPRITES / unit / "Effects.luau")
         info = (SPRITES / unit / "init.luau").read_text(encoding="utf-8")
         info = info[info.rindex("\teffects = {"):]
-        for column, slot in enumerate(slots):
+        for slot in slots:
             effect, stage, crop = art[slot]
-            # Effects use per-clip square regions in the 84px importer.
             block = re.search(rf"\b{effect}\s*=\s*\{{(.*?)\bpixels = (\d+),\s*display = ([.\d]+)", info, re.S)
             rects = re.findall(r"\{\s*(\d+),\s*(\d+)\s*\}", block[1])
             side = int(block[2])
@@ -979,23 +978,18 @@ def main():
                 size = round(crop[2]*scale)
             else:
                 x, y, size = square(cell.getbbox(), side)
-            icon = shrink(cell.crop((x, y, x + size, y + size)))
-            small.paste(icon, (column * SMALL, row * SMALL))
+            icon = move_icon(cell.crop((x, y, x + size, y + size)))
+            out.extend("\t\t" + line for line in sheet_lines(slot, icon, icon.width))
+            out.append("\t\t\t},")
             shots.append(icon)
-    solid = small.getchannel("A")
-    small = small.convert("RGB").quantize(48, dither=Image.Dither.NONE).convert("RGBA")
-    small.putalpha(solid)
-    out += sheet_lines("moves", small, SMALL)
-    out += ["\t\trows = {"] + [f"\t\t\t{unit} = {i}," for i, unit in enumerate(MOVES)]
-    out += [f"\t\t\t{unit} = {list(MOVES).index(other)}," for unit, other in SAME_ICONS.items()] + ["\t\t},"]
-    out += ["\t\tcolumns = {"] + [f"\t\t\t{slot} = {i}," for i, slot in enumerate(slots)] + ["\t\t},"]
+        out.append("\t\t},")
     out += ["\t},", "\t-- Head of each unit in its Body sheet (first idle frame): shoulders up, and the face alone.", "\tportraits = {"]
     out += portraits(shots)
     out += ["\t},", "}", ""]
     (ROOT / "src/client/Battle/IconData.luau").write_text("\n".join(out), encoding="utf-8", newline="\n")
 
     if len(sys.argv) > 1:
-        view = Image.new("RGBA", (800, 800), (60, 56, 84, 255))
+        view = Image.new("RGBA", (800, sheet.height * 5 + 10 + 100 * -(-len(shots) // 8)), (60, 56, 84, 255))
         big = sheet.resize((sheet.width * 5, sheet.height * 5), 0)
         view.paste(big, (0, 0), big)
         for i, shot in enumerate(shots):

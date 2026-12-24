@@ -1,9 +1,8 @@
 --!strict
 -- Pixel icons for the HUD: drawn glyphs (statuses, combo states, elements), small
 -- versions of them, and icons from the units' own sprites (moves, portraits). The
--- data comes from tools/ui/draw_icons.py. Show each at twice its size in canvas
--- pixels (glyphs 32, minis 18, moves 32, portraits 52, faces 24), or a whole
--- multiple of that, so its pixels match the rest of the screen.
+-- data comes from tools/ui/draw_icons.py. Moves use individual FX crops up to
+-- 200 px, scaled to fit the card. Glyphs and minis keep their pixel grid.
 
 local IconData = require("./IconData")
 local Manifests = require("./Manifests")
@@ -76,14 +75,19 @@ end
 
 -- `slot` is a kit slot or "PASSIVE".
 function Icons.setMove(label: ImageLabel, defId: string, slot: string)
-	local moves = IconData.moves
-	local row = (moves.rows :: { [string]: number })[defId]
-	local column = (moves.columns :: { [string]: number })[slot]
-	if row and column then
-		setCell(label, moves, row * (moves.width // moves.cell) + column)
-	else
-		Icons.setGlyph(label, (DRAWN[defId] or GENERIC)[slot])
+	local moves = (IconData.moves :: { [string]: { [string]: any } })[defId]
+	local icon = moves and moves[slot]
+	if icon then
+		local content, ready = Sprites.shared(icon)
+		if ready then
+			label.Visible = true
+			label.ResampleMode = Enum.ResamplerMode.Default
+			setCrop(label, content, { x = 0, y = 0, size = icon.cell })
+			return
+		end
 	end
+	label.ResampleMode = Enum.ResamplerMode.Pixelated
+	Icons.setGlyph(label, (DRAWN[defId] or GENERIC)[slot])
 end
 
 type Portrait = { x: number, y: number, size: number, faceX: number, faceY: number, faceSize: number? }

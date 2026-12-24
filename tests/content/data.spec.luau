@@ -146,14 +146,27 @@ return function(t)
 					error(`no icon for {id}`)
 				end
 			end
-			for id in IconData.moves.rows :: { [string]: number } do
+			for id, moves in IconData.moves :: { [string]: { [string]: any } } do
 				if not Units.byId[id] then
 					error(`icons for unknown unit {id}`)
 				end
-			end
-			for _, slot in { "ATTACK", "SKILL", "ULT", "CHASE", "PASSIVE" } do
-				if not (IconData.moves.columns :: { [string]: number })[slot] then
-					error(`no {slot} icons`)
+				for _, slot in { "ATTACK", "SKILL", "ULT", "CHASE", "PASSIVE" } do
+					local icon = moves[slot]
+					if
+						not icon
+						or icon.cell <= 16
+						or icon.cell > 200
+						or icon.width ~= icon.cell
+						or icon.height ~= icon.cell
+					then
+						error(`invalid FX icon for {id} {slot}`)
+					end
+					local count = 0
+					for run, key in string.gmatch(icon.pixels, "(%d+)(%a)") do
+						assert(key == "Z" or icon.palette[key], `unknown color for {id} {slot}`)
+						count += tonumber(run) :: number
+					end
+					assert(count == icon.width * icon.height and next(icon.palette), `bad pixels for {id} {slot}`)
 				end
 			end
 		end)
