@@ -139,7 +139,8 @@ function Tiles.chase(parent: Instance, unitId: string, props: Props.Props): Fram
 	root.BackgroundTransparency = 1
 	local names: { string } = {}
 	local move = Moves[Units.byId[unitId].kit.CHASE]
-	for _, trigger in move.triggers or {} do
+	-- A link of a chain stands for "any launch": four icons are wider than a card.
+	for _, trigger in if MoveText.followsAll(move) then { "LINK" } else move.triggers or {} do
 		table.insert(names, trigger)
 	end
 	local result = MoveText.applies(move)
@@ -270,7 +271,8 @@ function Tiles.unit(parent: Instance, props: Props.Props): Tile
 			ZIndex = 3,
 		})
 	end
-	stars(root, props.awakening or 0, 12, 88)
+	-- Three and more would run into the level: they get a row of their own.
+	stars(root, props.awakening or 0, 12, if props.level and (props.awakening or 0) >= 3 then 70 else 88)
 	if props.locked then
 		art.ImageColor3 = Color3.fromRGB(58, 50, 82)
 		Icon.new(root, "LOCK", {
@@ -303,7 +305,8 @@ end
 local TILE = Vector2.new(92, 92)
 Tiles.TILE_SIZE = TILE
 
-local QUALITY_TONE: { [string]: string } = { COMMON = "quiet", REFINED = "RARE", MASTERWORK = "LEGENDARY" }
+local QUALITY_TONE: { [string]: string } =
+	{ COMMON = "quiet", REFINED = "RARE", MASTERWORK = "LEGENDARY", ASTRAL = "MYTHIC" }
 
 -- A square tile: icon, corner text and a strip of words below.
 local function square(name: string, parent: Instance, props: Props.Props, options: { string }, look: any): Tile
@@ -362,8 +365,8 @@ function Tiles.gear(parent: Instance, props: Props.Props): Tile
 		icon = if def.slot == "WEAPON" then "WEAPON" else "CHARM",
 		text = `{if def.main == "CRIT_RATE" then "CRIT" else def.main} +{level}`,
 	})
-	-- Quality also shows as one, two or three marks, not only as a colour.
-	local marks = if def.quality == "COMMON" then 1 elseif def.quality == "REFINED" then 2 else 3
+	-- Quality also shows as one to four marks, not only as a colour.
+	local marks = table.find(GearData.QUALITIES, def.quality) :: number
 	for i = 1, marks do
 		local mark = Instance.new("Frame")
 		mark.Name = "Mark" .. i
@@ -372,6 +375,15 @@ function Tiles.gear(parent: Instance, props: Props.Props): Tile
 		mark.Position = UDim2.fromOffset(10, 4 + i * 8)
 		mark.Size = UDim2.fromOffset(6, 6)
 		mark.Parent = tile.root
+	end
+	-- Two links: it is one half of a set.
+	if def.set then
+		Icon.new(tile.root, "SET", {
+			Name = "Set",
+			Position = UDim2.fromOffset(20, 8),
+			Size = UDim2.fromOffset(18, 18),
+			ZIndex = 3,
+		})
 	end
 	if props.favorite then
 		Icon.new(tile.root, "HEART", {
@@ -505,7 +517,7 @@ local KIND_NAME: { [string]: string } = {
 Tiles.KIND_NAME = KIND_NAME
 
 -- A cosmetic: skins show the unit wearing them. Options: cosmeticId, done, dim,
--- selected, ready, onPress(tile).
+-- selected, ready, locked (a small lock in the corner), onPress(tile).
 function Tiles.cosmetic(parent: Instance, props: Props.Props): Tile
 	local def = Cosmetics.byId[props.cosmeticId]
 	local isSkin = def.kind == "SKIN" and def.unitId ~= nil
@@ -514,7 +526,8 @@ function Tiles.cosmetic(parent: Instance, props: Props.Props): Tile
 		elseif def.tier == "EDITION" then "EPIC"
 		elseif isSkin then "RARE"
 		else "teal"
-	local tile = square("Cosmetic", parent, props, { "cosmeticId", "done", "dim", "selected", "ready", "onPress" }, {
+	local options = { "cosmeticId", "done", "dim", "selected", "ready", "locked", "onPress" }
+	local tile = square("Cosmetic", parent, props, options, {
 		tone = tone,
 		icon = if isSkin then nil else KIND_ICON[def.kind],
 		text = KIND_NAME[def.kind],
@@ -539,7 +552,8 @@ function Tiles.cosmetic(parent: Instance, props: Props.Props): Tile
 	elseif def.kind == "TITLE" then
 		CosmeticArt.nameplate(tile.root, def.id, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, 0, 0, 36),
+			-- Below the lock, or it would cover the first letters.
+			Position = UDim2.new(0.5, 0, 0, if props.locked then 44 else 36),
 			width = 88,
 			height = 28,
 		})
@@ -554,6 +568,14 @@ function Tiles.cosmetic(parent: Instance, props: Props.Props): Tile
 			swatch.Size = UDim2.fromOffset(10, 10)
 			swatch.Parent = tile.root
 		end
+	end
+	if props.locked then
+		Icon.new(tile.root, "LOCK", {
+			Name = "Locked",
+			Position = UDim2.fromOffset(4, 4),
+			Size = UDim2.fromOffset(24, 24),
+			ZIndex = 6,
+		})
 	end
 	return tile
 end
@@ -638,7 +660,8 @@ function Tiles.grantedEntries(granted: any, gear: { [string]: any }): { RewardEn
 	return out
 end
 
--- A 92×92 tile for any entry. Options: entry, done, dim, ready, onPress(tile).
+-- A 92×92 tile for any entry. Options: entry, done, dim, ready, onPress(tile), and
+-- locked for a cosmetic.
 function Tiles.reward(parent: Instance, props: Props.Props): Tile
 	local entry: RewardEntry = props.entry
 	local rest: Props.Props = table.clone(props)

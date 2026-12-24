@@ -13,12 +13,13 @@ local ROOF = 84 -- the ground, up here
 local function tent(canvas: Paint.Canvas, x: number, half: number, tall: number, a: Color3, b: Color3)
 	local ink = pack(rgb(66, 16, 74))
 	local wall = tall // 3
+	local first, second = pack(a), pack(b)
 	for row = 0, tall - 1 do
 		local reach = if row < wall then half - 6 else math.floor(half * (1 - ((row - wall) / (tall - wall)) ^ 0.72))
 		Paint.rect(canvas, x - reach - 1, ROOF + row, reach * 2 + 2, 1, ink)
 		for dx = -reach, reach do
 			local band = math.floor((dx / math.max(reach, 1) + 1) * 4.5)
-			Paint.set(canvas, x + dx, ROOF + row, pack(if band % 2 == 0 then a else b))
+			Paint.set(canvas, x + dx, ROOF + row, if band % 2 == 0 then first else second)
 		end
 	end
 	-- A row of flags where wall meets roof.

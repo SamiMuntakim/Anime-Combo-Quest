@@ -9,8 +9,8 @@ local list: { PassiveDef } = {
 	{
 		id = "gale_ronin_passive",
 		name = "Wind Reader",
-		text = "+15% crit chance against targets in a combo state.",
-		critRateVsComboState = 0.15,
+		text = "+25% crit chance against targets in a combo state.",
+		critRateVsComboState = 0.25,
 	},
 	{
 		id = "flame_fist_passive",
@@ -115,6 +115,123 @@ local list: { PassiveDef } = {
 		text = "Once per battle: survives a lethal turn at 1 HP. +5% damage for every 15% of max HP missing, up to 30%.",
 		damagePerMissingHp = { step = 0.15, bonus = 0.05, max = 0.3 },
 		lastStand = {},
+	},
+
+	-- Units still to be drawn (Units.luau, `later`).
+
+	-- Joining in is his warm-up: the longer the team's chains, the harder he hits.
+	{
+		id = "spiky_gold_warrior_passive",
+		name = "Just Warming Up",
+		text = "Every chase gives him Attack Up for 2 turns.",
+		onChase = { { op = "STATUS", status = "ATTACK_UP", scope = "SELF" } },
+	},
+	-- Small Shields that pile up, so long chains keep the whole team standing.
+	{
+		id = "azure_slime_king_passive",
+		name = "Share the Jelly",
+		text = "Every chase gives the weakest ally a Shield of 6% of his max HP, on top of any Shield it has.",
+		onChase = { { op = "SHIELD", scale = "CASTER_MAX_HP", mult = 0.06, scope = "LOWEST_HP_ALLY", adds = true } },
+	},
+	-- The sand catches him before he falls. Never give him a Taunt (roster-and-kits.md §2).
+	{
+		id = "sand_gourd_guardian_passive",
+		name = "Restless Sand",
+		text = "Can't be launched or knocked down. Each attempt gives him a Shield of 8% of max HP, on top of any he has.",
+		immuneComboStates = { "HIGH_FLOAT", "LOW_FLOAT", "KNOCKDOWN", "KNOCKBACK" },
+		onComboBlocked = { { op = "SHIELD", scale = "MAX_HP", mult = 0.08, scope = "SELF", adds = true } },
+	},
+	-- With his Taunt up, the enemy team sets itself on fire.
+	{
+		id = "shield_only_hero_passive",
+		name = "Always Ready",
+		text = "+10% max HP. Starts every battle with Counterattack until his 2nd turn.",
+		maxHpPct = 0.1,
+		onBattleStart = { { op = "STATUS", status = "COUNTERATTACK", duration = 2, scope = "SELF" } },
+	},
+	-- Quiet enemies give everyone time to think of something big.
+	{
+		id = "drowsy_elf_mage_passive",
+		name = "Plenty of Time",
+		text = "Once per round, Silencing an enemy takes a turn off every ally's Ult cooldown.",
+		onInflict = {
+			status = "SILENCE",
+			effects = { { op = "ULT_CHARGE", count = 1, scope = "ALLIES" } },
+			oncePerRound = true,
+		},
+	},
+	-- The answer to teams that hide behind Shields.
+	{
+		id = "bargain_day_hero_passive",
+		name = "Everything Must Go",
+		text = "+35% damage to enemies with a Shield.",
+		damageVsStatus = { SHIELD = 0.35 },
+	},
+	-- She heals by fighting: Poison is only medicine at the wrong dose.
+	{
+		id = "butterfly_physician_passive",
+		name = "The Right Dose",
+		text = "Each of her moves that Poisons an enemy heals the weakest ally for 35% of her ATK.",
+		onInflict = {
+			status = "POISON",
+			effects = { { op = "HEAL", scale = "ATK", mult = 0.35, scope = "LOWEST_HP_ALLY" } },
+		},
+	},
+	-- The payoff for a team that piles up different debuffs.
+	{
+		id = "copy_eye_sensei_passive",
+		name = "Reads You Like a Book",
+		text = "+8% damage for each different debuff on the target.",
+		damageVsStatus = {
+			BURN = 0.08,
+			POISON = 0.08,
+			STUN = 0.08,
+			CHARM = 0.08,
+			FREEZE = 0.08,
+			SLEEP = 0.08,
+			MARK = 0.08,
+			SILENCE = 0.08,
+			PROVOKE = 0.08,
+			ATTACK_DOWN = 0.08,
+			DEFENSE_DOWN = 0.08,
+		},
+	},
+	-- A good enough boom and she is back on her feet. Cleanse removes the Stun first.
+	{
+		id = "one_boom_wizard_passive",
+		name = "Totally Worth It",
+		text = "When her move defeats an enemy, she loses 1 debuff (Stun first) and 2 turns of Ult cooldown.",
+		onKill = {
+			{ op = "CLEANSE", count = 1, scope = "SELF" },
+			{ op = "ULT_CHARGE", count = 2 },
+		},
+	},
+	-- Knock his helmet off and he just puts it back on.
+	{
+		id = "gentle_tin_giant_passive",
+		name = "Nobody Home",
+		text = "Once per battle: survives a lethal turn at 1 HP, gains a Shield of 25% of max HP and Taunts for 2 turns.",
+		lastStand = {
+			{ op = "SHIELD", scale = "MAX_HP", mult = 0.25, scope = "SELF" },
+			{ op = "TAUNT", duration = 2 },
+		},
+	},
+	-- Her fire burns enemies and keeps friends warm.
+	{
+		id = "bamboo_muzzle_demon_passive",
+		name = "Warm Heart",
+		text = "Once per round, Burning an enemy gives the weakest ally a Shield of 8% of her max HP.",
+		onInflict = {
+			status = "BURN",
+			effects = { { op = "SHIELD", scale = "CASTER_MAX_HP", mult = 0.08, scope = "LOWEST_HP_ALLY" } },
+			oncePerRound = true,
+		},
+	},
+	{
+		id = "hairpin_healer_passive",
+		name = "Little Helpers",
+		text = "Every ally starts the battle with a Shield of 15% of her max HP.",
+		onBattleStart = { { op = "SHIELD", scale = "CASTER_MAX_HP", mult = 0.15, scope = "ALLIES" } },
 	},
 }
 

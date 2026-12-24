@@ -14,12 +14,34 @@
 
 ---
 
-## 2. Lean Mobile HUD & Screen Graph
+## 2. The Hub and the Screen Graph — built
 
-- **4 Primary Hub HUD Destinations ONLY:** **Play**, **Team** *(houses Roster, Gear & Presets)*, **Summon**, **Shop** — plus **1 active contextual Quest objective** pill and **2 permanent currency counters (`Gold`, `Gems`)**. Keeps the compact Hub visible instead of burying phones in buttons!
-- **Currency Counter `+` Behavior (Option A Clean Separation!):** Tapping `+` next to **Gold** or **Gems** opens their **in-game earning guide** (Story, Waves, Daily/Weekly Quests)—**NEVER** a cash shop redirect! Paid items show direct live Robux prices inside Shop/Previews.
-- **Hide Unreleased & Locked Features:** Hide locked MVP features until **1 progression step before unlock** (single clean teaser); hide unreleased `M4–M5` modes (Pets, Arena, Raids, Seasons, Auction House) **completely**!
-- **Mode Selector (`Play`):** Defaults to next available Story stage (remembers previous mode for Wave farmers); Story & Infinite Waves sit in the same clean panel.
+**The hub shows four groups and no more:** the big row (TEAM, UNITS, SUMMON, SHOP and PLAY), what waits for the player on the left (Quests, Check-in, Inbox, Best, Settings), what else there is to do on the right (Event, Season, **Modes**, Pets, Auction: one column at most), and one line at the top left that always says what to do next and goes there. All modes share the Modes button, so the town stays visible.
+
+```text
+Hub ─┬─ PLAY ──────► Stages ─┬─ tab STORY: map ─┬─ world's name ► WORLDS (all ten: stars, locks, chests)
+     │                       │                  ├─ SCENES (story log)   NORMAL / HARD
+     │                       │                  └─ FIGHT ► Battle
+     │                       ├─ tab WAVES, tab EVENT (while its stages are open)
+     │                       └─ ALL MODES ► Modes
+     ├─ Modes ─────► Events, Infinite Waves, Combo Trials, Hard Mode, Hero Stories, Arena, Raids, The Margins, and the next locked one; the Codex as a row below
+     ├─ TEAM, UNITS (► GEAR BAG ► SET), SUMMON, SHOP
+     ├─ Quests, Check-in, Inbox, Best, Settings (► Codes)
+     ├─ Event, Season, Pets, Auction
+     └─ the player's plate ► Profile
+Battle ► (scene ► CHAPTER COMPLETE) ► results ─┬─ NEXT STAGE (the next battle)
+                                               ├─ NEXT WORLD (its map) after a chapter's last boss
+                                               ├─ NEW: ... SHOW ME, if the win opened something
+                                               └─ AGAIN, REPEAT, TEAM, HOME
+```
+
+- **Back is one tap everywhere:** the arrow at the top left, B or Backspace. It closes the top window first. The history never holds the same screen twice in a row (`Router.replace`).
+- **PLAY** opens the first story stage that isn't won; after the last one, the furthest wave.
+- **Red dot** = something can be collected or done now (`App/Ready.luau`). Units shows it only for the active team, or nearly every unit would wear one. Modes wears the dots of Event, Arena and Raid.
+- **NEW tag** = never visited (`App/Unlocks.luau`), one at a time.
+- **Locked features** are hidden. Two places give one away: the Modes page shows the next mode, and the map puts a pink picture on the stage that opens something. A feature that is switched off is never shown or promised.
+- **The `+` next to Gold and Gems** opens a guide to earning them, never the shop.
+- **Long lists:** units have a filter window and sorting, pets SHOW and SORT, looks ALL / MINE / TO GET with the player's own first, gear a kind and a set (the set window explains every bonus), the auction its own filters.
 
 ---
 
@@ -49,18 +71,28 @@ Since Auto handles execution, **Team Builder is where players make meaningful de
 
 | Core Task | Route | Game-UI Taps |
 |---|---|---:|
-| Continue Story | `Play` → `Next Stage` | **2** |
+| Continue Story | `Play` → `Fight` | **2** |
+| Another world | `Play` → world's name → world | **3** |
+| Infinite Waves | `Play` → `Waves` → `Fight` | **3** |
+| Combo Trial | `Modes` → `Combo Trials` → `Start` | **3** |
+| Run in The Margins | `Modes` → `The Margins` → `Start` | **3** |
+| Hero Story | `Modes` → `Hero Stories` → `Next: ...` | **3** |
+| Arena | `Modes` → `Arena` → `Fight` | **3** |
+| Raid | `Modes` → `Raids` → `Open` or `Join` | **3** |
+| Hard Mode | `Modes` → `Hard Mode` → `Fight` | **3** |
+| Event stage | `Event` → `Fight` | **2** |
 | Edit Formation | `Team` → `Select Unit` → `Select Slot` | **3** |
 | Summon | `Summon` → `Pull` | **2** |
-| Claim Quests | `Quest Pill` → `Claim All` | **2** |
-| Upgrade Unit | `Team` → `Unit` → `Level (+1/+5/Max)` | **3** |
-| Equip Suggested Gear | `Team` → `Unit` → `Equip Best` | **3** |
+| Claim Quests | `Quests` → `Claim All` | **2** |
+| Upgrade Unit | `Units` → `Unit` → `Level Up` | **3** |
+| Equip Suggested Gear | `Units` → `Gear` → `Equip Best` | **3** |
 | Test Team | `Team` → `Test Team` | **2** |
+| Hatch a pet | `Pets` → `Pet Den` → `Hatch` | **3** |
 | View Purchase | `Shop` → `Item` → `Roblox Prompt` | **3** |
 
 ---
 
 ## 6. Planning Definition of Done (`M2–M3`)
-- [ ] All 8 routes above verified at ≤ 3 taps on physical phones with safe-area notch clearance.
+- [ ] All routes above verified at ≤ 3 taps on physical phones with safe-area notch clearance.
 - [ ] Team Builder Chase Strip verified identical to `BattleSim.previewChain()`.
 - [ ] Confirmed Gold/Gem `+` buttons open earning guides and zero `M5` screens leak into `M3` UI.

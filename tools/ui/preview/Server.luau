@@ -187,30 +187,67 @@ local HANDLERS: { [string]: (self: Server, world: any, args: any) -> Types.Resul
 			local result = self.party:begin(world, args.stageId, "preview-battle", 7)
 			self.battle = if result.ok then result.data else nil
 			return result
+		elseif string.find(args.stageId, "^trial%-") then
+			local result =
+				self:run(world, "Trials.begin", { stageId = args.stageId, battleId = "preview-battle" }, false)
+			self.battle = if result.ok then result.data else nil
+			return result
+		end
+		if string.find(args.stageId, "^margin%-") then
+			local with = { stageId = args.stageId, battleId = "preview-battle", seed = 7 }
+			local result = self:run(world, "Margins.begin", with, false)
+			self.battle = if result.ok then result.data else nil
+			return result
+		end
+		if string.find(args.stageId, "^hero%-") then
+			local with = { stageId = args.stageId, battleId = "preview-battle", seed = 7 }
+			local result = self:run(world, "HeroStories.begin", with, false)
+			self.battle = if result.ok then result.data else nil
+			return result
 		end
 		local result = Meta.run(self.state.profile, self.ctx, "Stages.begin", { stageId = args.stageId, seed = 7 })
 		if result.ok then
 			self.battle = result.data
 			result.data.battleId = "preview-battle"
+		elseif (result :: any).err == "WAVE_SPENT" then
+			self:run(world, "Stages.forfeit", {}, false)
 		end
 		return result
 	end,
 	-- Every preview battle is a clean win.
-	["Battle.finish"] = function(self, world)
+	["Battle.finish"] = function(self, world, args)
 		if not self.battle then
 			return { ok = false, err = "BATTLE_NOT_FOUND" }
 		end
 		local outcome = { won = true, maxCombo = 16, chases = 6, alliesLost = 0, rounds = 3 }
-		local args = table.clone(outcome) :: any
+		local inputs = args.inputs
+		args = table.clone(outcome) :: any
 		args.stageId = self.battle.stageId
 		local mode, result = self.battle.mode, nil :: any
 		if not mode then
+			args.team = {}
+			for i, unit in self.battle.teamA do
+				args.team[i] = unit.defId
+			end
 			result = self:run(world, "Stages.settle", args, false)
 		elseif mode.kind == "RAID" then
 			args.damage = mode.hp // 3
 			result = self.party:settle(world, self.battle, args)
 		elseif mode.kind == "SPAR" then
 			result = { ok = true, data = { stageId = self.battle.stageId } }
+		elseif mode.kind == "HERO_STORY" then
+			result = self:run(world, "HeroStories.settle", { stageId = self.battle.stageId, won = true }, false)
+		elseif mode.kind == "MARGIN" then
+			result = self:run(world, "Margins.settle", {
+				battleId = self.battle.battleId,
+				won = true,
+				chases = outcome.chases,
+				rounds = outcome.rounds,
+				hp = { 0.8, 0.55, 0.2, 0 },
+			}, false)
+		elseif mode.kind == "TRIAL" then
+			-- Judged for real: solved only if the inputs do it.
+			result = self:run(world, "Trials.settle", { stageId = self.battle.stageId, inputs = inputs }, false)
 		else
 			args.battleId, args.inputs = self.battle.battleId, {}
 			args.stageId, args.alliesLost = nil, nil

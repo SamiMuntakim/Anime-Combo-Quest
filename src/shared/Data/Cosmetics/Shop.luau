@@ -4,6 +4,9 @@
 -- the unit, and `color2`, the color of its finishing hits; a plain recolor has
 -- neither. `text` may only promise what the client really draws.
 
+local Units = require("../Units")
+local Upcoming = require("./Upcoming")
+
 local STARTER, VIP = "Starter Bundle", "VIP pass"
 local HERO, LEGEND = "Hero Bundle", "Legend Bundle"
 
@@ -212,6 +215,24 @@ skin(
 	{ 165, 80, 255 },
 	{ 225, 170, 255 }
 )
+skin(
+	"shrine_tyrant",
+	"ash",
+	"Ash Tyrant",
+	"A white sash and pale gray trousers. Calm. Very calm.",
+	"RECOLOR",
+	{ 0, 0.1, 1.76 }
+)
+skin(
+	"shrine_tyrant",
+	"golden_rite",
+	"Golden Rite",
+	"A mustard-gold sash and dark plum trousers. Golden glow, pale gold finishing hits.",
+	"EDITION",
+	{ 60, 1, 1.25 },
+	{ 255, 195, 70 },
+	{ 255, 240, 175 }
+)
 
 -- Tidebreaker
 skin(
@@ -232,6 +253,24 @@ skin(
 	{ 255, 85, 130 },
 	{ 255, 175, 140 }
 )
+skin(
+	"tidebreaker",
+	"sherbet",
+	"Sherbet Breaker",
+	"A mint hat and vest and candy-pink shorts. Best served cold.",
+	"RECOLOR",
+	{ 120, 0.45, 1.65 }
+)
+skin(
+	"tidebreaker",
+	"sunflower",
+	"Sunflower Breaker",
+	"A bright yellow hat and sash, an amber vest and indigo shorts. Sunny glow, yellow finishing hits.",
+	"EDITION",
+	{ 30, 1, 1.1 },
+	{ 255, 215, 60 },
+	{ 255, 245, 160 }
+)
 
 -- Jade Empress
 skin("jade_empress", "evergreen", "Evergreen Empress", "A deep green dress.", "RECOLOR", { 150, 0.9, 1.05 })
@@ -244,6 +283,24 @@ skin(
 	{ -120, 1, 1.2 },
 	{ 80, 130, 255 },
 	{ 190, 220, 255 }
+)
+skin(
+	"jade_empress",
+	"snowdrop",
+	"Snowdrop Empress",
+	"A white dress with fine dark stitching.",
+	"RECOLOR",
+	{ 0, 0.1, 1.76 }
+)
+skin(
+	"jade_empress",
+	"amber",
+	"Amber Empress",
+	"A deep golden dress with green vines. Amber glow, honey-colored finishing hits.",
+	"EDITION",
+	{ 60, 1, 1.2 },
+	{ 255, 180, 55 },
+	{ 255, 230, 150 }
 )
 
 -- Black Wolf: the colors carry over to his wolf form.
@@ -258,6 +315,35 @@ skin(
 	{ 130, 200, 255 },
 	{ 215, 240, 255 }
 )
+skin("black_wolf", "forest", "Forest Wolf", "Leaf-green armor and a pine-green cape.", "RECOLOR", { -150, 2.5, 1.5 })
+skin(
+	"black_wolf",
+	"ember",
+	"Ember Wolf",
+	"Dark brown armor and a deep red cape. Glows like hot coals, with orange finishing hits.",
+	"EDITION",
+	{ 90, 3.75, 1.15 },
+	{ 255, 85, 40 },
+	{ 255, 170, 90 }
+)
+
+-- Units that were released since. Their skins wait in Upcoming.luau until then.
+for _, looks in Upcoming do
+	if not Units.byId[looks.unit].upcoming then
+		local plain, edition = looks.recolor, looks.edition
+		skin(looks.unit, plain.id, plain.name, plain.text, "RECOLOR", plain.shift)
+		skin(
+			looks.unit,
+			edition.id,
+			edition.name,
+			edition.text,
+			"EDITION",
+			edition.shift,
+			edition.glow,
+			edition.finisher
+		)
+	end
+end
 
 -- Come with a showpiece skin.
 add({
@@ -428,6 +514,25 @@ add({
 	text = "A blue glow with lightning around your unit.",
 	color = { 90, 150, 255 },
 	color2 = { 215, 235, 255 },
+	source = "Shop",
+})
+
+add({
+	id = "aura_blossom_rain",
+	kind = "AURA",
+	name = "Blossom Rain",
+	text = "A soft pink glow, with petals drifting down around your unit.",
+	color = { 255, 170, 200 },
+	color2 = { 255, 225, 235 },
+	source = "Shop",
+})
+add({
+	id = "trail_bubbles",
+	kind = "TRAIL",
+	name = "Bubble Trail",
+	text = "Round blue bubbles float along behind your unit.",
+	color = { 110, 205, 250 },
+	color2 = { 215, 245, 255 },
 	source = "Shop",
 })
 

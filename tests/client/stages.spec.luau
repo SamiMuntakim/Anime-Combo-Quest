@@ -3,20 +3,44 @@
 -- event stages.
 
 local BattleHost = require("../lib/BattleHost")
+local EventData = require("../../src/shared/Data/Events")
+local Page = require("../../tools/ui/preview/Page")
 local StageData = require("../../src/shared/Data/Stages")
 
-local STORY = StageData.chapters[1].stages
+local STORY: { string } = {}
+for _, chapter in StageData.chapters do
+	for _, stageId in chapter.stages do
+		table.insert(STORY, stageId)
+	end
+end
 
 return function(t)
+	t.describe("The guide on the map", function()
+		t.it("keeps Skip tips off the map and the stage's page", function()
+			for _, device in { "desktop", "phone", "tablet" } do
+				local page = Page.new({ state = "at-1-3", device = device })
+				page:open("Stages")
+				page:step(1)
+				local skip = page:find("SkipGuide")
+				local bottom = skip.AbsolutePosition.Y + skip.AbsoluteSize.Y
+				t.expect(bottom <= page:find("Place").AbsolutePosition.Y).toBe(true)
+				t.expect(table.concat(page:problems(), "\n")).toBe("")
+				page:click("SkipGuide")
+				t.expect(page.server.state.profile.ftue.skipped).toBe(true)
+			end
+		end)
+	end)
+
 	local function title(stageId: string): string
 		local stage = StageData.get(stageId) :: any
 		return `{if stage.hard then "Hard " else ""}{stage.chapter}-{stage.index} {stage.name}`
 	end
-	-- `cleared` stages of chapter 1 done with three stars each.
+	-- `cleared` stages of the story done with three stars each.
 	local function player(cleared: number): (any) -> ()
 		return function(state: any)
 			local p = state.profile
-			p.story.stars = {}
+			p.settings.storyScenes = false -- tests/client/story
+			p.story.stars, p.ftue.seen = {}, {}
 			for i = 1, cleared do
 				p.story.stars[STORY[i]] = 3
 			end
@@ -71,12 +95,12 @@ return function(t)
 			t.expect(#host.tickets).toBe(0)
 		end)
 
-		t.it("Hard Mode shows up near the end of a chapter, with stars and chests of its own", function()
+		t.it("Hard Mode shows up in chapter 2, with stars and chests of its own", function()
 			local page = BattleHost.page({ state = "midgame", edit = player(5) })
 			page:open("Stages")
 			t.expect(page:has("Hard")).toBe(false)
 			local host
-			page, host = BattleHost.page({ state = "midgame", edit = player(10) })
+			page, host = BattleHost.page({ state = "midgame", edit = player(14) })
 			page:open("Stages", { stageId = "s1-01" })
 			page:click("Hard")
 			page:step(0.5)
@@ -123,6 +147,27 @@ return function(t)
 			t.expect(host.tickets[1].stageId).toBe("wave-1")
 		end)
 
+		t.it("deep waves say where they are, their rule and their prizes", function()
+			for _, device in { "desktop", "phone" } do
+				local page = BattleHost.page({
+					state = "rich",
+					device = device,
+					edit = function(state: any)
+						state.profile.waves.best, state.profile.waves.checkpoint = 99, 90
+					end,
+				})
+				page:open("Stages", { stageId = "wave-91" })
+				page:step(0.6)
+				local stage = StageData.wave(91) :: any
+				t.expect(page:has(`{stage.field.name}: {stage.field.text}`)).toBe(true)
+				t.expect(page:has(`{stage.modifier.name}: {stage.modifier.text}`)).toBe(true)
+				t.expect(page:has("Goal100.Place")).toBe(true)
+				t.expect(page:has("Goal100.Prize_loaf_cat")).toBe(true)
+				t.expect(page:has("Goal100.Prize_title_wave_hundred")).toBe(true)
+				t.expect(table.concat(page:problems(), "\n")).toBe("")
+			end
+		end)
+
 		t.it("waves stay hidden until they are near, then say how to open them", function()
 			local page = BattleHost.page({ state = "midgame", edit = player(3) })
 			page:open("Stages")
@@ -135,14 +180,16 @@ return function(t)
 		end)
 
 		t.it("event stages show only while an event runs, and can be fought", function()
-			local page, host = BattleHost.page({ state = "everything" })
+			local event = EventData.list[1]
+			local page, host = BattleHost.page({ state = "everything", now = event.startsAt })
 			page:open("Stages", { stageId = "event-1" })
-			t.expect(page:has("SNOW LANTERN FESTIVAL")).toBe(true)
+			t.expect(page:has(string.upper(event.name))).toBe(true)
 			page:click("Fight")
 			page:step(1)
 			t.expect(host.tickets[1].stageId).toBe("event-1")
 			page = BattleHost.page({
 				state = "everything",
+				now = event.startsAt,
 				edit = function(state: any)
 					table.clear(state.flags)
 				end,

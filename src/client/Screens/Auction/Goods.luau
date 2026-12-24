@@ -24,7 +24,8 @@ local Theme = Kit.Theme
 
 local Goods = {}
 
-local QUALITY_TONE: { [string]: string } = { COMMON = "quiet", REFINED = "RARE", MASTERWORK = "LEGENDARY" }
+local QUALITY_TONE: { [string]: string } =
+	{ COMMON = "quiet", REFINED = "RARE", MASTERWORK = "LEGENDARY", ASTRAL = "MYTHIC" }
 
 function Goods.tone(item: Item): string
 	return if item.kind == "COPY" then Units.byId[item.id].rarity else QUALITY_TONE[GearData.byId[item.id].quality]
@@ -36,14 +37,13 @@ function Goods.name(item: Item): string
 	return Auction.itemName(item) .. (if level > 0 then ` +{level}` else "")
 end
 
--- "Legendary unit copy" or "Refined weapon"
+-- "Legendary unit copy", "Refined weapon" or "Astral weapon, Snail Shell set"
 function Goods.kind(item: Item): string
 	if item.kind == "COPY" then
 		local rarity = Units.byId[item.id].rarity
 		return `{string.sub(rarity, 1, 1)}{string.lower(string.sub(rarity, 2))} unit copy`
 	end
-	local def = GearData.byId[item.id]
-	return `{GearData.QUALITY[def.quality].name} {string.lower(def.slot)}`
+	return GearText.kind(item.id)
 end
 
 local function asGear(item: Item): Types.GearInstance
@@ -198,6 +198,10 @@ function Goods.meaning(p: Types.Profile, item: Item): Meaning
 			text = `{Units.byId[unitId].name} would go from {Text.number(before)} to {Text.number(after)}.`,
 			good = true,
 		}
+	end
+	local set = GearText.set(item.id)
+	if set then
+		return { icon = "TEAM", title = "PART OF A SET", text = `Both {set.name} pieces: {set.text}`, good = false }
 	end
 	return { icon = "TEAM", title = "NO UPGRADE", text = "Your team already wears better gear.", good = false }
 end

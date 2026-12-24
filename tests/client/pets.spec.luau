@@ -44,6 +44,35 @@ return function(t)
 			clean(page)
 		end)
 
+		t.it("says what every pet does, on a phone too", function()
+			for _, device in { "desktop", "phone" } do
+				local page = open({
+					state = "rich",
+					device = device,
+					edit = function(state: any)
+						for _, petId in Data.order do
+							state.profile.pets.owned[`all_{petId}`] =
+								{ petId = petId, level = 10, hearts = 0, favorite = false, at = 0 }
+						end
+					end,
+				})
+				for _, petId in Data.order do
+					page:open("Pets", { uid = `all_{petId}` })
+					page:step(0.4)
+					local start = Data.byId[petId].start
+					local moment = if start.round then `AS ROUND {start.round} STARTS` else "AS THE BATTLE STARTS"
+					t.expect(page:has(`{string.upper(start.name)}, {moment}`)).toBe(true)
+					clean(page)
+				end
+			end
+		end)
+
+		t.it("a raid boss's pet says which boss, and which raid", function()
+			local page = open({ state = "rich" }, { petId = "sock_bat" })
+			t.expect(page:has("Extreme Raid: first win of the week against Lord Redmoon")).toBe(true)
+			clean(page)
+		end)
+
 		t.it("shows the result of a fuse first, then gives exactly that", function()
 			local page = open({ state = "rich" })
 			local uid = pets(page).active
@@ -72,8 +101,7 @@ return function(t)
 		end)
 
 		t.it("a missing pet says where to find it and leads there", function()
-			local page = open({ state = "rich" })
-			page:click("Pet_star_whale")
+			local page = open({ state = "rich" }, { petId = "star_whale" })
 			t.expect(page:has("Find 9 different pets")).toBe(true)
 			page:click("Way1.Go")
 			page:step(0.8)

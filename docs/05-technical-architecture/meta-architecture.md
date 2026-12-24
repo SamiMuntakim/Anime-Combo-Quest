@@ -47,3 +47,4 @@ The server does not trust a battle result. `Stages.begin` creates a battle ticke
 | `src/client/App/*` | Router, profile store, network, app shell. |
 | `src/client/Screens/*` | One file per screen. |
 | `tools/ui/preview/*` | Renders real screens to PNG without Studio. |
+| `tools/perf_report.luau`, `tools/perf/*` | Counts what the game costs a phone (scripts, images, instances, writes per frame) beside budgets. |

@@ -41,7 +41,7 @@ local SKIP = Vector2.new(104, 40)
 
 -- The hub's objective line already says why; this only says where. It sits
 -- above a button in the bottom row, else beside it, towards the middle.
-local function point(target: GuiObject)
+local function point(target: GuiObject, skipSpot: Vector2?)
 	local parent = layer :: Frame
 	local scale = parent.AbsoluteSize.X / Kit.Theme.CANVAS.X
 	local at = (target.AbsolutePosition - parent.AbsolutePosition) / scale
@@ -63,8 +63,9 @@ local function point(target: GuiObject)
 	local tipAt = if beside
 		then Vector2.new(if left then at.X - TIP.X - 20 else at.X + size.X + 20, at.Y + size.Y / 2 - TIP.Y / 2)
 		else Vector2.new(at.X, at.Y - TIP.Y - 20)
-	local skipAt = if beside
-		then tipAt + Vector2.new((TIP.X - SKIP.X) / 2, TIP.Y + 6)
+	local skipAt = if skipSpot
+		then skipSpot
+		elseif beside then tipAt + Vector2.new((TIP.X - SKIP.X) / 2, TIP.Y + 6)
 		else tipAt + Vector2.new(if left then -SKIP.X - 10 else TIP.X + 10, 2)
 	local tip = Kit.panel(root, {
 		Name = "Tip",
@@ -114,7 +115,7 @@ function Guide.update()
 	if key ~= shownFor then
 		hide()
 		shownFor = key
-		point(target)
+		point(target, Anchors.skipAt((step :: Ftue.StepView).target))
 	end
 end
 

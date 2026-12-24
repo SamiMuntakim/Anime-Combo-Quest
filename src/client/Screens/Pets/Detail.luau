@@ -126,7 +126,7 @@ local function drawOwned(parent: Instance, uid: string)
 		308,
 		50,
 		"BOLT",
-		`{string.upper(def.start.name)}, AS THE BATTLE STARTS`,
+		`{string.upper(def.start.name)}, {PetText.moment(petId)}`,
 		PetText.start(petId, pet.level)
 	)
 

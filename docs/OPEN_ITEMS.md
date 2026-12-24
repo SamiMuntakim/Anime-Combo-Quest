@@ -1,0 +1,53 @@
+# Open Items
+
+> **As of:** 2026-12-23, branch `bishesh-dev` · Everything still open, in one place. Details stay in the linked pages.
+> **When you close one,** remove it here and in the linked page, in the same commit. A new one goes in both.
+
+**State:** ten worlds and every mode are built. All tests and a bot that plays from the prologue to the credits pass. Nothing has run in Studio, on a phone or with real players.
+
+## 1. Decide before `bishesh-dev` goes to `main` (Sami and Bishesh)
+
+| Question | Background |
+|---|---|
+| Keep the story that ties the worlds together? | [PRD](./PRD.md) D-01 asked for worlds without an overarching story. See the [story bible](./01-gameplay/story-bible.md). |
+| Launch with 14 units? | PRD D-03 says 12, and names Jade Empress as a 13th to confirm. See [roster](./01-gameplay/roster-and-kits.md). |
+| Is the order in which features open right? | [ux](./build-log/ux.md); the list is `UNLOCKS` in `src/shared/Meta/Domains/Ftue.luau`. |
+| Should the new modes be on for players from the start? | `TOWN`, `CODEX`, `MARGINS`, `COMBO_TRIALS` and `HERO_STORIES` are live in `src/shared/Meta/Flags.luau`. They sell nothing. Trials and Hero Stories pay some free Gems, the others none. |
+
+## 2. Test first
+
+| What | Where |
+|---|---|
+| First run in Studio. Open a file made with `rojo build -o game.rbxl`: live sync doesn't set two of the project's settings. | [Studio checklist](./06-production-and-launch/studio-checklist.md) §1 |
+| Speed and memory on a cheap phone. 60 FPS is unproven. | Checklist §3, [performance](./build-log/performance.md) |
+| Is it fun, is the text readable, do the jokes work? Only players can say. | [playthrough](./build-log/playthrough.md) lists what the bot can't see |
+
+## 3. Needs a person, not code
+
+| What | Where |
+|---|---|
+| Sprites: four Rares, Cherry Blossom Medic | Checklist §2 |
+| Sprites: 12 upcoming units, hidden until drawn | [upcoming units](./02-visuals-and-audio/upcoming-units.md) |
+| Sprites: enemies of worlds 3 to 10, new raid bosses, townsfolk. All borrow recoloured art, so some hold the wrong props. | "Art" lists in [worlds](./worlds), [endgame](./build-log/endgame.md), [plaza](./build-log/plaza.md) |
+| Listen to all music and sounds, upload them, paste the ids | Checklist, "Upload the sounds and music" |
+| Create the three Roblox products and paste their ids; host the refund webhook; allow image APIs; one real purchase of each kind | Checklist §2 |
+| Store page, video, playtest | [analytics and growth](./06-production-and-launch/analytics-and-growth.md) |
+
+## 4. Known problems in the game
+
+| Problem | Where |
+|---|---|
+| Chapter 6 falls about two days early (day 16.5) | [pacing](./build-log/pacing.md) |
+| 8-4 is steep for teams without a tank; 3-1 gives the second star in only 18% | [pacing](./build-log/pacing.md) |
+| Players with 45 battles a day finish the story on day 14 to 23 | [pacing](./build-log/pacing.md) |
+| Three balance tools use small seeds, which skews luck | [endgame](./build-log/endgame.md) |
+| Hero Stories and Trials with little slack: check them after any balance change | [herostories](./build-log/herostories.md), [trials](./build-log/trials.md) |
+| The Margins: teams without tank or healer win far less on Auto; `stain_yawn` too harsh; run length only estimated | [gauntlet](./build-log/gauntlet.md) |
+| "TAP HERE" covers the team's power on the stage page | [loosends](./build-log/loosends.md) |
+| The TOWN tab touches CLAIM ALL; on phones, buttons can cover townsfolk's signs | [plaza](./build-log/plaza.md) |
+| Event screens are slow to open the first time | [performance](./build-log/performance.md) |
+| A giant can't fight beside friends yet: they would hide each other, or its HP bar or the PAUSE button would get in the way | [The Last Rampart](./worlds/lastrampart.md), [world6](./build-log/world6.md) |
+
+## 5. Not built
+
+VIP lounge ([plaza](./build-log/plaza.md)) · direct trading between players ([auction house](./04-economy-and-liveops/auction-house-and-trading.md)) · rewarded video ([live offers](./03-menus-and-shop/social-commerce-and-live-offers.md)) · guilds and real-time PvP (PRD §5, last phase)

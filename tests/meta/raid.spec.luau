@@ -4,6 +4,8 @@
 local Autoplay = require("../lib/Autoplay")
 local Calendar = require("../../src/shared/Meta/Calendar")
 local Fixtures = require("../lib/MetaFixtures")
+local Ftue = require("../../src/shared/Meta/Domains/Ftue")
+local Gear = require("../../src/shared/Data/Gear")
 local Ledger = require("../../src/shared/Meta/Ledger")
 local Meta = require("../../src/shared/Meta")
 local Quests = require("../../src/shared/Meta/Domains/Quests")
@@ -11,13 +13,15 @@ local Raid = require("../../src/shared/Meta/Domains/Raid")
 local Raids = require("../../src/shared/Data/Raids")
 local Replay = require("../../src/shared/Meta/Replay")
 
+local OPENS = Ftue.opensAt("RAIDS") :: string -- the stage that opens them
+
 local EXTRA = { "gale_ronin", "flame_fist", "iron_monk", "venom_shade", "lotus_sage" }
 
 -- Someone who can raid: four units in Team 1 and five more at home.
 local function player(ctx: any): any
 	local p = Fixtures.profile(ctx)
 	p.ftue.step = "DONE"
-	p.story.stars["s2-10"] = 1
+	p.story.stars[OPENS] = 1
 	for _, id in EXTRA do
 		Ledger.addUnit(p, ctx, id, "summon")
 	end
@@ -54,7 +58,7 @@ return function(t)
 		t.it("take turns, one a week from Monday to Sunday", function()
 			local monday = Calendar.nextWeek(Fixtures.NOW)
 			local seen = {}
-			for week = 0, 2 do
+			for week = 0, #Raids.ROTATION - 1 do
 				local boss = Raids.boss(monday + week * Calendar.WEEK)
 				seen[boss.id] = true
 				t.expect(Raids.boss(monday + (week + 1) * Calendar.WEEK - 1)).toBe(boss)
@@ -142,7 +146,7 @@ return function(t)
 				table.insert(all, id)
 			end
 			t.expect(begin(p, ctx, "raid-0", all).err).toBe("NO_UNITS_LEFT")
-			p.story.stars["s2-10"] = nil
+			p.story.stars[OPENS] = nil
 			t.expect(begin(p, ctx, "raid-1").err).toBe("RAID_LOCKED")
 			ctx.flags.RAIDS = false
 			t.expect(begin(p, ctx, "raid-1").err).toBe("FEATURE_OFF")
@@ -217,9 +221,54 @@ return function(t)
 			local count = 0
 			for _, item in p.gear do
 				count += 1
-				t.expect(item.defId).toBe(Raids.bosses.raid_basalt.gear.defId)
+				local slot = if Calendar.day(ctx.now) % 2 == 0 then "weapon" else "charm"
+				t.expect(item.defId).toBe(`{slot}_snail_masterwork`)
 			end
 			t.expect(count).toBe(1)
+			-- The other half of the set comes the next day.
+			ctx.now += Calendar.DAY
+			settle(p, ctx, "r4", { difficulty = "EXTREME" })
+			local worn = {}
+			for _, item in p.gear do
+				table.insert(worn, item.defId)
+			end
+			t.expect(Gear.setOf(worn[1], worn[2]).id).toBe("snail")
+		end)
+
+		t.it("give the boss's pet with the first Extreme win of a week, and its title for Ultra", function()
+			local ctx = Fixtures.ctx({ now = Calendar.nextWeek(Fixtures.NOW) })
+			local p = player(ctx)
+			local function pets(): number
+				local count = 0
+				for _, pet in p.pets.owned do
+					count += if pet.petId == Raids.bosses.raid_basalt.pet then 1 else 0
+				end
+				return count
+			end
+			local before = pets()
+			settle(p, ctx, "r1", { difficulty = "HARD" })
+			t.expect(pets()).toBe(before)
+			settle(p, ctx, "r2", { difficulty = "EXTREME" })
+			t.expect(pets()).toBe(before + 1)
+			settle(p, ctx, "r3", { difficulty = "EXTREME" })
+			t.expect(pets()).toBe(before + 1)
+			t.expect(p.cosmetics.title_raid_basalt).toBe(nil)
+			ctx.now += Calendar.WEEK
+			settle(p, ctx, "r4", { difficulty = "EXTREME" })
+			t.expect(pets()).toBe(before + 2) -- another one, to grow the first
+			settle(p, ctx, "r5", { difficulty = "ULTRA" })
+			t.expect(p.cosmetics.title_raid_basalt ~= nil).toBe(true)
+		end)
+
+		t.it("give the same item as Astral for Ultra, and no gems", function()
+			local ctx = Fixtures.ctx()
+			local p = player(ctx)
+			t.expect(settle(p, ctx, "r1", { difficulty = "ULTRA" }).data.gear).toBe(true)
+			for _, item in p.gear do
+				t.expect(string.match(item.defId, "_snail_astral$") ~= nil).toBe(true)
+			end
+			t.expect(p.wallet.FREE_GEMS).toBe(0)
+			t.expect(Raids.drop(Raids.bosses.raid_basalt, Raids.difficulties.HARD, 0)).toBe(nil)
 		end)
 
 		t.it("pay taking part when the boss got away", function()

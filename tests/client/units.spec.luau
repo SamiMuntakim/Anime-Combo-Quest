@@ -6,6 +6,7 @@ local Economy = require("../../src/shared/Data/Economy")
 local Page = require("../../tools/ui/preview/Page")
 local Snapshot = require("../../src/shared/Content/Snapshot")
 local Units = require("../../src/shared/Data/Units")
+local Upgrades = require("../../src/shared/Meta/Upgrades")
 
 return function(t)
 	local function open(options: any, params: any?): Page.Page
@@ -38,15 +39,21 @@ return function(t)
 				state = "rich",
 				edit = function(state: any)
 					state.profile.roster.crimson_crow.level = 27
+					state.profile.story.stars["s2-10"] = nil
+					state.profile.story.stars["s3-10"] = nil
 				end,
 			}, { unitId = "crimson_crow", tab = "level" })
+			local cap = Upgrades.levelCap(profile(page))
+			t.expect(cap < 80).toBe(true)
 			page:click("Amount_FIVE")
-			t.expect(page:find("NewLevel").Text).toBe(tostring(Economy.LEVEL_CAP))
+			t.expect(page:find("NewLevel").Text).toBe("32")
 			page:click("Amount_MAX")
 			page:click("LevelUp")
 			page:step(1.5)
-			t.expect(profile(page).roster.crimson_crow.level).toBe(Economy.LEVEL_CAP)
+			t.expect(profile(page).roster.crimson_crow.level).toBe(cap)
 			t.expect(page:has("TOP LEVEL!")).toBe(true)
+			local what = table.concat(page:texts(), " ")
+			t.expect(string.find(what, "Chapter 2, Duskveil Village", 1, true) ~= nil).toBe(true) -- what raises it
 		end)
 
 		t.it("when something is short it says how to earn it, never the shop", function()
@@ -62,11 +69,39 @@ return function(t)
 			t.expect(page:module("App/Router").current()).toBe("Units")
 		end)
 
-		t.it("awakens a tier", function()
+		t.it("shows any tier that is tapped, and a level that is still missing", function()
+			local page = open({
+				state = "rich",
+				edit = function(state: any)
+					state.profile.roster.yellow_flash.awakening = 3
+				end,
+			}, { unitId = "yellow_flash", tab = "awaken" })
+			t.expect(page:has(`LEVEL {Economy.AWAKEN[4].level}`)).toBe(true)
+			t.expect(page:has("Tier4.Face.Gives")).toBe(true)
+			page:click("Tier5")
+			page:step(0.3)
+			t.expect(page:has("Tier5.Face.Gives")).toBe(true)
+			t.expect(page:has("Tier4.Face.Gives")).toBe(false)
+			clean(page)
+		end)
+
+		t.it("awakens a tier, and says when all are done", function()
 			local page = open({ state = "rich" }, { unitId = "yellow_flash", tab = "awaken" })
 			page:click("Awaken")
 			page:step(1.5)
 			t.expect(profile(page).roster.yellow_flash.awakening).toBe(3)
+			clean(page)
+
+			page = open({
+				state = "rich",
+				edit = function(state: any)
+					local unit = state.profile.roster.yellow_flash
+					unit.awakening, unit.level = 4, 60
+				end,
+			}, { unitId = "yellow_flash", tab = "awaken" })
+			page:click("Awaken")
+			page:step(1.5)
+			t.expect(profile(page).roster.yellow_flash.awakening).toBe(5)
 			t.expect(page:has("FULLY AWAKENED!")).toBe(true)
 			clean(page)
 		end)
@@ -81,6 +116,33 @@ return function(t)
 			page:click("Slot_WEAPON.TakeOff")
 			page:step(0.5)
 			t.expect(profile(page).roster.yellow_flash.weapon).toBe(nil)
+			clean(page)
+		end)
+
+		t.it("names the set a unit wears, or the half that is missing", function()
+			local page = open({
+				state = "midgame",
+				edit = function(state: any)
+					local p = state.profile
+					local item = next(p.gear)
+					for i, defId in { "weapon_snail_masterwork", "charm_snail_astral" } do
+						local piece = table.clone(p.gear[item])
+						piece.defId, piece.level, piece.favorite = defId, 0, false
+						p.gear[`set{i}`] = piece
+					end
+					p.roster.yellow_flash.weapon, p.roster.yellow_flash.charm = "set1", "set2"
+				end,
+			}, { unitId = "yellow_flash", tab = "gear" })
+			t.expect(page:has("Snail Shell set: Starts every battle with a Shield worth 10% of its HP.")).toBe(true)
+			clean(page)
+			page:click("Slot_CHARM.TakeOff")
+			page:step(0.5)
+			t.expect(page:has("Add the Snail Shell charm: Starts every battle with a Shield worth 10% of its HP."))
+				.toBe(true)
+			clean(page)
+			page:click("Slot_WEAPON.Change")
+			page:step(0.5)
+			t.expect(page:has("Masterwork weapon, Snail Shell set")).toBe(true)
 			clean(page)
 		end)
 

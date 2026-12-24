@@ -1,5 +1,6 @@
 --!strict
--- What the awakening tiers do to a unit's passive (tier 1) and Ult (tier 2).
+-- What the awakening tiers do to a unit's passive (tier 1), Ult (tier 2) and
+-- Skill (tier 4). Tiers 3 and 5 are plain stats, see Snapshot.
 -- Works on copies: the shared move and passive tables never change.
 
 local Economy = require("../Data/Economy")
@@ -10,6 +11,8 @@ type PassiveDef = Types.PassiveDef
 
 local PASSIVE = 1 + Economy.AWAKEN_PASSIVE
 local ULT = 1 + Economy.AWAKEN_ULT
+local SKILL = 1 + Economy.AWAKEN_SKILL
+local SKILL_SHIELD = 0.1
 
 -- Passives with no number to raise get a small extra instead, so that no unit
 -- pays shards for nothing.
@@ -44,11 +47,27 @@ EXTRA.black_wolf_passive = {
 	text = "Surviving also gives a Shield of 15% of max HP.",
 	add = { lastStand = { { op = "SHIELD", scale = "MAX_HP", mult = 0.15, scope = "SELF" } } },
 }
+EXTRA.spiky_gold_warrior_passive = {
+	text = "Every chase also takes a turn off his Skill cooldown.",
+	add = { onChase = { { op = "SKILL_CHARGE", count = 1 } } },
+}
+EXTRA.drowsy_elf_mage_passive = {
+	text = "+15% damage to Silenced enemies.",
+	add = { damageVsStatus = { SILENCE = 0.15 } },
+}
+EXTRA.one_boom_wizard_passive = {
+	text = "It also gives her Attack Up for 2 turns.",
+	add = { onKill = { { op = "STATUS", status = "ATTACK_UP", scope = "SELF" } } },
+}
 
 local NUMBERS = { "maxHpPct", "critRateVsComboState", "healingPct", "overhealShield" }
 local TRIGGERS = { "onBattleStart", "onDodge", "onKill", "onEachKill", "onChase", "onComboBlocked", "lastStand" }
 
 local Awakening = {}
+
+local function percent(share: number): string
+	return `{math.floor(share * 100 + 0.5)}%`
+end
 
 local function strengthen(effects: { Types.Effect }, by: number)
 	for _, effect in effects do
@@ -108,10 +127,40 @@ function Awakening.passive(def: PassiveDef): PassiveDef
 	return out
 end
 
-function Awakening.ult(move: Types.MoveDef): Types.MoveDef
+local function stronger(move: Types.MoveDef, by: number): Types.MoveDef
 	local out = Table.clone(move)
-	strengthen(out.effects, ULT)
+	strengthen(out.effects, by)
 	return out
+end
+
+function Awakening.ult(move: Types.MoveDef): Types.MoveDef
+	return stronger(move, ULT)
+end
+
+-- A Skill with no number to raise gets a small Shield instead.
+local function hasNumbers(move: Types.MoveDef): boolean
+	for _, effect in move.effects do
+		if effect.mult then
+			return true
+		end
+	end
+	return false
+end
+
+function Awakening.skill(move: Types.MoveDef): Types.MoveDef
+	local out = stronger(move, SKILL)
+	if not hasNumbers(move) then
+		local shield: Types.Effect = { op = "SHIELD", scale = "MAX_HP", mult = SKILL_SHIELD, scope = "SELF" }
+		table.insert(out.effects, shield)
+	end
+	return out
+end
+
+-- What tier 4 brings, for the player.
+function Awakening.skillGain(move: Types.MoveDef): string
+	return if hasNumbers(move)
+		then `{move.name} is {percent(Economy.AWAKEN_SKILL)} stronger.`
+		else `{move.name} also gives a Shield of {percent(SKILL_SHIELD)} of max HP.`
 end
 
 return table.freeze(Awakening)

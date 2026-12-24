@@ -9,6 +9,7 @@ local Economy = require("../../Data/Economy")
 local Ftue = require("./Ftue")
 local Ledger = require("../Ledger")
 local LiveOps = require("../LiveOps")
+local Seasons = require("../../Data/Seasons")
 local StageData = require("../../Data/Stages")
 local Stages = require("./Stages")
 local Tasks = require("../Tasks")
@@ -35,19 +36,30 @@ export type View = {
 
 local Quests = {}
 
--- Season XP means nothing without a season, so it isn't shown.
-local function visible(reward: Types.Reward, ctx: Ctx): Types.Reward
-	if reward.seasonXp and not LiveOps.season(ctx.now, ctx.flags) then
-		local copy = table.clone(reward)
-		copy.seasonXp = nil
-		return copy
+-- Season XP means nothing without a season, so it isn't shown. A season pays more
+-- for quests that count what it is about.
+local function visible(reward: Types.Reward, ctx: Ctx, counter: Counters.CounterId?): Types.Reward
+	local season = LiveOps.season(ctx.now, ctx.flags)
+	local focus = season ~= nil and counter ~= nil and table.find(season.focus, counter) ~= nil
+	if not reward.seasonXp or (season and not focus) then
+		return reward
 	end
-	return reward
+	local copy = table.clone(reward)
+	copy.seasonXp = if focus then reward.seasonXp + Seasons.FOCUS_XP else nil
+	return copy
 end
 
 local function taskView(def: Data.TaskDef, bucket: Types.Bucket, ctx: Ctx): TaskView
 	local progress = bucket.values[def.counter] or 0
-	return Tasks.view(bucket, def.id, def.text, progress, def.target, visible(def.reward, ctx), def.counter)
+	return Tasks.view(
+		bucket,
+		def.id,
+		def.text,
+		progress,
+		def.target,
+		visible(def.reward, ctx, def.counter),
+		def.counter
+	)
 end
 
 -- Players without Infinite Waves get a story quest in place of a wave quest.

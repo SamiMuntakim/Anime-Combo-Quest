@@ -18,15 +18,19 @@ local KitTab = require("@self/KitTab")
 local LevelTab = require("@self/LevelTab")
 local Lineup = require("./Team/Lineup")
 local Parts = require("@self/Parts")
+local Router = require("../App/Router")
 local Screens = require("../Screens")
 local SkinsTab = require("@self/SkinsTab")
 local Store = require("../App/Store")
 local Text = require("../App/Text")
 
 local Banners = require(ReplicatedStorage.Shared.Data.Banners)
+local Economy = require(ReplicatedStorage.Shared.Data.Economy)
 local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
+local HeroStories = require(ReplicatedStorage.Shared.Data.HeroStories)
 local Ledger = require(ReplicatedStorage.Shared.Meta.Ledger)
 local Snapshot = require(ReplicatedStorage.Shared.Content.Snapshot)
+local Teams = require(ReplicatedStorage.Shared.Meta.Domains.Teams)
 local Units = require(ReplicatedStorage.Shared.Data.Units)
 local Upgrades = require(ReplicatedStorage.Shared.Meta.Upgrades)
 
@@ -57,9 +61,7 @@ local GUIDED: { [string]: string } = { LEVEL_UP = "level", GEAR = "gear", AWAKEN
 
 local function canAwaken(unitId: string): boolean
 	local p = Store.profile
-	local unit = p.roster[unitId]
-	local cost = if unit and Ftue.unlocked(p, "AWAKEN") then Upgrades.awakenCost(unit.awakening) else nil
-	return cost ~= nil and Upgrades.shortOf(p, cost) == nil
+	return Ftue.unlocked(p, "AWAKEN") and Upgrades.canAwaken(p, unitId)
 end
 
 -- Units still to get, in roster order.
@@ -209,12 +211,23 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		end
 		figureSpot = Kit.group(card, { Name = "Spot", Size = UDim2.fromScale(1, 1), ZIndex = 3 })
 		drawFigure(if unit then unit.skin else nil)
+		if HeroStories.byId[chosen] and Screens.canOpen("HeroStories") then
+			Kit.iconButton(card, "HERO_STORIES", {
+				Name = "HeroStory",
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -10, 0, 74),
+				ZIndex = 6,
+				onPress = function()
+					Router.open("HeroStories", { hero = chosen })
+				end,
+			})
+		end
 		if unit then
-			for i = 1, 3 do
+			for i = 1, #Economy.AWAKEN do
 				Kit.icon(card, if i <= unit.awakening then "STAR" else "STAR_EMPTY", {
 					Name = "Star" .. i,
 					AnchorPoint = Vector2.new(0.5, 0.5),
-					Position = UDim2.fromOffset(STAND.X / 2 + (i - 2) * 30, 276),
+					Position = UDim2.fromOffset(STAND.X / 2 + (i - (#Economy.AWAKEN + 1) / 2) * 30, 276),
 					Size = UDim2.fromOffset(28, 28),
 					ZIndex = 5,
 				})
@@ -256,8 +269,8 @@ local function build(ctx: Screens.Ctx): Screens.Built
 	end
 
 	-- A flash and a move when something got better.
-	local function cheer()
-		Kit.Sound.play("levelup")
+	local function cheer(cue: string?)
+		Kit.Sound.play(cue or "levelup")
 		local spot = figureSpot
 		if spot then
 			CosmeticFx.fireworks(
@@ -425,7 +438,8 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				skin = if unit then unit.skin else nil,
 				locked = unit == nil,
 				selected = unitId == chosen,
-				ready = canAwaken(unitId),
+				-- Only the team's, as on the hub: with Shards saved up it would be on all of them.
+				ready = table.find(Teams.active(Store.profile).slots, unitId) ~= nil and canAwaken(unitId),
 				onPress = function()
 					choose(unitId)
 				end,

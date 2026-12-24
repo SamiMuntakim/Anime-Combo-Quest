@@ -1,4 +1,5 @@
 --!strict
+local Calendar = require("../../src/shared/Meta/Calendar")
 local Fixtures = require("../lib/MetaFixtures")
 local Loadout = require("../../src/shared/Meta/Domains/Loadout")
 local Meta = require("../../src/shared/Meta")
@@ -57,10 +58,11 @@ return function(t)
 			local first = Loadout.shelf(p, ctx, "AURA")[1]
 			t.expect(first.id).toBe("aura_moon_path")
 			t.expect(first.equipped).toBe(true)
-			-- 2027-01-02: Snow Lanterns and season 1 are on.
+			-- 2027-12-23: Snow Lanterns and season 8 are on.
+			ctx.now = Calendar.utc(2027, 12, 23)
 			local open = auras()
 			t.expect(open.aura_falling_snow.owned).toBe(false)
-			t.expect(open.aura_city_glow ~= nil).toBe(true)
+			t.expect(open.aura_northern_lights ~= nil).toBe(true)
 			t.expect(open.aura_firefly ~= nil).toBe(true)
 			t.expect(open.aura_deep_tide ~= nil).toBe(true)
 			t.expect(open.aura_rising_confetti).toBe(nil)
@@ -68,7 +70,7 @@ return function(t)
 			ctx.flags = { SHOP_CORE = true }
 			open = auras()
 			t.expect(open.aura_falling_snow).toBe(nil)
-			t.expect(open.aura_city_glow).toBe(nil)
+			t.expect(open.aura_northern_lights).toBe(nil)
 			t.expect(open.aura_firefly).toBe(nil)
 			t.expect(open.aura_deep_tide ~= nil).toBe(true) -- an achievement
 			t.expect(open.aura_moon_path.owned).toBe(true)

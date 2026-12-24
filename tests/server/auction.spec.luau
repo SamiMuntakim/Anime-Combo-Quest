@@ -2,6 +2,7 @@
 -- The auction house on the real server scripts: several servers that share their
 -- DataStores and MemoryStore, players who come and go, and outages.
 
+local Ftue = require("../../src/shared/Meta/Domains/Ftue")
 local task = require("@lune/task")
 
 local Data = require("../../src/shared/Data/Auction")
@@ -9,6 +10,9 @@ local FakeServer = require("../lib/FakeServer")
 local Fixtures = require("../lib/MetaFixtures")
 local Ledger = require("../../src/shared/Meta/Ledger")
 local Table = require("../../src/shared/Meta/Table")
+local Units = require("../../src/shared/Data/Units")
+
+local OPENS = Ftue.opensAt("AUCTION") :: string -- the stage that opens them
 
 local MODULES = {
 	["Services/CommerceService"] = { start = function() end } :: any,
@@ -39,7 +43,7 @@ local function seed(cloud: any, userId: number, edit: ((any, any) -> ())?)
 		end
 	end)()
 	data.ftue.step = "DONE"
-	data.story.stars["s2-10"] = 1
+	data.story.stars[OPENS] = 1
 	data.counters.life.values.DAYS_PLAYED = Data.MIN_DAYS
 	for _ = 1, 4 do
 		Ledger.grant(data, ctx, { gear = { { defId = "weapon_refined" } } }, "waves")
@@ -353,6 +357,9 @@ return function(t)
 			end)
 			local percent = server.request(seller, "Auction.price", ask).data.percent
 			t.expect(Data.suggest({ kind = "GEAR", id = "weapon_refined", paid = false, level = 0 }, percent)).toBe(750)
+			-- A set piece is priced by its shared shelf.
+			t.expect(server.request(seller, "Auction.price", { kind = "GEAR", id = "weapon_kite_astral" }).err)
+				.toBe(nil)
 			t.expect(server.request(seller, "Auction.price", { kind = "GEAR", id = "nothing" }).err).toBe("BAD_ARGS")
 			server.close()
 		end)
@@ -366,7 +373,7 @@ return function(t)
 				local player = enter(server, userId)
 				local p = profile(server, player)
 				p.ftue.step = "DONE"
-				p.story.stars["s2-10"] = 1
+				p.story.stars[OPENS] = 1
 				p.counters.life.values.DAYS_PLAYED = Data.MIN_DAYS
 				p.wallet.GOLD = 5000
 				return player
@@ -407,10 +414,14 @@ return function(t)
 				end
 				return #Index.shelves(full)
 			end
-			t.expect(shelves({})).toBe(9)
-			t.expect(shelves({ slot = "WEAPON" })).toBe(3)
-			t.expect(shelves({ slot = "CHARM", quality = "MASTERWORK" })).toBe(2)
-			t.expect(shelves({ kind = "COPY", rarity = "MYTHIC" })).toBe(2)
+			t.expect(shelves({})).toBe(16) -- 12 items, and set pieces by slot and quality
+			t.expect(shelves({ slot = "WEAPON" })).toBe(6)
+			t.expect(shelves({ slot = "CHARM", quality = "MASTERWORK" })).toBe(3)
+			local mythics = 0
+			for _, unitId in Units.roster do
+				mythics += if Units.byId[unitId].rarity == "MYTHIC" then 1 else 0
+			end
+			t.expect(shelves({ kind = "COPY", rarity = "MYTHIC" })).toBe(mythics)
 			t.expect(shelves({ kind = "COPY", unit = "yellow_flash" })).toBe(1)
 			t.expect(shelves({ kind = "COPY", rarity = "RARE" })).toBe(0)
 			t.expect(shelves({ kind = "PET" })).toBe(0)
@@ -455,6 +466,27 @@ return function(t)
 			t.expect(back.item.level).toBe(4)
 			t.expect(back.item.paid).toBe(false)
 			t.expect(back.sellerName).toBe("MoonRunner")
+		end)
+
+		t.it("keeps every set's pieces of a kind on one shelf, and knows them apart", function()
+			local shelf = "GEAR:set_WEAPON_ASTRAL"
+			for _, id in { "weapon_kite_astral", "weapon_snow_astral" } do
+				local item: any = { kind = "GEAR", id = id, uid = "u", level = 2, secondary = "HP", paid = false }
+				t.expect(Data.shelf(item)).toBe(shelf)
+				local packed = Index.pack({
+					id = "x",
+					sellerId = 7,
+					sellerName = "MoonRunner",
+					price = 90,
+					expiresAt = 500,
+					item = item,
+				})
+				t.expect(Index.unpack(shelf, "x", 90, packed).item.id).toBe(id)
+				t.expect(Index.known(Index.unpack(shelf, "x", 90, packed))).toBe(true)
+				packed.i = "weapon_from_next_year"
+				t.expect(Index.known(Index.unpack(shelf, "x", 90, packed))).toBe(false)
+			end
+			t.expect(Data.shelf({ kind = "GEAR", id = "weapon_astral" } :: any)).toBe("GEAR:weapon_astral")
 		end)
 
 		t.it("notes a sale once and keeps the newest", function()

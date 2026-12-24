@@ -6,11 +6,14 @@ local Auction = require("../../src/shared/Meta/Domains/Auction")
 local Data = require("../../src/shared/Data/Auction")
 local Economy = require("../../src/shared/Data/Economy")
 local Fixtures = require("../lib/MetaFixtures")
+local Ftue = require("../../src/shared/Meta/Domains/Ftue")
 local Gear = require("../../src/shared/Data/Gear")
 local Ledger = require("../../src/shared/Meta/Ledger")
 local Meta = require("../../src/shared/Meta")
 local Types = require("../../src/shared/Meta/Types")
 local Units = require("../../src/shared/Data/Units")
+
+local OPENS = Ftue.opensAt("AUCTION") :: string -- the stage that opens them
 
 local ME, SELLER = 1, 2 ^ 33
 
@@ -18,7 +21,7 @@ return function(t)
 	local function trader(ctx: Types.Ctx, gold: number?): Types.Profile
 		local p = Fixtures.profile(ctx, { GOLD = gold or 100000 })
 		p.ftue.step = "DONE"
-		p.story.stars["s2-10"] = 1
+		p.story.stars[OPENS] = 1
 		p.counters.life.values.DAYS_PLAYED = Data.MIN_DAYS
 		return p
 	end
@@ -340,9 +343,9 @@ return function(t)
 			t.expect(Auction.daysLeft(p)).toBe(2)
 			t.expect(list(ctx)).toBe("TRADER_TOO_NEW")
 			p.counters.life.values.DAYS_PLAYED = Data.MIN_DAYS
-			p.story.stars["s2-10"] = nil
+			p.story.stars[OPENS] = nil
 			t.expect(list(ctx)).toBe("AUCTION_LOCKED")
-			p.story.stars["s2-10"] = 1
+			p.story.stars[OPENS] = 1
 			ctx.flags.AUCTION = false
 			t.expect(list(ctx)).toBe("FEATURE_OFF")
 		end)

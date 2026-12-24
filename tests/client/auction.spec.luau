@@ -89,7 +89,7 @@ return function(t)
 			end
 			page:step(1)
 			t.expect(count(page.server.state.profile.gear)).toBe(bag + 1)
-			t.expect(page:has("Training Blade +4")).toBe(true)
+			t.expect(page:has("Training Blade +5")).toBe(true)
 		end)
 
 		t.it("sends a player without the Gold to where Gold comes from", function()

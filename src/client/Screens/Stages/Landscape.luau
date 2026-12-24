@@ -7,6 +7,14 @@ local Paint = require("../../UI/Paint")
 local PAINTERS: { (canvas: Paint.Canvas) -> () } = {
 	require("./Worlds/Harbor"),
 	require("./Worlds/Village"),
+	require("./Worlds/PalebellCourt"),
+	require("./Worlds/MidnightRailway"),
+	require("./Worlds/CurseboundAcademy"),
+	require("./Worlds/LastRampart"),
+	require("./Worlds/CapelineCity"),
+	require("./Worlds/CloudpeakTournament"),
+	require("./Worlds/EclipseKeep"),
+	require("./Worlds/BlankPage"),
 }
 
 local Landscape = {}

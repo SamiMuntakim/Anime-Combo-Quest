@@ -52,7 +52,7 @@ The exact shape is `Profile` in `src/shared/Meta/Types.luau`; new players and mi
 | `xpHelper`, `revives`, `vouchers` | bought and not used yet |
 | `inbox`, `wishlist` | |
 
-**DataStores outside the profile:** `Purchases` (one record per purchase, kept forever), `GiftIntents` (who an open gift checkout is for), `Refunds` (written by the webhook), `CelebrationCredits`, `LiveConfig`. In Studio they get the prefix `Studio`.
+**DataStores outside the profile:** `Purchases` (one record per purchase, kept forever), `GiftIntents` (the open gifts of each buyer and product), `Refunds` (written by the webhook), `CelebrationCredits`, `LiveConfig`. In Studio they get the prefix `Studio`.
 
 ### 3.2 Purchases
 **A receipt** (`Lib/Receipts.process`; every step can fail and be repeated):
@@ -62,7 +62,7 @@ The exact shape is `Profile` in `src/shared/Meta/Types.luau`; new players and mi
 4. Wait until a save holds the receipt.
 5. Mark the archive `GRANTED`, then return `PurchaseGranted`. Anything else returns `NotProcessedYet` and Roblox sends it again.
 
-**A gift:** the friend is saved in `GiftIntents` before the prompt opens and copied into the archive before anything is handed over, so every retry goes to the same friend. The buyer's profile notes it, then `ProfileStore:MessageAsync` carries it to the friend's inbox, online or not. With no friend on record the buyer gets vouchers.
+**A gift:** the friend is saved in `GiftIntents` before the prompt opens and copied into the archive before anything is handed over, so every retry goes to the same friend. A receipt doesn't say which gift it is for: with several of one product open it claims a paid one first, then the newest, so late receipts still reach everybody. The buyer's profile notes it, then `ProfileStore:MessageAsync` carries it to the friend's inbox, online or not. With no friend on record the buyer gets vouchers.
 
 **What is decided when:**
 

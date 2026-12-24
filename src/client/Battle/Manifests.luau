@@ -1,13 +1,16 @@
 --!strict
 -- Which art a unit is drawn with (docs/CONTRACTS.md §7). Most units have their
--- own sheet in SpriteData, named by their visualManifestId. Two kinds borrow a
--- recoloured mob sheet instead: units whose art isn't drawn yet, and units whose
--- art the live config has switched off (`disabledArt`), which works without a
--- new release.
+-- own sheet in SpriteData, named by their visualManifestId. Some borrow a recoloured
+-- one instead: the enemies of later worlds (Battle/Worlds) and the later raid bosses
+-- (RaidLooks), units whose art isn't drawn yet, and units whose art the live config has switched off
+-- (`disabledArt`), which works without a new release.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Units = require(ReplicatedStorage.Shared.Data.Units)
+
+local RaidLooks = require("./RaidLooks")
+local Worlds = require("./Worlds")
 
 export type Recolor = { hue: number, saturation: number, value: number, keepSkin: boolean }
 export type Manifest = { sheet: string, recolor: Recolor }
@@ -28,6 +31,41 @@ local STAND_INS: { [string]: Manifest } = {
 	cherry_blossom_medic = borrow("redwake_tempest", 160, 0.9, 1.2),
 }
 
+-- Upcoming units wear these until they are released (`joined` in Data/Units), so
+-- there is nothing to take out here afterwards.
+local UPCOMING: { [string]: Manifest } = {
+	spiky_gold_warrior = borrow("duskveil_twin", 145, 1.6, 1.15),
+	azure_slime_king = borrow("redwake_captain", -130, 1, 1.1),
+	sand_gourd_guardian = borrow("redwake_corsair", -140, 0.9, 1.2),
+	shield_only_hero = borrow("redwake_guard", 100, 1, 0.9),
+	drowsy_elf_mage = borrow("redwake_tempest", 60, 0.3, 1.5),
+	bargain_day_hero = borrow("redwake_brute", 50, 1.1, 1.2),
+	butterfly_physician = borrow("redwake_viper", 25, 1.1, 1.6),
+	copy_eye_sensei = borrow("duskveil_trainee", -60, 0.7, 1.6),
+	one_boom_wizard = borrow("duskveil_sealer", 90, 1.2, 1.1),
+	gentle_tin_giant = borrow("duskveil_boulder", -60, 0.35, 1.3),
+	bamboo_muzzle_demon = borrow("duskveil_thorn", 60, 1, 1.2),
+	hairpin_healer = borrow("redwake_marksman", 10, 0.85, 1.25),
+}
+
+local function wear(looks: { [string]: any })
+	for id, look in looks do
+		STAND_INS[id] = {
+			sheet = look.sheet,
+			recolor = {
+				hue = look.hue,
+				saturation = look.saturation,
+				value = look.value,
+				keepSkin = look.keepSkin ~= false,
+			},
+		}
+	end
+end
+wear(RaidLooks)
+for _, world in Worlds do
+	wear(world.standIns)
+end
+
 -- For switched-off art: a grey stranger, one per element.
 local FALLBACKS: { [string]: Manifest } = {
 	FIRE = borrow("redwake_marksman", 0, 0.25, 0.8),
@@ -47,7 +85,7 @@ function Manifests.borrowed(defId: string): Manifest?
 	if unit and disabled[defId] then
 		return FALLBACKS[unit.element]
 	end
-	return STAND_INS[defId]
+	return if unit and unit.upcoming then UPCOMING[defId] else STAND_INS[defId]
 end
 
 -- The folder in SpriteData that a unit or mob is drawn from.

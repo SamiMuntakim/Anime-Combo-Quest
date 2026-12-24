@@ -12,6 +12,9 @@ local Table = require("../../src/shared/Meta/Table")
 
 local CHAINS = { "tidebreaker", "orange_fox_ninja", "crimson_crow", "lotus_sage" }
 
+-- Nobody here cleanses, stuns or silences.
+local QUIET = { "gale_ronin", "flame_fist", "venom_shade", "iron_monk" }
+
 local function boss(id: string, hp: number, max: number): any
 	return Raids.snapshot(Raids.bosses[id], Raids.difficulties.NORMAL, Moves, hp, max)
 end
@@ -126,6 +129,98 @@ return function(t)
 			end
 		end)
 
+		-- A battle the way a raid has it: with the helper and the battlefield.
+		local function raid(id: string, hp: number, seed: number, team: { string }?): (any, { any })
+			local def = Raids.bosses[id]
+			return BattleSim.run(
+				Snapshot.team(team or CHAINS, { level = 25 }),
+				Raids.team(def, Raids.difficulties.NORMAL, Moves, hp, hp),
+				seed,
+				{ opener = "A", maxRounds = Raids.ROUNDS, field = def.field }
+			)
+		end
+
+		t.it("Grandpa Brrr's sneeze freezes whoever has a Mark, and nobody else", function()
+			local frozen = 0
+			for seed = 1, 20 do
+				local _, log = raid("raid_brrr", 200000, seed, QUIET)
+				local marked: { [string]: boolean } = {}
+				for _, e in log do
+					if e.status == "MARK" and e.type == "STATUS_APPLIED" then
+						marked[e.target] = true
+					elseif e.status == "MARK" and (e.type == "STATUS_EXPIRED" or e.type == "STATUS_CLEANSED") then
+						marked[e.target] = nil
+					elseif e.status == "FREEZE" and e.type == "STATUS_APPLIED" then
+						frozen += 1
+						assert(marked[e.target], "froze somebody without a Mark")
+					end
+				end
+			end
+			t.expect(frozen > 0).toBe(true)
+		end)
+
+		t.it("Duke Fairshare lets one move take the same HP, however big the pool is", function()
+			local def, normal = Raids.bosses.raid_fairshare, Raids.difficulties.NORMAL
+			for _, max in { 20000, 60000, 150000 } do
+				local cap = (Raids.snapshot(def, normal, Moves, max, max).passive :: any).damageCap
+				t.expect(cap * max).toBeCloseTo((def.cap :: number) * normal.power, 1)
+			end
+			-- And it is felt: a strong team does less than to somebody of the same numbers.
+			local free = table.clone(def)
+			free.cap = nil
+			local function left(boss_: any): number
+				local state = BattleSim.run(
+					Snapshot.team(CHAINS, { level = 60 }),
+					Raids.team(boss_, normal, Moves, 90000, 90000),
+					4,
+					{ opener = "A", maxRounds = Raids.ROUNDS }
+				)
+				return state.units.B1.hp
+			end
+			t.expect(left(def) > left(free)).toBe(true)
+		end)
+
+		t.it("Lady Lullaby's Echo takes hits for her, and leaves with her", function()
+			local caught = 0
+			for seed = 1, 10 do
+				local state, log = raid("raid_lullaby", 9000, seed)
+				local gone = false
+				for _, e in log do
+					if e.type == "UNIT_DEFEATED" and e.unit == "B2" then
+						gone = true
+					elseif e.type == "GUARD_REDIRECT" then
+						caught += 1
+						assert(not gone, "Echo still helps from the bus stop")
+					end
+				end
+				t.expect(state.units.B1.alive or not state.units.B2.alive).toBe(true)
+			end
+			t.expect(caught > 0).toBe(true)
+		end)
+
+		t.it("Baron Boomerang hits back at whoever ends a chain of three", function()
+			local back = 0
+			for seed = 1, 20 do
+				local _, log = raid("raid_boomerang", 200000, seed)
+				local chases, last = 0, ""
+				for i, e in log do
+					if e.type == "TURN_START" then
+						chases = 0
+					elseif e.type == "CHASE_TRIGGERED" and string.sub(e.chaser, 1, 1) == "A" then
+						chases, last = chases + 1, e.chaser
+					elseif e.type == "PASSIVE_TRIGGERED" and e.passiveId == "raid_boomerang_passive" and chases > 0 then
+						assert(chases >= 3, `after {chases} chases`)
+						local hit = log[i + 1]
+						if hit.type == "HIT_LANDED" then
+							t.expect(hit.target).toBe(last)
+							back += 1
+						end
+					end
+				end
+			end
+			t.expect(back > 0).toBe(true)
+		end)
+
 		t.it("change nothing for anyone else", function()
 			for seed = 1, 30 do
 				local enemies = Snapshot.team(
@@ -149,14 +244,24 @@ return function(t)
 				for id in Raids.bosses do
 					local ticket: any = {
 						teamA = Snapshot.team(CHAINS, { level = 25 }),
-						teamB = { boss(id, 30000, 50000) },
+						teamB = Raids.team(Raids.bosses[id], Raids.difficulties.NORMAL, Moves, 30000, 50000),
 						seed = seed,
-						options = { opener = "A", manual = { A = true }, maxRounds = Raids.ROUNDS },
+						mode = { kind = "RAID" },
+						options = {
+							opener = "A",
+							manual = { A = true },
+							maxRounds = Raids.ROUNDS,
+							field = Raids.bosses[id].field,
+						},
 					}
 					local outcome: any = Replay.run(ticket, Autoplay(ticket))
 					t.expect(outcome.ok).toBe(true)
-					local state =
-						BattleSim.run(ticket.teamA, ticket.teamB, seed, { opener = "A", maxRounds = Raids.ROUNDS })
+					local state = BattleSim.run(ticket.teamA, ticket.teamB, seed, {
+						opener = "A",
+						maxRounds = Raids.ROUNDS,
+						field = Raids.bosses[id].field,
+					})
+					-- A helper's HP isn't the pool's.
 					t.expect(outcome.damage).toBe(30000 - state.units.B1.hp)
 				end
 			end

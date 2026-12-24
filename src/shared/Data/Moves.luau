@@ -8,6 +8,7 @@
 local MobMoves = require("./MobMoves")
 local RaidMoves = require("./RaidMoves")
 local Types = require("../BattleSim/Types")
+local Worlds = require("./Worlds")
 
 type MoveDef = Types.MoveDef
 
@@ -21,7 +22,7 @@ local list: { MoveDef } = {
 		hits = 2,
 		template = "MELEE_DASH_STRIKE",
 		effects = {
-			{ op = "DAMAGE", mult = 1.0 },
+			{ op = "DAMAGE", mult = 1.2 },
 			{ op = "COMBO", state = "HIGH_FLOAT" },
 		},
 	},
@@ -33,7 +34,7 @@ local list: { MoveDef } = {
 		hits = 4,
 		template = "MELEE_DASH_STRIKE",
 		effects = {
-			{ op = "DAMAGE", mult = 1.8 },
+			{ op = "DAMAGE", mult = 2.2 },
 			{ op = "COMBO", state = "KNOCKBACK" },
 		},
 	},
@@ -45,7 +46,7 @@ local list: { MoveDef } = {
 		hits = 8,
 		template = "AOE_DOMAIN_BURST",
 		effects = {
-			{ op = "DAMAGE", mult = 1.6 },
+			{ op = "DAMAGE", mult = 1.8 },
 			{ op = "COMBO", state = "HIGH_FLOAT" },
 		},
 	},
@@ -57,7 +58,7 @@ local list: { MoveDef } = {
 		triggers = { "LOW_FLOAT" },
 		template = "AIR_INTERCEPT_JUGGLE",
 		effects = {
-			{ op = "DAMAGE", mult = 1.0 },
+			{ op = "DAMAGE", mult = 1.1 },
 			{ op = "COMBO", state = "HIGH_FLOAT" },
 		},
 	},
@@ -157,7 +158,7 @@ local list: { MoveDef } = {
 		triggers = { "KNOCKDOWN" },
 		template = "GROUND_SLAM_SHOCKWAVE",
 		effects = {
-			{ op = "DAMAGE", mult = 1.0 },
+			{ op = "DAMAGE", mult = 2.0 },
 			{ op = "COMBO", state = "KNOCKBACK" },
 		},
 	},
@@ -336,7 +337,7 @@ local list: { MoveDef } = {
 		hits = 5,
 		template = "BLINK_SLASHES",
 		effects = {
-			{ op = "DAMAGE", mult = 1.6, sureVs = "DEFENSE_DOWN" },
+			{ op = "DAMAGE", mult = 1.9, sureVs = "DEFENSE_DOWN" },
 			{ op = "COMBO", state = "KNOCKDOWN" },
 		},
 	},
@@ -348,7 +349,7 @@ local list: { MoveDef } = {
 		hits = 7,
 		template = "BLINK_STORM",
 		effects = {
-			{ op = "DAMAGE", mult = 1.4 },
+			{ op = "DAMAGE", mult = 1.5 },
 			{ op = "STATUS", status = "DEFENSE_DOWN" },
 			{ op = "COMBO", state = "HIGH_FLOAT" },
 		},
@@ -428,7 +429,7 @@ local list: { MoveDef } = {
 		hits = 3,
 		template = "CLONE_BARRAGE",
 		effects = {
-			{ op = "DAMAGE", mult = 1.0 },
+			{ op = "DAMAGE", mult = 1.1 },
 		},
 	},
 	{
@@ -439,7 +440,7 @@ local list: { MoveDef } = {
 		hits = 8,
 		template = "CLONE_BARRAGE",
 		effects = {
-			{ op = "DAMAGE", mult = 1.6 },
+			{ op = "DAMAGE", mult = 1.9 },
 			{ op = "STATUS", status = "COUNTERATTACK", scope = "SELF" },
 			{ op = "COMBO", state = "LOW_FLOAT" },
 		},
@@ -464,7 +465,7 @@ local list: { MoveDef } = {
 		triggers = { "KNOCKBACK" },
 		template = "CLONE_BARRAGE",
 		effects = {
-			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "DAMAGE", mult = 0.55 },
 			{ op = "COMBO", state = "LOW_FLOAT" },
 		},
 	},
@@ -478,7 +479,7 @@ local list: { MoveDef } = {
 		hits = 2,
 		template = "SWORD_SLASHES",
 		effects = {
-			{ op = "DAMAGE", mult = 1.0 },
+			{ op = "DAMAGE", mult = 1.1 },
 			{ op = "ULT_CHARGE", count = 1 },
 		},
 	},
@@ -501,7 +502,7 @@ local list: { MoveDef } = {
 		hits = 1,
 		template = "BLACK_FLAME",
 		effects = {
-			{ op = "DAMAGE", mult = 2.4, ignoreDef = true },
+			{ op = "DAMAGE", mult = 3.0, ignoreDef = true },
 			{ op = "STATUS", status = "STUN" },
 			-- One turn longer than usual, because the stun uses up the first one.
 			{ op = "STATUS", status = "ATTACK_DOWN", duration = 3 },
@@ -515,7 +516,7 @@ local list: { MoveDef } = {
 		triggers = { "HIGH_FLOAT", "LOW_FLOAT" },
 		template = "AIR_INTERCEPT_JUGGLE",
 		effects = {
-			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "DAMAGE", mult = 0.65 },
 			{ op = "COMBO", state = "KNOCKDOWN" },
 		},
 	},
@@ -529,7 +530,7 @@ local list: { MoveDef } = {
 		hits = 3,
 		template = "MELEE_DASH_STRIKE",
 		effects = {
-			{ op = "DAMAGE", mult = 1.0 },
+			{ op = "DAMAGE", mult = 0.9 },
 			{ op = "COMBO", state = "LOW_FLOAT" },
 		},
 	},
@@ -542,7 +543,7 @@ local list: { MoveDef } = {
 		template = "PROJECTILE_VOLLEY",
 		effects = {
 			{ op = "DISPEL", count = 1 },
-			{ op = "DAMAGE", mult = 1.6 },
+			{ op = "DAMAGE", mult = 1.4 },
 			{ op = "COMBO", state = "HIGH_FLOAT" },
 		},
 	},
@@ -554,7 +555,7 @@ local list: { MoveDef } = {
 		hits = 1,
 		template = "AOE_DOMAIN_BURST",
 		effects = {
-			{ op = "DAMAGE", mult = 1.5 },
+			{ op = "DAMAGE", mult = 1.3 },
 			{ op = "STATUS", status = "SILENCE", duration = 2 },
 			{ op = "COMBO", state = "KNOCKDOWN" },
 		},
@@ -567,7 +568,7 @@ local list: { MoveDef } = {
 		triggers = { "HIGH_FLOAT" },
 		template = "BEHIND_TELEPORT_KICK",
 		effects = {
-			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "DAMAGE", mult = 0.4 },
 			{ op = "COMBO", state = "KNOCKBACK" },
 		},
 	},
@@ -606,7 +607,7 @@ local list: { MoveDef } = {
 		hits = 20,
 		template = "AOE_DOMAIN_BURST",
 		effects = {
-			{ op = "DAMAGE", mult = 1.6 },
+			{ op = "DAMAGE", mult = 1.5 },
 			{ op = "STATUS", status = "DEFENSE_DOWN", scope = "PRIMARY" },
 			{ op = "COMBO", state = "HIGH_FLOAT" },
 		},
@@ -619,7 +620,7 @@ local list: { MoveDef } = {
 		triggers = { "KNOCKDOWN", "HIGH_FLOAT" },
 		template = "BEHIND_TELEPORT_KICK",
 		effects = {
-			{ op = "DAMAGE", mult = 0.65 },
+			{ op = "DAMAGE", mult = 0.55 },
 			{ op = "COMBO", state = "KNOCKBACK" },
 		},
 	},
@@ -633,7 +634,7 @@ local list: { MoveDef } = {
 		hits = 1,
 		template = "MELEE_DASH_STRIKE",
 		effects = {
-			{ op = "DAMAGE", mult = 1.0 },
+			{ op = "DAMAGE", mult = 1.2 },
 			{ op = "COMBO", state = "KNOCKBACK" },
 		},
 	},
@@ -645,7 +646,7 @@ local list: { MoveDef } = {
 		hits = 4,
 		template = "MELEE_DASH_STRIKE",
 		effects = {
-			{ op = "DAMAGE", mult = 1.6 },
+			{ op = "DAMAGE", mult = 1.9 },
 			{ op = "STATUS", status = "DEFENSE_UP", scope = "SELF" },
 			{ op = "COMBO", state = "LOW_FLOAT" },
 		},
@@ -660,7 +661,7 @@ local list: { MoveDef } = {
 		effects = {
 			-- Breaks through Shields and Guards before it lands.
 			{ op = "DISPEL", count = 2 },
-			{ op = "DAMAGE", mult = 2.8 },
+			{ op = "DAMAGE", mult = 3.4 },
 			{ op = "COMBO", state = "KNOCKBACK" },
 		},
 	},
@@ -672,7 +673,7 @@ local list: { MoveDef } = {
 		triggers = { "HIGH_FLOAT" },
 		template = "AIR_INTERCEPT_JUGGLE",
 		effects = {
-			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "DAMAGE", mult = 0.7 },
 			-- Keeps the target up for the next High Float chaser.
 			{ op = "COMBO", state = "HIGH_FLOAT" },
 		},
@@ -687,7 +688,7 @@ local list: { MoveDef } = {
 		hits = 1,
 		template = "PROJECTILE_VOLLEY",
 		effects = {
-			{ op = "DAMAGE", mult = 0.65 },
+			{ op = "DAMAGE", mult = 0.9 },
 			{ op = "STATUS", status = "CHARM", chance = 0.4 },
 		},
 	},
@@ -724,7 +725,7 @@ local list: { MoveDef } = {
 		triggers = { "KNOCKBACK" },
 		template = "AIR_INTERCEPT_JUGGLE",
 		effects = {
-			{ op = "DAMAGE", mult = 0.4 },
+			{ op = "DAMAGE", mult = 0.5 },
 			{ op = "HEAL", scale = "CASTER_MAX_HP", mult = 0.05, scope = "LOWEST_HP_ALLY" },
 			{ op = "COMBO", state = "LOW_FLOAT" },
 		},
@@ -796,10 +797,631 @@ local list: { MoveDef } = {
 			{ op = "COMBO", state = "KNOCKBACK" },
 		},
 	},
+
+	------------------------------------------- Units still to be drawn (Units.luau, `later`)
+	---------------------------------------------------------- Spiky Gold Warrior
+	{
+		id = "spiky_gold_warrior_attack",
+		name = "Breakfast Rush",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 4,
+		template = "MELEE_DASH_STRIKE",
+		effects = {
+			{ op = "DAMAGE", mult = 1.0 },
+		},
+	},
+	{
+		id = "spiky_gold_warrior_skill",
+		name = "Comet Kick",
+		slot = "SKILL",
+		target = "SINGLE_ENEMY",
+		hits = 3,
+		template = "MELEE_DASH_STRIKE",
+		effects = {
+			-- Then he teleports behind the target and chases his own kick.
+			{ op = "DAMAGE", mult = 1.5 },
+			{ op = "COMBO", state = "KNOCKBACK" },
+		},
+	},
+	{
+		id = "spiky_gold_warrior_ult",
+		name = "Sunrise Cannon",
+		slot = "ULT",
+		target = "AOE_ENEMY",
+		hits = 6,
+		template = "BEAM_WAVE_FINISHER",
+		effects = {
+			{ op = "DAMAGE", mult = 1.35 },
+			{ op = "COMBO", state = "KNOCKDOWN" },
+		},
+	},
+	{
+		id = "spiky_gold_warrior_chase",
+		name = "Right Behind You",
+		slot = "CHASE",
+		hits = 3,
+		triggers = { "KNOCKDOWN", "KNOCKBACK" },
+		template = "BEHIND_TELEPORT_KICK",
+		effects = {
+			{ op = "DAMAGE", mult = 0.4 },
+			{ op = "COMBO", state = "HIGH_FLOAT" },
+		},
+	},
+	------------------------------------------------------------ Azure Slime King
+	{
+		id = "azure_slime_king_attack",
+		name = "Jelly Jab",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 2,
+		template = "MELEE_DASH_STRIKE",
+		effects = {
+			{ op = "DISPEL", count = 1 },
+			{ op = "DAMAGE", mult = 1.0 },
+		},
+	},
+	{
+		id = "azure_slime_king_skill",
+		name = "Room for Everyone",
+		slot = "SKILL",
+		target = "AOE_ALLY",
+		hits = 0,
+		template = "SUPPORT_AURA_PULSE",
+		effects = {
+			{ op = "CLEANSE", count = 1 },
+			{ op = "SHIELD", scale = "CASTER_MAX_HP", mult = 0.12, adds = true },
+		},
+	},
+	{
+		id = "azure_slime_king_ult",
+		name = "One Big Bite",
+		slot = "ULT",
+		target = "AOE_ENEMY",
+		hits = 3,
+		template = "AOE_DOMAIN_BURST",
+		effects = {
+			{ op = "DISPEL", count = 2 },
+			{ op = "DAMAGE", mult = 1.5 },
+			{ op = "STATUS", status = "ATTACK_DOWN" },
+			{ op = "COMBO", state = "LOW_FLOAT" },
+		},
+	},
+	{
+		id = "azure_slime_king_chase",
+		name = "Trampoline",
+		slot = "CHASE",
+		hits = 2,
+		triggers = { "HIGH_FLOAT", "KNOCKBACK" },
+		template = "AIR_INTERCEPT_JUGGLE",
+		effects = {
+			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "COMBO", state = "LOW_FLOAT" },
+		},
+	},
+	--------------------------------------------------------- Sand Gourd Guardian
+	{
+		id = "sand_gourd_guardian_attack",
+		name = "Grain Lash",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 2,
+		template = "PROJECTILE_VOLLEY",
+		effects = {
+			{ op = "DAMAGE", mult = 1.3 },
+			{ op = "STATUS", status = "DEFENSE_DOWN", chance = 0.4 },
+		},
+	},
+	{
+		id = "sand_gourd_guardian_skill",
+		name = "Drifting Rampart",
+		slot = "SKILL",
+		target = "SELF",
+		hits = 0,
+		template = "SUPPORT_AURA_PULSE",
+		effects = {
+			{ op = "GUARD", duration = 2 },
+			{ op = "SHIELD", scale = "MAX_HP", mult = 0.25, scope = "SELF" },
+		},
+	},
+	{
+		id = "sand_gourd_guardian_ult",
+		name = "Desert Lullaby",
+		slot = "ULT",
+		target = "AOE_ENEMY",
+		hits = 5,
+		template = "GROUND_QUAKE",
+		effects = {
+			{ op = "DAMAGE", mult = 2.0 },
+			{ op = "STATUS", status = "ATTACK_DOWN" },
+			{ op = "COMBO", state = "KNOCKDOWN" },
+		},
+	},
+	{
+		id = "sand_gourd_guardian_chase",
+		name = "Gritty Grip",
+		slot = "CHASE",
+		hits = 3,
+		triggers = { "KNOCKBACK", "LOW_FLOAT" },
+		template = "GROUND_SLAM_SHOCKWAVE",
+		effects = {
+			{ op = "DAMAGE", mult = 0.6 },
+			{ op = "COMBO", state = "KNOCKDOWN" },
+		},
+	},
+	------------------------------------------------------------ Shield Only Hero
+	{
+		id = "shield_only_hero_attack",
+		name = "Grudge Bash",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 1,
+		template = "MELEE_DASH_STRIKE",
+		effects = {
+			-- Also what he counters with, so whoever hits him catches fire.
+			{ op = "DAMAGE", mult = 0.8 },
+			{ op = "STATUS", status = "BURN" },
+		},
+	},
+	{
+		id = "shield_only_hero_skill",
+		name = "Come at Me",
+		slot = "SKILL",
+		target = "SELF",
+		hits = 0,
+		template = "SUPPORT_AURA_PULSE",
+		effects = {
+			{ op = "TAUNT", duration = 2 },
+			{ op = "STATUS", status = "COUNTERATTACK", duration = 2 },
+			{ op = "SHIELD", scale = "MAX_HP", mult = 0.1 },
+		},
+	},
+	{
+		id = "shield_only_hero_ult",
+		name = "Bonfire Bulwark",
+		slot = "ULT",
+		target = "AOE_ENEMY",
+		hits = 4,
+		template = "AOE_DOMAIN_BURST",
+		effects = {
+			{ op = "DAMAGE", mult = 1.2 },
+			{ op = "STATUS", status = "BURN" },
+			{ op = "SHIELD", scale = "CASTER_MAX_HP", mult = 0.12, scope = "ALLIES" },
+			{ op = "COMBO", state = "KNOCKBACK" },
+		},
+	},
+	{
+		id = "shield_only_hero_chase",
+		name = "Boomerang Buckler",
+		slot = "CHASE",
+		hits = 2,
+		triggers = { "KNOCKDOWN" },
+		template = "PROJECTILE_VOLLEY",
+		effects = {
+			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "COMBO", state = "LOW_FLOAT" },
+		},
+	},
+	------------------------------------------------------------- Drowsy Elf Mage
+	{
+		id = "drowsy_elf_mage_attack",
+		name = "Everyday Zap",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 3,
+		template = "PROJECTILE_VOLLEY",
+		effects = {
+			{ op = "DAMAGE", mult = 1.3 },
+		},
+	},
+	{
+		id = "drowsy_elf_mage_skill",
+		name = "Five More Minutes",
+		slot = "SKILL",
+		target = "SINGLE_ENEMY",
+		hits = 1,
+		initialCooldown = 2, -- or every Ult of the team would be ready in round 1
+		template = "BEAM_WAVE_FINISHER",
+		effects = {
+			{ op = "DAMAGE", mult = 2.0 },
+			{ op = "STATUS", status = "SILENCE", duration = 2 },
+			{ op = "COMBO", state = "LOW_FLOAT" },
+		},
+	},
+	{
+		id = "drowsy_elf_mage_ult",
+		name = "Meadow Out of Nowhere",
+		slot = "ULT",
+		target = "AOE_ENEMY",
+		hits = 5,
+		template = "AOE_DOMAIN_BURST",
+		effects = {
+			{ op = "DAMAGE", mult = 1.7 },
+			{ op = "STATUS", status = "SILENCE", duration = 2, scope = "PRIMARY" },
+			{ op = "COMBO", state = "HIGH_FLOAT" },
+		},
+	},
+	{
+		id = "drowsy_elf_mage_chase",
+		name = "Lift and Drift",
+		slot = "CHASE",
+		hits = 2,
+		triggers = { "KNOCKDOWN", "LOW_FLOAT" },
+		template = "PROJECTILE_VOLLEY",
+		effects = {
+			{ op = "DAMAGE", mult = 0.6 },
+			{ op = "COMBO", state = "HIGH_FLOAT" },
+		},
+	},
+	------------------------------------------------------------ Bargain Day Hero
+	{
+		id = "bargain_day_hero_attack",
+		name = "Polite Tap",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 1,
+		template = "MELEE_DASH_STRIKE",
+		effects = {
+			{ op = "DAMAGE", mult = 1.2 },
+		},
+	},
+	{
+		id = "bargain_day_hero_skill",
+		name = "Speedy Errand",
+		slot = "SKILL",
+		target = "SINGLE_ENEMY",
+		hits = 12,
+		template = "MELEE_DASH_STRIKE",
+		effects = {
+			{ op = "DAMAGE", mult = 1.8 },
+			{ op = "COMBO", state = "KNOCKDOWN" },
+		},
+	},
+	{
+		id = "bargain_day_hero_ult",
+		name = "Actually Trying",
+		slot = "ULT",
+		target = "SINGLE_ENEMY",
+		hits = 1,
+		template = "POWER_PUNCH",
+		effects = {
+			{ op = "DAMAGE", mult = 3.4 },
+			{ op = "COMBO", state = "KNOCKBACK" },
+		},
+	},
+	{
+		id = "bargain_day_hero_chase",
+		name = "Wait for Me",
+		slot = "CHASE",
+		hits = 1,
+		triggers = { "KNOCKBACK", "LOW_FLOAT" },
+		template = "BEHIND_TELEPORT_KICK",
+		effects = {
+			{ op = "DAMAGE", mult = 0.55 },
+			-- Keeps the target flying for the next Knockback chaser.
+			{ op = "COMBO", state = "KNOCKBACK" },
+		},
+	},
+	--------------------------------------------------------- Butterfly Physician
+	{
+		id = "butterfly_physician_attack",
+		name = "Wing Needle",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 2,
+		template = "MELEE_DASH_STRIKE",
+		effects = {
+			{ op = "DAMAGE", mult = 0.9 },
+			{ op = "STATUS", status = "POISON" },
+		},
+	},
+	{
+		id = "butterfly_physician_skill",
+		name = "Bitter Medicine",
+		slot = "SKILL",
+		target = "SINGLE_ENEMY",
+		hits = 3,
+		template = "BLINK_SLASHES",
+		effects = {
+			{ op = "DAMAGE", mult = 1.2 },
+			{ op = "STATUS", status = "POISON" },
+			{ op = "HEAL", scale = "ATK", mult = 1.1, scope = "LOWEST_HP_ALLY" },
+			{ op = "COMBO", state = "LOW_FLOAT" },
+		},
+	},
+	{
+		id = "butterfly_physician_ult",
+		name = "Thousand Wing Waltz",
+		slot = "ULT",
+		target = "AOE_ENEMY",
+		hits = 8,
+		template = "BLINK_STORM",
+		effects = {
+			{ op = "DAMAGE", mult = 1.0 },
+			{ op = "STATUS", status = "POISON" },
+			{ op = "HEAL", scale = "ATK", mult = 0.7, scope = "ALLIES" },
+			{ op = "COMBO", state = "HIGH_FLOAT" },
+		},
+	},
+	{
+		id = "butterfly_physician_chase",
+		name = "Flutter Step",
+		slot = "CHASE",
+		hits = 2,
+		triggers = { "KNOCKDOWN" },
+		template = "AIR_INTERCEPT_JUGGLE",
+		effects = {
+			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "STATUS", status = "POISON" },
+			{ op = "COMBO", state = "LOW_FLOAT" },
+		},
+	},
+	------------------------------------------------------------- Copy Eye Sensei
+	{
+		id = "copy_eye_sensei_attack",
+		name = "Page Turner",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 2,
+		template = "MELEE_DASH_STRIKE",
+		effects = {
+			{ op = "DAMAGE", mult = 1.1 },
+			{ op = "STATUS", status = "ATTACK_DOWN", chance = 0.5 },
+		},
+	},
+	{
+		id = "copy_eye_sensei_skill",
+		name = "Seen It Before",
+		slot = "SKILL",
+		target = "SINGLE_ENEMY",
+		hits = 3,
+		template = "MELEE_DASH_STRIKE",
+		effects = {
+			{ op = "DISPEL", count = 1 },
+			{ op = "DAMAGE", mult = 1.7 },
+			{ op = "STATUS", status = "DEFENSE_DOWN" },
+			{ op = "COMBO", state = "HIGH_FLOAT" },
+		},
+	},
+	{
+		id = "copy_eye_sensei_ult",
+		name = "Borrowed Thunder",
+		slot = "ULT",
+		target = "SINGLE_ENEMY",
+		hits = 5,
+		template = "LIGHTNING_RUSH",
+		effects = {
+			{ op = "DAMAGE", mult = 2.7 },
+			{ op = "STATUS", status = "SILENCE", duration = 2 },
+			{ op = "COMBO", state = "KNOCKBACK" },
+		},
+	},
+	{
+		id = "copy_eye_sensei_chase",
+		name = "Me Too",
+		slot = "CHASE",
+		hits = 2,
+		triggers = { "HIGH_FLOAT", "LOW_FLOAT", "KNOCKDOWN", "KNOCKBACK" },
+		template = "AIR_INTERCEPT_JUGGLE",
+		effects = {
+			-- He has seen every launch before, so he can follow all four.
+			{ op = "DAMAGE", mult = 0.4 },
+			{ op = "COMBO", state = "LOW_FLOAT" },
+		},
+	},
+	------------------------------------------------------------- One Boom Wizard
+	{
+		id = "one_boom_wizard_attack",
+		name = "Staff Bonk",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 1,
+		template = "MELEE_DASH_STRIKE",
+		effects = {
+			{ op = "DAMAGE", mult = 0.8 },
+		},
+	},
+	{
+		id = "one_boom_wizard_skill",
+		name = "Dramatic Speech",
+		slot = "SKILL",
+		target = "SELF",
+		hits = 0,
+		template = "SUPPORT_AURA_PULSE",
+		effects = {
+			{ op = "STATUS", status = "ATTACK_UP", duration = 3 },
+			{ op = "ULT_CHARGE", count = 1 },
+			{ op = "SHIELD", scale = "MAX_HP", mult = 0.1 },
+		},
+	},
+	{
+		id = "one_boom_wizard_ult",
+		name = "The Only Spell I Know",
+		slot = "ULT",
+		target = "AOE_ENEMY",
+		hits = 1,
+		initialCooldown = 3,
+		template = "AOE_DOMAIN_BURST",
+		effects = {
+			{ op = "DAMAGE", mult = 2.4 },
+			{ op = "STATUS", status = "BURN" },
+			{ op = "COMBO", state = "HIGH_FLOAT" },
+			-- Worn out: she skips her next turn, unless a friend cleanses her first.
+			{ op = "STATUS", status = "STUN", scope = "SELF" },
+		},
+	},
+	{
+		id = "one_boom_wizard_chase",
+		name = "Runaway Spark",
+		slot = "CHASE",
+		hits = 2,
+		triggers = { "HIGH_FLOAT" },
+		template = "PROJECTILE_VOLLEY",
+		effects = {
+			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "STATUS", status = "BURN" },
+			{ op = "COMBO", state = "KNOCKBACK" },
+		},
+	},
+	------------------------------------------------------------ Gentle Tin Giant
+	{
+		id = "gentle_tin_giant_attack",
+		name = "Careful Pat",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 1,
+		template = "MELEE_DASH_STRIKE",
+		effects = {
+			{ op = "DAMAGE", mult = 1.0 },
+			{ op = "STATUS", status = "ATTACK_DOWN", chance = 0.5 },
+		},
+	},
+	{
+		id = "gentle_tin_giant_skill",
+		name = "Behind Me, Please",
+		slot = "SKILL",
+		target = "SELF",
+		hits = 0,
+		template = "SUPPORT_AURA_PULSE",
+		effects = {
+			{ op = "TAUNT", duration = 2 },
+			{ op = "STATUS", status = "BRACE", duration = 2 },
+			{ op = "SHIELD", scale = "MAX_HP", mult = 0.1 },
+		},
+	},
+	{
+		id = "gentle_tin_giant_ult",
+		name = "Chalk Circle Wall",
+		slot = "ULT",
+		target = "AOE_ALLY",
+		hits = 0,
+		template = "SUPPORT_AURA_PULSE",
+		effects = {
+			{ op = "SHIELD", scale = "CASTER_MAX_HP", mult = 0.15 },
+			{ op = "STATUS", status = "DEFENSE_UP" },
+		},
+	},
+	{
+		id = "gentle_tin_giant_chase",
+		name = "Soft Catch",
+		slot = "CHASE",
+		hits = 1,
+		triggers = { "KNOCKBACK" },
+		template = "GROUND_SLAM_SHOCKWAVE",
+		effects = {
+			{ op = "DAMAGE", mult = 0.6 },
+			{ op = "COMBO", state = "KNOCKDOWN" },
+		},
+	},
+	--------------------------------------------------------- Bamboo Muzzle Demon
+	{
+		id = "bamboo_muzzle_demon_attack",
+		name = "Tumble Kick",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 2,
+		template = "MELEE_DASH_STRIKE",
+		effects = {
+			{ op = "DAMAGE", mult = 1.0 },
+			{ op = "COMBO", state = "KNOCKDOWN" },
+		},
+	},
+	{
+		id = "bamboo_muzzle_demon_skill",
+		name = "Cozy Flames",
+		slot = "SKILL",
+		target = "SINGLE_ENEMY",
+		hits = 2,
+		template = "PROJECTILE_VOLLEY",
+		effects = {
+			{ op = "DAMAGE", mult = 1.4 },
+			{ op = "STATUS", status = "BURN" },
+			{ op = "STATUS", status = "ATTACK_UP", amount = 0.2, scope = "ALLIES" },
+		},
+	},
+	{
+		id = "bamboo_muzzle_demon_ult",
+		name = "Moonlit Bonfire",
+		slot = "ULT",
+		target = "AOE_ENEMY",
+		hits = 4,
+		template = "BLACK_FLAME",
+		effects = {
+			{ op = "DAMAGE", mult = 1.3 },
+			{ op = "STATUS", status = "BURN" },
+			{ op = "COMBO", state = "HIGH_FLOAT" },
+		},
+	},
+	{
+		id = "bamboo_muzzle_demon_chase",
+		name = "Box Jump",
+		slot = "CHASE",
+		hits = 2,
+		triggers = { "LOW_FLOAT" },
+		template = "AIR_INTERCEPT_JUGGLE",
+		effects = {
+			{ op = "DAMAGE", mult = 0.8 },
+			{ op = "COMBO", state = "KNOCKDOWN" },
+		},
+	},
+	-------------------------------------------------------------- Hairpin Healer
+	{
+		id = "hairpin_healer_attack",
+		name = "Petal Dart",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 2,
+		template = "PROJECTILE_VOLLEY",
+		effects = {
+			{ op = "DAMAGE", mult = 1.2 },
+			{ op = "COMBO", state = "LOW_FLOAT" },
+		},
+	},
+	{
+		id = "hairpin_healer_skill",
+		name = "No Thank You",
+		slot = "SKILL",
+		target = "LOWEST_HP_ALLY",
+		hits = 0,
+		template = "SUPPORT_AURA_PULSE",
+		effects = {
+			{ op = "HEAL", scale = "ATK", mult = 2.0 },
+			{ op = "CLEANSE", count = 1 },
+			{ op = "SHIELD", scale = "ATK", mult = 0.8 },
+		},
+	},
+	{
+		id = "hairpin_healer_ult",
+		name = "Six Petal Shelter",
+		slot = "ULT",
+		target = "AOE_ALLY",
+		hits = 0,
+		template = "SUPPORT_AURA_PULSE",
+		effects = {
+			{ op = "HEAL", scale = "ATK", mult = 1.5 },
+			{ op = "STATUS", status = "DEFENSE_UP" },
+		},
+	},
+	{
+		id = "hairpin_healer_chase",
+		name = "Soft Landing",
+		slot = "CHASE",
+		hits = 2,
+		triggers = { "HIGH_FLOAT" },
+		template = "AIR_INTERCEPT_JUGGLE",
+		effects = {
+			{ op = "DAMAGE", mult = 0.8 },
+			{ op = "COMBO", state = "LOW_FLOAT" },
+		},
+	},
 }
 
 local Moves: { [string]: MoveDef } = {}
-for _, group in { list, MobMoves, RaidMoves } do
+local groups = { list, MobMoves, RaidMoves }
+for _, world in Worlds do
+	table.insert(groups, world.moves)
+end
+for _, group in groups do
 	for _, move in group do
 		assert(Moves[move.id] == nil, `duplicate move id {move.id}`)
 		Moves[move.id] = move

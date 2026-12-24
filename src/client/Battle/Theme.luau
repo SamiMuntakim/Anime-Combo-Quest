@@ -4,6 +4,7 @@
 -- every size and position here is an even number.
 
 local PixelText = require("./PixelText")
+local Worlds = require("./Worlds")
 
 local Theme = {}
 
@@ -42,10 +43,15 @@ local ELEMENT_COLOR: { [string]: Color3 } = {
 -- `buff` decides the chip colour. `order` keeps the scariest ones first.
 export type StatusInfo = { label: string, color: Color3, buff: boolean, order: number }
 local STATUS: { [string]: StatusInfo } = {
+	-- Not a status: the chip that explains an enemy's passive.
+	TRICK = { label = "Trick", color = Color3.fromRGB(255, 216, 79), buff = true, order = 0 },
 	STUN = { label = "Stun", color = Color3.fromRGB(255, 220, 80), buff = false, order = 1 },
 	CHARM = { label = "Charm", color = Color3.fromRGB(255, 130, 176), buff = false, order = 1.5 },
+	FREEZE = { label = "Freeze", color = Color3.fromRGB(150, 220, 255), buff = false, order = 1.6 },
+	SLEEP = { label = "Sleep", color = Color3.fromRGB(190, 170, 255), buff = false, order = 1.7 },
 	SILENCE = { label = "Silence", color = Color3.fromRGB(235, 235, 250), buff = false, order = 2 },
 	PROVOKE = { label = "Taunted", color = Color3.fromRGB(255, 120, 110), buff = false, order = 2.5 },
+	MARK = { label = "Mark", color = Color3.fromRGB(255, 120, 90), buff = false, order = 2.7 },
 	BURN = { label = "Burn", color = Color3.fromRGB(255, 130, 50), buff = false, order = 3 },
 	POISON = { label = "Poison", color = Color3.fromRGB(200, 120, 250), buff = false, order = 4 },
 	DEFENSE_DOWN = { label = "Defense Down", color = Color3.fromRGB(255, 110, 100), buff = false, order = 5 },
@@ -119,6 +125,66 @@ local STYLES: { [string]: Style } = {
 		dark = Color3.fromRGB(110, 230, 160),
 		burst = { Color3.fromRGB(255, 170, 200), Color3.fromRGB(255, 120, 160), Color3.fromRGB(255, 225, 235) },
 	},
+	spiky_gold_warrior = {
+		main = Color3.fromRGB(255, 205, 70),
+		dark = Color3.fromRGB(60, 140, 225),
+		burst = { Color3.fromRGB(255, 235, 140), Color3.fromRGB(255, 180, 40), Color3.new(1, 1, 1) },
+	},
+	azure_slime_king = {
+		main = Color3.fromRGB(90, 190, 255),
+		dark = Color3.fromRGB(30, 50, 120),
+		burst = { Color3.fromRGB(170, 230, 255), Color3.fromRGB(90, 190, 255), Color3.fromRGB(255, 225, 110) },
+	},
+	sand_gourd_guardian = {
+		main = Color3.fromRGB(222, 180, 112),
+		dark = Color3.fromRGB(120, 50, 40),
+		burst = { Color3.fromRGB(245, 215, 160), Color3.fromRGB(200, 150, 85), Color3.fromRGB(150, 70, 50) },
+	},
+	shield_only_hero = {
+		main = Color3.fromRGB(90, 210, 120),
+		dark = Color3.fromRGB(200, 60, 30),
+		burst = { Color3.fromRGB(255, 150, 60), Color3.fromRGB(90, 210, 120), Color3.fromRGB(255, 230, 150) },
+	},
+	drowsy_elf_mage = {
+		main = Color3.fromRGB(130, 215, 235),
+		dark = Color3.fromRGB(225, 195, 110),
+		burst = { Color3.new(1, 1, 1), Color3.fromRGB(130, 215, 235), Color3.fromRGB(250, 225, 150) },
+	},
+	bargain_day_hero = {
+		main = Color3.fromRGB(250, 200, 60),
+		dark = Color3.fromRGB(215, 50, 45),
+		burst = { Color3.fromRGB(255, 240, 190), Color3.fromRGB(250, 200, 60), Color3.new(1, 1, 1) },
+	},
+	butterfly_physician = {
+		main = Color3.fromRGB(180, 110, 235),
+		dark = Color3.fromRGB(60, 30, 90),
+		burst = { Color3.fromRGB(210, 160, 255), Color3.fromRGB(120, 230, 190), Color3.new(1, 1, 1) },
+	},
+	copy_eye_sensei = {
+		main = Color3.fromRGB(120, 175, 255),
+		dark = Color3.fromRGB(45, 60, 95),
+		burst = { Color3.fromRGB(200, 225, 255), Color3.fromRGB(120, 175, 255), Color3.fromRGB(235, 70, 70) },
+	},
+	one_boom_wizard = {
+		main = Color3.fromRGB(255, 110, 50),
+		dark = Color3.fromRGB(90, 20, 35),
+		burst = { Color3.fromRGB(255, 220, 110), Color3.fromRGB(255, 110, 50), Color3.fromRGB(220, 40, 50) },
+	},
+	gentle_tin_giant = {
+		main = Color3.fromRGB(150, 185, 225),
+		dark = Color3.fromRGB(70, 80, 110),
+		burst = { Color3.fromRGB(215, 230, 250), Color3.fromRGB(255, 190, 90), Color3.fromRGB(150, 185, 225) },
+	},
+	bamboo_muzzle_demon = {
+		main = Color3.fromRGB(255, 110, 175),
+		dark = Color3.fromRGB(75, 25, 60),
+		burst = { Color3.fromRGB(255, 170, 210), Color3.fromRGB(255, 110, 175), Color3.fromRGB(130, 205, 95) },
+	},
+	hairpin_healer = {
+		main = Color3.fromRGB(255, 170, 70),
+		dark = Color3.fromRGB(85, 150, 245),
+		burst = { Color3.fromRGB(255, 215, 140), Color3.fromRGB(150, 200, 255), Color3.new(1, 1, 1) },
+	},
 }
 
 function Theme.style(defId: string, element: string): Style
@@ -133,6 +199,16 @@ Theme.ELEMENT_COLOR = ELEMENT_COLOR
 Theme.STATUS = STATUS
 
 local rgb = Color3.fromRGB
+
+local function toRgb(color: { number }): Color3
+	return rgb(color[1], color[2], color[3])
+end
+for _, world in Worlds do
+	for id, style in world.styles or {} do
+		local main, dark = toRgb(style.main), toRgb(style.dark)
+		STYLES[id] = { main = main, dark = dark, burst = { main, main:Lerp(Color3.new(1, 1, 1), 0.6), dark } }
+	end
+end
 
 Theme.TEXT = rgb(255, 255, 255)
 Theme.OUTLINE = rgb(21, 10, 30)
@@ -182,6 +258,11 @@ end
 
 function Theme.selectedSkin(color: Color3): Skin
 	return skin(color:Lerp(Color3.new(), 0.15), color, rgb(90, 36, 80), rgb(70, 28, 66))
+end
+
+-- A name as the battle calls it out: "BEHIND ME!". Some names end with their own mark.
+function Theme.shout(name: string): string
+	return string.upper(name) .. (if string.find(name, "[!?.]$") then "" else "!")
 end
 
 -- `TextSize` picks a whole multiple of the pixel font: up to 22 is 1x, up to 37 is 2x.

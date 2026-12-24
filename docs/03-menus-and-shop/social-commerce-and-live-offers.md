@@ -84,7 +84,7 @@ The saving is worked out from live prices. A set is hidden if the player has par
 - No limited editions.
 
 ### 3.5 Season Pass (flag `SEASON_PASS`)
-`SEASON_1_PREMIUM`, `SEASON_2_PREMIUM`, `299 R`, a new product every season. Premium gives looks only, and tiers already reached open at once. No tier skips. Bought after its season ended, it becomes vouchers. Dates and tiers: [retention-and-events.md](../04-economy-and-liveops/retention-and-events.md) and `Data/Seasons.luau`.
+`SEASON_1_PREMIUM`, `SEASON_2_PREMIUM`, `299 R`, a new product every season. Premium gives looks only, and tiers already reached open at once. It isn't in the shop, nor can it be given to a friend, before the Season screen is open for that player (`SEASON_LOCKED`, `FRIEND_NO_SEASON`). No tier skips. Bought after its season ended, it becomes vouchers. Dates and tiers: [retention-and-events.md](../04-economy-and-liveops/retention-and-events.md) and `Data/Seasons.luau`.
 
 ### 3.6 Rewarded Video & Roblox Plus *(not built)*
 - [ ] 13+ Skin Try-On ad placement inside Unit Inspector → Skins tab (let players test a 399 R Skin for 1 battle free!).

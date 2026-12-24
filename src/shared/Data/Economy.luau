@@ -7,22 +7,36 @@
 local Economy = {
 	RESOURCES = { "GOLD", "FREE_GEMS", "PAID_GEMS", "SUMMON_POINTS", "UNIT_XP", "AWAKEN_MAT", "GEAR_ORE" },
 
-	-- Leveling, from level L to L + 1.
-	LEVEL_CAP = 30,
+	-- The level cap grows with the story: how much each chapter's boss adds, by
+	-- chapter. Nothing saves it; Meta/Upgrades.levelCap works it out.
+	LEVEL_CAP_START = 30,
+	LEVEL_CAP_GAIN = { 5, 5, 5, 5, 5, 5, 5, 5, 5, 5 },
+	-- Leveling, from level L to L + 1. From LEVEL_LATE on it costs more on top, a
+	-- fixed part and one that grows, so chapters from the 4th on take days, not one evening.
 	LEVEL_XP_BASE = 10,
 	LEVEL_XP_STEP = 5,
 	LEVEL_GOLD_BASE = 20,
 	LEVEL_GOLD_STEP = 10,
+	LEVEL_LATE = 22,
+	LEVEL_XP_LATE = 450,
+	LEVEL_XP_LATE_STEP = 45,
+	LEVEL_GOLD_LATE = 1300,
+	LEVEL_GOLD_LATE_STEP = 135,
 
-	-- Awakening tiers 1..3.
+	-- Awakening tiers 1..5. `level`: what the unit has to reach first, so the last
+	-- two belong to the second month.
 	AWAKEN = {
 		{ shards = 25, gold = 500 }, -- passive +20%, or something extra
-		{ shards = 50, gold = 1000 }, -- ult +10%
-		{ shards = 100, gold = 2000 }, -- HP / ATK / DEF +5%
-	},
+		{ shards = 100, gold = 1000 }, -- ult +10%
+		{ shards = 250, gold = 2000 }, -- HP / ATK / DEF +5%
+		{ shards = 350, gold = 5000, level = 40 }, -- skill +10%
+		{ shards = 450, gold = 12000, level = 50 }, -- HP / ATK / DEF +5% again
+	} :: { { shards: number, gold: number, level: number? } },
 	AWAKEN_PASSIVE = 0.2, -- tier 1
 	AWAKEN_ULT = 0.1, -- tier 2
 	AWAKEN_STATS = 0.05, -- tier 3
+	AWAKEN_SKILL = 0.1, -- tier 4
+	AWAKEN_TOP_STATS = 0.05, -- tier 5, on top of tier 3
 
 	-- Summons with Gems. Same price per pull either way.
 	PULL_COST = 100,
@@ -57,7 +71,7 @@ local Economy = {
 		{ ore = 80, gold = 900 },
 	},
 	GEAR_MAIL_MAX = 20, -- gear waiting for room in the bag; more turns into ore
-	SALVAGE_ORE = { COMMON = 5, REFINED = 10, MASTERWORK = 20 },
+	SALVAGE_ORE = { COMMON = 5, REFINED = 10, MASTERWORK = 20, ASTRAL = 40 },
 	GEAR_SLOTS_FREE = 150,
 	GEAR_SLOTS_PASS = 250,
 

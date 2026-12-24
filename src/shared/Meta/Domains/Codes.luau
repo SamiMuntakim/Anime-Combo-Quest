@@ -12,9 +12,14 @@ type Ctx = Types.Ctx
 
 export type CodeDef = {
 	id: string, -- the code in capitals; ctx.findCode(id) finds it again
+	firstDay: { number }?, -- the first UTC day it works; until then it is unknown
 	lastDay: { number }, -- { year, month, day }: the last UTC day it works
 	reward: Types.Reward,
 }
+
+local function startOf(day: { number }): number
+	return Calendar.utc(day[1], day[2], day[3])
+end
 
 local GEM_WINDOW = 28 * Calendar.DAY
 
@@ -39,13 +44,12 @@ Codes.actions = {
 		args = { code = "string" },
 		run = function(p: Profile, ctx: Ctx, args: any): Types.Result
 			local def: CodeDef? = ctx.findCode(args.code)
-			if not def then
+			if not def or (def.firstDay and ctx.now < startOf(def.firstDay)) then
 				return { ok = false, err = "UNKNOWN_CODE" }
 			elseif p.codes[def.id] then
 				return { ok = false, err = "CODE_USED" }
 			end
-			local last = def.lastDay
-			if ctx.now >= Calendar.utc(last[1], last[2], last[3]) + Calendar.DAY then
+			if ctx.now >= startOf(def.lastDay) + Calendar.DAY then
 				return { ok = false, err = "CODE_EXPIRED" }
 			end
 			local extra = gems(def)

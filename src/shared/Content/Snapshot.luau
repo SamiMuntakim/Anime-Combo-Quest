@@ -10,6 +10,7 @@ local MetaTypes = require("../Meta/Types")
 local Mobs = require("../Data/Mobs")
 local Moves = require("../Data/Moves")
 local Passives = require("../Data/Passives")
+local Phases = require("../BattleSim/Phases")
 local Stages = require("../Data/Stages")
 local StatGrades = require("../Data/StatGrades")
 local Types = require("../BattleSim/Types")
@@ -21,9 +22,10 @@ local Snapshot = {}
 
 export type UnitOptions = {
 	level: number?,
-	awakening: number?, -- 0..3
+	awakening: number?, -- 0..5
 	grade: number?, -- 0..5, from duplicates
 	gear: { [MetaTypes.StatId]: number }?, -- summed bonuses (Data/Gear.bonuses)
+	set: Types.SetBonus?, -- of two pieces of one set (Data/Gear.setOf)
 }
 
 function Snapshot.stats(unitId: string, level: number?, opts: UnitOptions?): Types.Stats
@@ -44,8 +46,9 @@ function Snapshot.stats(unitId: string, level: number?, opts: UnitOptions?): Typ
 	local gear: { [MetaTypes.StatId]: number } = options.gear or {}
 	local v = StatGrades.VALUES
 	local rarity = StatGrades.RARITY_MULT[def.rarity]
-	if (options.awakening or 0) >= 3 then
-		growth *= 1 + Economy.AWAKEN_STATS
+	local awakening = options.awakening or 0
+	if awakening >= 3 then
+		growth *= 1 + Economy.AWAKEN_STATS + (if awakening >= 5 then Economy.AWAKEN_TOP_STATS else 0)
 	end
 	growth *= 1 + Economy.GRADE_STATS * (options.grade or 0)
 	return {
@@ -57,7 +60,7 @@ function Snapshot.stats(unitId: string, level: number?, opts: UnitOptions?): Typ
 	}
 end
 
--- A playable unit, or a mob: those may lack a Skill and have no Ult, Chase or Passive.
+-- A playable unit, or a mob: those may lack everything but an Attack.
 function Snapshot.unit(unitId: string, opts: UnitOptions?): Types.UnitSnapshot
 	local options: UnitOptions = opts or {}
 	local awakening = options.awakening or 0
@@ -78,14 +81,15 @@ function Snapshot.unit(unitId: string, opts: UnitOptions?): Types.UnitSnapshot
 			element = mob.element,
 			stats = Snapshot.stats(unitId, options.level),
 			kit = kit,
+			passive = Phases.resolve(mob.passive, Moves),
 		}
 	end
 	local def = Units.byId[unitId]
 	assert(def, `unknown unit {unitId}`)
-	local ult, passive = move(def.kit.ULT), Passives[def.passive]
+	local skill, ult, passive = move(def.kit.SKILL), move(def.kit.ULT), Passives[def.passive]
 	local kit: Types.Kit = {
 		ATTACK = move(def.kit.ATTACK),
-		SKILL = move(def.kit.SKILL),
+		SKILL = if awakening >= 4 then Awakening.skill(skill) else skill,
 		ULT = if awakening >= 2 then Awakening.ult(ult) else ult,
 		CHASE = move(def.kit.CHASE),
 	}
@@ -104,6 +108,7 @@ function Snapshot.unit(unitId: string, opts: UnitOptions?): Types.UnitSnapshot
 		stats = Snapshot.stats(unitId, options.level, options),
 		kit = kit,
 		form = form,
+		set = options.set,
 		passive = if awakening >= 1 then Awakening.passive(passive) else passive,
 	}
 end
@@ -139,6 +144,20 @@ local function dummy(): Types.UnitSnapshot
 	}
 end
 
+-- A wave's modifier can make everyone immune to some statuses, on top of the
+-- trick they have.
+local function immune(passive: Types.PassiveDef?, modifier: Stages.Modifier): Types.PassiveDef
+	local out: any = if passive then table.clone(passive) else { id = string.lower(modifier.id), name = modifier.name }
+	local all = table.clone(out.immuneStatuses or {})
+	for _, status in modifier.immune :: { Types.StatusId } do
+		if not table.find(all, status) then
+			table.insert(all, status)
+		end
+	end
+	out.immuneStatuses = all
+	return out
+end
+
 function Snapshot.enemies(stage: Stages.StageDef): Types.TeamSnapshot
 	if stage.kind == "DUMMY" then
 		return { dummy() }
@@ -151,6 +170,10 @@ function Snapshot.enemies(stage: Stages.StageDef): Types.TeamSnapshot
 		stats.hp = math.floor(stats.hp * (enemy.hp or 1) * (modifier.hp or 1))
 		stats.atk = math.floor(stats.atk * (enemy.atk or 1) * (modifier.atk or 1))
 		stats.def = math.floor(stats.def * (modifier.def or 1))
+		stats.critRate = math.min(1, stats.critRate + (modifier.crit or 0))
+		if modifier.immune then
+			unit.passive = immune(unit.passive, modifier)
+		end
 		team[i] = unit
 	end
 	return team
@@ -168,19 +191,23 @@ local function options(p: Profile, unitId: string, overrides: Overrides?): UnitO
 	local unit = p.roster[unitId]
 	local o: Overrides = overrides or {}
 	local gear: { [MetaTypes.StatId]: number } = {}
+	local worn: { string } = {}
 	for _, uid in { o.weapon or (unit and unit.weapon) or "", o.charm or (unit and unit.charm) or "" } do
 		local item = p.gear[uid]
 		if item then
+			table.insert(worn, item.defId)
 			for stat, amount in Gear.bonuses(item.defId, item.level, item.secondary) do
 				gear[stat] = (gear[stat] or 0) + amount
 			end
 		end
 	end
+	local set = Gear.setOf(worn[1], worn[2])
 	return {
 		level = o.level or (if unit then unit.level else 1),
 		awakening = o.awakening or (if unit then unit.awakening else 0),
 		grade = if unit then unit.grade else 0,
 		gear = gear,
+		set = if set then set.bonus else nil,
 	}
 end
 

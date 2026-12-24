@@ -66,7 +66,7 @@ local list: { MoveDef } = {
 	},
 	{
 		id = "redwake_brute_attack",
-		name = "Iron Fist",
+		name = "Barrel Punch",
 		slot = "ATTACK",
 		target = "SINGLE_ENEMY",
 		hits = 1,

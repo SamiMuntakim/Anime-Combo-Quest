@@ -3,11 +3,15 @@
 
 local Arena = require("./State/Arena")
 local Auction = require("./State/Auction")
+local Codex = require("./State/Codex")
 local Counters = require("./Counters")
+local HeroStories = require("./State/HeroStories")
 local Hub = require("./State/Hub")
+local Margins = require("./State/Margins")
 local Pets = require("./State/Pets")
 local Raid = require("./State/Raid")
 local Table = require("./Table")
+local Trials = require("./State/Trials")
 local Types = require("./Types")
 
 type Profile = Types.Profile
@@ -47,7 +51,7 @@ function ProfileModule.new(now: number): Profile
 			},
 			showcase = "",
 		},
-		story = { stars = {}, chests = {} },
+		story = { stars = {}, chests = {}, scene = 0 },
 		waves = { best = 0, checkpoint = 0, run = 0, revives = 0, lost = 0, tries = 0, claimed = {} },
 		pity = {},
 		counters = {
@@ -79,6 +83,10 @@ function ProfileModule.new(now: number): Profile
 		raid = Raid.new(),
 		auction = Auction.new(),
 		hub = Hub.new(),
+		trials = Trials.new(),
+		heroStories = HeroStories.new(),
+		codex = Codex.new(),
+		margins = Margins.new(),
 		settings = {
 			music = 0.6,
 			sfx = 0.8,
@@ -88,8 +96,9 @@ function ProfileModule.new(now: number): Profile
 			autoBattle = true,
 			skipSummonReveal = false,
 			refuseGifts = false,
+			storyScenes = true,
 		},
-		ftue = { step = "PROLOGUE", skipped = false },
+		ftue = { step = "PROLOGUE", skipped = false, seen = {} },
 	}
 end
 
@@ -103,6 +112,39 @@ local function fill(data: any, defaults: any)
 			data[key] = Table.clone(value)
 		elseif type(value) == "table" and type(data[key]) == "table" and #value == 0 then
 			fill(data[key], value)
+		end
+	end
+end
+
+-- Features open at a stage (Domains/Ftue), and a release may move that stage. Whoever has
+-- used one keeps it: it counts as visited, and what was visited stays open.
+local function keepOpen(p: Profile)
+	local auction = p.auction
+	local used: { [string]: boolean } = {
+		ARENA = p.arena.season > 0,
+		PETS = p.pets.den.since >= 0,
+		RAIDS = #p.raid.paid > 0 or (p.counters.life.values.RAIDS_WON or 0) > 0,
+		SEASON = p.season.premium or next(p.season.free) ~= nil or next(p.season.paid) ~= nil,
+		AUCTION = next(auction.escrow) ~= nil
+			or auction.order ~= nil
+			or auction.today.listed + auction.today.bought > 0,
+		HERO_STORIES = next(p.heroStories.won) ~= nil,
+		MARGINS = p.margins.runs > 0,
+		CODEX = next(p.codex.claimed) ~= nil,
+	}
+	for trialId in p.trials.solved do
+		local set = string.match(trialId, "^t(%d+)%-")
+		if set then
+			used.TRIALS = true
+			used[`TRIALS_{set}`] = true
+		end
+	end
+	for stageId in p.story.stars do
+		used.HARD_MODE = used.HARD_MODE or string.sub(stageId, 1, 1) == "h"
+	end
+	for feature, was in used do
+		if was then
+			p.ftue.seen[feature] = true
 		end
 	end
 end
@@ -122,6 +164,7 @@ function ProfileModule.upgrade(data: any, now: number): Profile
 	for _, unit in data.roster do
 		unit.grade = unit.grade or 0
 	end
+	keepOpen(data)
 	return data
 end
 

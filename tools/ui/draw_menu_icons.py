@@ -13,6 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CELL, COLUMNS = 16, 10
+ROWS = 8  # the sheet has this many from the start: add rows here when it is full
 OUTLINE = (20, 16, 30)
 
 COLORS = {
@@ -776,6 +777,21 @@ rrR.RRRRRR.Rrr
 ...RwRwwRwR...
 ...RrRRRRrR...
 ....RRRRRR....""",
+    "TRIALS": """
+....gggg......
+....gwgg......
+....gggG......
+gggggggggGg...
+gwwggggggGG...
+gwgggggggggggg
+gggggggggggwgG
+gggggggggggggG
+gggggggggGGGGG
+ggggGGGgggG...
+gggG...gggG...
+gggG...gggG...
+gggggggggGG...
+GGGGGGGGGGG...""",
     "AUCTION": """
 .....nn.......
 ....nssn......
@@ -820,6 +836,197 @@ yYaYYYYyyyayyo
 .yyyaaaaayyyo.
 ..yyyyyyyyoo..
 ....oooooo....""",
+    "HERO_STORIES": """
+......yy......
+.....yYYy.....
+.yyyyyYYyyyyy.
+..yyYYYYYYyy..
+...yyYYYYyy...
+...yyyyyyyy...
+...yy....yy...
+.wwwwww.wwwww.
+rwWWWWwWwWWWwr
+rwwwwwwWwwwwwr
+rwWWWWwWwWWWwr
+rwwwwwwWwwwwwr
+rrrrrrrRrrrrrr
+.RRRRRR.RRRRR.""",
+    # A signpost: every way to play
+    "MODES": """
+......nn......
+......nn......
+.yyyyyyyyyyo..
+.yYYYYYYYYYyo.
+.yyyyyyyyyyo..
+......nn......
+......nn......
+..Bbbbbbbbbbb.
+.BbwwwwwwwwwB.
+..BBBBBBBBBBB.
+......nn......
+......nn......
+.....nnnn.....
+...GggggggG...""",
+    # A hero's card
+    "UNITS": """
+..yyyyyyyyyy..
+..yBBBBBBBBy..
+..yBBnnnnBBy..
+..yBnnnnnnBy..
+..yBnssssnBy..
+..yBsasaasBy..
+..yBssssssBy..
+..yBBssssBBy..
+..yBrrwwrrBy..
+..yrrrwwrrry..
+..yyyyyyyyyy..
+..yYYyYYyYYy..
+..yyyyyyyyyy..
+..oooooooooo..""",
+    # Hard Mode: a grumpy skull on red
+    "HARD": """
+...rr....rr...
+..rwwwwwwwwr..
+.rwwwwwwwwwwr.
+.rwwwwwwwwwwr.
+.rwRwwwwwwRwr.
+.rwRRwwwwRRwr.
+.rwRrRwwRrRwr.
+.rwwRRwwRRwWr.
+..rwwwkkwwWr..
+..rwwwwwwWWr..
+...wwkwwkwW...
+...wwkwwkwW...
+...WWkWWkWW...
+..............""",
+    # The world picker: a folded map
+    "MAP": """
+yyy......yyy..
+yYyyyyyyyYYyyy
+ggyYYYyYYYYyoo
+gggYYYybbYYyyo
+YggYYYybbbYyyo
+YYYYrYyYbbbyyo
+YrYrYYyYYbbbyo
+YYrYYYyYYYbbbo
+YrYrYYyYgYYbbo
+YYYYYYyggYYyyo
+YYYYYYygggYyyo
+yyyYYYyYYYYyyo
+..yyyyyyyyyyyo
+.........yyy..""",
+    # Two rings that hold on to each other: a gear set
+    "SET": """
+..yyyyyy......
+.yyYyyyyo.....
+.yY....oo.....
+yy......oo....
+yy...bbbbbbb..
+yy..bbwbooobb.
+yo..bw..oo.bb.
+yo..bb..oo..bb
+.oo.bb.oo...bB
+.ooobboooo..bB
+...oobbo....bB
+.....bbb...BB.
+......bbbBBBB.
+.......BBBB...""",
+    # Longest first
+    "SORT": """
+..............
+bbbbbbbbbbbbbb
+bwwbbbbbbbbbbB
+BBBBBBBBBBBBBB
+..............
+gggggggggg....
+gwwggggggG....
+GGGGGGGGGG....
+..............
+yyyyyy........
+ywyyyo........
+oooooo........
+..............
+..............""",
+    # The level cap: an arrow through the ceiling
+    "LEVEL_CAP": """
+......yy......
+.....yYYy.....
+....yYYYyo....
+...yYYYYyyo...
+..yyyYYyyyyo..
+..ooyYYyoooo..
+KKK.yYYyo.KKK.
+kkk.yYYyo.kkk.
+....yYYyo.....
+....yyyyo.....
+....oooooo....
+....yyyyo.....
+....yYYyo.....
+....ooooo.....""",
+    # The Margins: a page with a red line, a star doodled beside it
+    "MARGINS": """
+.wwwwwwwwwwww.
+wwrwwwwwwwwwww
+wwrwbbbbbbbbww
+wwrwwwwwwwwwww
+wwrwbbbyybbbww
+wwrwwwwyywwwww
+wwrwyyyYYyyyww
+wwrwwyYYYYywww
+wwrwwwyYYywwww
+wwrwwyyyyyywww
+wwrwwyywwyywww
+wwrwwwwwwwwwWW
+wwrwbbbbwwwWKK
+.wwwwwwwwwWKk.""",
+    # On a map: something odd
+    "MYSTERY": """
+...pppppp...
+..pwwwwwwp..
+.pwwwppwwwp.
+.pwwp..pwwp.
+.pppp..pwwp.
+......pwwwp.
+.....pwwwp..
+....pwwwp...
+....pwwp....
+....pppp....
+............
+....pppp....
+....pwwp....
+....pppp....""",
+    # On a map: a mug of cocoa
+    "REST": """
+...w...w......
+....w...w.....
+...w...w......
+..............
+rrrrrrrrrr....
+rnnnnnnnnrrrr.
+rrrrrrrrrr..rr
+rwwrrrrrRr...r
+rwrrrrrrRr...r
+rrrrrrrrRr..rr
+rrrrrrrrRrrrr.
+rrrrrrrRRr....
+.rrrrRRRr.....
+..RRRRRR......""",
+    # The Codex: a thick closed book with somebody on the cover
+    "CODEX": """
+.gggggggggggg.
+gGGGGGGGGGGGGg
+gGgggggggggggG
+gGggyyyyyyyggG
+gGgyyYYYYYyygG
+gGgyYYYYYYYygG
+gGgyYaYYYaYygG
+gGgyYYYYYYYygG
+gGgyYaYYYaYygG
+gGgyyYaaaYyygG
+gGggyyyyyyyggG
+gGgggggggggggG
+gwWwwwwwwwwwwG
+.GGGGGGGGGGGG.""",
 }
 
 
@@ -856,7 +1063,8 @@ def write_png(path, width, height, pixels):
 
 def main():
     names = list(GLYPHS)
-    width, height = CELL * COLUMNS, CELL * -(-len(names) // COLUMNS)
+    assert len(names) <= COLUMNS * ROWS, f"{len(names)} icons, room for {COLUMNS * ROWS}: raise ROWS"
+    width, height = CELL * COLUMNS, CELL * ROWS
     sheet = [["Z"] * width for _ in range(height)]
     for i, name in enumerate(names):
         for y, row in enumerate(draw(name, GLYPHS[name])):

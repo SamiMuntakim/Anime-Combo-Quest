@@ -3,13 +3,14 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local BattleTheme = require("../../Battle/Theme")
+local Guide = require("../Codex/Guide")
 local Icons = require("../../Battle/Icons")
 local Kit = require("../../UI")
 local MoveText = require("../../Battle/MoveText")
 local Parts = require("./Parts")
 local Press = require("../../UI/Press")
 local Store = require("../../App/Store")
+local Text = require("../../App/Text")
 
 local Config = require(ReplicatedStorage.Shared.BattleSim.Config)
 local Snapshot = require(ReplicatedStorage.Shared.Content.Snapshot)
@@ -29,6 +30,18 @@ local function rest(move: any, slot: string): string
 		elseif slot == "ULT" then move.cooldown or Config.ULT_COOLDOWN
 		else nil
 	return if turns then `Rests {turns} turns` elseif slot == "ATTACK" then "Any time" else "By itself"
+end
+
+-- When it can be used again, and the statuses in it in plain words.
+local function about(move: any, slot: string): string
+	local lines = { rest(move, slot) .. "." }
+	for _, effect in move.effects or {} do
+		local line = if effect.status then Text.status(effect.status) else nil
+		if line and not table.find(lines, line) then
+			table.insert(lines, line)
+		end
+	end
+	return table.concat(lines, " ")
 end
 
 function KitTab.draw(view: Parts.View)
@@ -77,26 +90,34 @@ function KitTab.draw(view: Parts.View)
 		Kit.body(row, if slot == "PASSIVE" then move.text else MoveText.describe(move), {
 			Name = "Does",
 			Position = UDim2.fromOffset(72, 27),
-			Size = UDim2.new(1, -82, 0, if chase then 24 else 46),
+			Size = UDim2.new(1, if chase then -130 else -82, 0, if chase then 24 else 46),
 			TextSize = 15,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			fit = true,
 		})
 		if chase then
 			-- The states it waits for, and the one it leaves.
-			Kit.chase(row, unitId, { Position = UDim2.fromOffset(72, 51), size = 22 })
-			local on = {}
-			for _, trigger in move.triggers do
-				table.insert(on, BattleTheme.STATE_LABEL[trigger])
-			end
-			Kit.body(row, `Jumps in on {string.lower(table.concat(on, " or "))}`, {
+			local icons = Kit.chase(row, unitId, { Position = UDim2.fromOffset(72, 51), size = 22 })
+			local left = 80 + icons.Size.X.Offset
+			Kit.body(row, `After {string.lower(MoveText.waitsFor(move))}`, {
 				Name = "When",
-				Position = UDim2.fromOffset(74 + (#on + 2) * 22, 51),
-				Size = UDim2.new(1, -84 - (#on + 2) * 22, 0, 22),
+				Position = UDim2.fromOffset(left, 51),
+				Size = UDim2.new(1, -58 - left, 0, 22),
 				TextSize = 14,
 				TextColor3 = Theme.MUTED,
 				TextYAlignment = Enum.TextYAlignment.Center,
 				fit = true,
+			})
+			Kit.button(row, {
+				Name = "HowChases",
+				AnchorPoint = Vector2.new(1, 1),
+				Position = UDim2.new(1, -8, 1, -8),
+				Size = UDim2.fromOffset(40, 40),
+				icon = "INFO",
+				kind = "secondary",
+				onPress = function()
+					Guide.window("CHASES")
+				end,
 			})
 		end
 		Press.bind(row, {
@@ -104,7 +125,7 @@ function KitTab.draw(view: Parts.View)
 				if slot ~= "PASSIVE" then
 					view.play(slot)
 				end
-				Kit.tip(row, move.name, rest(move, slot))
+				Kit.tip(row, move.name, about(move, slot))
 			end,
 		})
 	end

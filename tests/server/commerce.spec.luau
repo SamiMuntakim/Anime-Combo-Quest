@@ -376,6 +376,49 @@ return function(t)
 			server.close()
 		end)
 
+		test("a payment a day late still reaches its friend, after a gift to another", function()
+			local cloud = newCloud(3)
+			local server = start(cloud)
+			local buyer, one, two = enter(server, 1), enter(server, 2), enter(server, 3)
+			server.waitFor("the policies", function()
+				local gate = server.require("Services/PolicyGate")
+				return gate.get(buyer).ready and gate.get(one).ready and gate.get(two).ready
+			end)
+			local function prompt(to: number): string?
+				local result
+				server.waitFor("the prompt", function()
+					result = server.request(buyer, "Gift.prompt", { skuId = GIFT, userId = to })
+					return result.err ~= "RATE_LIMITED"
+				end)
+				return result.err
+			end
+			local function closed(purchased: boolean)
+				server.market.PromptProductPurchaseFinished:Fire(1, Products.byId[GIFT].robloxId, purchased)
+				task.wait(0.05)
+			end
+			for _ = 1, 2 do
+				t.expect(prompt(2)).toBe(nil)
+			end
+			closed(false)
+			closed(false)
+			t.expect(prompt(3)).toBe(nil) -- nothing left to finish
+			closed(false)
+			t.expect(prompt(2)).toBe(nil)
+			t.expect(prompt(3)).toBe("GIFT_PENDING") -- one prompt at a time
+			t.expect(prompt(2)).toBe(nil)
+			closed(true) -- paid, but its receipt doesn't come
+			server.skew += 86400
+			t.expect(prompt(3)).toBe(nil)
+			closed(true)
+			t.expect(pay(server, 1, GIFT, "new")).toBe(true)
+			t.expect(pay(server, 1, GIFT, "late")).toBe(true)
+			server.waitFor("both gifts", function()
+				return mail(server, one) == 1 and mail(server, two) == 1
+			end)
+			t.expect(next(profile(server, buyer).commerce.vouchers)).toBe(nil)
+			server.close()
+		end)
+
 		test("cancelling the only prompt forgets the friend", function()
 			local server, buyer, friend = two()
 			ask(server, buyer)
@@ -394,7 +437,9 @@ return function(t)
 			local buyer, friend = enter(server, 1), enter(server, 2)
 			server.request(friend, "Session.hello")
 			local key = `1:{Products.byId.GIFT_PASS_VIP.robloxId}`
-			cloud.stores.GiftIntents = { [key] = { friendId = 2, fromName = "Mika", at = os.time() } }
+			cloud.stores.GiftIntents = {
+				[key] = { { id = "x", friendId = 2, fromName = "Mika", at = os.time(), paid = true } },
+			}
 			t.expect(pay(server, 1, "GIFT_PASS_VIP", "g")).toBe(true)
 			server.waitFor("the gift", function()
 				return #profile(server, friend).commerce.inbox == 1

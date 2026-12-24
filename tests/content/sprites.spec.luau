@@ -8,7 +8,9 @@ local Mobs = require("../../src/shared/Data/Mobs")
 local MoveClip = require("../../src/client/Battle/MoveClip")
 local Moves = require("../../src/shared/Data/Moves")
 local Raids = require("../../src/shared/Data/Raids")
+local Stages = require("../../src/shared/Data/Stages")
 local Units = require("../../src/shared/Data/Units")
+local Worlds = require("../../src/client/Battle/Worlds")
 
 local ROOT = "src/client/Battle/SpriteData"
 local POSES = { "IDLE", "DASH", "HURT", "AIR", "KNOCKDOWN", "KNOCKBACK", "KO" }
@@ -241,9 +243,25 @@ return function(t: any)
 		end
 	end)
 
-	t.it("every mob has its own sprites", function()
+	t.it("every mob has sprites, its own or another mob's in other colours", function()
+		local known: { [string]: boolean } = {}
+		for _, world in Worlds do
+			for id, look in world.standIns do
+				assert(Mobs.byId[id], `{id} is no mob`)
+				local lender = Mobs.byId[look.sheet] or Raids.bosses[look.sheet] -- a raid boss lends to giants
+				assert(lender, `{id} borrows from {look.sheet}, which is no mob`)
+				assert(fs.isDir(`{ROOT}/{look.sheet}`), `{look.sheet} has no sprites`)
+				known[id] = true
+			end
+			for moveId in world.staging do
+				assert(Moves[moveId], `staging for unknown move {moveId}`)
+			end
+			for stageId in world.tips do
+				assert(Stages.get(stageId), `tip for unknown stage {stageId}`)
+			end
+		end
 		for _, id in Mobs.order do
-			assert(fs.isDir(`{ROOT}/{id}`), `{id} has no sprites`)
+			assert(known[id] or fs.isDir(`{ROOT}/{id}`), `{id} has no sprites`)
 		end
 	end)
 

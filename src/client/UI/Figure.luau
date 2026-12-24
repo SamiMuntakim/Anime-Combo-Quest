@@ -28,6 +28,7 @@ export type Figure = typeof(setmetatable(
 		image: ImageLabel?,
 		sheet: BattleSprites.Sheet?,
 		unitId: string,
+		skin: BattleSprites.Skin?,
 		look: number,
 		stance: string, -- the pose it holds between moves: "IDLE" or "DASH"
 		idle: Idle.Rhythm?,
@@ -70,7 +71,8 @@ end
 -- 118 px tall; use halves so pixels stay even), look (1 right, -1 left), aura
 -- (a cosmetic id, or a Color3 for a plain glow), trail (cosmetic id), still
 -- (one frame, until you call `draw`), shadow (default true), glow (default true:
--- false leaves a skin's own light out).
+-- false leaves a skin's own light out), whole (load all its poses now, for callers
+-- that use `sheet` themselves).
 -- An edition or showpiece skin brings its own light, unless an aura is on.
 function Figure.new(parent: Instance, props: Props.Props): Figure
 	local def = Fighters.get(props.unitId)
@@ -80,7 +82,7 @@ function Figure.new(parent: Instance, props: Props.Props): Figure
 	root.BackgroundTransparency = 1
 	root.AnchorPoint = Vector2.new(0.5, 0.5)
 	root.Size = UDim2.fromOffset(2, 2)
-	Props.apply(root, props, { "unitId", "skin", "scale", "look", "aura", "trail", "still", "shadow", "glow" })
+	Props.apply(root, props, { "unitId", "skin", "scale", "look", "aura", "trail", "still", "shadow", "glow", "whole" })
 	if props.shadow ~= false then
 		shadow(root, 84 * scale)
 	end
@@ -95,12 +97,14 @@ function Figure.new(parent: Instance, props: Props.Props): Figure
 	elseif skinGlow and skinEdge and props.glow ~= false then
 		glow(root, 200 * scale, skinGlow, skinEdge)
 	end
-	local sheet = BattleSprites.get(props.unitId, Tiles.skin(props.skin))
+	local skin = Tiles.skin(props.skin)
+	local sheet = if props.whole then BattleSprites.get(props.unitId, skin) else BattleSprites.small(props.unitId, skin)
 	local self: Figure = setmetatable({
 		root = root,
 		image = nil :: ImageLabel?,
 		sheet = sheet,
 		unitId = props.unitId,
+		skin = skin,
 		look = props.look or 1,
 		stance = "IDLE",
 		idle = nil :: Idle.Rhythm?,
@@ -171,10 +175,26 @@ function Figure.draw(self: Figure, time: number)
 	end
 end
 
+-- Most figures only stand there, so they start with a small sheet. This swaps it for
+-- the one with every pose.
+local function needAll(self: Figure)
+	local sheet, image = self.sheet, self.image
+	local all = if sheet and image and sheet.small then BattleSprites.get(self.unitId, self.skin) else nil
+	if all and image then
+		self.sheet, self.clip, self.cell = all, nil, -1
+		BattleSprites.changeSheet(image, all)
+		self:draw(self.time)
+	end
+end
+
 -- How it stands from now on, and which way it looks.
 function Figure.setStance(self: Figure, stance: string, look: number)
 	if self.look ~= look then
 		self.look, self.cell = look, -1
+	end
+	local sheet = self.sheet
+	if stance ~= self.stance and sheet and not sheet.poses[stance] and stance ~= "DASH" then
+		needAll(self)
 	end
 	self.stance = stance
 end
@@ -182,6 +202,10 @@ end
 -- Plays one of the unit's moves ("ATTACK", "SKILL", "ULT", "CHASE") once.
 function Figure.play(self: Figure, slot: string, done: (() -> ())?)
 	local sheet = self.sheet
+	if sheet and not (sheet.moves[slot] or sheet.poses[slot]) then
+		needAll(self)
+		sheet = self.sheet
+	end
 	local clip = if sheet then sheet.moves[slot] or sheet.poses[slot] else nil
 	if clip then
 		self.clip, self.clipAt, self.onDone = clip, self.time, done

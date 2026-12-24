@@ -4,6 +4,7 @@
 local roblox = require("@lune/roblox")
 
 local Cosmetics = require("../../src/shared/Data/Cosmetics")
+local Instances = require("../../tools/ui/preview/Instances")
 local Page = require("../../tools/ui/preview/Page")
 local StandInArt = require("../../src/shared/Data/StandInArt")
 local Units = require("../../src/shared/Data/Units")
@@ -30,6 +31,38 @@ return function(t)
 				page:run(page:module("App/Router").back)
 			end
 			t.expect(table.concat(found, "\n")).toBe("")
+		end)
+
+		-- The outlines of his skin and belt turned into green, blue and red specks.
+		t.it("a recolored Black Wolf keeps the dark edges of skin and leather", function()
+			local page = Page.new()
+			local Sprites, Tiles = page:module("Battle/Sprites"), page:module("UI/Tiles")
+			local assets = page.world.services.AssetService
+			local create = assets.CreateEditableImage
+			local last: any = nil
+			assets.CreateEditableImage = function(self: any, options: any): any
+				last = create(self, options)
+				return last
+			end
+			local EDGES = { 85 + 58 * 0x100 + 49 * 0x10000, 56 + 38 * 0x100 + 41 * 0x10000 }
+			local function edges(skin: any): number
+				page:run(function()
+					Sprites.get("black_wolf", skin)
+				end)
+				local data = Instances.state(last).pixels.data
+				local count = 0
+				for at = 0, buffer.len(data) - 4, 4 do
+					if table.find(EDGES, bit32.band(buffer.readu32(data, at), 0xFFFFFF)) then
+						count += 1
+					end
+				end
+				return count
+			end
+			local plain = edges({ key = "plain", recolor = { hue = 0, saturation = 1, value = 1, keepSkin = true } })
+			t.expect(plain > 1000).toBe(true)
+			for _, id in { "skin_black_wolf_pumpkin", "skin_black_wolf_forest", "skin_black_wolf_dawn" } do
+				t.expect(edges(Tiles.skin(id))).toBe(plain)
+			end
 		end)
 
 		t.it("the shop knows which units still borrow their art", function()

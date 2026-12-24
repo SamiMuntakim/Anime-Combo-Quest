@@ -1,5 +1,6 @@
 --!strict
--- The three awakening tiers: what each one gives, and what the next one costs.
+-- The awakening tiers: what each one gives (tap one to read it), and what the next
+-- one costs.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -23,6 +24,12 @@ local Theme = Kit.Theme
 
 local AwakenTab = {}
 
+-- Heights of a tier that shows what it gives, and of one that is only a line.
+local OPEN, CLOSED = 76, 40
+
+-- The tier the player looks at: the next one, until they tap another.
+local opened = { unitId = "", awakening = 0, tier = 1 }
+
 local function tiers(unitId: string): { { title: string, text: string } }
 	local def = Units.byId[unitId]
 	local passive = Passives[def.passive]
@@ -36,7 +43,24 @@ local function tiers(unitId: string): { { title: string, text: string } }
 			text = `{Moves[def.kit.ULT].name} is {Text.percent(Economy.AWAKEN_ULT)} stronger.`,
 		},
 		{ title = "MORE POWER", text = `+{Text.percent(Economy.AWAKEN_STATS)} HP, ATK and DEF.` },
+		{
+			title = "SHARPER SKILL",
+			text = Awakening.skillGain(Moves[def.kit.SKILL]),
+		},
+		{ title = "FULL POWER", text = `+{Text.percent(Economy.AWAKEN_TOP_STATS)} HP, ATK and DEF again.` },
 	}
+end
+
+-- The chapter whose boss lifts the top level to `level`.
+local function capChapter(level: number): number
+	local cap = Economy.LEVEL_CAP_START
+	for id, gain in Economy.LEVEL_CAP_GAIN do
+		cap += gain
+		if cap >= level then
+			return id
+		end
+	end
+	return #Economy.LEVEL_CAP_GAIN
 end
 
 function AwakenTab.draw(view: Parts.View)
@@ -47,39 +71,55 @@ function AwakenTab.draw(view: Parts.View)
 		return
 	end
 	local unit = p.roster[unitId]
+	if opened.unitId ~= unitId or opened.awakening ~= unit.awakening then
+		opened = {
+			unitId = unitId,
+			awakening = unit.awakening,
+			tier = math.min(unit.awakening + 1, #Economy.AWAKEN),
+		}
+	end
+	local y = 0
 	for i, tier in tiers(unitId) do
 		local got, next = unit.awakening >= i, unit.awakening == i - 1
-		local card = Kit.panel(area, {
+		local open = opened.tier == i
+		local bright = got or next
+		local card = Kit.button(area, {
 			Name = "Tier" .. i,
-			tone = if got or next then "raised" else "panel",
-			edge = if next then Theme.GOLD else nil,
-			Position = UDim2.fromOffset(0, (i - 1) * 82),
-			Size = UDim2.new(1, 0, 0, 76),
-		})
+			tone = if bright then "raised" else "panel",
+			Position = UDim2.fromOffset(0, y),
+			Size = UDim2.new(1, 0, 0, if open then OPEN else CLOSED),
+			onPress = function()
+				opened.tier = i
+				AwakenTab.draw(view)
+			end,
+		}).face
+		y += (if open then OPEN else CLOSED) + 3
 		Kit.icon(card, if got then "STAR" else "STAR_EMPTY", {
 			Name = "Star",
-			Position = UDim2.fromOffset(10, 14),
-			Size = UDim2.fromOffset(48, 48),
+			Position = UDim2.fromOffset(10, 5),
+			Size = UDim2.fromOffset(24, 24),
 		})
 		Kit.heading(card, tier.title, {
-			Position = UDim2.fromOffset(68, 8),
-			Size = UDim2.new(1, -110, 0, 20),
+			Position = UDim2.fromOffset(42, 7),
+			Size = UDim2.new(1, -84, 0, 20),
 			TextSize = Theme.SMALL,
-			TextColor3 = if got or next then Theme.GOLD else Theme.MUTED,
+			TextColor3 = if bright then Theme.GOLD else Theme.MUTED,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			fit = true,
 		})
-		Kit.body(card, tier.text, {
-			Name = "Gives",
-			Position = UDim2.fromOffset(68, 30),
-			Size = UDim2.new(1, -78, 0, 40),
-			TextSize = Theme.NOTE,
-			TextColor3 = if got or next then Theme.TEXT else Theme.MUTED,
-			TextYAlignment = Enum.TextYAlignment.Top,
-			fit = true,
-		})
+		if open then
+			Kit.body(card, tier.text, {
+				Name = "Gives",
+				Position = UDim2.fromOffset(42, 30),
+				Size = UDim2.new(1, -54, 0, 38),
+				TextSize = Theme.NOTE,
+				TextColor3 = if bright then Theme.TEXT else Theme.MUTED,
+				TextYAlignment = Enum.TextYAlignment.Top,
+				fit = true,
+			})
+		end
 		if got then
-			Kit.icon(card, "CHECK", { Position = UDim2.new(1, -36, 0, 4), Size = UDim2.fromOffset(28, 28) })
+			Kit.icon(card, "CHECK", { Position = UDim2.new(1, -34, 0, 5), Size = UDim2.fromOffset(24, 24) })
 		end
 	end
 	local costs = Upgrades.awakenCost(unit.awakening)
@@ -94,7 +134,8 @@ function AwakenTab.draw(view: Parts.View)
 		})
 		return
 	end
-	Parts.costs(area, 250, costs)
+	Parts.costs(area, 252, costs)
+	local low = Upgrades.awakenLevel(unit)
 	local short = Parts.short(costs)
 	local before = Snapshot.unitPower(p, unitId)
 	local after = Snapshot.unitPower(p, unitId, { awakening = unit.awakening + 1 })
@@ -102,20 +143,22 @@ function AwakenTab.draw(view: Parts.View)
 		Name = "Awaken",
 		Position = UDim2.fromOffset(-4, 304),
 		Size = UDim2.fromOffset(352, 92),
-		kind = if short then "secondary" else "primary",
-		text = if short then "GET MORE" else "AWAKEN",
+		kind = if low or short then "secondary" else "primary",
+		text = if low then `LEVEL {low}` elseif short then "GET MORE" else "AWAKEN",
 		textSize = Theme.HEADING,
-		icon = if short then short else "STAR",
+		icon = if low then "LOCK" elseif short then short else "STAR",
 		iconSize = 36,
-		note = if short
-			then "Ways to earn it"
+		enabled = low == nil,
+		note = if low
+			then (if low > Upgrades.levelCap(p) then `Beat Chapter {capChapter(low)} for it` else "Reach it first")
+			elseif short then "Ways to earn it"
 			elseif after > before then `Power {Text.number(before)} > {Text.number(after)}`
 			else `Star {unit.awakening + 1} of {#Economy.AWAKEN}`,
 		onPress = function(button)
 			if short then
 				EarnGuide.open(short)
 			elseif Act.run(button, "Roster.awaken", { unitId = unitId }).ok then
-				view.cheer()
+				view.cheer("awaken")
 			end
 		end,
 	})

@@ -24,10 +24,7 @@ function Brush.sky(canvas: Paint.Canvas, top: number, bottom: number, colors: { 
 		local level = (y - top) / (bottom - top) * last
 		local index = math.floor(level)
 		local mix = math.max(0, (level - index - 0.6) / 0.4)
-		for x = 0, W - 1 do
-			local pick = if mix > 0 and Paint.dither(x, y, mix) then index + 1 else index
-			buffer.writeu32(canvas.data, (y * W + x) * 4, steps[math.min(pick, last)])
-		end
+		Paint.blend(canvas, y, steps[math.min(index, last)], steps[math.min(index + 1, last)], mix)
 	end
 end
 
@@ -41,6 +38,101 @@ function Brush.disc(canvas: Paint.Canvas, cx: number, cy: number, radius: number
 				Paint.set(canvas, x, y, color)
 			elseif halo and d < reach and Paint.halftone(x, y, (reach - d) / (reach - radius) * 0.9, 6) then
 				Paint.set(canvas, x, y, halo)
+			end
+		end
+	end
+end
+
+-- Any flat shape from its corners, in order: { x, y, x, y, ... }.
+function Brush.poly(canvas: Paint.Canvas, points: { number }, color: number)
+	local count = #points // 2
+	local top: number, bottom: number = math.huge, -math.huge
+	for i = 1, count do
+		local y: number = points[i * 2]
+		top, bottom = math.min(top, y), math.max(bottom, y)
+	end
+	for y = math.floor(top), math.ceil(bottom) - 1 do
+		local cuts: { number } = {}
+		for i = 1, count do
+			local j = i % count + 1
+			local x0, y0, x1, y1 = points[i * 2 - 1], points[i * 2], points[j * 2 - 1], points[j * 2]
+			if (y0 <= y + 0.5) ~= (y1 <= y + 0.5) then
+				table.insert(cuts, x0 + (y + 0.5 - y0) / (y1 - y0) * (x1 - x0))
+			end
+		end
+		table.sort(cuts)
+		for i = 1, #cuts - 1, 2 do
+			local from = math.round(cuts[i])
+			Paint.rect(canvas, from, y, math.max(1, math.round(cuts[i + 1]) - from), 1, color)
+		end
+	end
+end
+
+-- A straight line, `thick` pixels wide.
+function Brush.line(canvas: Paint.Canvas, x0: number, y0: number, x1: number, y1: number, thick: number, color: number)
+	local steps = math.max(math.abs(x1 - x0), math.abs(y1 - y0), 1)
+	for i = 0, steps do
+		local x, y = x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps
+		Paint.rect(canvas, math.round(x - thick / 2), math.round(y - thick / 2), thick, thick, color)
+	end
+end
+
+-- A puffy cloud with a flat bottom, `width` wide, lit from above.
+function Brush.cloud(canvas: Paint.Canvas, x: number, base: number, width: number, light: number, shade: number)
+	for pass, color in { shade, light } do
+		for i, puff in { { -0.32, 0.17 }, { -0.08, 0.27 }, { 0.17, 0.22 }, { 0.36, 0.13 } } do
+			local radius = math.floor(width * puff[2])
+			local cx = math.floor(x + width * puff[1])
+			local lift = if pass == 2 then 3 + i % 2 else 0
+			for dy = -radius, 0 do
+				local half = math.floor(math.sqrt(radius * radius - dy * dy))
+				if pass == 1 or dy < -radius * 0.3 then
+					Paint.rect(
+						canvas,
+						cx - half + lift,
+						base + dy - (lift // 2),
+						math.max(0, half * 2 - lift * 2),
+						1,
+						color
+					)
+				end
+			end
+		end
+	end
+end
+
+-- A gear wheel with a hole in the middle.
+function Brush.gear(
+	canvas: Paint.Canvas,
+	cx: number,
+	cy: number,
+	radius: number,
+	teeth: number,
+	turn: number,
+	colors: { edge: number, face: number, dark: number },
+	hole: number?
+)
+	local spokes = math.max(4, teeth // 3)
+	for y = cy - radius - 1, cy + radius + 1 do
+		for x = cx - radius - 1, cx + radius + 1 do
+			local d = math.sqrt((x - cx) ^ 2 + (y - cy) ^ 2)
+			local angle = math.atan2(y - cy, x - cx) + turn
+			local tooth = math.sin(angle * teeth) > -0.1
+			local rim = radius * (if tooth then 1 else 0.86)
+			if d > rim then
+				continue
+			end
+			local color: number? = colors.face
+			if d < radius * 0.12 then
+				color = hole or colors.dark
+			elseif d > rim - 2 or d < radius * 0.22 then
+				color = colors.edge
+			elseif d < radius * 0.62 then
+				-- Open between the spokes.
+				color = if math.abs(math.sin(angle * spokes / 2)) < 0.3 then colors.dark else hole
+			end
+			if color then
+				Paint.set(canvas, x, y, color)
 			end
 		end
 	end

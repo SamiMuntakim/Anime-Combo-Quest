@@ -40,6 +40,27 @@ return function(t)
 			t.expect(asked.placement).toBe("season")
 		end)
 
+		t.it("a lock leaves the first letters of a title alone", function()
+			for _, device in { "desktop", "phone" } do
+				local page = Page.new({ state = "everything", stubs = true, device = device })
+				page:open("Season")
+				local titles = 0
+				for _, tile in page:find("Track"):GetChildren() do
+					local lock, plate = tile:FindFirstChild("Locked"), tile:FindFirstChild("Nameplate")
+					if lock and plate then
+						titles += 1
+						t.expect(lock.AbsolutePosition.Y + lock.AbsoluteSize.Y <= plate.AbsolutePosition.Y + 1)
+							.toBe(true)
+						local words = tile:FindFirstChild("Text")
+						t.expect(plate.AbsolutePosition.Y + plate.AbsoluteSize.Y <= words.AbsolutePosition.Y + 1)
+							.toBe(true)
+					end
+				end
+				t.expect(titles > 0).toBe(true)
+				t.expect(table.concat(page:problems(), "\n")).toBe("")
+			end
+		end)
+
 		t.it("never puts pressure on the player", function()
 			local page = Page.new({ state = "everything", stubs = true })
 			page:open("Season")

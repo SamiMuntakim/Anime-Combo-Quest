@@ -1,8 +1,8 @@
 --!strict
 -- Auto mode and PvP defense AI (GAME_DESIGN.md §5.9).
 --   Action: Ult if ready → Skill if ready → Attack (heals wait until needed).
---   Enemy target: Taunt (enforced by legal targets) → focus target → the move's `aim` → longest
---   chain → element advantage → lowest HP → lowest slot.
+--   Enemy target: Taunt (enforced by legal targets) → focus target → not one that is protected
+--   or asleep → the move's `aim` → longest chain → element advantage → lowest HP → lowest slot.
 --   Ally target: lowest HP %.
 
 local Chains = require("./Chains")
@@ -22,16 +22,39 @@ local PRIORITY: { Types.ActionSlot } = { "ULT", "SKILL", "ATTACK" }
 local function aimScore(move: Types.MoveDef, target: Unit): number
 	if move.aim == "LOWEST_HP" then
 		return -target.hp
+	elseif move.aim == "MARKED" then
+		return if target.statuses.MARK then 1 else 0
 	elseif move.aim then
 		return if Query.isBackRow(target) == (move.aim == "BACK") then 1 else 0
 	end
 	return 0
 end
 
+-- Whether this is a good moment to hit a target, from its statuses; 0 for an ordinary one.
+local function timing(state: BattleState, move: Types.MoveDef, target: Unit, chain: number): number
+	if Query.protector(state, target) then
+		return -3
+	elseif target.statuses.SLEEP then
+		return -2 -- let it sleep
+	end
+	for _, effect in move.effects do
+		-- Don't spend a Freeze or Sleep where it can't land, or on someone who is out already.
+		if effect.op == "STATUS" and (effect.status == "FREEZE" or effect.status == "SLEEP") then
+			if target.statuses.STUN_IMMUNE or Query.isHelpless(target) then
+				return -1
+			end
+		end
+	end
+	if target.statuses.FREEZE then
+		return if move.slot == "ATTACK" then -1 else 1 -- worth breaking with a big move only
+	end
+	return if target.statuses.MARK and chain > 0 then 1 else 0
+end
+
 local function pickEnemyTarget(state: BattleState, unit: Unit, action: Types.LegalAction): string
 	local focusTable = state.options.focus
 	local focus = if focusTable then focusTable[unit.side] else nil
-	if focus and table.find(action.targets, focus) then
+	if focus and table.find(action.targets, focus) and not Query.protector(state, state.units[focus]) then
 		return focus
 	end
 
@@ -42,7 +65,9 @@ local function pickEnemyTarget(state: BattleState, unit: Unit, action: Types.Leg
 		local chain = #Chains.preview(state, unit, action.slot, target).chasers
 		local advantage = Query.elementRelation(unit.element, target.element)
 		-- Lexicographic: higher is better for each component.
-		local key = { aimScore(unit.kit[action.slot], target), chain, advantage, -target.hp, -target.slot }
+		local move = unit.kit[action.slot]
+		local key =
+			{ timing(state, move, target, chain), aimScore(move, target), chain, advantage, -target.hp, -target.slot }
 		local better = bestKey == nil
 		if bestKey then
 			for i = 1, #key do
@@ -105,6 +130,19 @@ local function isWastedBuff(unit: Unit, slot: Types.ActionSlot): boolean
 	return true
 end
 
+-- A big move on everyone is held while half of them or more are asleep.
+local function wakesThem(state: BattleState, unit: Unit, slot: Types.ActionSlot): boolean
+	local move = unit.kit[slot]
+	if slot == "ATTACK" or move.target ~= "AOE_ENEMY" then
+		return false
+	end
+	local enemies, asleep = Query.enemies(state, unit), 0
+	for _, enemy in enemies do
+		asleep += if enemy.statuses.SLEEP then 1 else 0
+	end
+	return asleep > 0 and asleep * 2 >= #enemies
+end
+
 function AI.choose(state: BattleState, unit: Unit): Types.TurnInput
 	local bySlot: { [Types.ActionSlot]: Types.LegalAction } = {}
 	for _, action in Targeting.legalActions(state, unit) do
@@ -113,7 +151,12 @@ function AI.choose(state: BattleState, unit: Unit): Types.TurnInput
 	local chosen: Types.LegalAction? = nil
 	for _, slot in PRIORITY do
 		local action = bySlot[slot]
-		if action and not isWastedHeal(state, unit, slot) and not isWastedBuff(unit, slot) then
+		if
+			action
+			and not isWastedHeal(state, unit, slot)
+			and not isWastedBuff(unit, slot)
+			and not wakesThem(state, unit, slot)
+		then
 			chosen = action
 			break
 		end

@@ -1,7 +1,9 @@
 --!strict
 -- Balance harness: random teams of four from the roster against each other, Auto
 -- vs Auto, and the numbers the PRD cares about.
---   lune run tools/sim_matrix [battles=20000] [level=1]
+--   lune run tools/sim_matrix [battles=20000] [level=1] [all]
+-- `all` adds the upcoming units (Data/Units). A "<" marks what is outside its band:
+-- a unit's team win rate by rarity, or a pair of neighbours that wins too much.
 
 local process = require("@lune/process")
 
@@ -12,6 +14,14 @@ local Units = require("../src/shared/Data/Units")
 local BATTLES = tonumber(process.args[1]) or 20000
 local LEVEL = tonumber(process.args[2]) or 1
 local SHOWN = 5
+local BANDS: { [string]: { number } } =
+	{ RARE = { 40, 50 }, EPIC = { 45, 55 }, LEGENDARY = { 50, 60 }, MYTHIC = { 56, 65 } }
+local PAIR_MAX = 78
+
+local everyone = table.clone(Units.roster)
+if table.find(process.args, "all") then
+	table.move(Units.upcoming, 1, #Units.upcoming, #everyone + 1, everyone)
+end
 
 type Record = { name: string, plays: number, wins: number }
 
@@ -37,7 +47,7 @@ end
 
 local rng = BattleSim.Rng.new(1)
 local function formation(): { string }
-	local pool, ids = table.clone(Units.roster), {}
+	local pool, ids = table.clone(everyone), {}
 	for _ = 1, 4 do
 		table.insert(ids, table.remove(pool, BattleSim.Rng.int(rng, 1, #pool)) :: string)
 	end
@@ -93,8 +103,9 @@ for seed = 1, BATTLES do
 	end
 end
 
-local function line(record: Record)
-	print(string.format("  %5.1f%%  %s", record.wins / record.plays * 100, record.name))
+local function line(record: Record, outside: boolean?)
+	local percent = record.wins / record.plays * 100
+	print(string.format("  %5.1f%%  %s%s", percent, record.name, if outside then "  <" else ""))
 end
 
 print(`{BATTLES} battles at level {LEVEL}`)
@@ -111,13 +122,20 @@ print(
 print(string.format("Chains per battle      %.2f", chains / BATTLES))
 print(string.format("Best combo per battle  %.1f hits   (target 10-20)", comboSum / BATTLES))
 print("\nHow often a unit's team wins:")
-for _, record in sorted(units) do
-	line(record)
+for _, rarity in { "MYTHIC", "LEGENDARY", "EPIC", "RARE" } do
+	local band = BANDS[rarity]
+	print(`  {rarity} {band[1]}-{band[2]}%`)
+	for _, record in sorted(units) do
+		if Units.byId[record.name].rarity == rarity then
+			local percent = record.wins / record.plays * 100
+			line(record, percent < band[1] or percent > band[2])
+		end
+	end
 end
 local ranked = sorted(pairsInOrder)
 print("\nBest neighbours, in slot order:")
 for i = 1, SHOWN do
-	line(ranked[i])
+	line(ranked[i], ranked[i].wins / ranked[i].plays * 100 > PAIR_MAX)
 end
 print("Worst:")
 for i = #ranked - SHOWN + 1, #ranked do

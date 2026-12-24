@@ -6,11 +6,12 @@ local Events = require("../../src/shared/Data/Events")
 local PetData = require("../../src/client/UI/PetData")
 local Pets = require("../../src/shared/Data/Pets")
 local Quests = require("../../src/shared/Data/Quests")
+local Raids = require("../../src/shared/Data/Raids")
 local Stages = require("../../src/shared/Data/Stages")
 
 return function(t)
 	t.describe("Pet data", function()
-		t.it("four Rare, three Epic, two Legendary, one Mythic, all different", function()
+		t.it("eight Rare, eight Epic, five Legendary, three Mythic, all different", function()
 			local count: { [string]: number } = {}
 			local names = {}
 			for _, petId in Pets.order do
@@ -20,10 +21,10 @@ return function(t)
 				names[def.name], names[def.start.name] = true, true
 				t.expect(#def.text > 10 and #def.text <= 60).toBe(true)
 			end
-			t.expect(count.RARE).toBe(4)
-			t.expect(count.EPIC).toBe(3)
-			t.expect(count.LEGENDARY).toBe(2)
-			t.expect(count.MYTHIC).toBe(1)
+			t.expect(count.RARE).toBe(8)
+			t.expect(count.EPIC).toBe(8)
+			t.expect(count.LEGENDARY).toBe(5)
+			t.expect(count.MYTHIC).toBe(3)
 		end)
 
 		t.it("bonuses are small and grow with every level", function()
@@ -68,8 +69,11 @@ return function(t)
 					end
 				end
 			end
-			for n = 1, 100 do
+			for n = 1, 200 do
 				add(Stages.wave(n).firstClear)
+			end
+			for _, boss in Raids.ROTATION do
+				add({ pets = { boss.pet } })
 			end
 			for _, def in Quests.achievements do
 				for _, tier in def.tiers do

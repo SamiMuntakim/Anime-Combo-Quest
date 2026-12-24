@@ -11,8 +11,7 @@ function RateLimiter.new(): Limiter
 	return {}
 end
 
--- Uses one token if there is one.
-function RateLimiter.take(limiter: Limiter, key: string, rule: Rule, now: number): boolean
+local function fill(limiter: Limiter, key: string, rule: Rule, now: number): Bucket
 	local bucket = limiter[key]
 	if not bucket then
 		bucket = { tokens = rule.burst, at = now }
@@ -20,10 +19,34 @@ function RateLimiter.take(limiter: Limiter, key: string, rule: Rule, now: number
 	end
 	bucket.tokens = math.min(rule.burst, bucket.tokens + math.max(0, now - bucket.at) * rule.rate)
 	bucket.at = now
+	return bucket
+end
+
+-- Uses one token if there is one.
+function RateLimiter.take(limiter: Limiter, key: string, rule: Rule, now: number): boolean
+	local bucket = fill(limiter, key, rule, now)
 	if bucket.tokens < 1 then
 		return false
 	end
 	bucket.tokens -= 1
+	return true
+end
+
+-- One of each, or neither.
+function RateLimiter.takeBoth(
+	limiter: Limiter,
+	key: string,
+	rule: Rule,
+	otherKey: string,
+	otherRule: Rule,
+	now: number
+): boolean
+	local one, other = fill(limiter, key, rule, now), fill(limiter, otherKey, otherRule, now)
+	if one.tokens < 1 or other.tokens < 1 then
+		return false
+	end
+	one.tokens -= 1
+	other.tokens -= 1
 	return true
 end
 

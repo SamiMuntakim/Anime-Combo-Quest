@@ -2,12 +2,16 @@
 -- Just enough Roblox to run src/server under Lune: players, remotes, DataStores
 -- and MessagingService. Servers made from the same cloud share saves, so tests
 -- can move a player between two of them. Time runs faster than real time.
+-- What Roblox would refuse is refused here: members that don't exist, values that
+-- don't fit, functions that wait where they may not (tools/roblox_check_lib).
 
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
 local task = require("@lune/task")
 
+local Api = require("../../tools/roblox_check_lib")
 local Table = require("../../src/shared/Meta/Table")
 
 local ROOT = "src/server"
@@ -27,25 +31,29 @@ function FakeServer.cloud(): Cloud
 	return { stores = {}, topics = {}, failing = false, writes = 0, maps = {}, mapsFailing = false }
 end
 
--- What DataStores and remotes both refuse: mixed or odd keys, gaps, NaN, functions.
-local function checkPlain(value: any, path: string)
-	local kind = type(value)
-	if kind == "table" then
-		local count, strings = 0, 0
-		for key, item in value do
-			count += 1
-			strings += if type(key) == "string" then 1 else 0
-			checkPlain(item, `{path}.{tostring(key)}`)
-		end
-		assert(strings == count or (strings == 0 and #value == count), `{path} mixes keys or has gaps`)
-	elseif kind == "number" then
-		assert(value == value and math.abs(value) < math.huge, `{path} is not a finite number`)
-	else
-		assert(kind == "string" or kind == "boolean" or kind == "nil", `{path} is a {kind}`)
-	end
+local checkPlain = Api.checkPlain
+
+-- Roblox's limits, from the creator docs (cloud-services): letters as JSON.
+local STORE_VALUE, STORE_NAME, STORE_KEY = 4194304, 50, 50
+local MAP_VALUE, MAP_NAME = 32 * 1024, 128
+local MESSAGE, TOPIC = 1024, 80
+
+local function checkSize(value: any, most: number, what: string)
+	local size = #serde.encode("json", value)
+	assert(size <= most, `{what} is {size} letters, the most is {most}`)
 end
 
-local function signal(): any
+-- UpdateAsync gives its function no chance to wait.
+local function withoutYield(fn: (...any) -> ...any, ...: any): any
+	local thread = coroutine.create(fn)
+	local ok, value = coroutine.resume(thread, ...)
+	assert(ok, value)
+	assert(coroutine.status(thread) == "dead", "Callbacks cannot yield")
+	return value
+end
+
+local function signal(spawn: ((any, ...any) -> any)?): any
+	local start = spawn or task.spawn
 	local listeners: { [any]: boolean } = {}
 	return {
 		Connect = function(_, fn)
@@ -58,7 +66,7 @@ local function signal(): any
 		end,
 		Fire = function(_, ...)
 			for fn in table.clone(listeners) do
-				task.spawn(fn, ...)
+				start(fn, ...)
 			end
 		end,
 	}
@@ -84,6 +92,18 @@ export type Options = {
 	speed: number?, -- how much faster time runs; default 60
 	modules: { [string]: any }?, -- stand-ins, e.g. ["Services/CommerceService"]
 	shared: { [string]: any }?, -- the same for src/shared, e.g. ["Data/Products"]
+	time: Time?, -- runs on this instead of the real clock; `speed` then means nothing
+}
+
+-- Time that only moves when told to, see tests/lib/PlaythroughLink. Whoever owns it calls
+-- server.pulse() once a frame.
+export type Time = {
+	clock: () -> number,
+	wait: (seconds: number?) -> number,
+	delay: (seconds: number, fn: any, ...any) -> any,
+	spawn: (fn: any, ...any) -> any,
+	defer: (fn: any, ...any) -> any,
+	step: () -> (), -- one frame, for the calls here that wait
 }
 
 function FakeServer.new(cloud: Cloud, options: Options?): any
@@ -95,16 +115,18 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 		policies = {} :: { [number]: any }, -- and about each user id; "FAIL" for no answer
 		skew = 0, -- seconds added to the clock
 	}
-	local speed = opts.speed or 60
+	local speed = if opts.time then 1 else opts.speed or 60
+	local own: Time? = opts.time
+	local sched: any = own or task
 	local stopped = false
 	local born = os.clock()
 	local started = opts.startAt or os.time()
 
 	local function clock(): number
-		return (os.clock() - born) * speed + server.skew
+		return (if own then own.clock() else (os.clock() - born) * speed) + server.skew
 	end
 	local function wait(seconds: number?): number
-		task.wait((seconds or 0) / speed)
+		sched.wait((seconds or 0) / speed)
 		if stopped then
 			coroutine.yield() -- a closed server never runs again
 		end
@@ -114,6 +136,7 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 	-- DataStores ------------------------------------------------------------
 	local function getStore(_: any, name: string): any
 		assert(opts.apiAccess ~= false, "403: Cannot write to DataStore from studio if API access is not enabled")
+		assert(#name <= STORE_NAME, `DataStore name {name} is too long`)
 		local data = cloud.stores[name] or {}
 		cloud.stores[name] = data
 		local function call()
@@ -121,7 +144,7 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 			assert(not cloud.failing, "502: API Services rejected request")
 		end
 		local function check(key: string)
-			assert(#key <= 50, `102: Key name exceeds the 50 character limit: {key}`)
+			assert(#key <= STORE_KEY, `102: Key name exceeds the 50 character limit: {key}`)
 		end
 		local info = {}
 		return {
@@ -134,6 +157,7 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 				check(key)
 				call()
 				checkPlain(value, key)
+				checkSize(value, STORE_VALUE, key)
 				data[key] = Table.clone(value)
 			end,
 			RemoveAsync = function(_, key: string)
@@ -144,11 +168,12 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 			UpdateAsync = function(_, key: string, transform: (any, any) -> any)
 				check(key)
 				call()
-				local value = transform(Table.clone(data[key]), info)
+				local value = withoutYield(transform, Table.clone(data[key]), info)
 				if value == nil then
 					return nil
 				end
 				checkPlain(value, key)
+				checkSize(value, STORE_VALUE, key)
 				data[key] = Table.clone(value)
 				cloud.writes += 1
 				return Table.clone(value), info
@@ -159,7 +184,19 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 	-- The part of OrderedDataStores we use. Saved with the others.
 	local function getOrdered(_: any, name: string): any
 		local ordered = getStore(nil, name)
+		local plain = ordered.UpdateAsync
+		function ordered.UpdateAsync(self: any, key: string, transform: (any, any) -> any): any
+			return plain(self, key, function(old, info)
+				local new = transform(old, info)
+				assert(
+					new == nil or (type(new) == "number" and new % 1 == 0 and new >= 0),
+					`{key} must be a whole number`
+				)
+				return new
+			end)
+		end
 		function ordered.GetSortedAsync(_, ascending: boolean, size: number): any
+			assert(size >= 1 and size <= 100, "PageSize must be within 1 and 100")
 			ordered:GetAsync("") -- waits, and fails with the rest
 			local rows = {}
 			for key, value in cloud.stores[name] do
@@ -178,6 +215,7 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 	end
 
 	local function getSortedMap(_: any, name: string): any
+		assert(#name <= MAP_NAME, `{name} is too long for a sorted map`)
 		local data = cloud.maps[name] or {}
 		cloud.maps[name] = data
 		local function call()
@@ -189,6 +227,8 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 				call()
 				assert(expiration > 0 and expiration <= 3888000, "expiration is out of range")
 				checkPlain(value, key)
+				checkSize(value, MAP_VALUE, key)
+				assert(#key >= 1 and #key <= 128, `key {key} must have 1 to 128 letters`)
 				data[key] = { key = key, value = Table.clone(value), sortKey = sortKey }
 			end,
 			RemoveAsync = function(_, key: string)
@@ -215,7 +255,7 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 	end
 
 	-- Services --------------------------------------------------------------
-	local Players: any = { PlayerAdded = signal(), PlayerRemoving = signal() }
+	local Players: any = { PlayerAdded = signal(sched.spawn), PlayerRemoving = signal(sched.spawn) }
 	local present: { any } = {}
 	function Players.GetPlayers(_)
 		return table.clone(present)
@@ -232,7 +272,7 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 
 	local ReplicatedStorage: any = {}
 	local closing: { () -> () } = {}
-	local heartbeat = signal()
+	local heartbeat = signal(sched.spawn)
 	local function logged(kind: string)
 		return function(_, player: any, ...)
 			table.insert(server.analytics, { kind = kind, player = player, ... })
@@ -275,8 +315,11 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 				}
 			end,
 			PublishAsync = function(_, topic: string, data: any)
+				assert(#topic >= 1 and #topic <= TOPIC, `topic {topic} must have 1 to {TOPIC} letters`)
+				checkPlain(data, topic)
+				checkSize(data, MESSAGE, topic)
 				for _, fn in cloud.topics[topic] or {} do
-					task.spawn(fn, { Data = data })
+					sched.spawn(fn, { Data = data })
 				end
 			end,
 		},
@@ -296,8 +339,8 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 			end,
 			PromptProductPurchase = function() end,
 			PromptGamePassPurchase = function() end,
-			PromptGamePassPurchaseFinished = signal(),
-			PromptProductPurchaseFinished = signal(),
+			PromptGamePassPurchaseFinished = signal(sched.spawn),
+			PromptProductPurchaseFinished = signal(sched.spawn),
 		},
 		PolicyService = {
 			GetPolicyInfoForPlayerAsync = function(_, player: any)
@@ -312,6 +355,13 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 			LogCustomEvent = logged("custom"),
 		},
 	}
+	for class, members in services do
+		for name in members do
+			if name ~= "Shared" and name ~= "Net" then -- our own, in ReplicatedStorage
+				assert(not Api.problem(class, name), Api.problem(class, name))
+			end
+		end
+	end
 	local game = {
 		PlaceId = 1,
 		JobId = `job{math.random(0, 2 ^ 31 - 1)}`,
@@ -367,9 +417,11 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 			},
 			Instance = {
 				new = function(class: string)
+					local known = Api.class(class)
+					assert(known and known.creatable, `Unable to create an Instance of type "{class}"`)
 					local instance: any = { ClassName = class, SetExperimentalFeatures = function() end }
 					if class == "RemoteEvent" or class == "UnreliableRemoteEvent" then
-						instance.OnServerEvent = signal()
+						instance.OnServerEvent = signal(sched.spawn)
 						function instance.FireClient(_, player: any, message: any)
 							if type(message) == "buffer" then
 								assert(buffer.len(message) <= 1000, "too big for an unreliable message")
@@ -381,11 +433,20 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 						end
 					end
 					return setmetatable({}, {
-						__index = instance,
+						__index = function(_, key)
+							if instance[key] == nil and not Api.member(class, key) then
+								error(`{key} is not a valid member of {class}`, 2)
+							end
+							return instance[key]
+						end,
 						__newindex = function(self, key, value)
+							local member = Api.member(class, key)
+							if not member or member.readOnly or member.locked then
+								error(`{key} of {class} can't be set`, 2)
+							end
 							instance[key] = value
 							if key == "Parent" then
-								value[instance.Name] = self
+								rawset(value, instance.Name, self)
 							end
 						end,
 					})
@@ -399,10 +460,10 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 			},
 			task = {
 				wait = wait,
-				spawn = task.spawn,
-				defer = task.defer,
+				spawn = sched.spawn,
+				defer = sched.defer,
 				delay = function(seconds: number, fn: (...any) -> (), ...)
-					return task.delay(seconds / speed, fn, ...)
+					return sched.delay(seconds / speed, fn, ...)
 				end,
 			},
 			print = function() end,
@@ -483,12 +544,17 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 
 	function server.waitFor(what: string, check: () -> any): any
 		local deadline = os.clock() + 5
+		local virtual = own
 		while os.clock() < deadline do
 			local value = check()
 			if value then
 				return value
 			end
-			task.wait()
+			if virtual then
+				virtual.step()
+			else
+				task.wait()
+			end
 		end
 		error(`timed out waiting for {what}; warnings: {table.concat(server.warnings, " / ")}`)
 	end
@@ -497,7 +563,7 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 	function server.close()
 		local left = #closing
 		for _, fn in closing do
-			task.spawn(function()
+			sched.spawn(function()
 				fn()
 				left -= 1
 			end)
@@ -513,12 +579,19 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 		stopped = true
 	end
 
-	task.spawn(function()
-		while not stopped do
+	function server.pulse()
+		if not stopped then
 			heartbeat:Fire()
-			task.wait()
 		end
-	end)
+	end
+	if not own then
+		task.spawn(function()
+			while not stopped do
+				server.pulse()
+				task.wait()
+			end
+		end)
+	end
 	return server
 end
 

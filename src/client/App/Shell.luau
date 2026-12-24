@@ -2,6 +2,7 @@
 -- Starts the app: the canvas and its layers, the connection to the server, and
 -- the first screen.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local TextChatService = game:GetService("TextChatService")
 local UserInputService = game:GetService("UserInputService")
@@ -19,6 +20,9 @@ local Router = require("./Router")
 local Screen = require("./Screen")
 local Store = require("./Store")
 local Tiles = require("../UI/Tiles")
+local Unlocks = require("./Unlocks")
+
+local LiveOps = require(ReplicatedStorage.Shared.Meta.LiveOps)
 
 local Shell = {}
 
@@ -89,7 +93,6 @@ function Shell.start()
 	Kit.loading(splash, { text = "GETTING READY" })
 	if not drawn then
 		warn("No image memory. In a published game, turn on Game Settings > Security > Allow Mesh / Image APIs.")
-		Kit.toast("Some pictures can't load on this device. You can still play!", "info")
 	end
 	Net.start(function(attempt)
 		if attempt == 2 then
@@ -110,9 +113,18 @@ function Shell.start()
 			Router.back()
 		end
 	end)
+	-- The town is decorated, and sounds like it, while an event's stages are open.
+	Kit.Music.festive = function(): boolean
+		local _, phase = LiveOps.event(Store.now(), Store.session.flags)
+		return phase == "ACTIVE"
+	end
 	Router.changed:connect(Kit.Music.screen)
+	Unlocks.start()
 	firstScreen()
 	splash:Destroy()
+	if not drawn then
+		Kit.toast("Some pictures can't load on this device. You can still play!", "info")
+	end
 	Guide.start(guideLayer)
 end
 

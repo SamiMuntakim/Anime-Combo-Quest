@@ -5,6 +5,7 @@
 local Anchors = require("@self/Anchors")
 local Backdrop = require("@self/Backdrop")
 local Button = require("@self/Button")
+local Dialogue = require("@self/Dialogue")
 local Figure = require("@self/Figure")
 local Grid = require("@self/Grid")
 local Icon = require("@self/Icon")
@@ -67,6 +68,7 @@ return table.freeze({
 	iconButton = Button.icon,
 	priceButton = Button.price,
 	tabs = Widgets.tabs,
+	cycle = Widgets.cycle,
 	toggle = Inputs.toggle,
 	slider = Inputs.slider,
 	textInput = Inputs.text,
@@ -105,6 +107,7 @@ return table.freeze({
 	toast = Overlay.toast,
 	tip = Overlay.tip,
 	rewards = Rewards.show,
+	dialogue = Dialogue.play,
 
 	anchor = Anchors.set,
 	backdrop = Backdrop.new,

@@ -7,11 +7,15 @@ local Data = require("../../src/shared/Data/Pets")
 local Economy = require("../../src/shared/Data/Economy")
 local Events = require("../../src/shared/Meta/Domains/Events")
 local Fixtures = require("../lib/MetaFixtures")
+local Ftue = require("../../src/shared/Meta/Domains/Ftue")
 local Ledger = require("../../src/shared/Meta/Ledger")
 local Meta = require("../../src/shared/Meta")
 local Pets = require("../../src/shared/Meta/Domains/Pets")
 local Quests = require("../../src/shared/Meta/Domains/Quests")
+local StageData = require("../../src/shared/Data/Stages")
 local Table = require("../../src/shared/Meta/Table")
+
+local OPENS = Ftue.opensAt("PETS") :: string -- the stage that opens them
 
 return function(t)
 	-- Past stage 2-5, with these pets.
@@ -19,7 +23,7 @@ return function(t)
 		local ctx: any = Fixtures.ctx(overrides)
 		local p: any = Fixtures.profile(ctx, { GOLD = 100000 })
 		p.ftue.step = "DONE"
-		p.story.stars["s2-05"] = 1
+		p.story.stars[OPENS] = 1
 		Meta.refresh(p, ctx)
 		if petIds then
 			Ledger.grant(p, ctx, { pets = petIds }, "test")
@@ -105,7 +109,7 @@ return function(t)
 
 		t.it("they open after stage 2-5", function()
 			local p, ctx = player({ "dewdrop" })
-			p.story.stars["s2-05"] = nil
+			p.story.stars[OPENS] = nil
 			refused(p, ctx, "unequip", {}, "NOT_REACHED")
 		end)
 	end)
@@ -126,6 +130,7 @@ return function(t)
 			for i = 1, 10 do
 				p.story.stars[string.format("s1-%02d", i)] = 1
 			end
+			p.story.stars[StageData.HARD_AFTER] = 1
 			local function ticket(stageId: string): any
 				return (Meta.run(p, ctx, "Stages.begin", { stageId = stageId, seed = 1 }))
 			end
@@ -259,7 +264,7 @@ return function(t)
 		t.it("every pet turns up, and next week's are shown truthfully", function()
 			local p, ctx = player()
 			local seen = {}
-			for _ = 1, 12 do
+			for _ = 1, 16 do -- eight of each kind, and the rarest stay for two weeks
 				local view = Pets.den(p, ctx)
 				t.expect(#view.offers).toBe(3)
 				for _, offer in view.offers do

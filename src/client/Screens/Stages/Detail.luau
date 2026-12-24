@@ -9,8 +9,10 @@ local Kit = require("../../UI")
 local Router = require("../../App/Router")
 local Store = require("../../App/Store")
 local Text = require("../../App/Text")
+local Unlocks = require("../../App/Unlocks")
 
 local Fighters = require(ReplicatedStorage.Shared.Data.Fighters)
+local Mobs = require(ReplicatedStorage.Shared.Data.Mobs)
 local Query = require(ReplicatedStorage.Shared.BattleSim.Query)
 local Snapshot = require(ReplicatedStorage.Shared.Content.Snapshot)
 local StageData = require(ReplicatedStorage.Shared.Data.Stages)
@@ -128,6 +130,18 @@ local function enemies(parent: Frame, stage: Info.StageDef, team: { string })
 				Size = UDim2.fromOffset(16, 16),
 			})
 		end
+		local mob = Mobs.byId[enemy.unitId]
+		local trick = if mob then mob.passive else nil
+		if trick and trick.text then
+			-- It can do something of its own: worth a tap.
+			Kit.icon(tile, "INFO", {
+				Name = "Trick",
+				AnchorPoint = Vector2.new(0, 1),
+				Position = UDim2.new(0, -6, 1, 4),
+				Size = UDim2.fromOffset(24, 24),
+				ZIndex = 4,
+			})
+		end
 		tile.Activated:Connect(function()
 			local lines = {}
 			if #good > 0 then
@@ -138,6 +152,9 @@ local function enemies(parent: Frame, stage: Info.StageDef, team: { string })
 			end
 			if #lines == 0 then
 				table.insert(lines, "An even match for your team.")
+			end
+			if trick and trick.text then
+				table.insert(lines, 1, `{trick.name}: {trick.text}`)
 			end
 			Kit.tip(tile, def.name, table.concat(lines, " "))
 		end)
@@ -177,14 +194,14 @@ local function pay(parent: Frame, title: string, reward: any, y: number, taken: 
 		shown[icon] += entry.amount
 	end
 	local tight = #order > 3
-	local pitch, size = if tight then 240 // #order else 72, if tight then 20 else 24
+	local pitch, size = if tight then 240 // #order else 72, if tight then 18 else 24
 	for i, icon in order do
 		local x = (if tight then 98 else 108) + (i - 1) * pitch
 		Kit.icon(row, icon, { Position = UDim2.fromOffset(x, 15 - size / 2), Size = UDim2.fromOffset(size, size) })
-		Kit.heading(row, Text.short(shown[icon]), {
+		Kit.heading(row, Text.short(shown[icon], if tight then 1000 else nil), {
 			Name = "Amount" .. i,
 			Position = UDim2.fromOffset(x + size + 1, 5),
-			Size = UDim2.fromOffset(pitch - size - 2, 20),
+			Size = UDim2.fromOffset(pitch - size - 1, 20),
 			TextSize = Theme.SMALL,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			fit = true,
@@ -248,6 +265,43 @@ local function goals(parent: Frame, stage: Info.StageDef)
 			fit = true,
 		}
 	)
+end
+
+-- What the first win opens, where the best result is shown later on.
+local function opensChip(parent: Frame, item: Unlocks.Item)
+	local chip: Kit.Button
+	chip = Kit.button(parent, {
+		Name = "Opens",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromOffset(WIDE - 12, 166),
+		Size = UDim2.fromOffset(118, 40),
+		text = "OPENS",
+		textSize = Theme.SMALL,
+		icon = item.icon,
+		iconSize = 28,
+		tone = "pink",
+		onPress = function()
+			Kit.tip(chip.root, string.upper(item.name), item.text)
+		end,
+	})
+end
+
+-- The battlefield's own rule: its name beside the goals, and all of it on a tap.
+local function fieldChip(parent: Frame, field: { name: string, text: string }, y: number)
+	local chip: Kit.Button
+	chip = Kit.button(parent, {
+		Name = "Field",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromOffset(WIDE - 12, y),
+		Size = UDim2.fromOffset(118, 40),
+		text = field.name,
+		textSize = Theme.SMALL,
+		note = "Battlefield",
+		kind = "secondary",
+		onPress = function()
+			Kit.tip(chip.root, field.name, field.text)
+		end,
+	})
 end
 
 local function myTeam(parent: Frame, stage: Info.StageDef, slots: { string })
@@ -327,16 +381,21 @@ function Detail.draw(parent: Frame, stage: Info.StageDef)
 	-- A wave's modifier has a box of its own; in Hard Mode it matters more than the
 	-- story, which the player knows by now.
 	local about = if stage.kind == "WAVE"
-		then "Win to go one wave deeper. You can stop any time."
+		then if stage.field
+			then `{stage.field.name}: {stage.field.text}`
+			else "Win to go one wave deeper. You can stop any time."
 		elseif stage.modifier then `{stage.modifier.name}! {stage.modifier.text}`
-		elseif stage.text ~= "" then stage.text
+		elseif stage.text ~= "" then stage.text -- its battlefield has a chip below
+		elseif stage.field then `{stage.field.name}: {stage.field.text}`
 		else "A special fight for this event."
 	Kit.body(card, about, {
 		Name = "About",
 		Position = UDim2.fromOffset(14, 44),
 		Size = UDim2.fromOffset(WIDE - 28, 40),
 		TextSize = Theme.NOTE,
-		TextColor3 = if stage.hard then Theme.GOLD else Theme.MUTED,
+		TextColor3 = if stage.modifier or (stage.field and (stage.kind == "WAVE" or stage.text == ""))
+			then Theme.GOLD
+			else Theme.MUTED,
 		TextYAlignment = Enum.TextYAlignment.Center,
 		fit = true,
 	})
@@ -349,6 +408,14 @@ function Detail.draw(parent: Frame, stage: Info.StageDef)
 	end
 	enemies(card, stage, team)
 	goals(card, stage)
+	local opens = Unlocks.at(stage.id)
+	if opens and stage.kind == "STORY" and not Info.cleared(stage) then
+		opensChip(card, opens)
+	end
+	-- (A wave has its rule in the line above, and its modifier where the chip would be.)
+	if stage.field and stage.kind ~= "WAVE" then
+		fieldChip(card, stage.field, if card:FindFirstChild("Opens") then 208 else 200)
+	end
 	local won = Info.cleared(stage) and (stage.kind ~= "WAVE" or stage.index :: number <= p.waves.best)
 	if stage.firstClear then
 		pay(card, "FIRST WIN", stage.firstClear, 246, won)
@@ -380,7 +447,9 @@ function Detail.draw(parent: Frame, stage: Info.StageDef)
 			Kit.toast(locked or "", "info")
 		end,
 	})
-	Kit.anchor("Home.Stages", fight.root) -- the guide goes on from the hub's PLAY button
+	-- The guide goes on from the hub's PLAY button. Its "Skip tips" would cover the map
+	-- here, so it goes in the empty middle of the title row.
+	Kit.anchor("Home.Stages", fight.root, Vector2.new(330, 10))
 	if cleared and #team > 0 then
 		Kit.button(parent, {
 			Name = "Repeat",

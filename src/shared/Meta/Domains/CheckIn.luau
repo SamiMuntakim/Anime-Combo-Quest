@@ -59,8 +59,10 @@ local function milestone(p: Profile, day: number): (Reward?, Data.Choice?)
 		local def = Data.NEWCOMER[day]
 		return def.reward, def.choice
 	end
-	local cycleDay = (day - NEWCOMER_DAYS - 1) % Data.CYCLE_DAYS + 1
-	for _, def in Data.VETERAN do
+	local since = day - NEWCOMER_DAYS - 1
+	local cycleDay = since % Data.CYCLE_DAYS + 1
+	local cycle = math.min(since // Data.CYCLE_DAYS + 1, #Data.VETERAN)
+	for _, def in Data.VETERAN[cycle] do
 		if def.day == cycleDay then
 			local owned = ownsAll(p, def.reward.cosmetics or {})
 			return if owned then def.again else def.reward, nil

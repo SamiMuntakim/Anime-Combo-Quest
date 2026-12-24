@@ -3,7 +3,8 @@
 --
 --   lune run tools/ui/preview/render <screenId> [state] [option=value ...]
 --
--- state   new, midgame (default), buyer, rich, everything
+-- state   new, midgame (default), buyer, rich, everything, first, or how far the
+--         story is won: at-2-5 with Studio's features, live-2-5 with the public ones
 -- device  desktop (960x540), phone (852x393 with a notch), tablet, or all.
 --         Default: desktop and phone.
 -- click   what to tap first, in order: click=Daily,Claim All

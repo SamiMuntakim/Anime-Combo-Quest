@@ -37,6 +37,14 @@ local PLACES: { [string]: Place } = {
 	NON_CHAIN_WINS = { screen = "Team", icon = "SWORD" },
 	DAYS_PLAYED = { screen = "CheckIn", icon = "CALENDAR" },
 	GOLD_SPENT = { screen = "Units", icon = "GOLD" },
+	FLAWLESS_WINS = { screen = "Stages", icon = "TEAM" },
+	QUICK_WINS = { screen = "Stages", icon = "BOLT" },
+	BIG_COMBO_WINS = { screen = "Stages", icon = "FIST" },
+	BOSS_WINS = { screen = "Stages", icon = "SWORD" },
+	EVENT_WINS = { screen = "Event", icon = "PLAY" },
+	REPEAT_WINS = { screen = "Stages", icon = "PLAY" },
+	HERO_STORIES = { screen = "HeroStories", icon = "HERO_STORIES" },
+	TRIAL_WINS = { screen = "Trials", icon = "TRIALS" },
 }
 
 local CHIP = 46
@@ -87,7 +95,7 @@ function TaskRow.place(counter: string?): Place?
 	return if place and Screens.canOpen(place.screen) then place else nil
 end
 
-local function go(place: Place)
+function TaskRow.go(place: Place)
 	local params = nil
 	-- Stages opens on the story by itself; wave quests want the waves.
 	if place.icon == "WAVES" and Stages.wavesOpen(Store.profile) then
@@ -168,7 +176,7 @@ function TaskRow.new(parent: Instance, task: any, size: Vector2, onClaim: (Kit.B
 					if task.ready then
 						onClaim(button)
 					elseif place then
-						go(place)
+						TaskRow.go(place)
 					end
 				end,
 			})

@@ -46,8 +46,8 @@ Jade Empress (Legendary Healer, Wind) is in the game as a 13th unit, on top of t
 Black Wolf (Mythic DPS, Fire) is the 14th, and the first with a second form. His rarity, element, stat grades and the damage of his Skill, Ult and chase are starting values too; the rest comes from his move cards.
 
 Element balance check (`FIRE`, `WIND`, `WATER`, `LIGHT`, `DARK`):
-- [x] Launch 12: Fire 2, Wind 2, Water 2, Light 3, Dark 3. Add Fire, Wind and Water units first after launch.
-- [ ] Iron Monk is the only Tank. Add a second one early after launch.
+- [x] Launch 12: Fire 2, Wind 2, Water 2, Light 3, Dark 3.
+- [x] With the twelve upcoming units (§3.7): Fire 5, Wind 6, Water 5, Light 5, Dark 5, and 4 Tanks, 6 Supports, 5 Healers, 11 DPS.
 
 ### 3.2 Chase-Link Graph — no dead ends
 
@@ -76,19 +76,19 @@ Source of truth: `src/shared/Data/Moves.luau` and `Passives.luau`. Percentages a
 
 | Unit | Attack | Skill | Ult | Chase | Passive |
 |---|---|---|---|---|---|
-| **Iron Monk** | 100% | Taunt for 2 turns, Shield of 20% of his max HP | Shield of 15% of max HP on all allies | Knockdown → 100%, Knockback | **Iron Body:** +20% max HP |
-| **Gale Ronin** | 100%, High Float | 180%, Knockback | 160% to all, High Float | Low Float → 100%, High Float | **Wind Reader:** +15% crit chance against enemies in a combo state |
+| **Iron Monk** | 100% | Taunt for 2 turns, Shield of 20% of his max HP | Shield of 15% of max HP on all allies | Knockdown → 200%, Knockback | **Iron Body:** +20% max HP |
+| **Gale Ronin** | 120%, High Float | 220%, Knockback | 180% to all, High Float | Low Float → 110%, High Float | **Wind Reader:** +25% crit chance against enemies in a combo state |
 | **Venom Shade** | 100%, Poison | 80%, Silence for the next turn | 140% to all, Poison on all, Stun on the primary target | Knockback → 100%, Poison, Low Float | **Deep Venom:** Poison stacks up to 4 instead of 3 |
 | **Lotus Sage** | 100% | Heals the lowest-HP ally 200%, removes 1 debuff | Heals all allies 150%, Shield of 100% | Knockdown → 80%, heals the lowest-HP ally 60% | **Lotus Grace:** +15% healing |
-| **Yellow Flash** | 100%, Defense Down | 160%, always crits vs Defense Down, Knockdown | 140% to all, Defense Down on all, High Float | High Float → 45%, Defense Down, Knockdown | **Already There:** also chases High Float, Low Float and Knockback on Defense Down targets, with no once-per-round limit, when nobody else can take the link |
+| **Yellow Flash** | 100%, Defense Down | 190%, always crits vs Defense Down, Knockdown | 150% to all, Defense Down on all, High Float | High Float → 45%, Defense Down, Knockdown | **Already There:** also chases High Float, Low Float and Knockback on Defense Down targets, with no once-per-round limit, when nobody else can take the link |
 | **Lightning Avenger** | 110% | 180%, 50% Stun (always vs Burn), Knockback | 150% to all, Burn on all for 3 turns, Knockdown | Knockdown → 45%, Burn, Knockback | **Who's Next:** +20% damage vs Burn; a kill readies his Skill and gives Attack Up |
-| **Orange Fox Ninja** | 100% | 160%, Counterattack on self, Low Float | 260%, up to +50% more as he loses HP, Knockback | Knockback → 45%, Low Float | **Never Stay Down:** once per battle survives a lethal turn at 1 HP, loses all debuffs, gains Regen and Attack Up |
-| **Crimson Crow** | 100%, Ult 1 turn sooner | Dodge the next enemy move | 240%, ignores DEF, Stun, Attack Down for 3 turns | High or Low Float → 45%, Knockdown | **Never There:** starts with Dodge up; dodging Silences the attacker for its next turn |
-| **Limitless Frost** | 100%, Low Float | Strips 1 buff, then 160%, High Float | 150% to all, Silences all for their next turn, Knockdown | High Float → 45%, Knockback | **Infinity:** immune to combo states; each one blocked takes 1 turn off his Skill |
-| **Shrine Tyrant** | 100%, 30% Defense Down | 180%, Burn, Knockdown | 160% to all, Defense Down on the primary target, High Float | Knockdown or High Float → 65%, Knockback | **Know Your Place:** +20% damage to enemies below half HP; heals 15% of max HP for each enemy his moves defeat |
-| **Tidebreaker** | 100%, Knockback | 160%, Defense Up on self, Low Float | Strips 2 buffs, then 280%, Knockback | High Float → 45%, High Float again | **Rising Tide:** every chase takes 1 turn off his Ult |
+| **Orange Fox Ninja** | 110% | 190%, Counterattack on self, Low Float | 260%, up to +50% more as he loses HP, Knockback | Knockback → 55%, Low Float | **Never Stay Down:** once per battle survives a lethal turn at 1 HP, loses all debuffs, gains Regen and Attack Up |
+| **Crimson Crow** | 110%, Ult 1 turn sooner | Dodge the next enemy move | 300%, ignores DEF, Stun, Attack Down for 3 turns | High or Low Float → 65%, Knockdown | **Never There:** starts with Dodge up; dodging Silences the attacker for its next turn |
+| **Limitless Frost** | 90%, Low Float | Strips 1 buff, then 140%, High Float | 130% to all, Silences all for their next turn, Knockdown | High Float → 40%, Knockback | **Infinity:** immune to combo states; each one blocked takes 1 turn off his Skill |
+| **Shrine Tyrant** | 100%, 30% Defense Down | 180%, Burn, Knockdown | 150% to all, Defense Down on the primary target, High Float | Knockdown or High Float → 55%, Knockback | **Know Your Place:** +20% damage to enemies below half HP; heals 15% of max HP for each enemy his moves defeat |
+| **Tidebreaker** | 120%, Knockback | 190%, Defense Up on self, Low Float | Strips 2 buffs, then 340%, Knockback | High Float → 70%, High Float again | **Rising Tide:** every chase takes 1 turn off his Ult |
 | **Cherry Blossom Medic** | 100%, High Float | Heals the lowest-HP ally 260%, removes 1 debuff, Attack Up on self | 150% to all, Regen on allies, Knockdown | Low Float → 45%, High Float | **Overflowing Bloom:** half of her healing past full HP becomes a Shield |
-| **Jade Empress** | 65%, 40% Charm | Removes 1 debuff from all allies (control first), heals each for 18% of her max HP | 60% Charm on each enemy, then a Shield of 20% of her max HP and Attack Up (25%) on all allies | Knockback → 40%, heals the lowest-HP ally 5% of her max HP, Low Float | **Royal Favor:** once per round, Charming an enemy heals the lowest-HP ally for 6% of her max HP |
+| **Jade Empress** | 90%, 40% Charm | Removes 1 debuff from all allies (control first), heals each for 18% of her max HP | 60% Charm on each enemy, then a Shield of 20% of her max HP and Attack Up (25%) on all allies | Knockback → 50%, heals the lowest-HP ally 5% of her max HP, Low Float | **Royal Favor:** once per round, Charming an enemy heals the lowest-HP ally for 6% of her max HP |
 | **Black Wolf** | 100%; as a wolf also 20% to the others | Brace on self until his next turn (20% less damage from moves), 180%, High Float | Becomes the wolf for 3 turns, 220%, 110% to the others, Knockdown. Recharges only after he changes back | High or Low Float → 45%, Knockback | **Struggler:** once per battle survives a lethal turn at 1 HP; +5% damage for every 15% of max HP missing, up to 30% |
 
 ### 3.4 Duplicate Unit & Awakening Design
@@ -109,12 +109,55 @@ Two crews, in `Data/Mobs.luau` and `Data/MobMoves.luau`. They have an Attack onl
 | Penny | Gunner | Inka | Can Silence |
 | Mistral | Storm witch | Salve | Heals 15% and removes a debuff |
 | Doc Brine | Healer | Bramble | Hits back when struck |
-| Knuckles | Bruiser | Boulder | Big shield for the back row, Knockdown |
+| Thump | Bruiser | Boulder | Big shield for the back row, Knockdown |
 | Dredge | Tank | **Old Cleaver** | Mid-boss: splash and Defense Down, chases Knockback |
 | **Cinder** | Mid-boss | **Lord Umbra** | Boss: hits everyone and dodges, chases Knockback and Knockdown |
 | **Captain Rosa** | Boss | | |
 
 **Art:** the pirates were drawn. The ninjas are built from existing sheets by `tools/sprites/make_duskveil.py`, which adds masks, hoods, headbands and new colors. `tools/sprites/import_mobs.py` turns both crews into `Battle/SpriteData`, and `tools/ui/draw_icons.py` makes their portraits.
+
+### 3.7 Upcoming Units — built, waiting for art
+
+Twelve units that are complete in the game: kit, passive, awakening, balance, stand-in art, skins. What each looks like and how it moves is in [upcoming-units.md](../02-visuals-and-audio/upcoming-units.md).
+
+**How it works.** They have `upcoming = true` in `Data/Units.luau`. `Units.roster` leaves them out, and everything a player can see or get is built from it: summons, odds, the featured rotation, exchange, check-in choices, shop, skins, auction, the collection and its counter. `Ledger.addUnit` refuses them as a last resort. `Units.order` and `Units.upcoming` contain them, so tests check their data and the tools simulate them. In Studio (`previewUnits`) they can be summoned and played in borrowed art. `tests/content/upcoming` guards all of this.
+
+**Releasing one:** import its sprites, then replace its `upcoming = true` with `joined = <next number>`. The number is its place at the end of the roster, so turns of the featured banner that already passed don't change. Its stand-in switches off and its two skins (`Data/Cosmetics/Upcoming.luau`) go on sale by themselves.
+
+| Unit | Rarity, element, role | Attack | Skill | Ult | Chase | Passive |
+|---|---|---|---|---|---|---|
+| **Spiky Gold Warrior** | Mythic, Light, DPS | 100% | 150%, Knockback | 135% to all, Knockdown | Knockdown or Knockback → 40%, High Float | **Just Warming Up:** every chase gives him Attack Up for 2 turns |
+| **Azure Slime King** | Mythic, Water, Support | Strips 1 buff, 100% | Whole team: removes 1 debuff, Shield of 12% of his max HP on top of the one they have | Strips 2 buffs from all, 150%, Attack Down, Low Float | High Float or Knockback → 45%, Low Float | **Share the Jelly:** every chase gives the lowest-HP ally a stacking Shield of 6% of his max HP |
+| **Sand Gourd Guardian** | Legendary, Wind, Tank | 130%, 40% Defense Down | Guards the lowest-HP ally for 2 turns, Shield of 25% of max HP on self | 200% to all, Attack Down, Knockdown | Knockback or Low Float → 60%, Knockdown | **Restless Sand:** Super Armor; each blocked launch adds a Shield of 8% of max HP |
+| **Shield Only Hero** | Legendary, Fire, Tank | 80%, Burn | Taunt and Counterattack for 2 turns, Shield of 10% of max HP | 120% to all, Burn, Shield of 12% of his max HP on all allies, Knockback | Knockdown → 45%, Low Float | **Always Ready:** +10% max HP, starts with Counterattack until his 2nd turn |
+| **Drowsy Elf Mage** | Legendary, Water, Support | 130% | 200%, Silence for the next turn, Low Float. First ready in round 2 | 170% to all, Silence on the primary target, High Float | Knockdown or Low Float → 60%, High Float | **Plenty of Time:** once per round, Silencing an enemy takes 1 turn off every ally's Ult |
+| **Bargain Day Hero** | Legendary, Light, DPS | 120% | 180%, Knockdown | 340%, Knockback | Knockback or Low Float → 55%, Knockback | **Everything Must Go:** +35% damage to enemies with a Shield |
+| **Butterfly Physician** | Epic, Dark, Healer | 90%, Poison | 120%, Poison, heals the lowest-HP ally 110%, Low Float | 100% to all, Poison, heals all allies 70%, High Float | Knockdown → 45%, Poison, Low Float | **The Right Dose:** each of her moves that Poisons heals the lowest-HP ally 35% of her ATK |
+| **Copy Eye Sensei** | Epic, Wind, Support | 110%, 50% Attack Down | Strips 1 buff, 170%, Defense Down, High Float | 270%, Silence for the next turn, Knockback | Any launch → 40%, Low Float | **Reads You Like a Book:** +8% damage for each different debuff on the target |
+| **One Boom Wizard** | Epic, Fire, DPS | 80% | Attack Up on self for 3 turns, Ult 1 turn sooner, Shield of 10% of max HP | 240% to all, Burn, High Float, then Stun on herself. First ready on her 3rd turn, or the 2nd after a Skill | High Float → 45%, Burn, Knockback | **Totally Worth It:** a kill removes 1 debuff from her (Stun first) and takes 2 turns off her Ult |
+| **Gentle Tin Giant** | Epic, Water, Tank | 100%, 50% Attack Down | Taunt and Brace for 2 turns, Shield of 10% of max HP | Whole team: Shield of 15% of his max HP, Defense Up | Knockback → 60%, Knockdown | **Nobody Home:** once per battle survives a lethal turn at 1 HP, gains a Shield of 25% of max HP and Taunts for 2 turns |
+| **Bamboo Muzzle Demon** | Rare, Dark, Support | 100%, Knockdown | 140%, Burn, Attack Up (20%) on all allies | 130% to all, Burn, High Float | Low Float → 80%, Knockdown | **Warm Heart:** once per round, Burning an enemy gives the lowest-HP ally a Shield of 8% of her max HP |
+| **Hairpin Healer** | Rare, Wind, Healer | 120%, Low Float | Lowest-HP ally: heals 200%, removes 1 debuff, Shield of 80% | Heals all allies 150%, Defense Up | High Float → 80%, Low Float | **Little Helpers:** every ally starts with a Shield of 15% of her max HP |
+
+**New links in the chase graph.** Knockdown → High Float (Spiky Gold Warrior, Drowsy Elf Mage) and Knockdown → Low Float (Shield Only Hero, Butterfly Physician) put a target back in the air: until now a downed one could only be blasted away. Knockback → High Float, Knockback → Knockdown, Knockback → Knockback and High Float → Low Float are new too.
+
+**Teams they make possible**
+
+| Team | Why it works |
+|---|---|
+| **Come and hit me:** Shield Only Hero, Azure Slime King, Lightning Avenger | Taunt sends every attack into a Counterattack that Burns; Lightning Avenger always Stuns Burning targets; the Slime King's Shields pile up on whoever is weakest |
+| **One more boom:** One Boom Wizard, Lotus Sage or Jade Empress | A healer who acts before her next turn removes the Stun, so the biggest Ult has no price |
+| **Shh:** Drowsy Elf Mage, any team built on its Ults | Each round with a Silence brings everyone's Ult closer |
+| **The right dose:** Butterfly Physician, Venom Shade, Copy Eye Sensei | Poison heals, stacks and counts as one more debuff for the Sensei |
+| **Shield breakers:** Bargain Day Hero | The answer to Shield teams and to the Arena's opening Shield |
+
+**Super Armor:** Limitless Frost and Sand Gourd Guardian, 2 of 26. No more until the roster passes 30, and never with Taunt.
+
+### 3.8 Balance
+
+Measured with `lune run tools/sim_matrix [battles] [level] [all]`: random teams on Auto at level 1. `all` adds the upcoming units. Targets for how often a unit's team wins: Rare 40–50%, Epic 45–55%, Legendary 50–60%, Mythic 56–65%, and no two neighbours above about 78%. All units are inside, in both pools. The strongest pair of the future is Limitless Frost before Spiky Gold Warrior, at 78%: check it again before releasing the Warrior.
+
+The starters also carry the story, so a buff for Gale Ronin or Iron Monk makes every chapter easier: run `lune run tests/run meta/stages` after touching them. Iron Monk is tuned with his chase, which the starter team can't set off.
 
 ---
 
@@ -129,7 +172,7 @@ Two crews, in `Data/Mobs.luau` and `Data/MobMoves.luau`. They have an Attack onl
 
 ## 5. Open Questions
 
-- [ ] How should **Copy Eye Sensei** ("copies the last enemy combo state") behave deterministically in `BattleSim` if no enemy combo state has occurred yet?
+- [x] ~~How should **Copy Eye Sensei** copy a combo state that hasn't happened yet?~~ He doesn't: he can chase any launch instead.
 - [ ] Should Rare units be promoted to high usability in mid-game via Awakening (so free pulls never feel like "empty results" under Roblox's paid-random-item no-empty-result rule)?
 - [ ] Exact roster count for Phase 2 Public Test (12 units?) vs. Phase 3 Full Launch (18–20 units?).
 

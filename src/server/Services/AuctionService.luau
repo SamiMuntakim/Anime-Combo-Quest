@@ -31,7 +31,6 @@ type Trader = {
 	busy: boolean,
 	sweptAt: number,
 	open: boolean, -- something is half done
-	own: RateLimiter.Limiter,
 }
 
 local IS_STUDIO = RunService:IsStudio()
@@ -54,7 +53,7 @@ local traders: { [Player]: Trader } = {}
 local shelves: { [string]: { cards: { Card }?, readAt: number } } = {} -- "<shelf>/CHEAP" or "/DEAR"
 local reading: { [string]: boolean } = {}
 local usual: { [string]: { percent: number?, readAt: number } } = {} -- by shelf
-local budget = RateLimiter.new()
+local budget = RateLimiter.new() -- of the server, and of each user id ("own/1")
 
 local function err(code: string): Result
 	return { ok = false, err = code }
@@ -65,20 +64,17 @@ local function now(): number
 end
 
 ---------------------------------------------------------------------------
--- Budget. Roblox allows each server 60 + 10 per player DataStore writes a
--- minute, saves included, and the whole game 1,000 + 100 per player MemoryStore
--- units, where every listing read is one.
+-- Budget. Roblox allows each server 60 + 40 per player DataStore writes a minute
+-- and the whole game 300 + 20 per player, saves included, and the whole game
+-- 1,000 + 120 per player MemoryStore units, where every listing read is one.
 ---------------------------------------------------------------------------
 
 -- A listing or a purchase is about five writes from start to end, so only the
 -- start is ever refused: what has begun is always finished.
 -- Each player has a share of their own, so nobody can use it all up.
-local function mayStart(trader: Trader): boolean
-	if not RateLimiter.take(trader.own, "start", OWN_STARTS, os.clock()) then
-		return false
-	end
+local function mayStart(userId: number): boolean
 	local rate = (6 + 2 * #Players:GetPlayers()) / 60
-	return RateLimiter.take(budget, "start", { rate = rate, burst = 10 }, os.clock())
+	return RateLimiter.takeBoth(budget, `own/{userId}`, OWN_STARTS, "start", { rate = rate, burst = 10 }, os.clock())
 end
 
 local function mayReadShelf(): boolean
@@ -202,7 +198,10 @@ local function readShelf(key: string, shelf: string, dearest: boolean)
 	if ok then
 		local fresh: { Card } = {}
 		for _, row in rows do
-			table.insert(fresh, AuctionIndex.unpack(shelf, row.key, row.sortKey, row.value))
+			local card = AuctionIndex.unpack(shelf, row.key, row.sortKey, row.value)
+			if AuctionIndex.known(card) then
+				table.insert(fresh, card)
+			end
 		end
 		cards = fresh
 	end
@@ -234,7 +233,7 @@ local function sold(record: Record)
 	end, 1)
 end
 
-local function ioFor(player: Player, trader: Trader): AuctionFlow.Io
+local function ioFor(player: Player): AuctionFlow.Io
 	return {
 		userId = player.UserId,
 		name = player.DisplayName,
@@ -258,7 +257,7 @@ local function ioFor(player: Player, trader: Trader): AuctionFlow.Io
 			return update(LISTINGS, listingId, change, ATTEMPTS)
 		end,
 		mayStart = function()
-			return mayStart(trader)
+			return mayStart(player.UserId)
 		end,
 		shelve = shelve,
 		unshelve = unshelve,
@@ -285,7 +284,7 @@ local function alone(player: Player, run: (AuctionFlow.Io, Trader) -> Result): R
 		task.wait()
 	end
 	trader.busy = true
-	local ok, result = xpcall(run, debug.traceback, ioFor(player, trader), trader)
+	local ok, result = xpcall(run, debug.traceback, ioFor(player), trader)
 	trader.busy = false
 	if not ok then
 		warn(`[AuctionService] {result}`)
@@ -371,7 +370,7 @@ function AuctionService.price(player: Player, kind: string, id: string): Result
 		return err("FEATURE_OFF")
 	end
 	local filter = { kind = kind, rarity = "", unit = "", slot = "", quality = "" }
-	local shelf = `{kind}:{id}`
+	local shelf = Data.shelf({ kind = kind, id = id, paid = false } :: any) -- a set piece shares one
 	if not table.find(AuctionIndex.shelves(filter), shelf) then
 		return err("BAD_ARGS")
 	end
@@ -466,7 +465,7 @@ local function welcome(player: Player)
 	if player.Parent ~= Players then
 		return
 	end
-	traders[player] = { busy = false, sweptAt = os.clock(), open = false, own = RateLimiter.new() }
+	traders[player] = { busy = false, sweptAt = os.clock(), open = false }
 	if hasBusiness(player) then
 		sweep(player)
 	end

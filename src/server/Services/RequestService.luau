@@ -165,7 +165,10 @@ function RequestService.start()
 	Players.PlayerRemoving:Connect(function(player)
 		callers[player] = nil
 	end)
-	Remotes.request.OnServerInvoke = handle
+	Remotes.request.OnServerInvoke = function(player: Player, name: any, args: any): (Result, number)
+		local result = handle(player, name, args)
+		return result, SessionService.syncs(player)
+	end
 end
 
 return RequestService

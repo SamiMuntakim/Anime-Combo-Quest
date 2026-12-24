@@ -32,13 +32,26 @@ export type CounterId =
 	| "REPEAT_WINS" -- of a stage or wave won before
 	| "RAIDS_WON"
 	| "RAIDS_TOGETHER" -- won with at least one other player
+	| "TRIALS_SOLVED" -- different Combo Trials
+	| "TRIAL_WINS" -- also of one solved before
+	| "MARGINS_WON" -- runs of The Margins, won to the end
+	| "HERO_STORIES" -- different Hero Stories won to the end
+	-- Story, waves and event stages only:
+	| "FLAWLESS_WINS" -- nobody knocked out
+	| "QUICK_WINS" -- within QUICK_ROUNDS
+	| "BIG_COMBO_WINS" -- with a combo of BIG_COMBO hits
+	| "BOSS_WINS" -- of a stage with a boss
+	| "EVENT_WINS" -- on the event road
 
 export type Scope = "life" | "day" | "week" | "event" | "season"
 
 -- Counters that keep the best value instead of adding up.
 local MAX: { [string]: boolean } = { MAX_COMBO_REACHED = true, BEST_WAVE = true, UNITS_OWNED = true, PETS_FOUND = true }
 
-local Counters = {}
+local Counters = {
+	QUICK_ROUNDS = 5,
+	BIG_COMBO = 10,
+}
 
 Counters.MAX = table.freeze(MAX)
 

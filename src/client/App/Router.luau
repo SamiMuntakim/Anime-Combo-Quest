@@ -9,6 +9,7 @@ local Props = require("../UI/Props")
 local Scope = require("../UI/Scope")
 local Screens = require("../Screens")
 local Signal = require("./Signal")
+local Sprites = require("../Battle/Sprites")
 
 local Router = {}
 
@@ -38,6 +39,11 @@ local function close()
 		old.scope:clean()
 		old.built.destroy()
 		old.frame:Destroy()
+		-- Nothing of the old screen is left and nothing of the next is there yet.
+		local gui = (layer :: Frame):FindFirstAncestorWhichIsA("ScreenGui")
+		if gui then
+			Sprites.sweep(gui)
+		end
 	end
 end
 
@@ -75,7 +81,9 @@ local function show(entry: Entry, forward: boolean)
 	local screen = Screens.get(entry.id)
 	local scope = Scope.new()
 	local frame = Kit.group(parent, { Name = entry.id, Size = UDim2.fromScale(1, 1) })
-	Kit.backdrop(frame, screen.backdrop or "QUIET")
+	if screen.backdrop ~= "NONE" then
+		Kit.backdrop(frame, screen.backdrop or "QUIET")
+	end
 	local top = 0
 	if screen.header ~= false then
 		top = HEADER
@@ -121,6 +129,10 @@ function Router.replace(id: string, params: { [string]: any }?): boolean
 		return false
 	end
 	table.remove(history)
+	-- Stages, a battle, and on to Stages: back must not show the same screen twice.
+	while #history > 0 and history[#history].id == id do
+		table.remove(history)
+	end
 	return Router.open(id, params)
 end
 

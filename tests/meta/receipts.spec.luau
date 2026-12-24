@@ -5,10 +5,10 @@ local Receipts = require("../../src/server/Lib/Receipts")
 
 return function(t)
 	-- A pretend Roblox. `fail[step]` is how many times that step still fails.
-	local function world(intent: Receipts.Intent?)
+	local function world(gift: Receipts.Gift?)
 		local w = {
 			record = nil :: Receipts.Record?,
-			intent = intent,
+			gifts = (if gift then { gift } else {}) :: Receipts.Gifts,
 			grants = 0, -- times the profile really changed
 			sent = {} :: { [number]: number },
 			refunds = 0,
@@ -50,12 +50,16 @@ return function(t)
 				w.record = change(w.record)
 				return w.record
 			end,
-			readIntent = function()
-				local ok = works("intent")
-				return ok, if ok then w.intent else nil
+			claimGift = function()
+				if not works("claim") then
+					return false, nil
+				end
+				local new, mine = Receipts.claim(w.gifts, "p1")
+				w.gifts = new or w.gifts
+				return true, mine
 			end,
-			clearIntent = function()
-				w.intent = Receipts.closeIntent(w.intent)
+			settleGift = function()
+				w.gifts = Receipts.settle(w.gifts, "p1") or w.gifts
 			end,
 			grant = function()
 				return add("grant")
@@ -82,7 +86,7 @@ return function(t)
 
 	local SKIN: Receipts.Purchase = { buyerId = 1, skuId = "S", itemSku = "S", isGift = false, robux = 49 }
 	local GIFT: Receipts.Purchase = { buyerId = 1, skuId = "GIFT_S", itemSku = "S", isGift = true, robux = 49 }
-	local INTENT: Receipts.Intent = { friendId = 2, fromName = "Mika", at = 50 }
+	local INTENT: Receipts.Gift = { id = "a", friendId = 2, fromName = "Mika", at = 50, paid = false }
 
 	t.describe("Receipts", function()
 		t.it("grants once and says so again for a repeated receipt", function()
@@ -123,17 +127,20 @@ return function(t)
 		end)
 
 		t.it("a gift reaches the same friend through any single failure", function()
-			for _, step in { "read", "intent", "write", "grant", "save", "send" } do
+			for _, step in { "read", "claim", "write", "grant", "save", "send" } do
 				local w, io = world(INTENT)
 				w.fail[step] = 1
 				t.expect((Receipts.process(GIFT, io))).toBe("RETRY")
-				if w.record then -- the buyer already started a gift for someone else
-					w.intent = { friendId = 3, fromName = "Mika", at = 60 }
+				-- The buyer starts the same gift for someone else, before or after a claim.
+				local claimed = step ~= "read" and step ~= "claim"
+				if claimed then
+					w.gifts = Receipts.open(w.gifts, "b", 3, "Mika", 60) :: any
 				end
 				t.expect((Receipts.process(GIFT, io))).toBe("GRANTED")
 				t.expect(w.sent).toEqual({ [2] = 1 })
 				t.expect(w.grants).toBe(1)
 				t.expect((w.record :: any).friendId).toBe(2)
+				t.expect(#w.gifts).toBe(if claimed then 1 else 0) -- the other one is still open
 			end
 		end)
 
@@ -164,11 +171,43 @@ return function(t)
 			t.expect(w.sent).toEqual({})
 		end)
 
-		t.it("opens one gift checkout at a time", function()
-			t.expect(Receipts.canOpenIntent(nil, 2, 60)).toBe(true)
-			t.expect(Receipts.canOpenIntent(INTENT, 2, 60)).toBe(true)
-			t.expect(Receipts.canOpenIntent(INTENT, 3, 60)).toBe(false)
-			t.expect(Receipts.canOpenIntent(INTENT, 3, 50 + 3600)).toBe(true)
+		t.it("a gift refunded before its receipt arrived isn't open anymore", function()
+			local w, io = world(INTENT)
+			w.record = Receipts.refunded(nil, 1, 10)
+			t.expect((Receipts.process(GIFT, io))).toBe("GRANTED")
+			t.expect(w.gifts).toEqual({})
+			t.expect(w.grants).toBe(0)
+		end)
+
+		t.it("every friend gets theirs, however late and in whatever order the receipts come", function()
+			local DAY = 86400
+			local gifts: any = Receipts.open(nil, "a", 2, "Mika", 0)
+			gifts = Receipts.open(gifts, "b", 3, "Mika", DAY)
+			gifts = Receipts.markPaid(gifts, "b")
+			gifts = Receipts.open(gifts, "c", 4, "Mika", 2 * DAY)
+			gifts = Receipts.cancel(gifts, "c")
+			local friends = {}
+			for _, purchase in { "late", "new", "extra" } do
+				local new, gift = Receipts.claim(gifts, purchase)
+				gifts = new or gifts
+				table.insert(friends, if gift then gift.friendId else 0)
+			end
+			t.expect(friends).toEqual({ 3, 2, 0 })
+		end)
+
+		t.it("a write that runs twice changes nothing the second time", function()
+			local once: any = Receipts.open(nil, "a", 2, "Mika", 0)
+			t.expect(Receipts.open(once, "a", 2, "Mika", 0)).toBe(nil)
+			local two: any = Receipts.open(once, "b", 2, "Mika", 0)
+			local claimed: any, gift: any = Receipts.claim(two, "p")
+			local again, same = Receipts.claim(claimed, "p")
+			t.expect(again).toBe(nil)
+			t.expect((same :: any).id).toBe(gift.id)
+			t.expect(Receipts.cancel(claimed, gift.id)).toBe(nil) -- a payment has it
+			local left: any = Receipts.settle(claimed, "p")
+			t.expect(#left).toBe(1)
+			t.expect(Receipts.settle(left, "p")).toBe(nil)
+			t.expect(#(Receipts.open(left, "z", 5, "Mika", 8 * 86400) :: any)).toBe(1) -- never paid, long ago
 		end)
 
 		t.it("lets gifts go only to an equal or cheaper region", function()

@@ -2,6 +2,7 @@
 -- Raids on the real server scripts: parties, the shared boss, lost connections,
 -- payment, and people who try things.
 
+local Ftue = require("../../src/shared/Meta/Domains/Ftue")
 local task = require("@lune/task")
 
 local Autoplay = require("../lib/Autoplay")
@@ -9,6 +10,8 @@ local FakeServer = require("../lib/FakeServer")
 local Fixtures = require("../lib/MetaFixtures")
 local Ledger = require("../../src/shared/Meta/Ledger")
 local Raids = require("../../src/shared/Data/Raids")
+
+local OPENS = Ftue.opensAt("RAIDS") :: string -- the stage that opens them
 
 local MODULES = {
 	["Services/CommerceService"] = { start = function() end } :: any,
@@ -28,7 +31,7 @@ local function seed(cloud: any, userId: number, level: number?, edit: ((any) -> 
 	local ctx = Fixtures.ctx()
 	local data: any = Fixtures.profile(ctx)
 	data.ftue.step = "DONE"
-	data.story.stars["s2-10"] = 1
+	data.story.stars[OPENS] = 1
 	for _, id in { "gale_ronin", "flame_fist", "venom_shade", "lotus_sage" } do
 		Ledger.addUnit(data, ctx, id, "summon")
 	end
@@ -249,7 +252,7 @@ return function(t)
 			local cloud = FakeServer.cloud()
 			for userId = 1, 6 do
 				seed(cloud, userId, nil, function(data)
-					data.story.stars["s2-10"] = if userId == 6 then nil else 1
+					data.story.stars[OPENS] = if userId == 6 then nil else 1
 				end)
 			end
 			local server = start(cloud)
@@ -313,6 +316,19 @@ return function(t)
 			pass(server, 10)
 			t.expect(profile(server, a).raid.done).toBe(0)
 			t.expect(server.request(a, "Raid.settle", { raidId = "x" }).err).toBe("UNKNOWN_ACTION")
+		end)
+
+		t.it("lets only players far enough open Ultra, and anyone in a party join it", function()
+			local cloud = FakeServer.cloud()
+			seed(cloud, 1)
+			seed(cloud, 2, nil, function(data)
+				data.story.stars[Ftue.opensAt("RAID_ULTRA") :: string] = 1
+			end)
+			local server = start(cloud)
+			local a, b = enter(server, 1), enter(server, 2)
+			t.expect(ask(server, a, "Raid.create", { difficulty = "ULTRA" })).toBe("RAID_ULTRA_LOCKED")
+			t.expect(ask(server, b, "Raid.create", { difficulty = "ULTRA" })).toBe(nil)
+			t.expect(ask(server, a, "Raid.join", { raidId = live(a).lobbies[1].id })).toBe(nil)
 		end)
 
 		t.it("is closed when the flag is off", function()

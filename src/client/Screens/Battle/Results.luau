@@ -10,6 +10,7 @@ local Kit = require("../../UI")
 local Store = require("../../App/Store")
 local Text = require("../../App/Text")
 local Tips = require("./Tips")
+local Unlocks = require("../../App/Unlocks")
 
 local StageData = require(ReplicatedStorage.Shared.Data.Stages)
 local Units = require(ReplicatedStorage.Shared.Data.Units)
@@ -20,6 +21,7 @@ export type View = {
 	stage: StageData.StageDef?, -- nil in a mode's battle (Battle/Modes)
 	title: string, -- the stage's
 	won: boolean,
+	plain: boolean?, -- no best combo and chases
 	headline: string?, -- a mode's own word for how it went, always in gold
 	stats: BattleStats.BattleStats,
 	team: { { id: string, unitId: string, skin: string? } }, -- id: "A1"
@@ -50,6 +52,7 @@ export type Results = {
 	trouble: (text: string, choices: { Choice }) -> (),
 	countdown: (seconds: number, done: () -> ()) -> () -> (), -- shown on the main button; returns stop
 	tip: (tip: Tips.Tip, onPress: () -> ()) -> (),
+	news: (item: Unlocks.Item, onPress: () -> ()) -> (), -- what this win opened
 }
 
 local Results = {}
@@ -482,6 +485,9 @@ function Results.open(parent: Frame, view: View): Results
 				rewards(column, data, y)
 				y += 156
 			end
+			if view.plain then
+				return
+			end
 			local facts = row(column, y)
 			Kit.pill(facts, {
 				Name = "Combo",
@@ -574,6 +580,42 @@ function Results.open(parent: Frame, view: View): Results
 			return function()
 				stopped = true
 			end
+		end,
+		news = function(item, onPress)
+			local panel = Kit.panel(column, {
+				Name = "News",
+				tone = item.tone,
+				edge = Theme.GOLD,
+				Position = UDim2.fromOffset(RIGHT, 366),
+				Size = UDim2.fromOffset(WIDE, 66),
+			})
+			Kit.icon(panel, item.icon, { Position = UDim2.fromOffset(10, 9), Size = UDim2.fromOffset(48, 48) })
+			Kit.heading(panel, `NEW: {string.upper(item.name)}`, {
+				Name = "What",
+				Position = UDim2.fromOffset(68, 8),
+				Size = UDim2.new(1, -206, 0, 24),
+				TextXAlignment = Enum.TextXAlignment.Left,
+				fit = true,
+			})
+			Kit.body(panel, item.text, {
+				Name = "Text",
+				Position = UDim2.fromOffset(68, 34),
+				Size = UDim2.new(1, -206, 0, 24),
+				TextSize = Theme.NOTE,
+				fit = true,
+			})
+			Kit.button(panel, {
+				Name = "ShowMe",
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -10, 0.5, 0),
+				Size = UDim2.fromOffset(120, 46),
+				text = "SHOW ME",
+				textSize = Theme.SMALL,
+				kind = "quiet",
+				onPress = onPress,
+			})
+			Kit.Motion.slide(panel, 560, 0, 0.35)
+			Kit.Sound.reward()
 		end,
 		tip = function(tip, onPress)
 			local panel = Kit.panel(column, {

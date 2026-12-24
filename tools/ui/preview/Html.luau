@@ -151,7 +151,14 @@ local function imageCss(node: any, box: Instances.Box): string?
 	return css .. "background-size:100% 100%;"
 end
 
-local function lineHtml(line: TextLayout.Line, font: string, scale: number, plain: boolean): string
+-- The first `count` letters of `text`, and the rest.
+local function cut(text: string, count: number): (string, string)
+	local at = if count <= 0 then 1 elseif count >= (utf8.len(text) or #text) then nil else utf8.offset(text, count + 1)
+	return if at then string.sub(text, 1, at - 1) else text, if at then string.sub(text, at) else ""
+end
+
+-- `shown`: how many letters are visible (MaxVisibleGraphemes); the others keep their place.
+local function lineHtml(line: TextLayout.Line, font: string, scale: number, plain: boolean, shown: number): string
 	local parts = {}
 	for _, run in line.runs do
 		local css = ""
@@ -167,7 +174,13 @@ local function lineHtml(line: TextLayout.Line, font: string, scale: number, plai
 		if run.italic then
 			css ..= "font-style:italic;"
 		end
-		table.insert(parts, if css == "" then escape(run.text) else `<span style="{css}">{escape(run.text)}</span>`)
+		local seen, hidden = cut(run.text, shown)
+		shown -= utf8.len(run.text) or #run.text
+		local html = escape(seen)
+		if hidden ~= "" then
+			html ..= `<span style="visibility:hidden">{escape(hidden)}</span>`
+		end
+		table.insert(parts, if css == "" then html else `<span style="{css}">{html}</span>`)
 	end
 	return table.concat(parts)
 end
@@ -209,6 +222,7 @@ local function textHtml(node: any, box: Instances.Box, out: { string })
 	)}px;font-family:'{font}';font-size:{n(size / FontMetrics[font].line)}px;text-align:{string.lower(alignX)};{clip}`
 
 	local function draw(css: string, plain: boolean)
+		local shown = if node.MaxVisibleGraphemes < 0 then math.huge else node.MaxVisibleGraphemes
 		for i, line in lines do
 			-- Centre wide lines by hand: CSS pushes overflowing text to the right.
 			local shift = ""
@@ -219,8 +233,18 @@ local function textHtml(node: any, box: Instances.Box, out: { string })
 			end
 			table.insert(
 				out,
-				`<div style="{base}top:{n(y + (i - 1) * pitch)}px;{shift}{css}">{lineHtml(line, font, box.scale, plain)}</div>`
+				`<div style="{base}top:{n(y + (i - 1) * pitch)}px;{shift}{css}">{lineHtml(
+					line,
+					font,
+					box.scale,
+					plain,
+					shown
+				)}</div>`
 			)
+			for _, run in line.runs do
+				shown -= utf8.len(run.text) or #run.text
+			end
+			shown -= 1 -- the space where the line broke
 		end
 	end
 	if node.TextStrokeTransparency < 1 then

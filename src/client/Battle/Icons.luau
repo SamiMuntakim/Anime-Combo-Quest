@@ -88,6 +88,16 @@ end
 
 type Portrait = { x: number, y: number, size: number, faceX: number, faceY: number, faceSize: number? }
 
+local function headOf(defId: string, skin: Sprites.Skin?): (Sprites.Head?, Portrait?)
+	local at = (IconData.portraits :: { [string]: Portrait })[Manifests.sheetOf(defId)]
+	return if at then Sprites.head(defId, { x = at.x, y = at.y, size = at.size }, skin) else nil, at
+end
+
+-- Draws a unit's head before it is needed.
+function Icons.load(defId: string)
+	headOf(defId)
+end
+
 local function setHead(
 	label: ImageLabel,
 	defId: string,
@@ -96,8 +106,7 @@ local function setHead(
 	close: boolean,
 	skin: Sprites.Skin?
 )
-	local at = (IconData.portraits :: { [string]: Portrait })[Manifests.sheetOf(defId)]
-	local head = if at then Sprites.head(defId, { x = at.x, y = at.y, size = at.size }, skin) else nil
+	local head, at = headOf(defId, skin)
 	if not at or not head then
 		Icons.setGlyph(label, element)
 		return

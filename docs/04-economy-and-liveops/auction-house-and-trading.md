@@ -51,7 +51,7 @@ Numbers are in `src/shared/Data/Auction.luau`, player rules in `src/shared/Meta/
 | Price range | 50% to 300% of the item's worth |
 | Worth | Legendary copy 10,000, Mythic copy 40,000, gear 150 / 500 / 1,500 by quality plus its upgrades |
 | Suggested price | the middle of the last 20 sales, or the worth with fewer than 3 sales |
-| Who may trade | stage 2-10 cleared and 5 days played. Newer players may look |
+| Who may trade | stage 4-4 cleared and 5 days played. Newer players may look |
 | Each day | 10 listings, 10 purchases, 2 purchases from the same seller |
 | Asked twice | 20,000 Gold or more, half of the player's Gold, or no use to their team |
 

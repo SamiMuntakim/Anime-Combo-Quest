@@ -331,10 +331,15 @@ function Button.dot(parent: Instance, props: Props.Props): Frame
 	shine.ZIndex = 2
 	shine.Parent = dot
 	dot.Parent = parent
+	local shown = -1
 	Motion.loop(dot, function(t)
 		-- A small hop every couple of seconds.
 		local beat = t % 2.4
 		local lift = if beat < 0.3 then math.sin(beat / 0.3 * math.pi) * 4 else 0
+		if lift == shown then
+			return
+		end
+		shown = lift
 		for _, bar in dot:GetChildren() do
 			local frame = bar :: Frame
 			if frame ~= shine then

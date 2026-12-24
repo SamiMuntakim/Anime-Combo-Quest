@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BattleTheme = require("../../Battle/Theme")
+local Guide = require("../Codex/Guide")
 local Kit = require("../../UI")
 local Store = require("../../App/Store")
 
@@ -86,10 +87,21 @@ function ChainStrip.draw(parent: Frame, slots: { string }, onWanted: (state: str
 			{
 				Name = "Hint",
 				Position = UDim2.fromOffset(16, 46),
-				Size = UDim2.new(1, -32, 0, 50),
+				Size = UDim2.new(1, -88, 0, 50),
 				TextYAlignment = Enum.TextYAlignment.Top,
 			}
 		)
+		Kit.button(card, {
+			Name = "HowChases",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -14, 0.5, 0),
+			Size = UDim2.fromOffset(44, 44),
+			icon = "INFO",
+			kind = "secondary",
+			onPress = function()
+				Guide.window("CHASES")
+			end,
+		})
 		return 0
 	end
 

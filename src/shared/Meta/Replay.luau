@@ -6,6 +6,7 @@
 -- order. Auto turns are in there too: the client sends what Auto picked.
 
 local BattleSim = require("../BattleSim")
+local Errands = require("./Errands")
 local Protocol = require("../Net/Protocol")
 
 export type Outcome = {
@@ -16,7 +17,9 @@ export type Outcome = {
 	alliesLost: number,
 	rounds: number,
 	turns: number,
-	damage: number, -- HP the enemy team is down by at the end, healing counted
+	damage: number, -- HP the enemy team (in raids: the boss) is down by at the end, healing counted
+	hp: { number }, -- by slot of the player's team: the share of max HP left, 0 for fallen
+	links: { string }, -- who of the player's team chased whose hit (Meta/Errands.link), each once
 	minSeconds: number, -- a real client can't play it back faster than this
 }
 export type Input = { slot: string, targetId: string? }
@@ -52,10 +55,11 @@ local function isPlayer(unitId: string): boolean
 	return string.sub(unitId, 1, 1) == "A"
 end
 
-local function enemyHp(state: BattleSim.BattleState): number
+-- A raid boss may have a helper, whose HP is nobody's business but its own.
+local function enemyHp(state: BattleSim.BattleState, bossOnly: boolean): number
 	local total = 0
-	for _, id in state.sides.B do
-		total += state.units[id].hp
+	for slot, id in state.sides.B do
+		total += if bossOnly and slot > 1 then 0 else state.units[id].hp
 	end
 	return total
 end
@@ -65,7 +69,10 @@ local function play(ticket: Protocol.BattleTicket, inputs: { any }): Outcome | F
 	options.manual = { A = true }
 	local state = BattleSim.new(ticket.teamA, ticket.teamB, ticket.seed, options)
 	local maxCombo, chases, used = 0, 0, 0
-	local before = enemyHp(state)
+	local links: { string } = {}
+	local last = "" -- the unit whose hit is chased next
+	local raid = ticket.mode ~= nil and ticket.mode.kind == "RAID"
+	local before = enemyHp(state, raid)
 	local awaiting: BattleSim.Awaiting? = nil
 	-- Always ends: the sim stops at its round limit, and a waiting turn either
 	-- gets a legal input or returns.
@@ -84,9 +91,16 @@ local function play(ticket: Protocol.BattleTicket, inputs: { any }): Outcome | F
 		local events
 		events, awaiting = BattleSim.step(state, input)
 		for _, e in events do
-			if e.type == "CHASE_TRIGGERED" and isPlayer(e.chaser) then
+			if e.type == "ACTION_CAST" then
+				last = e.caster
+			elseif e.type == "CHASE_TRIGGERED" and isPlayer(e.chaser) then
 				chases += 1
 				maxCombo = math.max(maxCombo, e.comboCount)
+				local link = Errands.link(state.units[last].defId, state.units[e.chaser].defId)
+				if not table.find(links, link) then
+					table.insert(links, link)
+				end
+				last = e.chaser
 			end
 		end
 	end
@@ -94,8 +108,11 @@ local function play(ticket: Protocol.BattleTicket, inputs: { any }): Outcome | F
 		return { ok = false, err = "EXTRA_INPUT" }
 	end
 	local alliesLost = 0
-	for _, id in state.sides.A do
-		if not state.units[id].alive then
+	local hp = {}
+	for slot, id in state.sides.A do
+		local unit = state.units[id]
+		hp[slot] = if unit.alive then unit.hp / unit.maxHp else 0
+		if not unit.alive then
 			alliesLost += 1
 		end
 	end
@@ -107,7 +124,9 @@ local function play(ticket: Protocol.BattleTicket, inputs: { any }): Outcome | F
 		alliesLost = alliesLost,
 		rounds = state.round,
 		turns = state.turnCount,
-		damage = before - enemyHp(state),
+		damage = before - enemyHp(state, raid),
+		hp = hp,
+		links = links,
 		minSeconds = state.turnCount * Replay.MIN_SECONDS_PER_TURN,
 	}
 end

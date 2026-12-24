@@ -3,11 +3,13 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Screens = require("../Screens")
 local Store = require("./Store")
 
 local Auction = require(ReplicatedStorage.Shared.Meta.Domains.Auction)
 local Banners = require(ReplicatedStorage.Shared.Data.Banners)
 local CheckIn = require(ReplicatedStorage.Shared.Meta.Domains.CheckIn)
+local Codex = require(ReplicatedStorage.Shared.Meta.Domains.Codex)
 local Events = require(ReplicatedStorage.Shared.Meta.Domains.Events)
 local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
 local Pets = require(ReplicatedStorage.Shared.Meta.Domains.Pets)
@@ -15,9 +17,14 @@ local Quests = require(ReplicatedStorage.Shared.Meta.Domains.Quests)
 local Season = require(ReplicatedStorage.Shared.Meta.Domains.Season)
 local StageData = require(ReplicatedStorage.Shared.Data.Stages)
 local Stages = require(ReplicatedStorage.Shared.Meta.Domains.Stages)
+local Teams = require(ReplicatedStorage.Shared.Meta.Domains.Teams)
+local Town = require(ReplicatedStorage.Shared.Meta.Domains.Town)
 local Upgrades = require(ReplicatedStorage.Shared.Meta.Upgrades)
 
 local Ready = {}
+
+-- What the hub's Modes button stands for, so it wears their dots.
+local MODES = { "Event", "Arena", "Raid", "Codex" }
 
 local function any(tasks: { any }): boolean
 	for _, view in tasks do
@@ -36,6 +43,7 @@ local CHECKS: { [string]: (p: any, ctx: any) -> boolean } = {
 			or any(view.achievements)
 			or view.daily.track.ready
 			or view.weekly.track.ready
+			or Town.ready(p, ctx)
 	end,
 	CheckIn = function(p, ctx)
 		local view = CheckIn.view(p, ctx)
@@ -59,6 +67,7 @@ local CHECKS: { [string]: (p: any, ctx: any) -> boolean } = {
 	Arena = function(p)
 		return p.arena.unseen > 0 -- someone fought the defence team
 	end,
+	Codex = Codex.ready,
 	Raid = function(_, ctx)
 		local room = Store.raid.room
 		if not room then
@@ -68,6 +77,14 @@ local CHECKS: { [string]: (p: any, ctx: any) -> boolean } = {
 	end,
 	Auction = function(p, ctx)
 		return Auction.waiting(p, ctx.now)
+	end,
+	Modes = function()
+		for _, id in MODES do
+			if Screens.canOpen(id) and Ready.check(id) then
+				return true
+			end
+		end
+		return false
 	end,
 	Inbox = function(p)
 		for _, item in p.commerce.inbox do
@@ -98,9 +115,9 @@ local CHECKS: { [string]: (p: any, ctx: any) -> boolean } = {
 		if not Ftue.unlocked(p, "AWAKEN") then
 			return false
 		end
-		for unitId in p.roster do
-			local cost = Upgrades.awakenCost(p.roster[unitId].awakening)
-			if cost and Upgrades.shortOf(p, cost) == nil then
+		-- Only the team's: with Shards saved up nearly every unit could be awakened.
+		for _, unitId in Teams.active(p).slots do
+			if p.roster[unitId] and Upgrades.canAwaken(p, unitId) then
 				return true
 			end
 		end

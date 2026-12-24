@@ -3,7 +3,7 @@
 -- each played twice so that both teams have the pet once. Prints how often the
 -- side with the pet wins (50% would be no help), and how much more damage its
 -- first act leads to in round 1.
---   lune run tools/pet_matrix [battles=4000] [petLevel=10] [unitLevel=10]
+--   lune run tools/pet_matrix [battles=4000] [petLevel=10] [unitLevel=10] [pet,pet,...]
 
 local process = require("@lune/process")
 
@@ -12,9 +12,11 @@ local Pets = require("../src/shared/Data/Pets")
 local Snapshot = require("../src/shared/Content/Snapshot")
 local Units = require("../src/shared/Data/Units")
 
+local SPREAD = 7919 -- small seeds all begin with a very small number, so any chance comes true
 local BATTLES = tonumber(process.args[1]) or 4000
 local PET_LEVEL = tonumber(process.args[2]) or Pets.MAX_LEVEL
 local UNIT_LEVEL = tonumber(process.args[3]) or 10
+local ONLY = if process.args[4] then string.split(process.args[4], ",") else Pets.order
 
 local function formation(rng: any): any
 	local pool, ids = table.clone(Units.roster), {}
@@ -33,7 +35,7 @@ local function play(pet: any): Tally
 	for seed = 1, BATTLES // 2 do
 		local a, b = formation(rng), formation(rng)
 		for _, side in { "A", "B" } :: { "A" | "B" } do
-			local state, log = BattleSim.run(a, b, seed, {
+			local state, log = BattleSim.run(a, b, seed * SPREAD, {
 				secondSideShield = BattleSim.Config.SECOND_SIDE_SHIELD,
 				pets = if pet then { [side] = pet } else nil,
 			})
@@ -62,7 +64,7 @@ print(`{BATTLES} battles each, pets at level {PET_LEVEL}, units at level {UNIT_L
 print(string.format("Round 1 damage without a pet: %.1f%% of the enemy team's HP", BASE.dealt / BATTLES * 100))
 print("")
 print("Pet              Wins     Bonus only   Act only   Round 1 damage from the act")
-for _, petId in Pets.order do
+for _, petId in ONLY do
 	local pet = Pets.snapshot(petId, PET_LEVEL)
 	local bonus, act = table.clone(pet), table.clone(pet)
 	bonus.start = { name = "", on = "ALLIES", effects = {} }

@@ -7,6 +7,7 @@ local Counters = require("../../src/shared/Meta/Counters")
 local Fixtures = require("../lib/MetaFixtures")
 local Meta = require("../../src/shared/Meta")
 local Table = require("../../src/shared/Meta/Table")
+local Units = require("../../src/shared/Data/Units")
 
 local function claim(p: any, ctx: any): any
 	return Meta.run(p, ctx, "CheckIn.claim", {}, true)
@@ -55,12 +56,15 @@ return function(t)
 			t.expect(choose("day2", "cherry_blossom_medic").err).toBe("NOT_REACHED")
 			t.expect(claim(p, ctx).data.choose).toBe("day2")
 			-- The ones still missing come first.
-			t.expect(CheckIn.view(p, ctx).pending[1].options).toEqual({
-				"tidebreaker",
-				"cherry_blossom_medic",
-				"orange_fox_ninja",
-				"crimson_crow",
-			})
+			local missing, owned = {}, {}
+			for _, unitId in Units.roster do
+				if Units.byId[unitId].rarity == "EPIC" then
+					table.insert(if p.roster[unitId] then owned else missing, unitId)
+				end
+			end
+			t.expect(#owned).toBe(2)
+			table.move(owned, 1, #owned, #missing + 1, missing)
+			t.expect(CheckIn.view(p, ctx).pending[1].options).toEqual(missing)
 			t.expect(choose("day2", nil).err).toBe("BAD_ARGS")
 			t.expect(choose("day2", "limitless_frost").err).toBe("NOT_OFFERED")
 			t.expect(choose("day2", "flame_fist").err).toBe("NOT_OFFERED") -- an engine-test unit
@@ -99,7 +103,7 @@ return function(t)
 			t.expect(CheckIn.view(p, ctx).pending[1].options[1]).toBe("flame_fist")
 		end)
 
-		t.it("repeats the 28-day cycle, paying resources once the cosmetics are owned", function()
+		t.it("starts a new 28-day cycle, paying resources once the cosmetics are owned", function()
 			local ctx = Fixtures.ctx()
 			local p = Fixtures.profile(ctx)
 			claimDays(p, ctx, 7 + 28)
@@ -110,6 +114,12 @@ return function(t)
 			t.expect(#view.calendar).toBe(28)
 			t.expect(view.calendar[1].day).toBe(36)
 			t.expect(view.calendar[1].next).toBe(true)
+			-- Two more cycles with looks of their own, then the last one over again.
+			for _, look in { "skin_orange_fox_ninja_silver", "skin_jade_empress_charcoal" } do
+				t.expect(p.cosmetics[look]).toBe(nil)
+				claimDays(p, ctx, 28)
+				t.expect(p.cosmetics[look] ~= nil).toBe(true)
+			end
 			claimDays(p, ctx, 6)
 			local gold = p.wallet.GOLD
 			claim(p, ctx)

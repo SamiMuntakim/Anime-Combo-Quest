@@ -4,7 +4,9 @@
 -- They live in ReplicatedStorage.Net, made by the server at boot.
 --
 -- Request(name, args) -> Types.Result
---   Any public Meta action ("Summon.pull"), or one of SERVER_REQUESTS.
+--   Any public Meta action ("Summon.pull"), or one of SERVER_REQUESTS. A second
+--   value is the `n` of the newest Sync by then: Roblox promises no order between
+--   the two, so App/Net waits for that Sync before it hands over the answer.
 -- Sync(message: Sync)
 --   Sent after every change. The first one is complete.
 -- Plaza(message: PlazaMessage), and from the client Plaza(what, value):
@@ -30,6 +32,7 @@ export type Session = {
 }
 
 export type Sync = {
+	n: number?, -- 1 for the player's first, then one more each time
 	full: boolean?, -- `sections` is the whole profile
 	sections: { [string]: any }?, -- changed top-level Profile sections
 	session: Session?,

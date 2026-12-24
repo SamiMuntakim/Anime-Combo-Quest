@@ -9,9 +9,13 @@
 
 local Arena = require("./State/Arena")
 local Auction = require("./State/Auction")
+local Codex = require("./State/Codex")
+local HeroStories = require("./State/HeroStories")
 local Hub = require("./State/Hub")
+local Margins = require("./State/Margins")
 local Pets = require("./State/Pets")
 local Raid = require("./State/Raid")
+local Trials = require("./State/Trials")
 
 export type Rarity = "RARE" | "EPIC" | "LEGENDARY" | "MYTHIC"
 export type ResourceId =
@@ -23,7 +27,7 @@ export type ResourceId =
 	| "AWAKEN_MAT"
 	| "GEAR_ORE"
 export type GearSlot = "WEAPON" | "CHARM"
-export type GearQuality = "COMMON" | "REFINED" | "MASTERWORK"
+export type GearQuality = "COMMON" | "REFINED" | "MASTERWORK" | "ASTRAL"
 export type StatId = "HP" | "ATK" | "DEF" | "CRIT_RATE" | "CRIT_DMG"
 export type CosmeticKind = "SKIN" | "FRAME" | "TITLE" | "AURA" | "TRAIL" | "FINISHER_SOUND" | "VICTORY_POSE"
 
@@ -41,7 +45,7 @@ export type Reward = {
 
 export type RosterUnit = {
 	level: number,
-	awakening: number, -- 0..3
+	awakening: number, -- 0..5
 	grade: number, -- 0..5, one per duplicate; a small stat bonus
 	weapon: string?, -- gear uid
 	charm: string?,
@@ -119,6 +123,7 @@ export type Settings = {
 	autoBattle: boolean,
 	skipSummonReveal: boolean,
 	refuseGifts: boolean,
+	storyScenes: boolean,
 }
 
 export type Profile = {
@@ -131,7 +136,8 @@ export type Profile = {
 	cosmetics: { [string]: Entitlement },
 	equipped: { [string]: string }, -- CosmeticKind -> cosmetic id (skins live on the unit)
 	teams: { active: number, presets: { TeamPreset }, showcase: string },
-	story: { stars: { [string]: number }, chests: { [string]: boolean } },
+	-- `scene`: how far the story has been told, see Domains/Story
+	story: { stars: { [string]: number }, chests: { [string]: boolean }, scene: number },
 	-- `run`: last wave won in the current run, 0 without one. `revives`: used in it.
 	-- `lost`: the wave that ended the last run, until a new one starts
 	-- `tries`: how often the next wave of the run was begun and not finished
@@ -168,8 +174,13 @@ export type Profile = {
 	raid: Raid.State,
 	auction: Auction.State,
 	hub: Hub.State,
+	trials: Trials.State,
+	heroStories: HeroStories.State,
+	codex: Codex.State,
+	margins: Margins.State,
 	settings: Settings,
-	ftue: { step: string, skipped: boolean },
+	-- `seen`: features (Domains/Ftue) the player has visited since they opened.
+	ftue: { step: string, skipped: boolean, seen: { [string]: boolean } },
 }
 
 -- One line of the economy / analytics log. The server forwards these.

@@ -1,0 +1,365 @@
+--!strict
+-- Chapter 9: a ruined castle under a black sun, full of knights who are bad at being
+-- gloomy. It is about lasting: enemies get up again, and healing is weak. Crease
+-- leaves after stage 9, so nobody may speak as CREASE after that.
+-- The plan of each stage: docs/worlds/eclipsekeep.md.
+
+return {
+	name = "Eclipse Keep",
+	repeats = { GOLD = 500, UNIT_XP = 215 },
+	intro = {
+		{ who = "CREASE", text = "Eclipse Keep! A black castle under a black sun. At least it isn't raining." },
+		{ who = "CREASE", text = "I can't stop thinking about that handwriting. Why do I know it so well?" },
+	},
+	stages = {
+		{
+			name = "The Long Drawbridge",
+			text = "Gloomy squires guard a very long bridge. Each fallen friend makes the rest hit harder.",
+			tint = { 225, 205, 205 },
+			enemies = {
+				{ id = "eclipse_squire", hp = 0.6 },
+				{ id = "eclipse_squire", hp = 1.05 },
+				{ id = "eclipse_squire", hp = 0.7 },
+			},
+			level = 65,
+			hp = 1.86,
+			atk = 3.21,
+			power = 9150,
+			star = { kind = "ROUNDS", value = 4 },
+			firstClear = { resources = { GOLD = 850, UNIT_XP = 350 } },
+			scenes = {
+				before = {
+					{
+						who = "eclipse_squire",
+						text = "Halt! Despair! Um. Was that gloomy enough? I practice every day.",
+					},
+					{ who = "CREASE", text = "Very gloomy! I would add a sigh." },
+					{
+						who = "eclipse_squire",
+						text = "Siiigh. Ooh, that IS good. Right! Nobody crosses our bridge!",
+						mood = "SHOUT",
+					},
+				},
+			},
+		},
+		{
+			name = "The Drafty Hall",
+			text = "Drafty the skeleton falls apart once, gets back up, and complains about the cold.",
+			tint = { 205, 215, 235 },
+			enemies = { "eclipse_bones", { id = "eclipse_squire", hp = 0.55 }, "eclipse_bones" },
+			level = 66,
+			hp = 0.72,
+			atk = 5.53,
+			power = 9250,
+			star = { kind = "CHASES", value = 3 },
+			firstClear = { resources = { GOLD = 850, UNIT_XP = 350, GEAR_ORE = 20 } },
+		},
+		{
+			name = "Crow Tower",
+			text = "Mope's crows love shiny things. They take away your Shields and your boosts!",
+			tint = { 215, 205, 235 },
+			enemies = { "eclipse_crow", { id = "eclipse_armor", hp = 0.5 }, "eclipse_crow" },
+			level = 66,
+			hp = 1.38,
+			atk = 2.92,
+			power = 9300,
+			star = { kind = "ROUNDS", value = 3 },
+			firstClear = { resources = { GOLD = 850, UNIT_XP = 350, AWAKEN_MAT = 10 } },
+		},
+		{
+			name = "Half a Sun",
+			text = "The black sun drinks the light. Healing is weaker, and candle arrows burn.",
+			tint = { 245, 205, 185 },
+			enemies = { "eclipse_knight", "eclipse_archer", "eclipse_bones", "eclipse_archer" },
+			field = {
+				id = "eclipse_dim",
+				name = "Half a Sun",
+				text = "The sun is going dark. Everyone's healing is a quarter weaker.",
+				healing = -0.25,
+			},
+			level = 66,
+			hp = 1.48,
+			atk = 1.75,
+			power = 9400,
+			star = { kind = "ROUNDS", value = 5 },
+			firstClear = { resources = { GOLD = 850, UNIT_XP = 350, GEAR_ORE = 20 }, pets = { "lantern_moth" } },
+		},
+		{
+			name = "Sir Rust",
+			text = "He has guarded this door for 300 years. His armor is older, and it falls off.",
+			tint = { 240, 205, 175 },
+			enemies = { "eclipse_rust", { id = "eclipse_armor", hp = 0.8 }, "eclipse_squire" },
+			boss = 1,
+			level = 66,
+			hp = 0.75,
+			atk = 3.03,
+			power = 9500,
+			star = { kind = "ROUNDS", value = 3 },
+			firstClear = {
+				resources = { GOLD = 2550, FREE_GEMS = 50, AWAKEN_MAT = 20 },
+				gear = { { defId = "charm_hp_astral", secondary = "DEF" } },
+			},
+			scenes = {
+				before = {
+					{
+						who = "eclipse_rust",
+						text = "Stop. I guard this door. I have guarded it for three hundred years.",
+					},
+					{ who = "LEAD", text = "What is behind it?" },
+					{ who = "eclipse_rust", text = "...It has been so long. It would be embarrassing to ask now." },
+				},
+				after = {
+					{ who = "eclipse_rust", text = "My knees! Go on, open it. I can't look. Is it treasure?" },
+					{ who = "CREASE", text = "It's books! It's a whole library!" },
+					{
+						who = "eclipse_rust",
+						text = "BOOKS? I LOVE books! Three hundred years, and nobody told me!",
+						mood = "SHOUT",
+					},
+					{
+						who = "CREASE",
+						text = "There are drawings, too. Why do they make my folds itch?",
+						mood = "WHISPER",
+					},
+				},
+			},
+		},
+		{
+			name = "The Candle Room",
+			text = "Each Taper gets one fallen friend back up. The coziest room in the keep.",
+			tint = { 255, 225, 175 },
+			enemies = { "eclipse_candle", "eclipse_bones", "eclipse_squire", "eclipse_candle" },
+			level = 67,
+			hp = 0.86,
+			atk = 5.21,
+			power = 9550,
+			star = { kind = "ROUNDS", value = 4 },
+			firstClear = { resources = { GOLD = 1050, UNIT_XP = 450, GEAR_ORE = 25 } },
+			scenes = {
+				after = {
+					{
+						who = "eclipse_bones",
+						text = "Who left the window open? It goes right through me! I am ALL ribs!",
+					},
+					{ who = "CREASE", text = "I know the feeling. One sneeze, and I'm in the next room." },
+					{
+						who = "eclipse_candle",
+						text = "Hush, dears. Sit by the candles. We even have a visitor who likes the quiet.",
+					},
+					{ who = "black_wolf", text = "Dark is good. Dark with candles is better. Don't tell anyone." },
+				},
+			},
+		},
+		{
+			name = "On, Off, On, Off",
+			text = "The sun can't make up its mind. Light rounds heal everyone, dark rounds hurt everyone!",
+			tint = { 235, 215, 225 },
+			enemies = {
+				"eclipse_minstrel",
+				{ id = "eclipse_knight", hp = 0.65 },
+				{ id = "eclipse_minstrel", hp = 0.9 },
+			},
+			field = {
+				id = "eclipse_flip",
+				name = "Blinking Sun",
+				text = "Light rounds heal everyone. Dark rounds hurt everyone.",
+				pulses = {
+					{
+						every = 2,
+						from = 1,
+						on = "ALL",
+						name = "Light!",
+						effects = { { op = "HEAL", scale = "MAX_HP", mult = 0.05 } },
+					},
+					{
+						every = 2,
+						from = 2,
+						on = "ALL",
+						name = "Dark!",
+						effects = { { op = "DAMAGE", scale = "MAX_HP", mult = 0.06 } },
+					},
+				},
+			},
+			level = 67,
+			hp = 1.34,
+			atk = 3.75,
+			power = 9650,
+			star = { kind = "ROUNDS", value = 3 },
+			firstClear = {
+				resources = { GOLD = 1050, UNIT_XP = 450 },
+				gear = { { defId = "charm_def_astral", secondary = "HP" } },
+			},
+		},
+		{
+			name = "The King's Library",
+			text = "The crows guard the oldest shelf. Somebody left a stack of drawings there.",
+			tint = { 225, 215, 195 },
+			enemies = { "eclipse_armor", "eclipse_crow", "eclipse_minstrel", "eclipse_crow" },
+			level = 68,
+			hp = 1.21,
+			atk = 2.45,
+			power = 9750,
+			star = { kind = "CHASES", value = 5 },
+			firstClear = { resources = { GOLD = 1050, UNIT_XP = 450, AWAKEN_MAT = 15 }, pets = { "paper_crane" } },
+			scenes = {
+				after = {
+					{ who = "CREASE", text = "Look! The harbor. The village. The train. All ten worlds, in pencil!" },
+					{
+						who = "eclipse_crow",
+						text = 'The first draft of everything. A young artist drew it. You say "the Editor".',
+					},
+					{ who = "CREASE", text = "The Editor DREW us? The one who is cutting us apart?", mood = "SHAKE" },
+					{
+						who = "eclipse_crow",
+						text = "One page is missing. A letter. The Editor never sent it. It was folded into a bird.",
+					},
+					{ who = "CREASE", text = "...Into a what?", mood = "WHISPER" },
+				},
+			},
+		},
+		{
+			name = "The Last Watch",
+			text = "Every trick in the keep, one after the other. Pick your order well!",
+			tint = { 200, 190, 220 },
+			enemies = { "eclipse_armor", "eclipse_knight", "eclipse_candle", "eclipse_archer" },
+			field = {
+				id = "eclipse_dim",
+				name = "Half a Sun",
+				text = "The sun is going dark. Everyone's healing is a quarter weaker.",
+				healing = -0.25,
+			},
+			level = 68,
+			hp = 0.86,
+			atk = 2.73,
+			power = 9800,
+			star = { kind = "ROUNDS", value = 4 },
+			firstClear = { resources = { GOLD = 1050, UNIT_XP = 450, GEAR_ORE = 25 } },
+			scenes = {
+				after = {
+					{
+						who = "CREASE",
+						text = "I'm going to do something no crane should do. Unfold, and explain.",
+						mood = "WHISPER",
+					},
+					{ who = "CREASE", text = '"Dear reader, I drew ten worlds for you. Did anybody like them?"' },
+					{ who = "CREASE", text = '"If not, that is all right. I will tidy up."' },
+					{
+						who = "CREASE",
+						text = "I'm the letter. I was never sent. So nobody ever answered.",
+						mood = "SHAKE",
+					},
+					{
+						who = "CREASE",
+						text = "I need some air. Please don't follow me. You can have my umbrella.",
+						mood = "WHISPER",
+					},
+				},
+			},
+		},
+		{
+			name = "The Last King",
+			text = "He rules a story that nobody finished. He calls a knight back, and the sun goes dark!",
+			tint = { 230, 180, 175 },
+			enemies = {
+				{ id = "eclipse_armor", hp = 0.55 },
+				{ id = "eclipse_king", hp = 0.85 },
+				{ id = "eclipse_knight", hp = 0.7 },
+				{ id = "eclipse_squire", hp = 0.7 },
+			},
+			field = {
+				id = "eclipse_dim",
+				name = "Half a Sun",
+				text = "The sun is going dark. Everyone's healing is a quarter weaker.",
+				healing = -0.25,
+			},
+			boss = 2,
+			level = 68,
+			hp = 0.7,
+			atk = 1.96,
+			power = 9950,
+			star = { kind = "ROUNDS", value = 4 },
+			firstClear = {
+				resources = { GOLD = 4250, FREE_GEMS = 100, AWAKEN_MAT = 30 },
+				gear = { { defId = "weapon_astral", secondary = "CRIT_RATE" } },
+			},
+			scenes = {
+				music = "tense",
+				before = {
+					{ who = "eclipse_king", text = "You come without your bird. So the letter has been read." },
+					{
+						who = "eclipse_king",
+						text = "My story stops halfway. Nobody ever wrote the rest. My knights fall, and get up, and fall.",
+					},
+					{ who = "LEAD", text = "That sounds tiring, Your Majesty." },
+					{ who = "eclipse_king", text = "It is! Give me an ending! Any ending!", mood = "SHOUT" },
+				},
+				after = {
+					{ who = "eclipse_king", text = 'Beaten, and it still does not say "The End". What do I do now?' },
+					{ who = "LEAD", text = "Turn the page, Your Majesty. There's always a next one. We promise." },
+					{
+						who = "eclipse_king",
+						text = "A next page. Nobody ever offered me that. Here, take the ninth Link.",
+					},
+					{
+						who = "eclipse_king",
+						text = "And that white door over there is not mine. It was not there yesterday.",
+					},
+					{ who = "LEAD", text = "Did you hear that, Crease? ...Crease? Oh. Right.", mood = "WHISPER" },
+				},
+			},
+		},
+	},
+	chests = {
+		{ stars = 10, reward = { resources = { GOLD = 1250, UNIT_XP = 550, GEAR_ORE = 30, AWAKEN_MAT = 15 } } },
+		{
+			stars = 20,
+			reward = {
+				resources = { GOLD = 2000, UNIT_XP = 850, GEAR_ORE = 50, AWAKEN_MAT = 20 },
+				cosmetics = { "frame_eclipse_keep" },
+			},
+		},
+		{
+			stars = 27,
+			reward = {
+				resources = { GOLD = 3000, UNIT_XP = 1300, GEAR_ORE = 80, AWAKEN_MAT = 35 },
+				cosmetics = { "title_eclipse_keep", "skin_shrine_tyrant_eclipse" },
+			},
+		},
+	},
+	hard = {
+		repeats = { GOLD = 620, UNIT_XP = 275, GEAR_ORE = 10, AWAKEN_MAT = 3 },
+		stages = {
+			{ level = 69, hp = 0.66, atk = 5.74, power = 10150, star = { kind = "COMBO", value = 10 } },
+			{ level = 69, hp = 0.75, atk = 5.53, power = 10200, star = { kind = "CHASES", value = 3 } },
+			{ level = 69, hp = 1.13, atk = 3.47, power = 10250, star = { kind = "ROUNDS", value = 3 } },
+			{ level = 70, hp = 1.33, atk = 2, power = 10350, star = { kind = "ROUNDS", value = 5 } },
+			{
+				level = 70,
+				hp = 0.56,
+				atk = 3.71,
+				power = 10400,
+				star = { kind = "COMBO", value = 11 },
+				gear = { { defId = "weapon_tea_astral", secondary = "HP" } },
+			},
+			{ level = 70, hp = 0.84, atk = 5.4, power = 10450, star = { kind = "ROUNDS", value = 5 } },
+			{ level = 71, hp = 1.64, atk = 3.18, power = 10550, star = { kind = "CHASES", value = 6 } },
+			{ level = 71, hp = 0.63, atk = 4.41, power = 10600, star = { kind = "CHASES", value = 3 } },
+			{ level = 71, hp = 0.9, atk = 2.17, power = 10650, star = { kind = "ROUNDS", value = 4 } },
+			{
+				level = 72,
+				hp = 0.68,
+				atk = 2.01,
+				power = 10750,
+				star = { kind = "ROUNDS", value = 4 },
+				gear = { { defId = "charm_tea_astral", secondary = "DEF" } },
+			},
+		},
+		first = { GOLD = 1250, UNIT_XP = 550, GEAR_ORE = 20, AWAKEN_MAT = 10 },
+		boss = { GOLD = 5250, GEAR_ORE = 80, AWAKEN_MAT = 40 },
+		chests = {
+			{ stars = 10, reward = { resources = { GOLD = 3100, GEAR_ORE = 50, AWAKEN_MAT = 20 } } },
+			{ stars = 20, reward = { resources = { GOLD = 4950, GEAR_ORE = 70, AWAKEN_MAT = 30 } } },
+			{ stars = 27, reward = { resources = { GOLD = 7450, GEAR_ORE = 100, AWAKEN_MAT = 50 } } },
+		},
+	},
+}

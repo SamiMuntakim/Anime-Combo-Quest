@@ -3,14 +3,28 @@
 -- An id without its own painting gets a plain one in its tint, so new content
 -- works from data alone.
 
+local AuroraStation = require("@self/AuroraStation")
 local Brush = require("@self/Brush")
+local CampfireTales = require("@self/CampfireTales")
+local ClockworkRelay = require("@self/ClockworkRelay")
+local CloudGarden = require("@self/CloudGarden")
+local DesertComets = require("@self/DesertComets")
+local GhostLibrary = require("@self/GhostLibrary")
+local InsertCoin = require("@self/InsertCoin")
+local KiteRace = require("@self/KiteRace")
+local MapleExpress = require("@self/MapleExpress")
+local Masquerade = require("@self/Masquerade")
 local MoonlitHarbor = require("@self/MoonlitHarbor")
 local Motion = require("./Motion")
 local NoodleWar = require("@self/NoodleWar")
 local Paint = require("./Paint")
+local PaperParade = require("@self/PaperParade")
+local PillowFort = require("@self/PillowFort")
 local RooftopNeon = require("@self/RooftopNeon")
 local SnowLanterns = require("@self/SnowLanterns")
+local SplashSummit = require("@self/SplashSummit")
 local Theme = require("./Theme")
+local ThunderPeak = require("@self/ThunderPeak")
 local UpsideDown = require("@self/UpsideDown")
 
 local rgb = Color3.fromRGB
@@ -22,7 +36,7 @@ type Scene = { paint: (Paint.Canvas) -> (), drift: Drift }
 local WHITE = Color3.new(1, 1, 1)
 
 local SCENES: { [string]: Scene } = {
-	snow_lanterns_2026 = {
+	snow_lanterns_2027 = {
 		paint = SnowLanterns,
 		drift = { colors = { WHITE, rgb(206, 224, 255) }, count = 46, x = -14, y = 44, sway = 16, size = 6 },
 	},
@@ -51,6 +65,103 @@ local SCENES: { [string]: Scene } = {
 			size = 8,
 		},
 	},
+	kite_race_2027 = {
+		paint = KiteRace,
+		-- Blossom on a strong wind.
+		drift = {
+			colors = { rgb(255, 255, 255), rgb(255, 180, 200) },
+			count = 26,
+			x = -120,
+			y = 14,
+			sway = 30,
+			size = 6,
+		},
+	},
+	pillow_fort_2027 = {
+		paint = PillowFort,
+		-- Feathers.
+		drift = {
+			colors = { rgb(255, 255, 255), rgb(240, 226, 255) },
+			count = 30,
+			x = 6,
+			y = 16,
+			sway = 34,
+			size = 8,
+		},
+	},
+	splash_summit_2027 = {
+		paint = SplashSummit,
+		-- Spray.
+		drift = {
+			colors = { rgb(255, 255, 255), rgb(190, 244, 250) },
+			count = 34,
+			x = 14,
+			y = -30,
+			sway = 18,
+			size = 6,
+		},
+	},
+	campfire_tales_2027 = {
+		paint = CampfireTales,
+		-- Sparks.
+		drift = {
+			colors = { rgb(255, 180, 80), rgb(255, 226, 130) },
+			count = 26,
+			x = 6,
+			y = -46,
+			sway = 20,
+			size = 4,
+		},
+	},
+	insert_coin_2027 = {
+		paint = InsertCoin,
+		-- Loose pixels.
+		drift = {
+			colors = { rgb(255, 96, 200), rgb(90, 230, 255), rgb(120, 245, 140) },
+			count = 20,
+			x = 0,
+			y = -20,
+			sway = 0,
+			size = 6,
+		},
+	},
+	paper_parade_2027 = {
+		paint = PaperParade,
+		-- Paper confetti.
+		drift = {
+			colors = { rgb(255, 253, 246), rgb(244, 120, 110), rgb(255, 214, 110) },
+			count = 34,
+			x = -20,
+			y = 38,
+			sway = 26,
+			size = 8,
+		},
+	},
+	masquerade_2027 = {
+		paint = Masquerade,
+		-- Fog.
+		drift = {
+			colors = { rgb(240, 226, 255) },
+			count = 16,
+			x = 20,
+			y = -4,
+			sway = 30,
+			size = 28,
+			soft = true,
+		},
+	},
+	clockwork_relay_2027 = {
+		paint = ClockworkRelay,
+		-- Dust in the light.
+		drift = {
+			colors = { rgb(255, 226, 150), rgb(255, 200, 110) },
+			count = 30,
+			x = 4,
+			y = -8,
+			sway = 16,
+			size = 4,
+		},
+	},
 	season_1 = {
 		paint = RooftopNeon,
 		drift = {
@@ -71,6 +182,78 @@ local SCENES: { [string]: Scene } = {
 			y = -10,
 			sway = 20,
 			size = 4,
+		},
+	},
+	season_3 = {
+		paint = CloudGarden,
+		-- Petals.
+		drift = {
+			colors = { rgb(255, 190, 214), rgb(255, 255, 255) },
+			count = 30,
+			x = -26,
+			y = 24,
+			sway = 24,
+			size = 6,
+		},
+	},
+	season_4 = {
+		paint = DesertComets,
+		-- Sand.
+		drift = {
+			colors = { rgb(255, 214, 150), rgb(255, 240, 206) },
+			count = 26,
+			x = 34,
+			y = -6,
+			sway = 12,
+			size = 4,
+		},
+	},
+	season_5 = {
+		paint = ThunderPeak,
+		-- Rain.
+		drift = {
+			colors = { rgb(178, 190, 244) },
+			count = 44,
+			x = -60,
+			y = 330,
+			sway = 0,
+			size = 4,
+		},
+	},
+	season_6 = {
+		paint = MapleExpress,
+		-- Leaves.
+		drift = {
+			colors = { rgb(240, 96, 60), rgb(255, 176, 76), rgb(206, 52, 60) },
+			count = 32,
+			x = -34,
+			y = 34,
+			sway = 30,
+			size = 8,
+		},
+	},
+	season_7 = {
+		paint = GhostLibrary,
+		-- Dust that glows.
+		drift = {
+			colors = { rgb(186, 250, 224), rgb(255, 236, 170) },
+			count = 22,
+			x = 4,
+			y = -10,
+			sway = 26,
+			size = 4,
+		},
+	},
+	season_8 = {
+		paint = AuroraStation,
+		-- Snow.
+		drift = {
+			colors = { rgb(255, 255, 255), rgb(214, 236, 255) },
+			count = 44,
+			x = -10,
+			y = 32,
+			sway = 18,
+			size = 6,
 		},
 	},
 }

@@ -4,26 +4,34 @@
 -- TURN_START(unit)
 --   1. Burn / Poison / Regen ticks           (may kill)
 --   2. cooldowns −1
---   3. status durations −1, expire at 0      (STUN and CHARM excluded)
---   4. Stunned or Charmed → consume it, gain 1-turn immunity to both, skip turn
+--   3. status durations −1, expire at 0      (STUN, CHARM, FREEZE and SLEEP excluded)
+--   4. one of those four → use it up, gain 1-turn immunity to all of them, skip turn
+--      (SLEEP takes several turns)
+--      otherwise → passives that run at the start of a turn
 --   5. manual side → wait for TurnInput (phase AWAIT_ACTION); else AI picks
 -- ACTION
 --   6. ACTION_CAST, run effects
 --   7. a combo state landed on the primary target → chase chain
 --   8. the combo is over → the primary target's combo state clears (back to neutral)
 --   9. Counterattacks (once per defender per enemy turn, never combo states)
+-- After 1, 4, 8 and 9: reactions to what happened, boss phases among them (Reactions)
+-- A round begins with the battlefield's pulses (Field).
 -- TURN_END → a unit in another form counts that turn off, and changes back after the last → win check
 
 local AI = require("./AI")
+local Boons = require("./Boons")
 local Chains = require("./Chains")
 local Config = require("./Config")
 local Effects = require("./Effects")
+local Field = require("./Field")
 local Log = require("./Log")
 local Pets = require("./Pets")
 local Query = require("./Query")
+local Reactions = require("./Reactions")
 local Rng = require("./Rng")
 local Statuses = require("./Statuses")
 local Targeting = require("./Targeting")
+local Triggers = require("./Triggers")
 local Types = require("./Types")
 
 type BattleState = Types.BattleState
@@ -36,13 +44,34 @@ local Turn = {}
 -- Setup
 ---------------------------------------------------------------------------
 
-local function makeUnit(snapshot: Types.UnitSnapshot, side: Side, slot: number, pet: Types.PetSnapshot?): Unit
+local function makeUnit(
+	snapshot: Types.UnitSnapshot,
+	side: Side,
+	slot: number,
+	pet: Types.PetSnapshot?,
+	field: Types.FieldDef?,
+	boons: { Types.Boon }
+): Unit
 	local stats = if pet then Pets.boost(snapshot.stats, pet) else table.clone(snapshot.stats)
 	local passive = snapshot.passive
 	if passive and passive.maxHpPct then
 		stats.hp = math.floor(stats.hp * (1 + passive.maxHpPct))
 	end
+	if field then
+		stats = Field.stats(field, stats, side, snapshot.element)
+	end
 	local skill, ult = snapshot.kit.SKILL, snapshot.kit.ULT -- mobs may have neither
+	local hp = snapshot.startHp or stats.hp
+	if snapshot.startShare then
+		hp = math.max(1, math.ceil(stats.hp * snapshot.startShare))
+	end
+	local healing = if pet then pet.team.healing else nil
+	local function ready(turns: number, slot: "SKILL" | "ULT"): number
+		return math.max(0, turns - Boons.sooner(boons, slot))
+	end
+	if #boons > 0 then
+		healing = (healing or 0) + Boons.healing(boons)
+	end
 	return {
 		id = side .. tostring(slot),
 		side = side,
@@ -52,7 +81,7 @@ local function makeUnit(snapshot: Types.UnitSnapshot, side: Side, slot: number, 
 		element = snapshot.element,
 		stats = stats,
 		maxHp = stats.hp,
-		hp = math.min(snapshot.startHp or stats.hp, stats.hp),
+		hp = math.min(hp, stats.hp),
 		alive = true,
 		kit = snapshot.kit,
 		passive = passive,
@@ -60,14 +89,18 @@ local function makeUnit(snapshot: Types.UnitSnapshot, side: Side, slot: number, 
 		ownKit = snapshot.kit,
 		cooldowns = {
 			ATTACK = 0,
-			SKILL = if skill then skill.initialCooldown or 0 else 0,
-			ULT = if ult then ult.initialCooldown or Config.ULT_INITIAL_COOLDOWN else 0,
+			SKILL = if skill then ready(skill.initialCooldown or 0, "SKILL") else 0,
+			ULT = if ult then ready(ult.initialCooldown or Config.ULT_INITIAL_COOLDOWN, "ULT") else 0,
 		},
 		statuses = {},
-		healing = if pet then pet.team.healing else nil,
+		healing = healing,
+		set = snapshot.set,
 		poisonHp = snapshot.poisonHp,
 		comboState = nil,
 		chasedThisRound = false,
+		chases = 0,
+		phase = 0,
+		turnsActed = 0,
 	}
 end
 
@@ -134,9 +167,10 @@ function Turn.new(
 		events = {},
 	}
 	local pets: { [Side]: Types.PetSnapshot } = opts.pets or {}
+	local field = opts.field
 	for side, team in { A = teamA, B = teamB } :: { [Side]: Types.TeamSnapshot } do
 		for slot, snapshot in team do
-			local unit = makeUnit(snapshot, side, slot, pets[side])
+			local unit = makeUnit(snapshot, side, slot, pets[side], field, Boons.of(state, side))
 			state.units[unit.id] = unit
 			state.sides[side][slot] = unit.id
 		end
@@ -158,11 +192,13 @@ function Turn.new(
 			})
 		end
 	end
-	Log.emit(
-		state,
-		"BATTLE_START",
-		{ seed = seed, opener = state.opener, units = roster, pets = if next(pets) then pets else nil }
-	)
+	Log.emit(state, "BATTLE_START", {
+		seed = seed,
+		opener = state.opener,
+		units = roster,
+		pets = if next(pets) then pets else nil,
+		field = if field then { id = field.id, name = field.name, text = field.text } else nil,
+	})
 
 	-- Battle-start passives, opener side first, slot order.
 	for _, side in { state.opener, Query.other(state.opener) } do
@@ -182,11 +218,24 @@ function Turn.new(
 		end
 	end
 	for _, side in { state.opener, Query.other(state.opener) } do
+		for _, id in state.sides[side] do
+			local unit = state.units[id]
+			if unit.set and unit.set.shield then
+				local value = math.floor(unit.maxHp * unit.set.shield)
+				Statuses.apply(state, unit, "SHIELD", { value = value, adds = true })
+			end
+		end
+	end
+	for _, side in { state.opener, Query.other(state.opener) } do
 		local pet = pets[side]
-		if pet then
+		if pet and not pet.start.round then
 			Pets.act(state, side, pet)
 		end
 	end
+	for _, side in { state.opener, Query.other(state.opener) } do
+		Triggers.run(state, side, "START", nil, nil, {})
+	end
+	Reactions.settle(state)
 	checkEnd(state)
 	return state
 end
@@ -223,9 +272,23 @@ local function nextActor(state: BattleState): Unit?
 			state.turnOrder = buildOrder(state)
 			state.cursor = 1
 			for _, unit in state.units do
-				unit.chasedThisRound = false
+				unit.chasedThisRound, unit.chases = false, 0
 			end
 			Log.emit(state, "ROUND_START", { round = state.round, order = table.clone(state.turnOrder) })
+			Field.startRound(state)
+			for _, side in { state.opener, Query.other(state.opener) } do
+				local pet = (state.options.pets or {} :: any)[side]
+				if pet and pet.start.round == state.round and #Query.living(state, side) > 0 then
+					Pets.act(state, side, pet)
+				end
+			end
+			for _, side in { state.opener, Query.other(state.opener) } do
+				Triggers.run(state, side, "ROUND", nil, nil, { n = state.round })
+			end
+			Reactions.settle(state)
+			if checkEnd(state) then
+				return nil
+			end
 		end
 		local unit = state.units[state.turnOrder[state.cursor]]
 		if unit.alive then
@@ -251,28 +314,45 @@ local function startTurn(state: BattleState, unit: Unit): boolean
 			Effects.applyTickDamage(state, unit, tick.amount, tick.status)
 		end
 		if not unit.alive then
+			Reactions.settle(state)
 			return false
 		end
+	end
+	Reactions.settle(state)
+	if not unit.alive then
+		return false
 	end
 
 	unit.cooldowns.SKILL = math.max(0, unit.cooldowns.SKILL - 1)
 	unit.cooldowns.ULT = math.max(0, unit.cooldowns.ULT - 1)
 	Statuses.decrementDurations(state, unit)
 
-	local stunned, charmed = unit.statuses.STUN ~= nil, unit.statuses.CHARM ~= nil
-	if stunned or charmed then
-		-- Both at once still cost only one turn.
-		unit.statuses.STUN, unit.statuses.CHARM = nil, nil
-		if stunned then
-			Log.emit(state, "STUN_SKIPPED_TURN", { unit = unit.id })
+	-- Several at once still cost only one turn.
+	local lost = false
+	for _, id in { "STUN", "CHARM", "FREEZE", "SLEEP" } :: { Types.StatusId } do
+		local status = unit.statuses[id]
+		if status then
+			lost = true
+			status.duration = if id == "SLEEP" then status.duration - 1 else 0
+			local asleep = status.duration > 0
+			if not asleep then
+				unit.statuses[id] = nil
+			end
+			Log.emit(state, id .. "_SKIPPED_TURN", {
+				unit = unit.id,
+				turns = if asleep then status.duration else nil, -- still to lose
+			})
 		end
-		if charmed then
-			Log.emit(state, "CHARM_SKIPPED_TURN", { unit = unit.id })
+	end
+	if lost then
+		if not unit.statuses.SLEEP then
+			Statuses.apply(state, unit, "STUN_IMMUNE", { duration = 1 })
 		end
-		Statuses.apply(state, unit, "STUN_IMMUNE", { duration = 1 })
 		return false
 	end
-	return true
+	Reactions.turnBegins(state, unit)
+	Reactions.settle(state)
+	return unit.alive
 end
 
 local function endTurn(state: BattleState, unit: Unit)
@@ -296,7 +376,7 @@ local function runCounterattacks(state: BattleState, actingSide: Side, ctx: Effe
 			return
 		end
 		local attackerId = hitBy[defender.id]
-		if attackerId and defender.alive and defender.statuses.COUNTERATTACK and not defender.statuses.STUN then
+		if attackerId and defender.alive and defender.statuses.COUNTERATTACK and not Query.isHelpless(defender) then
 			local attacker = state.units[attackerId]
 			if attacker.alive then
 				Log.emit(state, "COUNTERATTACK_TRIGGERED", {
@@ -353,25 +433,47 @@ local function performAction(state: BattleState, unit: Unit, input: Types.TurnIn
 
 	local ctx = Effects.newContext()
 	ctx.combo = move.hits
+	if #Boons.of(state, unit.side) > 0 then
+		ctx.elements = { [unit.element] = true }
+	end
 	local applied = Effects.executeMove(state, unit, move, primary, ctx)
+	local target = primary -- of the chain
+	if not applied and not checkEnd(state) then
+		applied, target = Chains.open(state, unit, move, primary, ctx)
+	end
 
+	local chases, last = 0, nil :: Unit?
+	local on = { target }
 	if applied and not checkEnd(state) then
-		local chases = Chains.resolve(state, unit.side, primary, applied, ctx, function()
+		Triggers.run(state, unit.side, "LAUNCH", unit, target, { state = applied, slot = input.slot })
+		chases, last, on = Chains.resolve(state, unit.side, target, applied, ctx, function()
 			return checkEnd(state)
 		end)
+		target = on[#on]
 		if chases > 0 then
-			Log.emit(state, "CHAIN_END", { target = primary.id, chases = chases, comboCount = ctx.combo })
+			Log.emit(state, "CHAIN_END", { target = target.id, chases = chases, comboCount = ctx.combo })
 		end
 	end
 
 	-- The combo is over: the target gets back up instead of staying launched or down.
-	if primary.alive and primary.comboState then
-		Log.emit(state, "COMBO_STATE_CLEARED", { target = primary.id, state = primary.comboState })
-		primary.comboState = nil
+	for _, launched in on do
+		if launched.alive and launched.comboState then
+			Log.emit(state, "COMBO_STATE_CLEARED", { target = launched.id, state = launched.comboState })
+			launched.comboState = nil
+		end
 	end
+
+	if last then
+		Reactions.chained(state, target, chases, last)
+		Triggers.run(state, unit.side, "CHAIN", last, target, { n = chases })
+	end
+	Triggers.run(state, unit.side, "ACTION", unit, nil, { slot = input.slot })
+	Triggers.falls(state, unit)
+	Reactions.settle(state)
 
 	if not checkEnd(state) then
 		runCounterattacks(state, unit.side, ctx)
+		Reactions.settle(state)
 	end
 	checkEnd(state)
 end

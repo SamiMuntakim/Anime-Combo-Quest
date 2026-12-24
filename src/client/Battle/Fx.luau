@@ -291,7 +291,7 @@ function Fx.attach(
 		local anim = sheet.effects[event.effect]
 		local placement: MoveStaging.EffectPlacement = placements[event.effect] or {}
 		local offset = placement.offset or Vector2.zero
-		if placement.at == "DODGE" then
+		if placement.at == "DODGE" or placement.hidden then
 			continue
 		end
 		local onScreen = placement.at == "SCREEN"
@@ -321,7 +321,6 @@ function Fx.attach(
 			label.Name = event.effect
 			label.AnchorPoint = Vector2.new(0.5, 0.5)
 			label.BackgroundTransparency = 1
-
 			label.ResampleMode = Enum.ResamplerMode.Pixelated
 			label.Size = UDim2.fromOffset(anim.display, anim.display)
 			label.Visible = false
@@ -457,7 +456,6 @@ function Fx.throw(self: Fx, actor: any, clip: MoveClip.Clip, event: MoveClip.Eff
 	label.Name = event.effect
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.BackgroundTransparency = 1
-
 	label.ResampleMode = Enum.ResamplerMode.Pixelated
 	local size = anim.display * (event.scale or 1)
 	label.Size = UDim2.fromOffset(size, size)
@@ -488,13 +486,13 @@ function Fx.throw(self: Fx, actor: any, clip: MoveClip.Clip, event: MoveClip.Eff
 end
 
 -- Plays one of a unit's effects once at a point, outside any clip.
-function Fx.once(self: Fx, sheet: Sprites.Sheet, effect: string, pos: Vector2, scale: number?)
+function Fx.once(self: Fx, actor: any, effect: string, pos: Vector2, scale: number?)
+	local sheet: Sprites.Sheet = actor.sprite
 	local anim = sheet.effects[effect]
 	local label = Instance.new("ImageLabel")
 	label.Name = effect
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.BackgroundTransparency = 1
-
 	label.ResampleMode = Enum.ResamplerMode.Pixelated
 	local size = anim.display * (scale or 1)
 	label.Size = UDim2.fromOffset(size, size)

@@ -122,6 +122,7 @@ one is an error. Windows, toasts, tips and rewards take no parent.
 | `hero` | The slanted one, for the main action. `Size` in offsets |
 | `iconButton(parent, icon, props)` | 48×48 |
 | `priceButton` | `price` is the live price from `Shop.prices`; the button waits while it is nil. `owned`, `setPrice(price, owned)` |
+| `cycle` | A button that goes through choices, one a tap (sorting, short filters): `options = { { id, text } }`, `selected onPick(id)`, and a button's options |
 | `tabs` | `tabs = { { id, text, icon, ready } }`, `selected onSelect(id) tabWidth height`; `select setReady` |
 | `toggle` | `on onChange(on)`; `set` |
 | `slider` | `value steps onChange onDone(value)`; save in `onDone` |
@@ -172,8 +173,12 @@ Heartbeat. **Sound:** buttons already tap; `Kit.Sound.confirm deny reward play(c
 lune run tools/ui/preview/render list
 lune run tools/ui/preview/render Codes midgame
 lune run tools/ui/preview/render Shop rich device=all params=tab:gems click=Buy out=/tmp/shots
+lune run tools/ui/preview/battle s4-10 list
+lune run tools/ui/preview/battle s4-10 "phase:Next: The Sleeper" move:railway_conductor_whistle device=phone out=/tmp/shots
 lune run tests/run client/
 ```
+
+`battle` photographs any moment of a story battle: a move, a boss phase, a passive, a battlefield pulse, a revive. `list` names what a stage has; without moments it shows all of it.
 
 States: `new`, `midgame`, `buyer` (launch features, all three launch products bought), `rich` (lots of everything, all features on), `everything` (also every cosmetic, and an
 event and a season running). `people=8` sets how many others walk on the hub (default 11). The preview runs the real client code against the real `Meta` rules, and prints text that

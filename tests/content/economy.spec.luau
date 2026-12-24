@@ -10,8 +10,7 @@ local Mobs = require("../../src/shared/Data/Mobs")
 local Snapshot = require("../../src/shared/Content/Snapshot")
 local StageData = require("../../src/shared/Data/Stages")
 local Units = require("../../src/shared/Data/Units")
-
-local QUALITIES = { "COMMON", "REFINED", "MASTERWORK" }
+local Upgrades = require("../../src/shared/Meta/Upgrades")
 
 return function(t)
 	local function checkReward(where: string, reward: any)
@@ -36,9 +35,13 @@ return function(t)
 
 	t.describe("Economy content", function()
 		t.it("gear comes in every quality, and better quality is always stronger", function()
+			for _, quality in Gear.QUALITIES do
+				t.expect(Gear.QUALITY[quality] ~= nil and Upgrades.salvageOre("weapon_" .. string.lower(quality)) > 0)
+					.toBe(true)
+			end
 			for _, main in { "ATK", "HP", "DEF" } do
 				local last = 0
-				for _, quality in QUALITIES do
+				for _, quality in Gear.QUALITIES do
 					local found = nil
 					for _, id in Gear.order do
 						local def = Gear.byId[id]
@@ -136,8 +139,40 @@ return function(t)
 			end
 			between(pulls(1, 0, 0), 10, 15) -- the first session
 			between(pulls(7, 1, 2), Economy.PITY.LEGENDARY, 50) -- a Legendary for sure in week 1
-			between(pulls(30, 4, 2), Economy.PITY.MYTHIC, 120) -- and a Mythic in month 1
+			between(pulls(30, 4, 7), Economy.PITY.MYTHIC, 104) -- and a Mythic in month 1
+			between(pulls(60, 8, 10), 150, 185)
+			for id = 3, 9 do -- the new chapters add little; the finale is a feast
+				t.expect(story[id] <= 150).toBe(true)
+			end
+			t.expect(story[10]).toBe(400)
 			t.expect(waves <= 200).toBe(true)
+		end)
+
+		t.it("Astral gear comes from chapter 5 on, and waves as hard as that", function()
+			local function astral(reward: any): boolean
+				for _, item in (reward or {}).gear or {} do
+					if Gear.byId[item.defId].quality == "ASTRAL" then
+						return true
+					end
+				end
+				return false
+			end
+			for id, chapter in StageData.chapters do
+				local found = false
+				for i, stageId in chapter.stages do
+					found = found
+						or astral((StageData.get(stageId) :: any).firstClear)
+						or astral((StageData.get(StageData.hard[id].stages[i]) :: any).firstClear)
+				end
+				t.expect(found).toBe(id >= 5)
+			end
+			local first = (StageData.get(StageData.chapters[5].stages[1]) :: any).power
+			for n = 1, 200 do
+				local wave = StageData.wave(n)
+				if astral(wave.reward) or astral(wave.firstClear) then
+					t.expect(wave.power >= first).toBe(true)
+				end
+			end
 		end)
 
 		t.it("gear costs rise with every +, and +5 is a small part of +10", function()

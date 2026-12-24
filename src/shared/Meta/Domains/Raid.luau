@@ -4,6 +4,7 @@
 -- shares is in server/Lib/RaidRoom; RaidService calls everything `internal`.
 
 local Calendar = require("../Calendar")
+local Codex = require("./Codex")
 local Counters = require("../Counters")
 local Ftue = require("./Ftue")
 local Ledger = require("../Ledger")
@@ -141,7 +142,7 @@ function Raid.rewardsLeft(p: Profile, ctx: Ctx): number
 	return math.max(0, Raids.REWARDED - done)
 end
 
--- Whether a win at this difficulty would pay the gems of the week.
+-- Whether a win at this difficulty would pay the bonus of the week.
 function Raid.weeklyLeft(p: Profile, ctx: Ctx, difficultyId: string): boolean
 	return p.raid.week ~= Calendar.week(ctx.now) or not p.raid.gems[difficultyId]
 end
@@ -180,11 +181,15 @@ function Raid.payout(
 		out.kill = difficulty.kill
 		table.insert(parts, difficulty.kill)
 		if Raid.weeklyLeft(p, ctx, difficulty.id) then
-			out.weekly = difficulty.weekly
-			table.insert(parts, difficulty.weekly)
+			local weekly: Reward = table.clone(difficulty.weekly)
+			weekly.pets = if difficulty.pet then { boss.pet } else nil
+			weekly.cosmetics = if difficulty.title then { `title_{boss.id}` } else nil
+			out.weekly = weekly
+			table.insert(parts, weekly)
 		end
-		if difficulty.gear and p.raid.gearDay ~= Calendar.day(ctx.now) then
-			local gear: Reward = { gear = { { defId = boss.gear.defId, secondary = boss.gear.secondary } } }
+		local drop = Raids.drop(boss, difficulty, Calendar.day(ctx.now))
+		if drop and p.raid.gearDay ~= Calendar.day(ctx.now) then
+			local gear: Reward = { gear = { drop } }
 			out.gear = gear
 			table.insert(parts, gear)
 		end
@@ -207,6 +212,7 @@ local function settle(p: Profile, ctx: Ctx, args: any): Result
 	if #raid.paid > PAID_KEPT then
 		table.remove(raid.paid, 1)
 	end
+	Codex.record(p, if boss.helper then { boss.id, boss.helper.id } else { boss.id }, args.won)
 	local tier = Raids.TIERS[#Raids.TIERS]
 	for _, def in Raids.TIERS do
 		tier = if def.id == args.tier then def else tier
@@ -285,13 +291,14 @@ local function begin(p: Profile, ctx: Ctx, args: any): Result
 			battleId = args.battleId,
 			stageId = args.stageId,
 			teamA = Snapshot.teamFromProfile(p, units),
-			teamB = { Raids.snapshot(boss, difficulty, Moves, args.hp, args.max) },
+			teamB = Raids.team(boss, difficulty, Moves, args.hp, args.max),
 			seed = args.seed,
 			options = {
 				opener = "A",
 				manual = { A = true },
 				maxRounds = Raids.ROUNDS,
 				pets = { A = Pets.forBattle(p, ctx) },
+				field = boss.field,
 			},
 			mode = mode,
 		},

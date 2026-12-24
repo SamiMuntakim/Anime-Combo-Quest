@@ -21,6 +21,7 @@ export type EffectPlacement = {
 	behind: boolean?, -- draw it behind the target (TARGETS) or behind the caster
 	air: boolean?, -- TARGETS: at the height of the target, and where it was when the effect began
 	spread: { center: Vector2, amount: number }?, -- TARGETS: scatter by where the art puts it, around `center` (in the cell)
+	hidden: boolean?, -- leave it out: borrowed art may bring one that says the wrong thing
 	titled: boolean?, -- write the move's name on it (SCREEN panels with an empty title strip)
 }
 
@@ -45,6 +46,10 @@ export type Glide = {
 }
 
 export type Staging = {
+	-- For art that isn't the unit's own:
+	clip: string?, -- play the clip of this kit slot instead of the move's own
+	template: string?, -- no clip at all, but one of Battle/Templates
+	power: number?, -- size of what the template draws; default 1
 	dashIn: boolean?, -- run up in the DASH pose before the clip starts
 	travel: { number }?, -- { first, last } clip frames during which the unit closes in
 	blinks: { Blink }?,
@@ -66,8 +71,14 @@ export type Staging = {
 	effects: { [string]: EffectPlacement }?,
 }
 
--- By move, or by "unit/move" for a unit that has its own animation of a shared move.
-local STAGING: { [string]: Staging } = {
+local Look = require("./Worlds/Look")
+local Worlds = require("./Worlds")
+
+-- Borrowed art (Battle/Manifests) is staged like its owner's: a move without an entry here
+-- takes the one of the owner's move in the same slot (Player.stagingOf). A key "unit/move" is
+-- for a unit that has its own animation of a shared move. `distance` is
+-- how far the weapon reaches in the contact frame.
+local MoveStaging: { [string]: Staging } = {
 	lightning_avenger_attack = { dashIn = true, distance = 88 },
 	-- Charges at home, sprints on frame 5, palm lands on frame 6.
 	lightning_avenger_skill = { travel = { 5, 5 }, distance = 74, dim = 0.45 },
@@ -305,6 +316,90 @@ local STAGING: { [string]: Staging } = {
 		},
 	},
 
+	-- Upcoming units, staged for their borrowed art (Battle/Manifests): one short clip
+	-- stands in for all four moves. Restage a unit when its own clips are in.
+	-- Runs in for everything: his borrowed art has no beam yet.
+	spiky_gold_warrior_attack = { dashIn = true, distance = 76 },
+	spiky_gold_warrior_skill = { dashIn = true, distance = 76, dim = 0.3 },
+	spiky_gold_warrior_ult = { dashIn = true, distance = 90, dim = 0.6 },
+	spiky_gold_warrior_chase = { dashIn = true, distance = 66 },
+	-- Reaches with the sword arm; the bite covers the whole enemy team from the middle.
+	azure_slime_king_attack = { dashIn = true, distance = 78 },
+	azure_slime_king_skill = { dim = 0.35 },
+	azure_slime_king_ult = {
+		dim = 0.6,
+		effects = { arc = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.4 } },
+	},
+	azure_slime_king_chase = { dashIn = true, distance = 78 },
+	-- The sand would do the walking, so he throws from home. Only the grip goes in.
+	sand_gourd_guardian_attack = { effects = { arc = { at = "TARGETS", offset = Vector2.new(0, -52) } } },
+	sand_gourd_guardian_skill = { dim = 0.35 },
+	sand_gourd_guardian_ult = {
+		dim = 0.6,
+		effects = { arc = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.3 } },
+	},
+	sand_gourd_guardian_chase = { dashIn = true, distance = 92, dim = 0.3 },
+	-- Shield first. The toss is thrown from home.
+	shield_only_hero_attack = { dashIn = true, distance = 66 },
+	shield_only_hero_skill = { dim = 0.35 },
+	shield_only_hero_ult = { dashIn = true, distance = 80, dim = 0.6 },
+	shield_only_hero_chase = { effects = { spark = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.4 } } },
+	-- Never leaves her spot.
+	drowsy_elf_mage_attack = { effects = { pierce = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.75 } } },
+	drowsy_elf_mage_skill = {
+		dim = 0.35,
+		effects = { pierce = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 2 } },
+	},
+	drowsy_elf_mage_ult = {
+		dim = 0.6,
+		effects = { pierce = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 2.2 } },
+	},
+	drowsy_elf_mage_chase = { effects = { pierce = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.75 } } },
+	-- Strolls up and taps.
+	bargain_day_hero_attack = { dashIn = true, distance = 82 },
+	bargain_day_hero_skill = { dashIn = true, distance = 70, dim = 0.3 },
+	bargain_day_hero_ult = { dashIn = true, distance = 74, dim = 0.65 },
+	bargain_day_hero_chase = { dashIn = true, distance = 82 },
+	-- Darts in close.
+	butterfly_physician_attack = { dashIn = true, distance = 72 },
+	butterfly_physician_skill = { dashIn = true, distance = 64, dim = 0.35 },
+	butterfly_physician_ult = { dashIn = true, distance = 72, dim = 0.55 },
+	butterfly_physician_chase = { dashIn = true, distance = 64 },
+	-- Reads until he is next to you.
+	copy_eye_sensei_attack = { dashIn = true, distance = 76 },
+	copy_eye_sensei_skill = { dashIn = true, distance = 76, dim = 0.3 },
+	copy_eye_sensei_ult = { dashIn = true, distance = 66, dim = 0.6 },
+	copy_eye_sensei_chase = { dashIn = true, distance = 76 },
+	-- Bonks up close, explodes from afar.
+	one_boom_wizard_attack = { dashIn = true, distance = 72 },
+	one_boom_wizard_skill = { dim = 0.35 },
+	one_boom_wizard_ult = {
+		dim = 0.75,
+		effects = { pierce = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 2.6 } },
+	},
+	one_boom_wizard_chase = { effects = { pierce = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.5 } } },
+	-- Big steps, soft hands.
+	gentle_tin_giant_attack = { dashIn = true, distance = 82 },
+	gentle_tin_giant_skill = { dim = 0.35 },
+	gentle_tin_giant_ult = { dim = 0.35 },
+	gentle_tin_giant_chase = { dashIn = true, distance = 82 },
+	-- Kicks up close, breathes fire from home.
+	bamboo_muzzle_demon_attack = { dashIn = true, distance = 80 },
+	bamboo_muzzle_demon_skill = {
+		dim = 0.35,
+		effects = { arc = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.2 } },
+	},
+	bamboo_muzzle_demon_ult = {
+		dim = 0.6,
+		effects = { arc = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.5 } },
+	},
+	bamboo_muzzle_demon_chase = { dashIn = true, distance = 80 },
+	-- Her hairpins fly for her.
+	hairpin_healer_attack = { effects = { spark = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.5 } } },
+	hairpin_healer_skill = { dim = 0.35 },
+	hairpin_healer_ult = { dim = 0.35 },
+	hairpin_healer_chase = { effects = { spark = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.5 } } },
+
 	-- Redwake Pirates. Most run up and strike with the weapon's reach as the distance.
 	redwake_deckhand_attack = { dashIn = true, distance = 76 },
 	redwake_corsair_attack = { dashIn = true, distance = 92 },
@@ -334,6 +429,35 @@ local STAGING: { [string]: Staging } = {
 		effects = { aegis = { at = "AFFECTED", by = "ATTACK_UP", offset = Vector2.new(0, -66) } },
 	},
 
+	-- Duskveil Village.
+	duskveil_trainee_attack = { dashIn = true, distance = 76 },
+	duskveil_smoke_attack = { dashIn = true, distance = 72 },
+	duskveil_thorn_attack = { dashIn = true, distance = 90 },
+	duskveil_twin_attack = { dashIn = true, distance = 76 },
+	duskveil_boulder_attack = { dashIn = true, distance = 82 },
+	duskveil_sealer_attack = {
+		effects = { pierce = { at = "TARGETS", offset = Look.CHEST, scale = 1.75 } },
+	},
+	duskveil_medic_attack = {
+		effects = { renew = { at = "AFFECTED", by = "HEAL" } },
+	},
+	duskveil_cleaver_attack = { dashIn = true, distance = 64 },
+	-- Runs with the axe up; it comes down on frame 6.
+	duskveil_cleaver_skill = {
+		travel = { 3, 5 },
+		distance = 60,
+		dim = 0.4,
+		effects = { fault = { at = "TARGETS" } },
+	},
+	duskveil_cleaver_chase = { dashIn = true, distance = 64 },
+	duskveil_umbra_attack = { dashIn = true, distance = 86 },
+	-- Shadow gathers in one hand and bursts on everyone.
+	duskveil_umbra_skill = {
+		dim = 0.45,
+		effects = { discharge = { at = "TARGETS", offset = Look.CHEST, scale = 1.4 } },
+	},
+	duskveil_umbra_chase = { travel = { 1, 3 }, distance = 80 },
+
 	orange_fox_ninja_attack = { dashIn = true, distance = 76 },
 	-- Clones appear on frame 3 and rush in with him; the slam erupts under the target.
 	orange_fox_ninja_skill = {
@@ -347,10 +471,10 @@ local STAGING: { [string]: Staging } = {
 	orange_fox_ninja_ult = { travel = { 9, 10 }, distance = 104, dim = 0.6 },
 }
 
-local MoveStaging = {}
-
-function MoveStaging.of(unitId: string, moveId: string): Staging?
-	return STAGING[`{unitId}/{moveId}`] or STAGING[moveId]
+for _, world in Worlds do
+	for moveId, staging in world.staging do
+		MoveStaging[moveId] = staging
+	end
 end
 
 return MoveStaging

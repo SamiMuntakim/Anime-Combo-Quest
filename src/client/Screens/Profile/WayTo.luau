@@ -15,13 +15,16 @@ local Shop = require(ReplicatedStorage.Shared.Meta.Domains.Store)
 
 export type Way = { screen: string, params: { [string]: any }? }
 
--- By the `source` a cosmetic names. Events, seasons and products are looked up.
+-- By the `source` a cosmetic names. Chapters, events, seasons and products are
+-- looked up.
 local PLACES: { [string]: Way } = {
 	Achievements = { screen = "Quests", params = { tab = "achievements" } },
 	["Check-in"] = { screen = "CheckIn" },
-	["Chapter 1 star chest"] = { screen = "Stages", params = { stageId = "s1-10" } },
-	["Chapter 2 star chest"] = { screen = "Stages", params = { stageId = "s2-10" } },
 	Code = { screen = "Codes" },
+	["Combo Trials"] = { screen = "Trials" },
+	["Hero Stories"] = { screen = "HeroStories" },
+	Codex = { screen = "Codex", params = { tab = "goals" } },
+	["The Margins"] = { screen = "Margins" },
 	["Hard raids"] = { screen = "Raid" },
 	["Extreme raids"] = { screen = "Raid" },
 }
@@ -30,8 +33,11 @@ local function find(cosmeticId: string): Way?
 	local source = Cosmetics.byId[cosmeticId].source
 	local ctx = Store.ctx()
 	local event, season = LiveOps.event(ctx.now, ctx.flags), LiveOps.season(ctx.now, ctx.flags)
+	local chapter = string.match(source, "^Chapter (%d+) star chest$")
 	if PLACES[source] then
 		return PLACES[source]
+	elseif chapter then
+		return { screen = "Stages", params = { stageId = `s{chapter}-10` } }
 	elseif event and event.name == source then
 		return { screen = "Event", params = { tab = "shop" } }
 	elseif season and string.find(source, season.name, 1, true) then

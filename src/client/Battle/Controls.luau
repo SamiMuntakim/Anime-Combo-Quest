@@ -21,6 +21,7 @@ local Theme = require("./Theme")
 
 local BattleSim = require(ReplicatedStorage.Shared.BattleSim)
 local Query = require(ReplicatedStorage.Shared.BattleSim.Query)
+local Targeting = require(ReplicatedStorage.Shared.BattleSim.Targeting)
 
 local KEYS = { [Enum.KeyCode.One] = "ATTACK", [Enum.KeyCode.Two] = "SKILL", [Enum.KeyCode.Three] = "ULT" }
 
@@ -65,7 +66,8 @@ type Plate = {
 	bar: HealthBar.HealthBar,
 	chips: Frame,
 }
-type TargetBox = { button: TextButton, chain: Frame, tag: TextLabel }
+-- `at` and `zoom` are where the button was put last.
+type TargetBox = { button: TextButton, chain: Frame, tag: TextLabel, at: Vector2?, zoom: number? }
 
 local Controls = {}
 Controls.__index = Controls
@@ -281,7 +283,9 @@ function Controls.new(clock: Clock.Clock, stage: Stage.Stage, sfx: Sfx.Sfx): Con
 			})
 		end
 		card.button.Activated:Connect(function()
-			sfx:play("tap")
+			if automatic or self.thread then
+				sfx:play("tap") -- a tap before the turn does nothing, so it's silent
+			end
 			if automatic then
 				self.inspect = if self.inspect == slot
 						and UserInputService:GetLastInputType() == Enum.UserInputType.Touch
@@ -345,9 +349,12 @@ function Controls.new(clock: Clock.Clock, stage: Stage.Stage, sfx: Sfx.Sfx): Con
 			local actor = self.actors[id]
 			if actor then
 				local at, zoom = stage:toScreen(actor.pos + Vector2.new(0, 4)), stage.view.zoom
-				box.button.Position = UDim2.fromOffset(at.X, at.Y)
-				box.button.Size = UDim2.fromOffset(TARGET.X * zoom, TARGET.Y * zoom)
-				box.button.ZIndex = math.max(1, actor.pos.Y // 8) -- the front row is tapped first
+				if at ~= box.at or zoom ~= box.zoom then
+					box.at, box.zoom = at, zoom
+					box.button.Position = UDim2.fromOffset(at.X, at.Y)
+					box.button.Size = UDim2.fromOffset(TARGET.X * zoom, TARGET.Y * zoom)
+					box.button.ZIndex = math.max(1, actor.pos.Y // 8) -- the front row is tapped first
+				end
 			end
 		end
 		local shown = if self.shownId then self.actors[self.shownId] else nil
@@ -514,13 +521,19 @@ function Controls.showUnit(self: Controls, unit: any)
 		card.name.Text = SPLITS[move.name] or move.name
 		local cooldown = if slot == "CHASE" then 0 else unit.cooldowns[slot]
 		local silenced = unit.statuses.SILENCE ~= nil and (slot == "SKILL" or slot == "ULT")
-		card.shade.Visible = cooldown > 0 or silenced
-		card.cooldown.Text = if cooldown > 0 then tostring(cooldown) else ""
-		card.silence.Visible = silenced and cooldown <= 0
+		-- The battlefield may allow no Ults yet: the round they open in, if that comes later.
+		local state = self.state
+		local field = if slot == "ULT" and state then state.options.field else nil
+		local opens = if field and not Targeting.ultsOpen(state) then field.ultFrom else 0
+		local closed = opens > 0 and opens > state.round + cooldown
+		card.shade.Visible = cooldown > 0 or silenced or closed
+		card.cooldown.TextSize = if closed then TEXT else 30
+		card.cooldown.Text = if closed then `R{opens}` elseif cooldown > 0 then tostring(cooldown) else ""
+		card.silence.Visible = silenced and cooldown <= 0 and not closed
 		local result = MoveText.applies(move)
 		local glyphs: { string } = {}
 		if slot == "CHASE" then
-			for _, trigger in move.triggers do
+			for _, trigger in if MoveText.followsAll(move) then {} else move.triggers do
 				table.insert(glyphs, trigger)
 			end
 			if result then
@@ -561,11 +574,8 @@ function Controls.refreshInfo(self: Controls)
 	if slot == "PASSIVE" then
 		self.info.Text = `PASSIVE: {if unit.passive then unit.passive.text or unit.passive.name else "none"}`
 	elseif slot == "CHASE" then
-		local on = {}
-		for _, trigger in unit.kit.CHASE.triggers do
-			table.insert(on, Theme.STATE_LABEL[trigger])
-		end
-		self.info.Text = `CHASE, automatic on {table.concat(on, " or ")}: {MoveText.describe(unit.kit.CHASE)}`
+		local chase = unit.kit.CHASE
+		self.info.Text = `CHASE, automatic on {MoveText.waitsFor(chase)}: {MoveText.describe(chase)}`
 	elseif slot then
 		local action = self:action(slot)
 		local prompt = if not action or slot ~= self.selected
@@ -597,7 +607,11 @@ function Controls.refresh(self: Controls)
 		card.plaque.glow.Visible = selected
 		Theme.paint(card.plaque, (if selected then Theme.selectedSkin else Theme.panelSkin)(ACCENTS[slot]))
 		card.button.Position = UDim2.fromOffset(card.button.Position.X.Offset, if selected then -4 else 0)
-		card.name.TextTransparency = if waiting and not legal then 0.35 else 0
+		-- Faded while nobody is asked: the cards are still those of the last unit, and a
+		-- tap that seemed to count would let the next one fire a move nobody chose.
+		local idle = not waiting and not self.auto
+		card.name.TextTransparency = if idle then 0.6 elseif waiting and not legal then 0.35 else 0
+		card.icon.ImageTransparency = if idle then 0.6 else 0
 	end
 	self:refreshInfo()
 
@@ -648,6 +662,8 @@ function Controls.drawForecast(self: Controls, box: TargetBox, unit: any, target
 	local tags = {}
 	if target.statuses.DODGE then
 		table.insert(tags, `<font color="#{Theme.STATUS.DODGE.color:ToHex()}">DODGES</font>`)
+	elseif Query.protector(self.state, target) then
+		table.insert(tags, `<font color="#{Theme.GLANCE:ToHex()}">IMMUNE</font>`)
 	elseif forecast.damage > 0 then
 		table.insert(
 			tags,
@@ -656,7 +672,11 @@ function Controls.drawForecast(self: Controls, box: TargetBox, unit: any, target
 				else `{forecast.damage}`
 		)
 		local relation = Query.elementRelation(unit.element, target.element)
-		if relation > 0 then
+		if target.statuses.SLEEP then
+			table.insert(tags, `<font color="#{Theme.STATUS.SLEEP.color:ToHex()}">WAKES</font>`)
+		elseif target.statuses.FREEZE then
+			table.insert(tags, `<font color="#{Theme.STATUS.FREEZE.color:ToHex()}">SHATTERS</font>`)
+		elseif relation > 0 then
 			table.insert(tags, `<font color="#{Theme.HEAL:ToHex()}">STRONG</font>`)
 		elseif relation < 0 then
 			table.insert(tags, `<font color="#{Theme.GLANCE:ToHex()}">WEAK</font>`)

@@ -6,6 +6,7 @@
 local AuctionData = require("../../src/shared/Data/Auction")
 local FakeServer = require("./FakeServer")
 local Fixtures = require("./MetaFixtures")
+local Ftue = require("../../src/shared/Meta/Domains/Ftue")
 local Ledger = require("../../src/shared/Meta/Ledger")
 local Meta = require("../../src/shared/Meta")
 local Table = require("../../src/shared/Meta/Table")
@@ -91,7 +92,7 @@ function World.player(self: World, userId: number, gold: number, gear: number, c
 	local ctx = self:ctx()
 	local p = Fixtures.profile(ctx, { GOLD = gold })
 	p.ftue.step = "DONE"
-	p.story.stars["s2-10"] = 3
+	p.story.stars[Ftue.opensAt("AUCTION") :: string] = 3
 	p.counters.life.values.DAYS_PLAYED = AuctionData.MIN_DAYS
 	for i = 1, gear do
 		local defId = if i % 2 == 0 then "weapon_refined" else "charm_hp_common"

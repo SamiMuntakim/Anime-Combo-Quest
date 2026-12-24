@@ -170,20 +170,26 @@ local function shown(node: any): boolean
 	return at ~= nil
 end
 
--- Finds something on screen by name ("Play"), by path ends ("Left.Back"), or
--- by its exact text. The topmost match wins.
-function Page.find(self: Page, query: string): any
-	local found = nil
+-- Everything on screen with this name ("Play"), path end ("Left.Back") or exact
+-- text, from the bottom up.
+local function matches(self: Page, query: string): { any }
+	local found = {}
 	for _, node in self.world.gui:GetDescendants() do
 		if node:IsA("GuiObject") and shown(node) then
 			local path = "." .. Instances.path(node)
 			local byText = Layout.TEXT[node.ClassName] and node.Text == query
 			if byText or string.sub(path, -#query - 1) == "." .. query then
-				found = node
+				table.insert(found, node)
 			end
 		end
 	end
 	return found
+end
+
+-- The topmost match, or nil.
+function Page.find(self: Page, query: string): any
+	local found = matches(self, query)
+	return found[#found]
 end
 
 function Page.has(self: Page, query: string): boolean
@@ -256,14 +262,23 @@ local function input(x: number, y: number): any
 end
 
 -- Taps the middle of something, as a player would: if another button covers it,
--- that is an error. Text and icons stand for the button they are on.
+-- that is an error. Text and icons stand for the button they are on. Of several
+-- matches the topmost on a button counts: a title may say the same.
 function Page.click(self: Page, query: string)
-	local node = self:find(query) or error(`nothing on screen called "{query}"`, 2)
-	local target = if node:IsA("GuiButton") then node else node:FindFirstAncestorWhichIsA("GuiButton") or node
+	local target = nil
+	for _, node in matches(self, query) do
+		local button = if node:IsA("GuiButton") then node else node:FindFirstAncestorWhichIsA("GuiButton")
+		target = button or target or node
+	end
+	if not target then
+		error(`nothing on screen called "{query}"`, 2)
+	end
 	local x, y = centerOf(target)
 	local hit = self:touch(x, y)
-	if hit ~= target and not (hit and hit:IsDescendantOf(target)) then
-		error(`"{query}" is covered by {if hit then Instances.path(hit) else "nothing tappable"}`, 2)
+	if not hit then
+		error(`"{query}" is not a button, nor on one`, 2)
+	elseif hit ~= target and not hit:IsDescendantOf(target) then
+		error(`"{query}" is covered by {Instances.path(hit)}`, 2)
 	end
 	local press = input(x, y)
 	local InputService = self.world.services.UserInputService
@@ -367,10 +382,18 @@ function Page.html(self: Page): string
 	return Html.page(self.world.gui, self.device)
 end
 
--- Writes a PNG. `density` 2 doubles the pixels.
+-- Holds on to what is on screen now; call the result to write it as a PNG, which
+-- yields. `density` 2 doubles the pixels.
+function Page.capture(self: Page, path: string, density: number?): () -> ()
+	local html = self:html()
+	return function()
+		Shoot(html, path .. ".html", path, self.device.w, self.device.h, density or 1)
+		fs.removeFile(path .. ".html")
+	end
+end
+
 function Page.shoot(self: Page, path: string, density: number?)
-	Shoot(self:html(), path .. ".html", path, self.device.w, self.device.h, density or 1)
-	fs.removeFile(path .. ".html")
+	self:capture(path, density)()
 end
 
 return Page

@@ -76,6 +76,10 @@ local STAGES: Mode = {
 		return result
 	end,
 	settle = function(player, ticket, outcome)
+		local team = {}
+		for i, unit in ticket.teamA do
+			team[i] = unit.defId
+		end
 		return SessionService.run(player, "Stages.settle", {
 			stageId = ticket.stageId,
 			won = outcome.won,
@@ -83,6 +87,8 @@ local STAGES: Mode = {
 			chases = outcome.chases,
 			alliesLost = outcome.alliesLost,
 			rounds = outcome.rounds,
+			team = team,
+			links = outcome.links,
 		})
 	end,
 	leave = function(player, ticket)

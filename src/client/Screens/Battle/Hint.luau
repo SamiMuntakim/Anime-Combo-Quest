@@ -4,6 +4,7 @@
 
 local Kit = require("../../UI")
 local Rig = require("./Rig")
+local Worlds = require("../../Battle/Worlds")
 
 local BattleSim = require(game:GetService("ReplicatedStorage").Shared.BattleSim)
 
@@ -77,6 +78,12 @@ local TIPS: { [string]: string } = {
 	["s2-06"] = "Tap Salve so your team stops her from healing.",
 	["s2-07"] = "Bramble hits back. A few big hits beat many small ones.",
 }
+
+for _, world in Worlds do
+	for stageId, text in world.tips do
+		TIPS[stageId] = text
+	end
+end
 
 function Hint.tip(parent: Frame, stageId: string)
 	local text = TIPS[stageId]

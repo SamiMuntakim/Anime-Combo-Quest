@@ -17,6 +17,7 @@ local Theme = Kit.Theme
 local Waves = {}
 
 local GOALS = 2
+local ICONS: { [string]: string } = { gear = "WEAPON", pet = "PETS", cosmetic = "CROWN", unit = "TEAM" }
 
 local function goal(parent: Frame, wave: number, y: number)
 	local stage = StageData.wave(wave)
@@ -27,24 +28,42 @@ local function goal(parent: Frame, wave: number, y: number)
 		Size = UDim2.new(1, -24, 0, 50),
 	})
 	Kit.icon(row, if stage.boss then "CROWN" else "WAVES", { Position = UDim2.fromOffset(12, 9) })
+	-- A deep wave is somewhere: its world is named under it.
+	local place = if stage.world then StageData.chapters[stage.world].name else nil
 	Kit.heading(row, `WAVE {wave}`, {
-		Position = UDim2.fromOffset(54, 0),
-		Size = UDim2.new(0, 150, 1, 0),
+		Position = UDim2.fromOffset(54, if place then 5 else 0),
+		Size = if place then UDim2.fromOffset(150, 22) else UDim2.new(0, 150, 1, 0),
 		TextSize = Theme.SMALL,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	})
-	local x = 210
+	if place then
+		Kit.body(row, place, {
+			Name = "Place",
+			Position = UDim2.fromOffset(54, 26),
+			Size = UDim2.fromOffset(150, 18),
+			TextSize = Theme.NOTE,
+			TextColor3 = Theme.MUTED,
+			fit = true,
+		})
+	end
+	-- Things there is one of have no number, so more of them fit.
+	local x = 212
 	for _, entry in Kit.rewardEntries(stage.firstClear) do
-		Kit.icon(row, if entry.kind == "resource" then entry.id else "WEAPON", {
+		Kit.icon(row, if entry.kind == "resource" then entry.id else ICONS[entry.kind], {
+			Name = "Prize_" .. entry.id,
 			Position = UDim2.fromOffset(x, 9),
 		})
+		if entry.amount == 1 then
+			x += 40
+			continue
+		end
 		Kit.heading(row, tostring(entry.amount), {
 			Position = UDim2.fromOffset(x + 36, 0),
-			Size = UDim2.new(0, 44, 1, 0),
+			Size = UDim2.new(0, 36, 1, 0),
 			TextSize = Theme.SMALL,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
-		x += 88
+		x += 76
 	end
 end
 
@@ -98,9 +117,12 @@ function Waves.draw(parent: Frame, chosen: string, onChoose: (stageId: string) -
 	for i = #starts, 1, -1 do -- the furthest first
 		table.insert(items, starts[i])
 	end
+	-- Deep waves travel through the worlds, ten waves each.
+	local start = StageData.get(chosen)
+	local world = if start and start.world then StageData.chapters[start.world].name else nil
 	local pick = Kit.panel(parent, {
 		Name = "Starts",
-		title = "START FROM",
+		title = if world then `START FROM: {string.upper(world)}` else "START FROM",
 		Position = UDim2.fromOffset(0, 172),
 		Size = UDim2.fromOffset(Map.SIZE.X - 8, 106),
 	})

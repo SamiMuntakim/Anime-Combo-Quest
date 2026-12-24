@@ -19,9 +19,12 @@ local ALL: { StatusId } = {
 	"REGEN",
 	"STUN",
 	"CHARM",
+	"FREEZE",
+	"SLEEP",
 	"STUN_IMMUNE",
 	"SILENCE",
 	"PROVOKE",
+	"MARK",
 	"ATTACK_DOWN",
 	"DEFENSE_DOWN",
 	"ATTACK_UP",
@@ -35,8 +38,19 @@ local ALL: { StatusId } = {
 }
 
 -- Cleanse removes the most disruptive debuff first: control, then damage over time.
-local CLEANSE_ORDER: { StatusId } =
-	{ "STUN", "CHARM", "SILENCE", "PROVOKE", "POISON", "BURN", "DEFENSE_DOWN", "ATTACK_DOWN" }
+local CLEANSE_ORDER: { StatusId } = {
+	"STUN",
+	"FREEZE",
+	"SLEEP",
+	"CHARM",
+	"SILENCE",
+	"PROVOKE",
+	"POISON",
+	"BURN",
+	"MARK",
+	"DEFENSE_DOWN",
+	"ATTACK_DOWN",
+}
 
 -- Dispel strips the most protective buff first.
 local DISPEL_ORDER: { StatusId } =
@@ -47,16 +61,21 @@ local DEBUFFS: { [StatusId]: boolean } = {
 	POISON = true,
 	STUN = true,
 	CHARM = true,
+	FREEZE = true,
+	SLEEP = true,
 	SILENCE = true,
 	PROVOKE = true,
+	MARK = true,
 	ATTACK_DOWN = true,
 	DEFENSE_DOWN = true,
 }
 
--- These last until the turn or action they cost is skipped, not for a number of turns.
-local SKIPS_TURN: { [StatusId]: boolean } = { STUN = true, CHARM = true }
+-- These last until the turns or action they cost are skipped. Being immune to one means
+-- being immune to all of them.
+local SKIPS_TURN: { [StatusId]: boolean } = { STUN = true, CHARM = true, FREEZE = true, SLEEP = true }
 
 Statuses.ORDER = ALL
+Statuses.CLEANSE_ORDER = CLEANSE_ORDER
 
 function Statuses.isDebuff(id: StatusId): boolean
 	return DEBUFFS[id] == true
@@ -81,10 +100,19 @@ function Statuses.apply(state: BattleState, target: Unit, id: StatusId, opts: Ap
 		return false
 	end
 
-	local duration = opts.duration or (if SKIPS_TURN[id] then 1 else Config.DEFAULT_STATUS_DURATION)
+	local immune = if target.passive then target.passive.immuneStatuses else nil
+	if immune and table.find(immune, id) then
+		Log.emit(state, "STATUS_BLOCKED", { target = target.id, status = id, reason = "PASSIVE" })
+		return false
+	end
+
+	local duration = opts.duration
+		or (
+			if id == "SLEEP" then Config.SLEEP_DURATION elseif SKIPS_TURN[id] then 1 else Config.DEFAULT_STATUS_DURATION
+		)
 	local value = opts.value or 0
 	local existing = target.statuses[id]
-	if id == "CHARM" and existing then
+	if existing and (id == "CHARM" or id == "FREEZE" or id == "SLEEP") then
 		return false -- can't be stacked or extended
 	end
 
@@ -187,7 +215,7 @@ function Statuses.startOfTurnTicks(unit: Unit): { Tick }
 	return ticks
 end
 
--- Counts down every duration except STUN and CHARM (consumed when the turn is skipped).
+-- Counts down every duration except those of statuses that are consumed when a turn is skipped.
 function Statuses.decrementDurations(state: BattleState, unit: Unit)
 	for _, id in ALL do
 		local status = unit.statuses[id]

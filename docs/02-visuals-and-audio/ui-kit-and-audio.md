@@ -47,33 +47,52 @@ Batch all icons onto one crisp pixel-icon sheet:
 - [ ] **Full Inspector Card Variant** (used on Tap/Inspect & Summon Reveal): Animated pixel sprite preview, 7 stats, 5-part kit tabs/rows, **highlighted Chase Link diagram**, Skins switcher tab, Upgrade/Awaken buttons.
 
 ### 3.4 Audio — made, not yet uploaded
-Every sound and song is synthesized by our own scripts, so all of it is ours. Sami approved the whole set on 2026-12-23, from a web page; it has not been heard in the game yet. Levels, clicks, lengths, spectra and what survives a phone speaker are measured; taste isn't. Next: upload ([checklist](../06-production-and-launch/studio-checklist.md)).
+Every sound and song is synthesized by our own scripts, so all of it is ours. Sami approved 40 sounds and the songs `plaza`, `summon`, `battle`, `boss`, `pvp`, `victory` and `defeat` on 2026-12-23, from a web page; they have not been heard in the game yet. **Nobody has listened to the other 14 sounds and 17 songs**, which came with the ten worlds and are in an older style. Levels, clicks, lengths, spectra and what survives a phone speaker are measured; taste isn't. Next: upload ([checklist](../06-production-and-launch/studio-checklist.md)).
 
 **Palette: a modern hero shooter** (think of the headshot in Overwatch or Valorant). Hard metal ticks, crunch packed into the first instant, clean glass bells, synth bass, and deep drops with a hole of near silence before them. Fight sounds are damage, not melody: only `chase`, `ko` and rewards carry notes, and those keep to C major / A minor like the songs. Quick ones are dry because dozens play in one chain. `tools/sound/synth.py` holds the shared parts. *Tried and rejected: a night festival, jazz.*
 
-**Songs** (`tools/sound/songs.py` holds the notes, `make_music.py` plays them into `assets/sounds/music/*.ogg`; ids go in `src/client/UI/SongIds.luau`):
+**Songs** (`tools/sound/songs.py` holds the notes of the seven approved ones and `make_music.py` plays them; `world_songs.py` and `worlds.py` hold the rest, for `make_world_music.py`; all go into `assets/sounds/music/*.ogg`; ids go in `src/client/UI/SongIds.luau`). 24 songs, 12 MB, none over 0.75 MB:
 
 | Song | Where | Length | Feel |
 |---|---|---|---|
-| `plaza` | Town and every menu | 77 s loop | C major, 100 bpm: soft plucks and bells over a warm bass |
-| `summon` | Summon screen | 38 s loop | 100 bpm: glass and a slow pulse, so the reveals stand out |
-| `battle` | Story, waves, events, dummy | 51 s loop | A minor, 150 bpm: a riff over a pumping bass, then a big chorus |
-| `boss` | Boss stages and raids | 41 s loop | A minor with a wrong note (Bb), 140 bpm at half speed: heavy, grinding |
-| `pvp` | The Arena | 45 s loop | A minor, 172 bpm: fast breaks |
+| `plaza` | Town and every menu | 77 s | C major, 100 bpm: soft plucks and bells over a warm bass |
+| `festival` | The same while an event's stages are open | 62 s | An early version of the town's tune in D, 124 bpm, festival drums and a whistle |
+| `summon` | Summon screen | 38 s | 100 bpm: glass and a slow pulse, so the reveals stand out |
+| `battle` | Waves, dummy, prologue; any world whose song isn't uploaded | 51 s | A minor, 150 bpm: a riff over a pumping bass, then a big chorus |
+| `harbor` | Chapter 1 | 53 s | G major, 6/8 shanty: accordion, fiddle, stamping crew |
+| `village` | Chapter 2 | 71 s | B minor, 108 bpm swung: koto and plucks on tiptoe, bamboo flute |
+| `court` | Chapter 3 | 63 s | F minor, 92 bpm: tolling bells, choir, organ |
+| `railway` | Chapter 4 | 53 s | C minor, 144 bpm: brushes like wheels, clarinet, a whistle |
+| `academy` | Chapter 5 | 58 s | E flat minor waltz, 150 bpm: music box, theremin, ticking |
+| `rampart` | Chapter 6 | 67 s | G minor, 100 bpm: war drums, horns, wide strings |
+| `city` | Chapter 7 | 58 s | B flat major, 132 bpm: trumpets over a rock band |
+| `tournament` | Chapter 8 | 60 s | F sharp minor, 160 bpm: guitar, claps, climbing lead |
+| `keep` | Chapter 9 | 64 s | C sharp minor, slow heavy 6/8: horns, choir, low guitar |
+| `blank` | Chapter 10 | 69 s | D major, 112 bpm: one piano and a pencil, then everybody |
+| `boss` | Bosses of chapters 1 to 5, events and waves | 41 s | A minor with a wrong note (Bb), 140 bpm at half speed: heavy, grinding |
+| `boss_hard` | Bosses of chapters 6 to 9 and stage 5 of chapter 10 | 55 s | B minor, 176 bpm |
+| `boss_editor` | The Editor (`s10-10`, `h10-10`) | 65 s | D minor, 148 bpm: tidy harpsichord, then all of it |
+| `event` | Event stages without a boss | 53 s | E major, 144 bpm street party |
+| `raid` | Raids | 64 s | B flat minor, 150 bpm: stamps, horns, choir |
+| `pvp` | The Arena | 45 s | A minor, 172 bpm: fast breaks |
+| `scene_soft`, `scene_tense` | Story scenes | 51 s, 53 s | F major, 76 bpm; C minor, 72 bpm |
 | `victory`, `defeat` | Once, after a battle; then the town's song | 7 to 8 s | |
 
-- `src/client/UI/Music.luau` plays one song at a time and crossfades. `SCREENS` and `BATTLES` say what plays where. It follows the `music` setting, whose slider appears in Settings once a song has an id. `Music.duck()` makes it quiet and returns the function that ends that (the Mythic cutscene uses it).
-- While an id is 0, that song is silence, and the short `victory` / `defeat` sounds play after a battle.
+- **The Chain** is a tune of five notes (sol do mi re sol). It is whole in `blank`, `scene_soft` and the `chapter` sound, and dark in `boss_editor`, which ends on the tune of `blank`.
+- `src/client/UI/Music.luau` plays one song at a time and crossfades. `Music.forStage(stageId, boss)` picks a battle's song; the tables at the top say what plays where. It follows the `music` setting, whose slider appears in Settings once a song has an id.
+- While an id is 0, the song named in `standIn` plays there (`harbor` → `battle`, `boss_editor` → `boss_hard` → `boss`). Without any, it is silence, and the short `victory` / `defeat` sounds play after a battle.
+- `Music.duck()` makes the music quiet and returns the function that ends that. `Music.scene("soft" | "tense")` does the same with a scene's own song: whatever the game asks for meanwhile waits until the scene is over. The song it cut off goes on from where it stopped.
 
-**Sounds** (`tools/sound/make_sounds.py` → `assets/sounds/*.wav`; ids and volumes in `src/client/Battle/SoundIds.luau`). While an id is 0, a sound that ships with Roblox stands in.
-- Battle: `hit`, `heavy`, `crit`, `launch`, `slam`, `blast`, `dash`, `ult`, `burn`, `poison`, `heal`, `shield`, `dodge`, `ko`, `chase`, `victory`, `defeat`. Hits climb in pitch with the combo; `chase` goes one step up a five-note scale for every link of the chain.
+**Sounds** (`tools/sound/make_sounds.py`, and `make_story_sounds.py` for story scenes, chapter 3 on and the bigger rewards → `assets/sounds/*.wav`; ids and volumes in `src/client/Battle/SoundIds.luau`). While an id is 0, a sound that ships with Roblox stands in.
+- Battle: `hit`, `heavy`, `crit`, `launch`, `slam`, `blast`, `dash`, `ult`, `burn`, `poison`, `heal`, `shield`, `dodge`, `ko`, `chase`, `victory`, `defeat`; from chapter 3 on `phase` (a boss changes), `freeze`, `shatter`, `mark`, `sleep`, `field` (the place's rule acts), `revive`. Hits climb in pitch with the combo; `chase` goes one step up a five-note scale for every link of the chain.
 - Ults: `ult` when the move starts, then one blow by kind of damage: `ult_slash`, `ult_blast`, `ult_smash`, or `ult_aura` for Ults that protect. `src/client/Battle/UltSounds.luau` says whose is which. Each file has a wind-up; `lead` in `SoundIds` is how long, and the game starts it early so that the blow lands on the last hit, at any battle speed.
-- Menus: `tap`, `back`, `tab`, `confirm`, `error`, `claim`, `coins`, `purchase`, `levelup`, `upgrade`.
+- Menus: `tap`, `back`, `tab`, `confirm`, `error`, `claim`, `coins`, `purchase`, `levelup`, `upgrade`; for bigger moments `levelcap`, `breakthrough` (gear past its limit), `awaken`, `chapter` (a whole chapter done).
+- Story scenes: `scene` (one opens), `page` (it turns), `talk` (a few letters).
 - Summon: `charge` (until the light breaks), then `reveal_rare`, `reveal_epic`, `reveal_legendary`, `reveal_mythic`, each longer and fuller.
 - Finishers for sale: `finisher_fanfare`, `finisher_boom`, `finisher_power`, `finisher_chimes`.
 - The same sound can't start twice within 0.03 s, and at most four copies ring at once.
 
-`python tools/sound/check_sounds.py` prints the measurements and fails on anything broken: sounds peak at −1.4 dB, songs sit near −15.5 LUFS, nothing loses more than 10 dB on a phone. Its `game` column is the loudness at the volume in the id table: that is the mix, so change volumes by it. Loops have no jump at the seam.
+`python tools/sound/check_sounds.py` prints the measurements and fails on anything broken: sounds peak at −1.4 dB, songs sit near −15.5 LUFS, nothing loses more than 10 dB on a phone. Its `game` column is the loudness at the volume in the id table: that is the mix, so change volumes by it. Loops have no jump at the seam. From the notes of `world_songs.py`: the tune is in the chord on at least 85% of strong beats, never rubs against it on a long note, never repeats a note more than four times, and no two songs, nor any of a short list of well-known old tunes, begin alike. That list is short: whether a tune reminds somebody of a song they know is for people to hear.
 
 ---
 

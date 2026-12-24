@@ -17,7 +17,7 @@ function Info.find(stageId: string): StageDef?
 	return (Stages.find(Store.profile, Store.ctx(), stageId))
 end
 
--- "1-5 The Executioner", "Hard 1-5 The Executioner", "Wave 12"
+-- "1-5 One Swing", "Hard 1-5 One Swing", "Wave 12"
 function Info.title(stage: StageDef): string
 	if stage.kind ~= "STORY" then
 		return stage.name

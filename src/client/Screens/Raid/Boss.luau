@@ -1,6 +1,6 @@
 --!strict
--- The boss as the menus show it: big, on a slanted light, with its name, what it
--- does and what beats it.
+-- The boss as the menus show it: big, on a slanted light, with something to say, its
+-- name, what it does and what beats it.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -61,10 +61,26 @@ end
 
 -- The left column of the hall and the lobby, 456 high.
 function Boss.column(parent: Frame, boss: Raids.BossDef)
-	Boss.stand(parent, boss, Boss.WIDTH / 2, 310)
+	Boss.stand(parent, boss, Boss.WIDTH / 2, 320)
+	local bubble = Kit.panel(parent, {
+		Name = "Says",
+		tone = "raised",
+		Position = UDim2.fromOffset(4, 0),
+		Size = UDim2.fromOffset(Boss.WIDTH - 8, 36),
+		ZIndex = 5,
+	})
+	Kit.body(bubble, `"{boss.quote}"`, {
+		Name = "Quote",
+		Position = UDim2.fromOffset(12, 2),
+		Size = UDim2.new(1, -24, 1, -4),
+		TextSize = Theme.NOTE,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextYAlignment = Enum.TextYAlignment.Center,
+		fit = true,
+	})
 	Kit.heading(parent, string.upper(boss.name), {
 		Name = "BossName",
-		Position = UDim2.fromOffset(0, 316),
+		Position = UDim2.fromOffset(0, 324),
 		Size = UDim2.fromOffset(Boss.WIDTH, 32),
 		TextSize = Theme.HEADING,
 		outline = 3,
@@ -73,12 +89,12 @@ function Boss.column(parent: Frame, boss: Raids.BossDef)
 	})
 	local panel = Kit.panel(parent, {
 		Name = "About",
-		Position = UDim2.fromOffset(0, 354),
-		Size = UDim2.fromOffset(Boss.WIDTH, 102),
+		Position = UDim2.fromOffset(0, 360),
+		Size = UDim2.fromOffset(Boss.WIDTH, 96),
 		ZIndex = 3,
 	})
 	for i, text in { boss.text, boss.tip } do
-		local y = 6 + (i - 1) * 46
+		local y = 4 + (i - 1) * 44
 		Kit.icon(panel, if i == 1 then boss.element else "STAR", {
 			Name = "Mark" .. i,
 			Position = UDim2.fromOffset(10, y + 6),

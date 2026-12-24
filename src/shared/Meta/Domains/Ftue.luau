@@ -8,6 +8,7 @@ local Economy = require("../../Data/Economy")
 local Ledger = require("../Ledger")
 local ProfileModule = require("../Profile")
 local StageData = require("../../Data/Stages")
+local Trials = require("../../Data/Trials")
 local Types = require("../Types")
 
 type Profile = Types.Profile
@@ -103,7 +104,7 @@ local STEPS: { Step } = {
 	{ id = "QUESTS", text = "Open your quests and collect your rewards.", target = "Home.Quests" },
 	{
 		id = "WORLDS",
-		text = "A new world is open, and so are the Infinite Waves!",
+		text = "A new world is open! Infinite Waves are too: look for the WAVES tab.",
 		target = "Home.Stages",
 	},
 	{ id = "DONE", text = "", target = "" },
@@ -143,7 +144,9 @@ function Ftue.view(p: Profile, _ctx: Ctx): StepView
 	return { step = step.id, text = step.text, target = step.target, look = isLook(step) }
 end
 
--- The battle that opens each feature.
+-- The battle that opens each feature. Spread so that something new comes every few
+-- stages and never two big things at once; the table for people is in
+-- docs/01-gameplay/quests-and-onboarding.md §3.2.
 local UNLOCKS: { [string]: string } = {
 	HUB = "", -- always open
 	STAGES = "prologue",
@@ -157,17 +160,25 @@ local UNLOCKS: { [string]: string } = {
 	LEVELING = "s1-01",
 	QUESTS = "s1-01",
 	EVENTS = "s1-05",
-	SEASON = "s1-05",
 	GEAR = "s1-06",
 	GEAR_UPGRADE = "s1-08",
 	AWAKEN = "s1-08",
 	WAVES = StageData.WAVES_AFTER,
-	HARD_MODE = "s1-10",
-	ARENA = "s1-10",
-	PETS = "s2-05",
-	RAIDS = "s2-10",
-	AUCTION = "s2-10",
+	TRIALS = Trials.sets[1].after,
+	HARD_MODE = StageData.HARD_AFTER,
+	HERO_STORIES = "s2-06",
+	PETS = "s2-08",
+	CODEX = "s3-01",
+	SEASON = "s3-02",
+	ARENA = "s3-04",
+	RAIDS = "s3-08",
+	MARGINS = "s4-02",
+	AUCTION = "s4-04",
+	RAID_ULTRA = "s8-05", -- to open one; joining a friend's is always fine
 }
+for _, set in Trials.sets do
+	UNLOCKS[`TRIALS_{set.id}`] = set.after
+end
 
 -- The battle before each story stage.
 local before: { [string]: string } = {}
@@ -185,16 +196,46 @@ local function reached(p: Profile, at: string): boolean
 	return at == "" or p.ftue.step ~= "PROLOGUE" and (at == "prologue" or won(p, at))
 end
 
--- False for a feature that doesn't exist. Flags are checked separately.
+-- What the player may meet once they get there, in story order. These are shown as
+-- new until they are visited; the guide takes care of the ones before them.
+local NEWS = {
+	"EVENTS",
+	"WAVES",
+	"TRIALS",
+	"HARD_MODE",
+	"HERO_STORIES",
+	"PETS",
+	"CODEX",
+	"SEASON",
+	"ARENA",
+	"TRIALS_2",
+	"RAIDS",
+	"MARGINS",
+	"AUCTION",
+	"TRIALS_3",
+	"TRIALS_4",
+	"TRIALS_5",
+	"RAID_ULTRA",
+}
+Ftue.NEWS = NEWS
+
+-- The battle that opens a feature; nil if there is no such feature.
+function Ftue.opensAt(featureId: string): string?
+	return UNLOCKS[featureId]
+end
+
+-- False for a feature that doesn't exist. Flags are checked separately. What a player
+-- has been to stays open when a later release moves it further back in the story
+-- (`visit` needs it open, and Meta/Profile adds what older saves had used).
 function Ftue.unlocked(p: Profile, featureId: string): boolean
 	local at = UNLOCKS[featureId]
-	return at ~= nil and reached(p, at)
+	return at ~= nil and (reached(p, at) or p.ftue.seen[featureId] == true)
 end
 
 -- Locked features stay hidden until one stage before they open.
 function Ftue.teased(p: Profile, featureId: string): boolean
 	local at = UNLOCKS[featureId]
-	return at ~= nil and not reached(p, at) and before[at] ~= nil and reached(p, before[at])
+	return at ~= nil and not Ftue.unlocked(p, featureId) and before[at] ~= nil and reached(p, before[at])
 end
 
 Ftue.actions = {
@@ -228,6 +269,19 @@ Ftue.actions = {
 			end
 			p.ftue.step = STEPS[at + 1].id
 			return { ok = true, data = Ftue.view(p, ctx) }
+		end,
+	},
+	-- The player went to something that was new. Pays nothing.
+	visit = {
+		args = { feature = "string" },
+		run = function(p: Profile, _ctx: Ctx, args: any): Types.Result
+			if not table.find(NEWS, args.feature) then
+				return { ok = false, err = "UNKNOWN_FEATURE" }
+			elseif not Ftue.unlocked(p, args.feature) then
+				return { ok = false, err = "STAGE_LOCKED" }
+			end
+			p.ftue.seen[args.feature] = true
+			return { ok = true, data = {} }
 		end,
 	},
 	-- Hides the guide. Rewards and unlocks stay the same.

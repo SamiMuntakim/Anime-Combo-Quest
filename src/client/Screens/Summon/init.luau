@@ -10,6 +10,7 @@ local Kit = require("../UI")
 local Router = require("../App/Router")
 local Screens = require("../Screens")
 local ShopLink = require("../App/ShopLink")
+local Sprites = require("../Battle/Sprites")
 local Store = require("../App/Store")
 local Text = require("../App/Text")
 
@@ -403,6 +404,7 @@ return {
 			root = root,
 			destroy = function()
 				root:Destroy()
+				Sprites.releaseExtras()
 			end,
 		}
 	end,

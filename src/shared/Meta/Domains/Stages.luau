@@ -5,8 +5,10 @@
 -- own replay of the battle (Meta/Replay), never from the client.
 
 local Boosts = require("../Boosts")
+local Codex = require("./Codex")
 local Counters = require("../Counters")
 local Economy = require("../../Data/Economy")
+local Errands = require("../Errands")
 local Events = require("./Events")
 local Ledger = require("../Ledger")
 local Pets = require("./Pets")
@@ -51,8 +53,9 @@ function Stages.chapterStars(p: Profile, id: number, hard: boolean?): number
 end
 
 -- The stage to win first; nil if there is none. A chapter opens after the boss of
--- the one before it, its Hard Mode after its own. The HARD_MODE flag is checked
--- separately.
+-- the one before it, its Hard Mode after its own; the first Hard Mode comes a
+-- little later, so it doesn't open together with the Waves. The HARD_MODE flag is
+-- checked separately.
 function Stages.opensAfter(stage: StageDef): string?
 	local index, id = stage.index or 0, stage.chapter or 0
 	if stage.kind == "WAVE" then
@@ -61,6 +64,8 @@ function Stages.opensAfter(stage: StageDef): string?
 		return nil
 	elseif index > 1 then
 		return StageData.chapterOf(stage).stages[index - 1]
+	elseif stage.hard and id == 1 then
+		return StageData.HARD_AFTER
 	end
 	local before = StageData.chapters[if stage.hard then id else id - 1]
 	return if before then before.stages[#before.stages] else nil
@@ -93,8 +98,8 @@ end
 
 function Stages.unlocked(p: Profile, stage: StageDef): boolean
 	local first = Stages.opensAfter(stage)
-	if first and Stages.stars(p, first) == 0 then
-		return false
+	if first and Stages.stars(p, first) == 0 and Stages.stars(p, stage.id) == 0 then
+		return false -- one that was won stays open, even if its place in the order changes
 	end
 	return stage.kind ~= "WAVE" or table.find(Stages.waveStarts(p), stage.index :: number) ~= nil
 end
@@ -187,6 +192,7 @@ local function begin(p: Profile, ctx: Ctx, args: any): Result
 				manual = { A = true },
 				maxRounds = stage.maxRounds,
 				secondSideShield = if stage.modifier then stage.modifier.shield else nil,
+				field = stage.field,
 				pets = if stage.team then nil else { A = Pets.forBattle(p, ctx) },
 			},
 		},
@@ -257,6 +263,11 @@ local function settle(p: Profile, ctx: Ctx, args: any): Result
 		return { ok = true, data = data }
 	end
 
+	local enemies = {}
+	for i, enemy in stage.enemies do
+		enemies[i] = enemy.unitId
+	end
+	Codex.record(p, enemies, args.won, args.won and stage.kind == "STORY" and Stages.stars(p, stage.id) == 0)
 	Counters.add(p, "CHASES_TRIGGERED", args.chases)
 	Counters.add(p, "MAX_COMBO_REACHED", args.maxCombo)
 	if args.won then
@@ -264,6 +275,26 @@ local function settle(p: Profile, ctx: Ctx, args: any): Result
 		if args.chases == 0 then
 			Counters.add(p, "NON_CHAIN_WINS")
 		end
+		local kinds: { [Counters.CounterId]: boolean } = {
+			FLAWLESS_WINS = args.alliesLost == 0,
+			QUICK_WINS = args.rounds <= Counters.QUICK_ROUNDS,
+			BIG_COMBO_WINS = args.maxCombo >= Counters.BIG_COMBO,
+			BOSS_WINS = stage.boss,
+			EVENT_WINS = stage.kind == "EVENT",
+		}
+		for id, met in kinds do
+			if met then
+				Counters.add(p, id)
+			end
+		end
+		Errands.won(p, {
+			stageId = stage.id,
+			alliesLost = args.alliesLost,
+			rounds = args.rounds,
+			maxCombo = args.maxCombo,
+			team = args.team or {},
+			links = args.links or {},
+		})
 	end
 
 	if stage.kind == "STORY" then
@@ -404,6 +435,8 @@ local actions: { [string]: Types.Action } = {
 			chases = "number",
 			alliesLost = "number",
 			rounds = "number",
+			team = "strings?", -- unit ids; this and `links` are for errands
+			links = "strings?",
 		},
 		internal = true,
 		run = settle,

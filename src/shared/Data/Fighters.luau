@@ -1,5 +1,5 @@
 --!strict
--- Anyone who can stand on a battle stage: playable units, mobs and raid bosses, by id.
+-- Anyone who can stand on a battle stage: playable units, mobs, raid bosses and their helpers, by id.
 
 local Mobs = require("./Mobs")
 local Raids = require("./Raids")
@@ -11,7 +11,7 @@ export type Fighter = { id: string, name: string, element: Types.Element }
 local Fighters = {}
 
 function Fighters.get(id: string): Fighter
-	local def: any = Units.byId[id] or Mobs.byId[id] or Raids.bosses[id]
+	local def: any = Units.byId[id] or Mobs.byId[id] or Raids.bosses[id] or Raids.helpers[id]
 	assert(def, `nobody is called {id}`)
 	return def
 end

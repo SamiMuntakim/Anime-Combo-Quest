@@ -26,6 +26,7 @@ local MOTION: Row = { key = "reducedMotion", text = "Less motion", note = "Menus
 
 local PLAY: { Row } = {
 	{ key = "autoBattle", text = "Auto battle", note = "Your team picks its own moves", icon = "SWAP" },
+	{ key = "storyScenes", text = "Story scenes", note = "Talks before and after a fight", icon = "STORY" },
 	{ key = "skipSummonReveal", text = "Quick summons", note = "Go straight to who you got", icon = "SUMMON" },
 	{ key = "refuseGifts", text = "No gifts", note = "Friends can't send you gifts", icon = "GIFT" },
 }

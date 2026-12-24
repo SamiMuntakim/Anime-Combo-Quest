@@ -131,7 +131,7 @@ return function(t)
 
 		t.it("tells each viewer about changes nearby, and everyone else now and then", function()
 			local state = people(3)
-			HubState.go(state, 3, 3500, 0, 0)
+			HubState.go(state, 3, 4000, 0, 0)
 			settle(state)
 			HubState.go(state, 2, 1500, 10, 60)
 			HubState.step(state)

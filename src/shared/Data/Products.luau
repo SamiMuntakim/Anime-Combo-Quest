@@ -319,7 +319,7 @@ add("SOUND_DEEP_BOOM", 35, {
 	icon = "SOUND",
 	grants = { cosmetics = { "sound_deep_boom" } },
 })
-for _, id in { "aura_firefly", "aura_storm" } do
+for _, id in { "aura_firefly", "aura_storm", "aura_blossom_rain", "trail_bubbles" } do
 	local def = Cosmetics.byId[id]
 	add(string.upper(id), 49, {
 		category = "COSMETIC",

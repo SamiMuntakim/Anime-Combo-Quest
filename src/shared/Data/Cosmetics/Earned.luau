@@ -1,49 +1,10 @@
 --!strict
--- Cosmetics won by playing: check-in, stages, events, seasons, achievements,
--- codes. Same rules as Shop.luau: skins are palette work on the unit's own
--- sprites, only an edition or showpiece has a glow (`color`) and finishing-hit
--- color (`color2`), and `text` may only promise what the client really draws.
+-- Cosmetics won by playing: check-in, stages, achievements, Arena, raids, codes,
+-- the first three events and the first two seasons. Later ones are in
+-- Festivals.luau, the story's own in Chapters.luau.
 
-type Rgb = { number }
-
-local list: { any } = {}
-
-local function add(kind: string, id: string, name: string, text: string, source: string, color: Rgb?, color2: Rgb?)
-	table.insert(list, {
-		id = id,
-		kind = kind,
-		name = name,
-		text = text,
-		color = color,
-		color2 = color2,
-		source = source,
-	})
-end
-
-local function skin(
-	unitId: string,
-	look: string,
-	name: string,
-	text: string,
-	source: string,
-	shift: { number }, -- hue, saturation, value
-	tier: string?, -- default RECOLOR
-	glow: Rgb?,
-	finisher: Rgb?
-)
-	table.insert(list, {
-		id = `skin_{unitId}_{look}`,
-		kind = "SKIN",
-		name = name,
-		text = text,
-		tier = tier or "RECOLOR",
-		unitId = unitId,
-		recolor = { hue = shift[1], saturation = shift[2], value = shift[3], keepSkin = true },
-		color = glow,
-		color2 = finisher,
-		source = source,
-	})
-end
+local make = require("./Builder")()
+local list, add, skin = make.list, make.add, make.skin
 
 local function sound(id: string, name: string, text: string, source: string, key: string)
 	table.insert(list, {
@@ -98,6 +59,63 @@ add(
 	{ 255, 225, 150 }
 )
 skin("crimson_crow", "silver", "Silver Crow", "A pale gray coat lined with white.", CHECK_IN, { 0, 0.15, 1.9 })
+
+add(
+	"TITLE",
+	"title_second_helping",
+	"Second Helping",
+	"A honey-yellow nameplate. Back for more, as usual.",
+	CHECK_IN,
+	{ 250, 200, 100 }
+)
+add(
+	"FRAME",
+	"frame_tea_house",
+	"Tea House",
+	"A dark tea-green frame with a steaming cup on top.",
+	CHECK_IN,
+	{ 85, 120, 80 },
+	{ 240, 225, 180 }
+)
+add(
+	"AURA",
+	"aura_warm_tea",
+	"Warm Tea",
+	"A cozy green-gold glow with steam curling up.",
+	CHECK_IN,
+	{ 190, 205, 120 },
+	{ 255, 245, 215 }
+)
+skin(
+	"orange_fox_ninja",
+	"silver",
+	"Silver Fox",
+	"Silver hair and off-white pants. Very distinguished.",
+	CHECK_IN,
+	{ 0, 0.08, 1.2 }
+)
+add("TITLE", "title_part_of_the_furniture", "Part of the Furniture", "A walnut nameplate. Please dust it.", CHECK_IN, {
+	190,
+	140,
+	100,
+})
+add(
+	"TRAIL",
+	"trail_lost_socks",
+	"Lost Socks",
+	"Striped socks drop behind your unit. So that's where they went.",
+	CHECK_IN,
+	{ 235, 95, 95 },
+	{ 245, 240, 230 }
+)
+skin(
+	"jade_empress",
+	"charcoal",
+	"Charcoal Empress",
+	"A smoky gray dress, like a pencil sketch.",
+	CHECK_IN,
+	{ 0, 0.15, 0.7 }
+)
 
 ---------------------------------------------------------------------------
 -- Story and achievements
@@ -177,6 +195,138 @@ add(
 	{ 30, 90, 190 },
 	{ 80, 220, 190 }
 )
+add(
+	"TITLE",
+	"title_constellation",
+	"Star Collector",
+	"A night-blue nameplate with little stars and a big one in front.",
+	ACHIEVEMENT,
+	{ 125, 150, 255 }
+)
+add(
+	"FRAME",
+	"frame_constellation",
+	"Constellation",
+	"A midnight frame with a crooked line of light from star to star.",
+	ACHIEVEMENT,
+	{ 30, 35, 95 },
+	{ 190, 215, 255 }
+)
+add(
+	"AURA",
+	"aura_star_map",
+	"Star Map",
+	"A deep blue glow with a ring of stars above your unit's head.",
+	ACHIEVEMENT,
+	{ 60, 80, 210 },
+	{ 255, 240, 170 }
+)
+skin(
+	"yellow_flash",
+	"starborn",
+	"Starborn Flash",
+	"Bright magenta hair and a violet-lined coat, with a pink glow and star-white finishing hits. For 600 stars.",
+	ACHIEVEMENT,
+	{ -90, 0.9, 1 },
+	"SHOWPIECE",
+	{ 255, 90, 215 },
+	{ 245, 235, 255 }
+)
+add(
+	"TITLE",
+	"title_storybook_hero",
+	"Storybook Hero",
+	"A parchment-gold nameplate for a very long story.",
+	ACHIEVEMENT,
+	{
+		225,
+		190,
+		120,
+	}
+)
+add("TITLE", "title_not_a_scratch", "Not a Scratch", "A mint nameplate. Everybody got home safe.", ACHIEVEMENT, {
+	140,
+	240,
+	190,
+})
+add("TITLE", "title_already_done", "Already Done?", "A fast yellow nameplate. Blink and it's over.", ACHIEVEMENT, {
+	255,
+	240,
+	90,
+})
+add(
+	"TITLE",
+	"title_boss_tamer",
+	"Boss Tamer",
+	"A brick-red nameplate with a mask on it. They wave at you now.",
+	ACHIEVEMENT,
+	{ 225, 95, 80 }
+)
+add(
+	"FRAME",
+	"frame_boss_mask",
+	"The Boss's Mask",
+	"A dark red frame with sharp teeth and a mask on top.",
+	ACHIEVEMENT,
+	{ 120, 25, 40 },
+	{ 255, 190, 120 }
+)
+add(
+	"TRAIL",
+	"trail_ten_thousand",
+	"Ten Thousand Chases",
+	"Two crackling orange lines behind your unit.",
+	ACHIEVEMENT,
+	{ 255, 120, 40 },
+	{ 255, 240, 170 }
+)
+add(
+	"TRAIL",
+	"trail_star_steps",
+	"Star Steps",
+	"Your unit leaves small gold stars where it walked.",
+	ACHIEVEMENT,
+	{ 255, 215, 95 },
+	{ 255, 250, 215 }
+)
+add(
+	"TITLE",
+	"title_surfs_up",
+	"Wave Whisperer",
+	"A teal nameplate for someone who doesn't fear wave 100.",
+	ACHIEVEMENT,
+	{
+		70,
+		210,
+		205,
+	}
+)
+add(
+	"TITLE",
+	"title_arena_legend",
+	"Arena Regular",
+	"A sky-blue striped nameplate with a laurel wreath, for 100 Arena wins.",
+	ACHIEVEMENT,
+	{ 120, 190, 255 }
+)
+add(
+	"FRAME",
+	"frame_laurel",
+	"Laurel Wreath",
+	"A leafy green frame with a wreath on top, for 300 Arena wins.",
+	ACHIEVEMENT,
+	{ 50, 130, 70 },
+	{ 235, 215, 120 }
+)
+add(
+	"VICTORY_POSE",
+	"pose_raid_party",
+	"Raid Party",
+	"Your team stands in red beams while stars fly up. For 100 raid bosses.",
+	ACHIEVEMENT,
+	{ 240, 90, 80 },
+	{ 255, 225, 130 }
+)
 add("TITLE", "title_old_friend", "Old Friend", "A warm rose nameplate. We saved you a seat.", ACHIEVEMENT, {
 	240,
 	140,
@@ -255,6 +405,20 @@ add(
 	{ 62, 50, 66 },
 	{ 255, 140, 50 }
 )
+-- One for each boss, on Ultra.
+for _, title in
+	{
+		{ "basalt", "Rock Star", "A lava-red nameplate. Basalt wants an encore.", { 235, 90, 70 } },
+		{ "wildroot", "Weed Whacker", "A leaf-green nameplate. The garden is quiet now.", { 120, 205, 100 } },
+		{ "redmoon", "Moon Light", "A moon-red nameplate. You left the light on.", { 230, 100, 130 } },
+		{ "brrr", "Ice Breaker", "An ice-blue nameplate. Bless you, Grandpa.", { 140, 215, 250 } },
+		{ "fairshare", "Big Slice", "A cake-yellow nameplate. You had seconds.", { 250, 215, 120 } },
+		{ "lullaby", "Still Awake", "A night-violet nameplate. Not tired. Not even a bit.", { 165, 140, 240 } },
+		{ "boomerang", "Good Catch", "A breeze-green nameplate. It came back, and so did you.", { 110, 220, 180 } },
+	} :: { { any } }
+do
+	add("TITLE", `title_raid_{title[1]}`, title[2], title[3], "Ultra raids", title[4])
+end
 add(
 	"TITLE",
 	"title_raid_captain",
@@ -266,6 +430,44 @@ add(
 		190,
 		250,
 	}
+)
+
+---------------------------------------------------------------------------
+-- Combo Trials, one for each set from the second on (Data/Trials)
+---------------------------------------------------------------------------
+
+local TRIALS = "Combo Trials"
+
+add("TITLE", "title_line_leader", "Line Leader", "A chalk-green nameplate. Everyone behind you, please.", TRIALS, {
+	130,
+	205,
+	140,
+})
+add(
+	"TRAIL",
+	"trail_chalk_dust",
+	"Chalk Dust",
+	"Puffs of white and pink chalk behind your unit. Don't tell the teacher.",
+	TRIALS,
+	{ 240, 240, 232 },
+	{ 255, 175, 195 }
+)
+add(
+	"FRAME",
+	"frame_blackboard",
+	"Blackboard",
+	"A dark green board in a wooden frame, with chalk marks that almost add up.",
+	TRIALS,
+	{ 38, 82, 66 },
+	{ 206, 158, 100 }
+)
+add(
+	"TITLE",
+	"title_puzzle_master",
+	"Puzzle Master",
+	"A bright violet nameplate. You counted every single hit.",
+	TRIALS,
+	{ 200, 150, 255 }
 )
 
 ---------------------------------------------------------------------------
@@ -281,6 +483,22 @@ add("TITLE", "title_snowball_champion", "Snowball Champion", "A snow-white namep
 	235,
 	245,
 	255,
+})
+
+add("TITLE", "title_day_one", "Day One", "A copper-pink nameplate. You were here before it was cool.", "Code", {
+	255,
+	150,
+	130,
+})
+add("TITLE", "title_extra_noodles", "Extra Noodles", "A buttery nameplate. No, really, more noodles.", "Code", {
+	250,
+	225,
+	150,
+})
+add("TITLE", "title_secret_handshake", "Secret Handshake", "A dark plum nameplate. We can't tell you more.", "Code", {
+	185,
+	115,
+	205,
 })
 
 ---------------------------------------------------------------------------
@@ -583,5 +801,20 @@ add(
 	{ 205, 220, 240 },
 	{ 110, 160, 230 }
 )
+
+---------------------------------------------------------------------------
+-- Infinite Waves (Data/Stages)
+---------------------------------------------------------------------------
+
+add("TITLE", "title_wave_hundred", "Triple Digits", "A sea-green nameplate. A hundred waves, still dry.", "Wave 100", {
+	90,
+	210,
+	190,
+})
+add("TITLE", "title_wave_two_hundred", "Is It Over Yet?", "A sunset nameplate. It is not over yet.", "Wave 200", {
+	255,
+	150,
+	110,
+})
 
 return list

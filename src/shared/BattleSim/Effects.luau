@@ -2,6 +2,7 @@
 -- The effect interpreter: turns a MoveDef's effect list into state changes and
 -- events. Damage, healing, shields, statuses, combo states, cleanse, taunt, guard.
 
+local Boons = require("./Boons")
 local Config = require("./Config")
 local Log = require("./Log")
 local Query = require("./Query")
@@ -22,15 +23,53 @@ export type Context = {
 	multScale: number, -- 1, or Config.COUNTER_MULT for counters
 	skipCombo: boolean, -- counters never apply combo states
 	isPassive: boolean, -- triggered effects can't be dodged and never set off onKill
+	chase: number, -- which chase of the chain this is; 0 for everything else
+	isUlt: boolean?,
+	loose: boolean?, -- hits that belong to no move: of passives, phases and the battlefield
+	gentle: boolean?, -- of a pet: hits that wake nobody up
+	-- For boons:
+	slot: Types.KitSlot?,
+	wanted: Types.ComboState?, -- it would have launched its target, but the hit defeated it
+	missed: boolean?, -- its target dodged
+	elements: { [Types.Element]: boolean }?, -- of everyone in the chain so far
+	leapt: boolean?, -- the chain has jumped to another enemy
 }
 
 function Effects.newContext(): Context
-	return { combo = 0, hitBy = {}, multScale = 1, skipCombo = false, isPassive = false }
+	return { combo = 0, hitBy = {}, multScale = 1, skipCombo = false, isPassive = false, chase = 0 }
+end
+
+-- How much more (1 = nothing) a unit's gear set makes of the damage it does now.
+local function setDamage(state: BattleState, attacker: Unit, target: Unit, ctx: Context): number
+	local set = attacker.set
+	if not set then
+		return 1
+	end
+	local bonus = (set.chase or 0) * ctx.chase + (if ctx.isUlt then set.ult or 0 else 0)
+	if set.early and state.round <= set.early.rounds then
+		bonus += set.early.bonus
+	end
+	if set.versus then
+		for _, id in set.versus.statuses do
+			if target.statuses[id] then
+				bonus += set.versus.bonus
+				break
+			end
+		end
+	end
+	return 1 + bonus
 end
 
 ---------------------------------------------------------------------------
 -- HP changes
 ---------------------------------------------------------------------------
+
+-- HP a phase that `holds` keeps the unit at until it has begun; 0 if none does.
+local function heldAt(unit: Unit): number
+	local phases = if unit.passive then unit.passive.phases else nil
+	local phase = if phases then phases[unit.phase + 1] else nil
+	return if phase and phase.holds then math.min(unit.hp, math.max(1, math.floor(unit.maxHp * phase.below))) else 0
+end
 
 -- Shield first, then HP. Returns the amount the shield absorbed.
 local function applyDamage(state: BattleState, unit: Unit, amount: number): number
@@ -43,7 +82,7 @@ local function applyDamage(state: BattleState, unit: Unit, amount: number): numb
 			Statuses.remove(state, unit, "SHIELD", "SHIELD_BROKEN")
 		end
 	end
-	local hp = math.max(0, unit.hp - (amount - absorbed))
+	local hp = math.max(heldAt(unit), unit.hp - (amount - absorbed))
 	local passive = unit.passive
 	if hp <= 0 and unit.alive and passive and passive.lastStand then
 		if unit.lastStandTurn == nil then
@@ -63,6 +102,8 @@ function Effects.checkDefeat(state: BattleState, unit: Unit)
 		unit.alive = false
 		unit.hp = 0
 		unit.comboState = nil
+		unit.fell = true
+		unit.afflictedBy = nil
 		table.clear(unit.statuses)
 		Log.emit(state, "UNIT_DEFEATED", { unit = unit.id })
 	elseif unit.lastStandPending then
@@ -100,13 +141,19 @@ end
 function Effects.runPassive(state: BattleState, unit: Unit, effects: { Effect }, other: Unit)
 	local passive = unit.passive :: Types.PassiveDef
 	Log.emit(state, "PASSIVE_TRIGGERED", { unit = unit.id, passiveId = passive.id, name = passive.name })
+	Effects.runEffects(state, unit, passive.id, passive.name, effects, other)
+end
+
+-- Runs effects that aren't a move: of a passive, a boss phase or the battlefield.
+function Effects.runEffects(state: BattleState, unit: Unit, id: string, name: string, effects: { Effect }, other: Unit)
 	local ctx = Effects.newContext()
 	ctx.skipCombo = true
 	ctx.hitBy = nil
 	ctx.isPassive = true
+	ctx.loose = true
 	Effects.executeMove(state, unit, {
-		id = passive.id,
-		name = passive.name,
+		id = id,
+		name = name,
 		slot = "ATTACK",
 		target = "SELF", -- hits only `other`
 		hits = 0,
@@ -137,21 +184,31 @@ function Effects.heal(state: BattleState, unit: Unit, amount: number, source: st
 			return 0
 		end
 	end
-	local total = math.floor(amount * (1 + (unit.healing or 0)))
+	local field = state.options.field
+	local total = math.floor(amount * (1 + (unit.healing or 0)) * (1 + (if field then field.healing or 0 else 0)))
 	local healed = math.min(total, unit.maxHp - unit.hp)
 	unit.hp += healed
 	Log.emit(state, "HEAL_APPLIED", { target = unit.id, amount = healed, hp = unit.hp, source = source })
 	return total - healed
 end
 
-local function findGuardian(state: BattleState, target: Unit): Unit?
+-- Who takes part of the damage aimed at `target`, and how much of it.
+local function findGuardian(state: BattleState, target: Unit): (Unit?, number)
 	for _, ally in Query.allies(state, target) do
 		local guard = ally.statuses.GUARD
 		if ally ~= target and guard and guard.allyId == target.id then
-			return ally
+			return ally, Config.GUARD_SHARE
 		end
 	end
-	return nil
+	for _, ally in Query.allies(state, target) do
+		local protects = if ally.passive then ally.passive.protects else nil
+		if ally ~= target and protects and not Query.isHelpless(ally) then
+			if protects.ally == nil or protects.ally == target.defId then
+				return ally, protects.share
+			end
+		end
+	end
+	return nil, 0
 end
 
 -- Splits `total` across the move's cosmetic hits (remainder on the last hit).
@@ -163,11 +220,12 @@ local function dealHits(
 	hits: number,
 	isCrit: boolean,
 	isGlancing: boolean,
-	ctx: Context
+	ctx: Context,
+	capped: boolean?
 )
-	local guardian = findGuardian(state, target)
+	local guardian, guarded = findGuardian(state, target)
 	if guardian then
-		local share = math.floor(total * Config.GUARD_SHARE)
+		local share = math.floor(total * guarded)
 		total -= share
 		local absorbed = applyDamage(state, guardian, share)
 		Log.emit(state, "GUARD_REDIRECT", {
@@ -176,6 +234,7 @@ local function dealHits(
 			damage = share,
 			shieldAbsorbed = absorbed,
 			hp = guardian.hp,
+			loose = ctx.loose,
 		})
 		Effects.checkDefeat(state, guardian)
 	end
@@ -199,6 +258,8 @@ local function dealHits(
 			isCrit = isCrit,
 			isGlancing = isGlancing,
 			hp = target.hp,
+			loose = ctx.loose,
+			capped = if i == 1 then capped else nil,
 		})
 		Effects.checkDefeat(state, target)
 	end
@@ -206,6 +267,20 @@ local function dealHits(
 	local hitBy = ctx.hitBy
 	if hitBy and hitBy[target.id] == nil then
 		hitBy[target.id] = attacker.id
+	end
+end
+
+-- Freeze and Sleep end with the first hit, and a chase uses a Mark up. The log says so
+-- just before the hit.
+local function breakStatuses(state: BattleState, attacker: Unit, target: Unit, ctx: Context)
+	if ctx.gentle then
+		return
+	end
+	for _, id in { "FREEZE", "SLEEP", "MARK" } :: { Types.StatusId } do
+		if target.statuses[id] and (id ~= "MARK" or ctx.chase > 0) then
+			target.statuses[id] = nil
+			Log.emit(state, "STATUS_BROKEN", { target = target.id, status = id, by = attacker.id, loose = ctx.loose })
+		end
 	end
 end
 
@@ -217,9 +292,27 @@ function Effects.computeDamage(
 	effect: Effect,
 	ctx: Context
 ): (number, boolean, boolean)
+	if effect.scale == "MAX_HP" then
+		local share = math.floor((target.poisonHp or target.maxHp) * (effect.mult or 1))
+		return math.max(Config.MIN_DAMAGE, share), false, false
+	end
 	local relation = Query.elementRelation(attacker.element, target.element)
 	local isGlancing = relation < 0
 	local passive = attacker.passive
+	local boons = Boons.of(state, attacker.side)
+	local bonus, moreCrit = 0, 0
+	if #boons > 0 and not ctx.isPassive then
+		local elements = 0
+		for _ in ctx.elements or {} do
+			elements += 1
+		end
+		bonus, moreCrit = Boons.blow(boons, attacker, target, {
+			slot = ctx.slot or "ATTACK",
+			chase = ctx.chase,
+			elements = elements,
+			leapt = ctx.leapt == true,
+		})
+	end
 
 	local isCrit = false
 	if not isGlancing then
@@ -230,6 +323,7 @@ function Effects.computeDamage(
 		if passive and passive.critRateVsComboState and target.comboState then
 			critChance += passive.critRateVsComboState
 		end
+		critChance += moreCrit
 		-- Always exactly one draw per hit target, so the draw order never depends on stats.
 		isCrit = Rng.chance(state.rng, critChance)
 		if effect.sureVs and target.statuses[effect.sureVs] then
@@ -253,14 +347,14 @@ function Effects.computeDamage(
 		damage *= attacker.stats.critDmg
 	end
 	if passive and passive.damageVsStatus then
-		local bonus = 0
+		local more = 0
 		for _, id in Statuses.ORDER do
 			local b = passive.damageVsStatus[id]
 			if b and target.statuses[id] then
-				bonus += b
+				more += b
 			end
 		end
-		damage *= 1 + bonus
+		damage *= 1 + more
 	end
 	local lowHp = if passive then passive.damageVsLowHp else nil
 	if lowHp and target.hp / target.maxHp < lowHp.below then
@@ -272,8 +366,18 @@ function Effects.computeDamage(
 		local steps = math.floor((attacker.maxHp - attacker.hp) / (missing.step * attacker.maxHp) + 1e-9)
 		damage *= 1 + math.min(missing.max, missing.bonus * steps)
 	end
+	damage *= setDamage(state, attacker, target, ctx)
+	damage *= 1 + bonus
 	if target.statuses.BRACE then
 		damage *= 1 - Config.BRACE_MOD
+	end
+	damage *= 1 + Query.modifierOn(target, "FREEZE")
+	if ctx.chase > 0 then
+		damage *= 1 + Query.modifierOn(target, "MARK")
+		local long = if state.options.field then state.options.field.longChain else nil
+		if long and ctx.chase >= long.from then
+			damage *= 1 + long.bonus
+		end
 	end
 	return math.max(Config.MIN_DAMAGE, math.floor(damage)), isCrit, isGlancing
 end
@@ -341,6 +445,14 @@ local function scopeUnits(state: BattleState, caster: Unit, effect: Effect, prim
 		return { caster }
 	elseif scope == "ALLIES" then
 		return Query.allies(state, caster)
+	elseif scope == "ENEMIES" then
+		return Query.enemies(state, caster)
+	elseif scope == "LOWEST_HP_ENEMY" then
+		local enemy = Query.lowestHp(Query.enemies(state, caster))
+		return if enemy then { enemy } else {}
+	elseif scope == "RANDOM_ENEMY" then
+		local enemies = Query.enemies(state, caster)
+		return if #enemies > 0 then { enemies[Rng.int(state.rng, 1, #enemies)] } else {}
 	else -- LOWEST_HP_ALLY (GUARD never guards the caster itself)
 		local exclude = if effect.op == "GUARD" then caster.id else nil
 		local ally = Query.lowestHpAlly(state, caster, exclude)
@@ -363,7 +475,9 @@ function Effects.executeMove(
 ): Types.ComboState?
 	local targets = Effects.resolveTargets(state, caster, move, primary)
 	local applied: Types.ComboState? = nil
-	local passive = caster.passive
+	local passive, set = caster.passive, caster.set
+	ctx.isUlt = move.slot == "ULT"
+	ctx.slot, ctx.wanted, ctx.missed = move.slot, nil, nil
 	local kills = 0
 	local blocked = false
 	local inflicted: { [Types.StatusId]: boolean } = {} -- landed on enemies
@@ -375,6 +489,7 @@ function Effects.executeMove(
 			target.statuses.DODGE = nil
 			dodged[target] = true
 			Log.emit(state, "MOVE_DODGED", { target = target.id, attacker = caster.id })
+			ctx.missed = ctx.missed or target == primary
 		end
 	end
 
@@ -389,9 +504,25 @@ function Effects.executeMove(
 
 		if op == "DAMAGE" then
 			for _, target in recipients do
-				if target.alive then
+				local safe = if target.side ~= caster.side then Query.protector(state, target) else nil
+				if target.alive and safe then
+					Log.emit(state, "DAMAGE_BLOCKED", { target = target.id, attacker = caster.id, by = safe.id })
+				elseif target.alive then
 					local total, isCrit, isGlancing = Effects.computeDamage(state, caster, target, effect, ctx)
-					dealHits(state, caster, target, total, move.hits, isCrit, isGlancing, ctx)
+					local cap = if target.passive then target.passive.damageCap else nil
+					local most = if cap then math.max(1, math.floor(target.maxHp * cap)) else math.huge
+					breakStatuses(state, caster, target, ctx)
+					dealHits(
+						state,
+						caster,
+						target,
+						math.min(total, most),
+						move.hits,
+						isCrit,
+						isGlancing,
+						ctx,
+						if total > most then true else nil
+					)
 					if not target.alive then
 						kills += 1
 					end
@@ -405,6 +536,10 @@ function Effects.executeMove(
 						elseif effect.scale == "CASTER_MAX_HP" then caster.maxHp
 						else Query.effectiveAtk(caster)
 					local amount = base * (effect.mult or 1)
+					if set then
+						local healing = if op == "HEAL" then set.healing or 0 else 0
+						amount *= 1 + healing + (if ctx.isUlt then set.ult or 0 else 0)
+					end
 					if op == "HEAL" then
 						if passive and passive.healingPct then
 							amount *= 1 + passive.healingPct
@@ -428,8 +563,11 @@ function Effects.executeMove(
 			end
 		elseif op == "STATUS" then
 			local status = effect.status :: Types.StatusId
+			local isDebuff = Statuses.isDebuff(status)
 			for _, target in recipients do
-				if target.alive then
+				if target.alive and isDebuff and target.side ~= caster.side and Query.protector(state, target) then
+					Log.emit(state, "STATUS_BLOCKED", { target = target.id, status = status, reason = "PROTECTED" })
+				elseif target.alive then
 					local chance = effect.chance or 1
 					local sure = effect.sureVs ~= nil and target.statuses[effect.sureVs] ~= nil
 					if sure or chance >= 1 or Rng.chance(state.rng, chance) then
@@ -443,14 +581,27 @@ function Effects.executeMove(
 						})
 						if landed and target.side ~= caster.side then
 							inflicted[status] = true
+							local hook = if target.passive then target.passive.onStatusReceived else nil
+							if
+								hook
+								and isDebuff
+								and state.units[caster.id] -- not a pet or the battlefield
+								and target.afflictedRound ~= state.round
+								and (hook.statuses == nil or table.find(hook.statuses, status))
+							then
+								target.afflictedBy = target.afflictedBy or caster.id
+							end
 						end
 					end
 				end
 			end
 		elseif op == "COMBO" then
 			local comboState = effect.state :: Types.ComboState
+			if not ctx.skipCombo and not primary.alive then
+				ctx.wanted = comboState
+			end
 			if not ctx.skipCombo and primary.alive and not dodged[primary] then
-				if Query.isImmuneToCombo(primary, comboState) then
+				if Query.isImmuneToCombo(state, primary, comboState) then
 					Log.emit(state, "COMBO_STATE_BLOCKED", { target = primary.id, state = comboState })
 					blocked = true
 				else

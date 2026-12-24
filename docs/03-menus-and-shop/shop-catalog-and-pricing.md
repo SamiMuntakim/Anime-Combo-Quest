@@ -91,7 +91,7 @@ Sets of things also sold one by one are in [social-commerce-and-live-offers.md](
 | `SKIN_EDITION_*` | `499` | New colours, a glow and coloured finishing hits |
 | `SKIN_SHOWPIECE_*` | `599` | An edition with a matching aura and frame |
 | `SOUND_DEEP_BOOM` | `35` | A finisher sound |
-| `AURA_FIREFLY`, `AURA_STORM` | `49` | An aura |
+| `AURA_FIREFLY`, `AURA_STORM`, `AURA_BLOSSOM_RAIN`, `TRAIL_BUBBLES` | `49` | An aura or a trail |
 
 Every unit with its own art has at least a recolor and an edition. Units on borrowed art (`Data/StandInArt.luau`) get neither skins nor a direct unlock. A skin needs its unit first; the card says so and leads to the summon screen. The exception is the Starter Bundle, whose skin waits for its unit.
 

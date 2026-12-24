@@ -13,9 +13,11 @@ local Screens = require("../Screens")
 local Store = require("../App/Store")
 local TaskRow = require("@self/TaskRow")
 local Text = require("../App/Text")
+local TownTab = require("@self/TownTab")
 
 local Cosmetics = require(ReplicatedStorage.Shared.Data.Cosmetics)
 local Quests = require(ReplicatedStorage.Shared.Meta.Domains.Quests)
+local Town = require(ReplicatedStorage.Shared.Meta.Domains.Town)
 
 local Theme = Kit.Theme
 
@@ -321,16 +323,22 @@ return {
 		local body = Kit.group(root, { Name = "Rows", Size = UDim2.fromScale(1, 1), ZIndex = 3 })
 		local rows: Kit.Grid? = nil
 
+		local list = {
+			{ id = "daily", text = "DAILY" },
+			{ id = "weekly", text = "WEEKLY" },
+			{ id = "achievements", text = "ACHIEVEMENTS" },
+		}
+		if #Town.view(Store.profile, Store.ctx()) > 0 then
+			table.insert(list, { id = "town", text = "TOWN" })
+		elseif tab == "town" then
+			tab = "daily"
+		end
 		local draw: () -> ()
 		local tabs = Kit.tabs(bar, {
 			Position = UDim2.fromOffset(LEFT, 74),
-			tabWidth = 210,
+			tabWidth = if #list > 3 then 172 else 210,
 			selected = tab,
-			tabs = {
-				{ id = "daily", text = "DAILY" },
-				{ id = "weekly", text = "WEEKLY" },
-				{ id = "achievements", text = "ACHIEVEMENTS" },
-			},
+			tabs = list,
 			onSelect = function(id: string)
 				tab = id
 				ctx.params.tab = id
@@ -354,6 +362,9 @@ return {
 			tabs.setReady("daily", daily)
 			tabs.setReady("weekly", weekly)
 			tabs.setReady("achievements", achievements)
+			if #list > 3 then
+				tabs.setReady("town", Town.ready(Store.profile, Store.ctx()))
+			end
 
 			goal:ClearAllChildren()
 			drawGoal(goal, view, not waiting)
@@ -400,6 +411,32 @@ return {
 				drawNextLook(body)
 				return
 			end
+			if tab == "town" then
+				local people = TownTab.list()
+				local card = body:FindFirstChild("Neighbors")
+				if card then
+					card:Destroy()
+				end
+				if rows then
+					rows.set(people, true)
+				else
+					body:ClearAllChildren()
+					local cell = Vector2.new(LIST.X - 24, 64)
+					rows = Kit.grid(body, {
+						Position = UDim2.fromOffset(LEFT - 8, TOP - 8),
+						Size = UDim2.fromOffset(LIST.X + 8, LIST.Y + 12),
+						cell = cell,
+						columns = 1,
+						gap = 6,
+						items = people,
+						render = function(parent, neighbor)
+							return TownTab.row(parent, neighbor, cell)
+						end,
+					})
+				end
+				TownTab.card(body, UDim2.fromOffset(LEFT + 912 - CARD.X, TOP), CARD)
+				return
+			end
 			body:ClearAllChildren()
 			local track = if tab == "weekly" then view.weekly else view.daily
 			local high = 64
@@ -420,6 +457,7 @@ return {
 			"roster",
 			"teams",
 			"ftue",
+			"hub",
 			"session",
 		}, draw))
 		return {

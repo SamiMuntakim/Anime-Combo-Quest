@@ -4,6 +4,7 @@
 -- Everything else (position, poses, HP bar, statuses) is the same for both.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Mobs = require(ReplicatedStorage.Shared.Data.Mobs)
 local Units = require(ReplicatedStorage.Shared.Data.Units)
 
 local Clock = require("./Clock")
@@ -54,11 +55,23 @@ export type Actor = typeof(setmetatable(
 		look: number, -- which way the sprite looks right now (usually = facing)
 		style: Theme.Style,
 		sprite: Sprites.Sheet?,
+		whites: { any }, -- every page of its silhouettes, and of its effects
+		effects: { any },
 		formId: string?, -- the other form it is in
 		image: ImageLabel?,
 		white: ImageLabel?,
 		poseAt: number,
 		idle: Idle.Rhythm?,
+		shownCell: number, -- what the labels show now
+		shownLook: number,
+		shownSheet: Sprites.Sheet?,
+		shownSize: Vector2?, -- the size of the piece it shows: only a turn or another shape changes it
+		shownAnchor: Vector2?,
+		shownPage: number,
+		seen: boolean, -- false in the frames of a clip without a body
+		painted: number, -- lit and active, as in the colours the labels have now; -1 to paint again
+		paintedFade: number,
+		tinted: boolean,
 		clip: MoveClip.Clip?, -- set while pose is "MOVE"
 		depth: number?, -- during a clip: at least as far in front as someone standing at this height
 		spotlit: boolean,
@@ -85,6 +98,8 @@ export type Actor = typeof(setmetatable(
 		bar: HealthBar.HealthBar,
 		chips: Frame,
 		chipsHeight: number,
+		close: boolean, -- it stands in front of the one it hits
+		lowered: number, -- the bar hangs this much lower, clear of the buttons
 		statusVersion: number, -- goes up on every status change
 		stateLabel: TextLabel,
 		marker: Frame,
@@ -219,21 +234,19 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		BackgroundColor3 = Theme.GOLD,
 	})
 	local image: ImageLabel?, white: ImageLabel? = nil, nil
+	local whites: { any }, effects: { any } = {}, {}
 	local outlines: { ImageLabel } = {}
 	if sheet then
 		body.Visible, head.Visible = false, false
-		local silhouette = Sprites.white(sheet)
-		Sprites.effects(sheet) -- now, so the first move doesn't stutter
-		for page in sheet.pages or {} do
-			Sprites.white(sheet, page)
-		end
+		whites, effects = Sprites.whites(sheet), Sprites.effects(sheet) -- kept here, so no move ever waits for them
+		local silhouette = whites[1]
 		local function layer(content: any, z: number): ImageLabel
 			local label = Instance.new("ImageLabel")
 			label.BackgroundTransparency = 1
 			label.AnchorPoint = Vector2.new(0.5, sheet.feetY / sheet.cell)
 			label.Position = UDim2.fromScale(0.5, 1)
 			label.Size = UDim2.fromOffset(sheet.displaySize, sheet.displaySize)
-			label.ResampleMode = Enum.ResamplerMode.Pixelated
+			Sprites.setResample(label, sheet)
 			label.ImageContent = content
 			label.ZIndex = z
 			label.Parent = root
@@ -253,7 +266,7 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		local formId = if def and def.form then Manifests.formOf(info.defId, def.form.id) else info.defId
 		local other = if formId ~= info.defId then Sprites.get(formId, info.skin) else nil
 		if other then -- drawn now, so the change doesn't stutter
-			Sprites.white(other)
+			Sprites.whites(other)
 			Sprites.revert(other)
 		end
 	end
@@ -265,11 +278,23 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		look = facing,
 		style = Theme.style(info.defId, info.element),
 		sprite = sheet,
+		whites = whites,
+		effects = effects,
 		formId = nil :: string?,
 		image = image,
 		white = white,
 		poseAt = clock.now,
 		idle = if sheet then Idle.rhythm(info.defId, sheet.poses.IDLE) else nil,
+		shownCell = -1,
+		shownLook = 0,
+		shownSheet = nil :: Sprites.Sheet?,
+		shownSize = nil :: Vector2?,
+		shownAnchor = nil :: Vector2?,
+		shownPage = 1,
+		seen = true,
+		painted = -1,
+		paintedFade = 0,
+		tinted = false,
 		clip = nil :: MoveClip.Clip?,
 		depth = nil :: number?,
 		spotlit = true,
@@ -296,6 +321,8 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		bar = bar,
 		chips = chips,
 		chipsHeight = 0,
+		close = false,
+		lowered = 0,
 		statusVersion = 0,
 		stateLabel = stateLabel,
 		marker = marker,
@@ -305,7 +332,38 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 	self:setPose("IDLE")
 	self:setPos(home)
 	self:setHp(info.hp)
+	self:showTrick()
 	return self
+end
+
+-- Draws every sheet `new` will ask for, and calls `rest` after each: a big one takes a
+-- phone several frames, so the battle screen spreads them out behind its loading text.
+function Actor.load(defId: string, skin: Sprites.Skin?, rest: () -> ())
+	local sheet = Sprites.get(defId, skin)
+	rest()
+	if not sheet then
+		return
+	end
+	Sprites.whites(sheet, rest)
+	Sprites.effects(sheet, rest)
+	local def = Units.byId[defId]
+	local formId = if def and def.form then Manifests.formOf(defId, def.form.id) else defId
+	local other = if formId ~= defId then Sprites.get(formId, skin) else nil
+	if other then
+		rest()
+		Sprites.whites(other, rest)
+		Sprites.revert(other)
+		rest()
+		Sprites.effects(other, rest)
+	end
+end
+
+-- An enemy with a passive keeps a chip that explains it (StatusTips).
+function Actor.showTrick(self: Actor)
+	local mob = Mobs.byId[self.info.defId]
+	if mob and mob.passive then
+		self:setStatus("TRICK", true)
+	end
 end
 
 -- Standing height on the canvas.
@@ -315,7 +373,39 @@ end
 
 -- Just above the health bar and status chips, where callouts go.
 function Actor.labelTop(self: Actor): Vector2
-	return self.pos - Vector2.new(0, self:height() + 8 + BAR_HEIGHT + self.chipsHeight)
+	return self.pos - Vector2.new(0, self:height() + 8 + BAR_HEIGHT + self.chipsHeight - self.lowered)
+end
+
+-- From the feet to the foot of the health bar.
+local function barFoot(self: Actor): number
+	local lying = self.pose == "KNOCKDOWN" or self.pose == "KO"
+	return if lying then math.max(50, self:height() * 0.36) else self:height() + 4
+end
+
+-- The top of the health bar and its chips, where they belong.
+function Actor.barTop(self: Actor): Vector2
+	return self.pos - Vector2.new(0, barFoot(self) + BAR_HEIGHT + self.chipsHeight)
+end
+
+-- An attacker in front of its target drops its own bar, which would cover the other.
+function Actor.setClose(self: Actor, close: boolean)
+	if close ~= self.close then
+		self.close = close
+		self:refreshOverlay()
+	end
+end
+
+-- Moves the bar down over the body, but never past the middle of it.
+function Actor.lowerBar(self: Actor, by: number)
+	by = math.clamp(math.round(by), 0, self:height() * 0.7)
+	if by ~= self.lowered then
+		self.lowered = by
+		self:placeBar()
+	end
+end
+
+function Actor.placeBar(self: Actor)
+	self.overlay.Position = UDim2.fromOffset(self.pos.X, self.pos.Y - barFoot(self) + self.lowered)
 end
 
 function Actor.setPos(self: Actor, pos: Vector2)
@@ -329,8 +419,7 @@ function Actor.setPos(self: Actor, pos: Vector2)
 		+ (if self.spotlit then 100 else 0)
 		+ (if self.pose == "MOVE" then 3 else 0)
 	self.shadow.Position = UDim2.fromOffset(pos.X, self.home.Y)
-	local overlayY = if lying then pos.Y - math.max(50, self:height() * 0.36) else pos.Y - self:height() - 4
-	self.overlay.Position = UDim2.fromOffset(pos.X, overlayY)
+	self:placeBar()
 	self.stateLabel.Position = UDim2.fromOffset(pos.X, pos.Y + 6)
 	self.marker.Position = UDim2.fromOffset(self.home.X, self.home.Y + 10)
 end
@@ -383,8 +472,10 @@ function Actor.setForm(self: Actor, formId: string?)
 		return -- no room for the picture: it fights on as it looks now
 	end
 	self.sprite = sheet
+	self.whites, self.effects = Sprites.whites(sheet), Sprites.effects(sheet)
+	self.shownPage = 1
 	self.style = Theme.style(artId, self.info.element)
-	local silhouette = Sprites.white(sheet)
+	local silhouette = self.whites[1]
 	for _, outline in self.outlines do
 		outline.ImageContent = silhouette
 	end
@@ -450,16 +541,26 @@ function Actor.updateFrame(self: Actor)
 	if not sheet then
 		return
 	end
-	if self.image and self.alive then
-		local shade = if self.spotlit then 1 else 0.38
-		self.image.ImageColor3 = Color3.new():Lerp(self.statusFx:tint(self.clock.now), shade)
+	local image = self.image :: ImageLabel
+	if self.alive then
+		-- Most frames change none of this, so ask nothing of Roblox then.
+		local painted = (if self.spotlit then 1 else 0) + (if self.active then 2 else 0)
+		local fresh = painted ~= self.painted
+		local tinted = next(self.statusFx.pieces) ~= nil
+		if fresh or tinted or self.tinted then
+			local shade = if self.spotlit then 1 else 0.38
+			image.ImageColor3 = Color3.new():Lerp(self.statusFx:tint(self.clock.now), shade)
+		end
 		-- Half there while a dodge is ready.
 		local faded = if self.statuses.DODGE then 0.25 + 0.12 * math.sin(self.clock.now * 5) else 0
-		self.image.ImageTransparency = faded
-		for _, outline in self.outlines do
-			outline.ImageColor3 = if self.active and self.spotlit then Theme.AURA else Theme.OUTLINE
-			outline.ImageTransparency = faded
+		if fresh or faded ~= self.paintedFade then
+			image.ImageTransparency = faded
+			for _, outline in self.outlines do
+				outline.ImageColor3 = if self.active and self.spotlit then Theme.AURA else Theme.OUTLINE
+				outline.ImageTransparency = faded
+			end
 		end
+		self.painted, self.paintedFade, self.tinted = painted, faded, tinted
 	end
 	local clip = self.clip or sheet.poses[self.pose] or sheet.poses.IDLE
 	local elapsed = self.clock.now - self.poseAt
@@ -467,18 +568,41 @@ function Actor.updateFrame(self: Actor)
 		-- Keep each unit's rhythm across pose changes, even when a whole group recovers together.
 		elapsed = Idle.at(self.idle, self.clock.now)
 	end
-	local seen = not (self.clip and MoveClip.vanished(clip, elapsed))
-	if self.image then
-		self.image.Visible = seen
+	if self.pose == "IDLE" and self.statuses.FREEZE then
+		elapsed = 0 -- frozen stiff
 	end
-	for _, outline in self.outlines do
-		outline.Visible = seen
+	local seen = not (self.clip and MoveClip.vanished(clip, elapsed))
+	if seen ~= self.seen then
+		self.seen = seen
+		image.Visible = seen
+		for _, outline in self.outlines do
+			outline.Visible = seen
+		end
 	end
 	local cellIndex = clip.start + MoveClip.frameAt(clip, elapsed) - 1
-	Sprites.showBody(self.image :: ImageLabel, cellIndex, sheet, self.look)
-	Sprites.showBody(self.white :: ImageLabel, cellIndex, sheet, self.look, true)
+	-- Most frames show the same cell as the last.
+	if cellIndex == self.shownCell and self.look == self.shownLook and sheet == self.shownSheet then
+		return
+	end
+	local offset, size, anchor, shape, page = Sprites.bodyCell(cellIndex, sheet, self.look, sheet.displaySize)
+	local reshaped = sheet ~= self.shownSheet or size ~= self.shownSize or anchor ~= self.shownAnchor
+	local turned = page ~= self.shownPage
+	self.shownCell, self.shownLook, self.shownSheet, self.shownSize = cellIndex, self.look, sheet, size
+	self.shownAnchor, self.shownPage = anchor, page
+	local function show(label: ImageLabel, content: any)
+		label.ImageRectOffset = offset
+		if reshaped then
+			label.ImageRectSize, label.AnchorPoint, label.Size = size, anchor, shape
+		end
+		if turned then
+			label.ImageContent = content
+		end
+	end
+	local silhouette = self.whites[page]
+	show(image, Sprites.page(sheet, page))
+	show(self.white :: ImageLabel, silhouette)
 	for _, outline in self.outlines do
-		Sprites.showBody(outline, cellIndex, sheet, self.look, true)
+		show(outline, silhouette)
 	end
 end
 
@@ -498,7 +622,7 @@ end
 
 function Actor.refreshOverlay(self: Actor)
 	local visible = self.shown and self.alive and self.spotlit
-	self.overlay.Visible = visible
+	self.overlay.Visible = visible and not self.close
 	self.stateLabel.Visible = visible
 end
 
@@ -572,11 +696,14 @@ function Actor.setStatus(self: Actor, status: string, on: boolean, details: Stat
 	end
 end
 
--- The sim counts durations down at the start of the unit's turn (Stun and Charm wait
--- for the turn they skip) and only logs the ones that end, so keep count here.
+-- These wait for the turns they cost instead of counting down.
+local WAITS: { [string]: boolean } = { STUN = true, CHARM = true, FREEZE = true, SLEEP = true }
+
+-- The sim counts durations down at the start of the unit's turn and only logs the
+-- ones that end, so keep count here.
 function Actor.countDownStatuses(self: Actor)
 	for id, status in self.statuses do
-		if id ~= "STUN" and id ~= "CHARM" then
+		if not WAITS[id] then
 			status.turns = math.max(0, status.turns - 1)
 		end
 	end
@@ -595,6 +722,7 @@ end
 
 function Actor.kill(self: Actor)
 	self.alive = false
+	self.painted = -1 -- it fades from here on, and has to come back if it is revived
 	for _, outline in self.outlines do
 		outline.ImageColor3 = Theme.OUTLINE
 	end
@@ -609,6 +737,9 @@ function Actor.kill(self: Actor)
 	self:refreshOverlay()
 	local body, head, image = self.body, self.head, self.image
 	self.clock:animate(0.4, "linear", function(a)
+		if self.alive then
+			return -- already back on its feet
+		end
 		body.BackgroundTransparency = a * 0.6
 		head.BackgroundTransparency = a * 0.6
 		if image then
@@ -619,6 +750,19 @@ function Actor.kill(self: Actor)
 		end
 	end)
 	self.shadow.Visible = false
+end
+
+-- Gets up again with `hp`.
+function Actor.revive(self: Actor, hp: number)
+	self.alive = true
+	self.body.BackgroundTransparency, self.head.BackgroundTransparency = 0, 0
+	self.shadow.Visible = true
+	self:setPose("IDLE")
+	self:teleport(self.home)
+	self:setShield(0)
+	self:setHp(hp)
+	self:showTrick()
+	self:refreshOverlay()
 end
 
 return Actor

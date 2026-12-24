@@ -32,18 +32,28 @@ export type Purchase = {
 	robux: number,
 }
 
--- Who a gift is for, saved just before the Roblox prompt opens. `count` is how
--- many of them were started and not paid or cancelled yet: a buyer can send the
--- same friend the same thing twice before the first receipt arrives.
-export type Intent = { friendId: number, fromName: string, at: number, count: number? }
+-- One gift somebody started, saved just before the Roblox prompt opens. A buyer
+-- can have several of one product at once: a payment may be a day late, and by
+-- then the same thing can be on its way to someone else. A receipt doesn't say
+-- which gift it is for, so it claims one (`claim`). They cost the same and give
+-- the same, so every friend gets theirs in the end, whatever the order.
+export type Gift = {
+	id: string,
+	friendId: number,
+	fromName: string,
+	at: number,
+	paid: boolean, -- Roblox's prompt said so
+	claimedBy: string?, -- the purchase it belongs to
+}
+export type Gifts = { Gift } -- of one buyer and product, oldest first
 
 -- Each step may yield. A failed step returns false (or nil) and is safe to run
 -- again.
 export type Io = {
 	readArchive: () -> (boolean, Record?),
 	updateArchive: (change: (old: Record?) -> Record) -> Record?,
-	readIntent: () -> (boolean, Intent?),
-	clearIntent: () -> (), -- this payment used one, see closeIntent
+	claimGift: () -> (boolean, Gift?), -- see claim
+	settleGift: () -> (), -- see settle
 	grant: () -> number?, -- into the buyer's profile, once; when it was granted
 	recordGift: () -> number?, -- notes in the buyer's profile that they sent it
 	confirmSaved: () -> boolean,
@@ -74,27 +84,36 @@ function Receipts.process(purchase: Purchase, io: Io): (Outcome, string?)
 		return "RETRY", "READ_ARCHIVE"
 	end
 	if known and (known.refunded or known.state == "GRANTED") then
+		if purchase.isGift and known.state == "UNKNOWN" then
+			io.claimGift() -- refunded before it arrived: its gift isn't open anymore
+			io.settleGift()
+		end
 		return "GRANTED", nil
 	end
 
-	if purchase.isGift and not known then
-		local ok, intent = io.readIntent()
-		if not ok then
-			return "RETRY", "READ_INTENT"
+	if purchase.isGift then
+		if not known then
+			local ok, gift = io.claimGift()
+			if not ok then
+				return "RETRY", "CLAIM_GIFT"
+			end
+			if gift then
+				known = io.updateArchive(function(old)
+					local new = record(purchase, "GIFTING", gift.at, old)
+					new.friendId = gift.friendId
+					new.fromName = gift.fromName
+					return new
+				end)
+				if not known then
+					return "RETRY", "WRITE_ARCHIVE"
+				end
+			end
 		end
-		if intent and (intent.count or 1) > 0 then
-			known = io.updateArchive(function(old)
-				local new = record(purchase, "GIFTING", intent.at, old)
-				new.friendId = intent.friendId
-				new.fromName = intent.fromName
-				return new
-			end)
-			if not known then
-				return "RETRY", "WRITE_ARCHIVE"
-			elseif known.refunded then
+		if known then
+			io.settleGift() -- the archive knows the friend now
+			if known.refunded then
 				return "GRANTED", nil
 			end
-			io.clearIntent()
 		end
 	end
 
@@ -162,27 +181,94 @@ function Receipts.refundTargets(refunded: Record): { Refund }
 	return { { userId = refunded.buyerId, skuId = refunded.itemSku, at = refunded.at } }
 end
 
--- One gift checkout at a time for each buyer and product, so a payment can't
--- end up with the wrong friend. One left behind by a crash goes stale.
-local INTENT_STALE = 3600
+local DAY = 86400
+local UNPAID_KEPT, PAID_KEPT = 7 * DAY, 60 * DAY
+local MAX_GIFTS = 20
 
-function Receipts.canOpenIntent(old: Intent?, friendId: number, now: number): boolean
-	return old == nil or (old.count or 1) <= 0 or old.friendId == friendId or now - old.at >= INTENT_STALE
+local function find(gifts: Gifts?, key: "id" | "claimedBy", value: string): number?
+	for i, gift in gifts or {} do
+		if (gift :: any)[key] == value then
+			return i
+		end
+	end
+	return nil
 end
 
-function Receipts.openIntent(old: Intent?, friendId: number, fromName: string, now: number): Intent
-	local open = if old and old.friendId == friendId then old.count or 1 else 0
-	return { friendId = friendId, fromName = fromName, at = now, count = open + 1 }
-end
+-- These five return the new list, or nil to leave it as it is. A DataStore may
+-- run one twice, so doing it again never changes anything.
 
--- One gift was paid or cancelled. Counting down instead of deleting keeps one
--- that was started in the same moment.
-function Receipts.closeIntent(old: Intent?): Intent?
-	if not old then
+function Receipts.open(old: Gifts?, id: string, friendId: number, fromName: string, now: number): Gifts?
+	if find(old, "id", id) then
 		return nil
 	end
-	local new = table.clone(old)
-	new.count = math.max(0, (old.count or 1) - 1)
+	local new: Gifts = {}
+	for _, gift in old or {} do
+		if now - gift.at < (if gift.paid then PAID_KEPT else UNPAID_KEPT) then
+			table.insert(new, gift)
+		end
+	end
+	if #new >= MAX_GIFTS then
+		table.remove(new, 1)
+	end
+	table.insert(new, { id = id, friendId = friendId, fromName = fromName, at = now, paid = false })
+	return new
+end
+
+function Receipts.cancel(old: Gifts?, id: string): Gifts?
+	local at = find(old, "id", id)
+	if not at or (old :: Gifts)[at].claimedBy then
+		return nil
+	end
+	local new = table.clone(old :: Gifts)
+	table.remove(new, at)
+	return new
+end
+
+function Receipts.markPaid(old: Gifts?, id: string): Gifts?
+	local at = find(old, "id", id)
+	if not at or (old :: Gifts)[at].paid then
+		return nil
+	end
+	local new = table.clone(old :: Gifts)
+	new[at] = table.clone(new[at])
+	new[at].paid = true
+	return new
+end
+
+-- Gives a purchase its gift: the oldest one known to be paid, else the newest.
+-- Also returns that gift, nil if none is open.
+function Receipts.claim(old: Gifts?, purchaseId: string): (Gifts?, Gift?)
+	local mine = find(old, "claimedBy", purchaseId)
+	if mine then
+		return nil, (old :: Gifts)[mine]
+	end
+	local paid: number?, newest: number? = nil, nil
+	for i, gift in old or {} do
+		if not gift.claimedBy then
+			newest = i
+			if gift.paid and not paid then
+				paid = i
+			end
+		end
+	end
+	local at = paid or newest
+	if not at then
+		return nil, nil
+	end
+	local new = table.clone(old :: Gifts)
+	new[at] = table.clone(new[at])
+	new[at].claimedBy = purchaseId
+	return new, new[at]
+end
+
+-- The purchase's archive record holds the friend, so its gift can go.
+function Receipts.settle(old: Gifts?, purchaseId: string): Gifts?
+	local at = find(old, "claimedBy", purchaseId)
+	if not at then
+		return nil
+	end
+	local new = table.clone(old :: Gifts)
+	table.remove(new, at)
 	return new
 end
 

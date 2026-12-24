@@ -9,11 +9,13 @@ local EventData = require("../../src/shared/Data/Events")
 local Fixtures = require("../lib/MetaFixtures")
 local Ladder = require("../lib/Ladder")
 local Meta = require("../../src/shared/Meta")
+local Panel = require("../lib/Panel")
 local Profile = require("../../src/shared/Meta/Profile")
 local Replay = require("../../src/shared/Meta/Replay")
 local StageData = require("../../src/shared/Data/Stages")
 local Stages = require("../../src/shared/Meta/Domains/Stages")
 local Table = require("../../src/shared/Meta/Table")
+local Upgrades = require("../../src/shared/Meta/Upgrades")
 
 local STORY = StageData.chapters[1].stages
 
@@ -47,6 +49,32 @@ return function(t)
 			end
 		end)
 
+		t.it("count what kind of win it was, in the fights quests ask about", function()
+			local p, ctx = setup()
+			local kinds = { "FLAWLESS_WINS", "QUICK_WINS", "BIG_COMBO_WINS", "BOSS_WINS", "EVENT_WINS" }
+			local function counted(): { number }
+				local out = {}
+				for _, id in kinds do
+					table.insert(out, Counters.get(p, "day", id :: any))
+				end
+				return out
+			end
+			settle(p, ctx, "s1-01", { alliesLost = 1, rounds = Counters.QUICK_ROUNDS + 1, maxCombo = 9 })
+			t.expect(counted()).toEqual({ 0, 0, 0, 0, 0 })
+			settle(p, ctx, "s1-01", { rounds = Counters.QUICK_ROUNDS, maxCombo = Counters.BIG_COMBO })
+			t.expect(counted()).toEqual({ 1, 1, 1, 0, 0 })
+			settle(p, ctx, "s1-01", { won = false })
+			t.expect(counted()).toEqual({ 1, 1, 1, 0, 0 })
+			clearChapter(p, 1)
+			settle(p, ctx, "s1-10", { alliesLost = 2 })
+			t.expect(counted()).toEqual({ 1, 1, 1, 1, 0 })
+			ctx.now = EventData.list[1].startsAt
+			ctx.flags.EVENTS = true
+			Meta.refresh(p, ctx)
+			settle(p, ctx, "event-1", { alliesLost = 2 })
+			t.expect(counted()).toEqual({ 0, 0, 0, 0, 1 })
+		end)
+
 		t.it("open one after another, then the next chapter and the waves", function()
 			local p, ctx = setup()
 			t.expect(begin(p, ctx, "s1-01").ok).toBe(true)
@@ -61,15 +89,18 @@ return function(t)
 			t.expect(begin(p, ctx, "s2-01").ok).toBe(true)
 			t.expect(begin(p, ctx, "s2-02").err).toBe("STAGE_LOCKED")
 			t.expect(Stages.nextStory(p)).toBe("s2-01")
-			clearChapter(p, 2)
+			for id = 2, #StageData.chapters do
+				t.expect(Stages.nextStory(p)).toBe(string.format("s%d-01", id))
+				clearChapter(p, id)
+			end
 			t.expect(Stages.nextStory(p)).toBe(nil)
 			for _, id in
 				{
 					"",
 					"s1-11",
-					"s3-01",
+					"s11-01",
 					"h1-11",
-					"h3-01",
+					"h11-01",
 					"wave-0",
 					"wave-01",
 					"wave--1",
@@ -197,16 +228,18 @@ return function(t)
 			t.expect(claim(1, 10).err).toBe("ALREADY_CLAIMED")
 			t.expect(claim(1, 11).err).toBe("UNKNOWN_CHEST")
 			t.expect(claim(2, 10).err).toBe("NOT_ENOUGH_STARS")
-			t.expect(claim(3, 10).err).toBe("UNKNOWN_CHEST")
+			t.expect(claim(11, 10).err).toBe("UNKNOWN_CHEST")
 			t.expect(claim(0.5, 10).err).toBe("UNKNOWN_CHEST")
 		end)
 	end)
 
 	t.describe("Hard Mode", function()
-		t.it("opens with its own chapter's boss, one stage after another", function()
+		t.it("opens with its own chapter's boss, the first one in chapter 2, one stage after another", function()
 			local p, ctx = setup()
 			t.expect(begin(p, ctx, "h1-01").err).toBe("STAGE_LOCKED")
 			clearChapter(p, 1)
+			t.expect(begin(p, ctx, "h1-01").err).toBe("STAGE_LOCKED") -- the first one takes a little longer
+			p.story.stars[StageData.HARD_AFTER] = 1
 			t.expect(begin(p, ctx, "h1-01").ok).toBe(true)
 			t.expect(begin(p, ctx, "h1-02").err).toBe("STAGE_LOCKED")
 			t.expect(begin(p, ctx, "h2-01").err).toBe("STAGE_LOCKED")
@@ -458,17 +491,51 @@ return function(t)
 			t.expect(winRate(STORY[10], 13, 40) >= 0.75).toBe(true)
 		end)
 
+		-- With a tank and a healer the starters are the hardest to beat, so other teams lose
+		-- much earlier. Bosses are measured at 75% of their power, other stages at 70%:
+		-- closer to it and nobody could win without losing somebody, the second star.
+		local TOO_WEAK: { [string]: number } = {
+			-- Lou's cheering decides who falls. A tank takes it for long, and everyone else not at all.
+			["s8-07"] = 0.65,
+			["h8-07"] = 0.65,
+		}
 		t.it("every story stage is fair at the power it asks for, and can be lost far below it", function()
 			for _, chapters in { StageData.chapters, StageData.hard } do
 				for _, chapter in chapters do
 					for i, stageId in chapter.stages do
 						local power = (StageData.get(stageId) :: any).power
-						local rate = winRate(stageId, Ladder.stepFor(Profile.STARTERS, power), 20)
-						assert(rate >= 0.7, `{stageId} at {power} power: won {rate}`)
-						if i == 10 or (chapter.id > 1 or chapter.hard) then
-							local low = winRate(stageId, Ladder.stepFor(Profile.STARTERS, power * 0.75), 20)
-							assert(low <= 0.5, `{stageId} at 75% of its power: won {low}`)
+						local function rate(share: number): number
+							local team = Ladder.exact(Profile.STARTERS, power * share)
+							return Ladder.play(team, StageData.get(stageId), 20).win
 						end
+						assert(rate(1) >= 0.7, `{stageId} at {power} power: won {rate(1)}`)
+						if i == 10 or (chapter.id > 1 or chapter.hard) then
+							local share = TOO_WEAK[stageId] or if i % 5 == 0 then 0.75 else 0.7
+							assert(rate(share) <= 0.5, `{stageId} at {share} of its power: won {rate(share)}`)
+						end
+					end
+				end
+			end
+		end)
+
+		-- A quick look at what `lune run tools/team_check` measures properly: teams with
+		-- summoned units, without a tank or a healer, at exactly the power asked.
+		t.it("every story stage is fair to other teams too, not only to the starters", function()
+			local BATTLES = 10
+			for _, chapters in { StageData.chapters, StageData.hard } do
+				for _, chapter in chapters do
+					for _, team in Panel do
+						if not team.quick then
+							continue
+						end
+						local total = 0
+						for _, stageId in chapter.stages do
+							local stage = StageData.get(stageId) :: any
+							local rate = Ladder.play(Ladder.exact(team.units, stage.power), stage, BATTLES).win
+							assert(rate > 0.2, `{stageId}: {team.name} won {rate}`)
+							total += rate / #chapter.stages
+						end
+						assert(total >= 0.75, `chapter {chapter.id}: {team.name} won {total}`)
 					end
 				end
 			end
@@ -483,7 +550,38 @@ return function(t)
 				total += rate
 			end
 			t.expect(total / 60 >= 0.7).toBe(true)
-			t.expect(winRate("wave-75", Ladder.TOP, 20) <= 0.1).toBe(true) -- further needs grades
+			-- Further than this needs the levels of the later chapters.
+			t.expect(winRate("wave-85", 40, 20) <= 0.1).toBe(true)
+		end)
+
+		t.it("waves 61 to 200 stay fair for the teams of the later chapters", function()
+			local total, count = 0, 0
+			for n = 61, 200, 3 do
+				local step = Ladder.stepFor(Profile.STARTERS, StageData.wave(n).power)
+				t.expect(step < Ladder.TOP).toBe(true)
+				total += winRate(`wave-{n}`, step, 6)
+				count += 1
+				t.expect(StageData.wave(n + 1).enemies[1].level >= StageData.wave(n).enemies[1].level).toBe(true)
+			end
+			t.expect(total / count >= 0.6).toBe(true)
+		end)
+
+		t.it("power rises from chapter to chapter, and never past what the level cap allows", function()
+			local p = setup()
+			local last = 0
+			for id, chapter in StageData.chapters do
+				for i, stageId in chapter.stages do
+					local power = (StageData.get(stageId) :: any).power
+					assert(power > last, `{stageId} asks {power}, the stage before it {last}`)
+					assert((StageData.get(StageData.hard[id].stages[i]) :: any).power > power, `h{id}-{i}`)
+					last = power
+				end
+				-- A step past 40 is ten more than the level (tests/lib/Ladder).
+				local step = Upgrades.levelCap(p) + 10
+				t.expect(Ladder.options(step).level).toBe(Upgrades.levelCap(p))
+				assert(Ladder.power(Profile.STARTERS, step) >= last, `chapter {id} asks more than its level cap gives`)
+				clearChapter(p, id)
+			end
 		end)
 
 		t.it("the prologue is always won and shows the whole team in one chain", function()

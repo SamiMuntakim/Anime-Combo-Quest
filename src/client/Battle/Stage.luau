@@ -67,6 +67,7 @@ export type Stage = typeof(setmetatable(
 		backdrop: Frame,
 		drift: Frame,
 		place: string?, -- the arena on show (Arenas)
+		color: number, -- and how much colour it has
 		arena: Arenas.Arena?,
 		images: { any }, -- what the arena takes in image memory
 		tint: Color3,
@@ -164,6 +165,7 @@ function Stage.new(clock: Clock.Clock, host: Host?): Stage
 		backdrop = backdrop,
 		drift = drift,
 		place = nil :: string?,
+		color = 1 :: number,
 		arena = nil :: Arenas.Arena?,
 		images = {},
 		tint = Color3.new(1, 1, 1),
@@ -223,7 +225,7 @@ function Stage.new(clock: Clock.Clock, host: Host?): Stage
 				self.origin.Y + math.cos(t * 2.3) * self.shakeAmount
 			)
 			self.shakeAmount *= 0.85
-		else
+		elseif self.shakeAmount > 0 then
 			self.shakeAmount = 0
 			self.canvas.Position = UDim2.fromOffset(self.origin.X, self.origin.Y)
 		end
@@ -320,14 +322,15 @@ function Stage.clearArena(self: Stage)
 	table.clear(self.images)
 end
 
--- Shows one of the places in Arenas. The one before it is freed first.
-function Stage.setArena(self: Stage, place: string)
-	if self.place == place then
+-- Shows one of the places in Arenas. The one before it is freed first. `color` is how
+-- much of its colour it has (Arenas.color).
+function Stage.setArena(self: Stage, place: string, color: number?)
+	if self.place == place and self.color == (color or 1) then
 		return
 	end
 	self:clearArena()
-	local arena = Arenas.load(place)
-	self.place, self.arena = place, arena
+	local arena = Arenas.load(place, color)
+	self.place, self.arena, self.color = place, arena, color or 1
 
 	-- The art, with a mirrored copy on each side for very wide screens.
 	local art = makeImage(self, arena)

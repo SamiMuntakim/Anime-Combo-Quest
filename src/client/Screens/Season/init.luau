@@ -108,7 +108,7 @@ local function drawProgress(parent: Frame, view: Season.View, tone: string)
 		fit = true,
 	})
 	Kit.icon(card, "SEASON", { Position = UDim2.fromOffset(18, 104) })
-	Kit.body(card, "Finish quests to earn Season XP. Anything you forget to collect goes to your inbox.", {
+	Kit.body(card, `{view.focusText} pay extra Season XP. Anything you forget to collect goes to your inbox.`, {
 		Name = "How",
 		Position = UDim2.fromOffset(60, 98),
 		Size = UDim2.new(1, -76, 0, 44),
@@ -224,9 +224,11 @@ local function drawTile(
 )
 	local entries = Kit.rewardEntries(slot.reward)
 	local first = entries[1]
+	local locked = paid and not view.premium
 	local tile: any
 	tile = Kit.rewardTile(track, {
 		entry = first,
+		locked = if first.kind == "cosmetic" then locked else nil, -- it makes room for the lock
 		Name = `{if paid then "Paid" else "Free"}{tier.tier}`,
 		done = slot.claimed or nil,
 		dim = slot.claimed or nil,
@@ -257,7 +259,7 @@ local function drawTile(
 			ZIndex = 6,
 		})
 	end
-	if paid and not view.premium then
+	if locked and first.kind ~= "cosmetic" then
 		Kit.icon(tile.root, "LOCK", {
 			Name = "Locked",
 			Position = UDim2.fromOffset(4, 4),

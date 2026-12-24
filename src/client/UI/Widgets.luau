@@ -179,6 +179,35 @@ function Widgets.bar(parent: Instance, props: Props.Props): Bar
 	return bar
 end
 
+-- A button that goes through a few choices, one with every tap: for sorting and
+-- short filters. Options: options ({ { id, text } }), selected (an id; the first is
+-- the usual one), onPick(id), and those of a button.
+function Widgets.cycle(parent: Instance, props: Props.Props): Button.Button
+	local options: { { id: string, text: string } } = props.options
+	local at = 1
+	for i, option in options do
+		at = if option.id == props.selected then i else at
+	end
+	local all: Props.Props = {
+		kind = if at == 1 then "quiet" else "primary",
+		iconSize = 24,
+		textSize = Theme.SMALL,
+		text = options[at].text,
+	}
+	for key, value in props do
+		if key ~= "options" and key ~= "selected" and key ~= "onPick" then
+			all[key] = value
+		end
+	end
+	all.onPress = function(button: Button.Button)
+		at = at % #options + 1
+		button:setText(options[at].text)
+		button:setTone(if at == 1 then "quiet" else "gold")
+		Props.call(props.onPick, options[at].id)
+	end
+	return Button.new(parent, all)
+end
+
 export type Tab = { id: string, text: string, icon: string?, ready: boolean? }
 export type Tabs = { root: Frame, select: (id: string) -> (), setReady: (id: string, ready: boolean) -> () }
 

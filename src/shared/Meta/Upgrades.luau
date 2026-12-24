@@ -4,6 +4,7 @@
 
 local Economy = require("../Data/Economy")
 local Gear = require("../Data/Gear")
+local StageData = require("../Data/Stages")
 local Types = require("./Types")
 local Units = require("../Data/Units")
 
@@ -12,12 +13,46 @@ export type Costs = { [string]: number } -- ResourceId -> amount
 
 local Upgrades = {}
 
+-- Whether the boss of this chapter has been beaten.
+local function beaten(p: Profile, chapter: number): boolean
+	local stages = StageData.chapters[chapter].stages
+	return (p.story.stars[stages[#stages]] or 0) > 0
+end
+
+-- The level cap: what the story's bosses this player has beaten add up to. The
+-- one place that knows it, and nothing saves it.
+function Upgrades.levelCap(p: Profile): number
+	local cap = Economy.LEVEL_CAP_START
+	for id, gain in Economy.LEVEL_CAP_GAIN do
+		if beaten(p, id) then
+			cap += gain
+		end
+	end
+	return cap
+end
+
+-- The next chapter whose boss raises the cap, and by how much; nil when they are
+-- all beaten.
+function Upgrades.nextCap(p: Profile): (number?, number)
+	for id, gain in Economy.LEVEL_CAP_GAIN do
+		if gain > 0 and not beaten(p, id) then
+			return id, gain
+		end
+	end
+	return nil, 0
+end
+
 -- From `level` up by `levels`.
 function Upgrades.levelCost(level: number, levels: number): Costs
 	local xp, gold = 0, 0
 	for l = level, level + levels - 1 do
 		xp += Economy.LEVEL_XP_BASE + Economy.LEVEL_XP_STEP * l
 		gold += Economy.LEVEL_GOLD_BASE + Economy.LEVEL_GOLD_STEP * l
+		local late = l - Economy.LEVEL_LATE
+		if late >= 0 then
+			xp += Economy.LEVEL_XP_LATE + Economy.LEVEL_XP_LATE_STEP * late
+			gold += Economy.LEVEL_GOLD_LATE + Economy.LEVEL_GOLD_LATE_STEP * late
+		end
 	end
 	return { UNIT_XP = xp, GOLD = gold }
 end
@@ -38,11 +73,8 @@ function Upgrades.affordableLevels(p: Profile, unitId: string): number
 	if not unit then
 		return 0
 	end
-	local levels = 0
-	while
-		unit.level + levels < Economy.LEVEL_CAP
-		and not Upgrades.shortOf(p, Upgrades.levelCost(unit.level, levels + 1))
-	do
+	local levels, cap = 0, Upgrades.levelCap(p)
+	while unit.level + levels < cap and not Upgrades.shortOf(p, Upgrades.levelCost(unit.level, levels + 1)) do
 		levels += 1
 	end
 	return levels
@@ -52,6 +84,19 @@ end
 function Upgrades.awakenCost(awakening: number): Costs?
 	local tier = Economy.AWAKEN[awakening + 1]
 	return if tier then { AWAKEN_MAT = tier.shards, GOLD = tier.gold } else nil
+end
+
+-- The level a unit needs before its next tier; nil if it is there already.
+function Upgrades.awakenLevel(unit: Types.RosterUnit): number?
+	local tier = Economy.AWAKEN[unit.awakening + 1]
+	return if tier and tier.level and unit.level < tier.level then tier.level else nil
+end
+
+-- Whether the player could awaken this unit right now.
+function Upgrades.canAwaken(p: Profile, unitId: string): boolean
+	local unit = p.roster[unitId]
+	local costs = if unit then Upgrades.awakenCost(unit.awakening) else nil
+	return costs ~= nil and not Upgrades.awakenLevel(unit) and not Upgrades.shortOf(p, costs)
 end
 
 function Upgrades.exchangeCost(unitId: string): Costs
@@ -71,10 +116,11 @@ function Upgrades.duplicate(p: Profile, unitId: string): Duplicate
 	return if gold then { gold = gold } else { copy = true }
 end
 
--- For the next +; nil at the cap.
-function Upgrades.gearCost(level: number): Costs?
+-- For the next + of an item at `level`; nil at the cap.
+function Upgrades.gearCost(defId: string, level: number): Costs?
 	local step = Economy.GEAR_UPGRADE[level + 1]
-	return if step then { GEAR_ORE = step.ore, GOLD = step.gold } else nil
+	local times = Gear.QUALITY[Gear.byId[defId].quality].upgrade or 1
+	return if step then { GEAR_ORE = step.ore * times, GOLD = step.gold * times } else nil
 end
 
 function Upgrades.salvageOre(defId: string): number

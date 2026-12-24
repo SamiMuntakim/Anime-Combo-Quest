@@ -21,7 +21,24 @@ local Theme = Kit.Theme
 -- A tile: a pet the player has, or a kind they haven't found.
 type Entry = { uid: string?, petId: string }
 
-local function entries(): { Entry }
+local SHOW = {
+	{ id = "ALL", text = "ALL" },
+	{ id = "MINE", text = "MINE" },
+	{ id = "MISSING", text = "NOT FOUND" },
+	{ id = "FAVORITE", text = "HEARTS" },
+}
+local SORT = {
+	{ id = "NEW", text = "RAREST" },
+	{ id = "LEVEL", text = "LEVEL" },
+	{ id = "HP", text = "HELPS HP" },
+	{ id = "ATK", text = "HELPS ATK" },
+	{ id = "DEF", text = "HELPS DEF" },
+	{ id = "CRIT", text = "HELPS CRIT" },
+	{ id = "HEAL", text = "HELPS HEALS" },
+}
+local HELPS: { [string]: Data.TeamStat } = { HP = "hp", ATK = "atk", DEF = "def", CRIT = "critRate", HEAL = "healing" }
+
+local function entries(show: string, sort: string): { Entry }
 	local p, out, have = Store.profile, {}, {}
 	for _, uid in Pets.list(p) do
 		local petId = p.pets.owned[uid].petId
@@ -33,7 +50,38 @@ local function entries(): { Entry }
 			table.insert(out, { petId = petId })
 		end
 	end
-	return out
+	local place: { [Entry]: number }, list = {}, {}
+	for i, entry in out do
+		local pet = if entry.uid then p.pets.owned[entry.uid] else nil
+		local shown = show == "ALL"
+			or (show == "MINE" and pet ~= nil)
+			or (show == "MISSING" and pet == nil)
+			or (show == "FAVORITE" and pet ~= nil and pet.favorite)
+		if shown then
+			place[entry] = i
+			table.insert(list, entry)
+		end
+	end
+	local stat = HELPS[sort]
+	if sort == "NEW" then
+		return list
+	end
+	local function worth(entry: Entry): number
+		local pet = if entry.uid then p.pets.owned[entry.uid] else nil
+		if stat then
+			return Data.byId[entry.petId].team[stat] or 0
+		end
+		return if pet then pet.level else 0
+	end
+	table.sort(list, function(a, b)
+		-- The player's own first; a pet that isn't here helps with nothing yet.
+		if (a.uid == nil) ~= (b.uid == nil) then
+			return b.uid == nil
+		end
+		local x, y = worth(a), worth(b)
+		return if x == y then place[a] < place[b] else x > y
+	end)
+	return list
 end
 
 return {
@@ -101,6 +149,42 @@ return {
 			end,
 		})
 
+		local none = Kit.body(home, "No pets here. Tap the gold button to see all of them.", {
+			Name = "NoPets",
+			Position = UDim2.fromOffset(44, 130),
+			Size = UDim2.fromOffset(360, 80),
+			TextColor3 = Theme.MUTED,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextYAlignment = Enum.TextYAlignment.Center,
+		})
+		none.Visible = false
+		Kit.cycle(home, {
+			Name = "Show",
+			Position = UDim2.fromOffset(556, 4),
+			Size = UDim2.fromOffset(180, 44),
+			icon = "FILTER",
+			options = SHOW,
+			selected = params.show,
+			onPick = function(id: string)
+				params.show = id
+				draw()
+				grid.scrollTo(1)
+			end,
+		})
+		Kit.cycle(home, {
+			Name = "Sort",
+			Position = UDim2.fromOffset(744, 4),
+			Size = UDim2.fromOffset(192, 44),
+			icon = "SORT",
+			options = SORT,
+			selected = params.sort,
+			onPick = function(id: string)
+				params.sort = id
+				draw()
+				grid.scrollTo(1)
+			end,
+		})
+
 		local function drawTop()
 			top:ClearAllChildren()
 			local p = Store.profile
@@ -152,14 +236,17 @@ return {
 				Den.draw(den)
 				return
 			end
-			list = entries()
+			list = entries(params.show or "ALL", params.sort or "NEW")
 			local here = false
 			for _, entry in list do
 				here = here or chosen(entry)
 			end
 			if not here then
-				params.uid, params.petId = list[1].uid, list[1].petId
+				-- (An empty list keeps the card of the last one.)
+				local first = list[1] or entries("ALL", "NEW")[1]
+				params.uid, params.petId = first.uid, first.petId
 			end
+			none.Visible = #list == 0
 			drawTop()
 			grid.set(list, true)
 			detail:ClearAllChildren()

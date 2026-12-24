@@ -13,14 +13,20 @@ local CosmeticArt = require("../../UI/CosmeticArt")
 local CosmeticFx = require("../../UI/CosmeticFx")
 local Fx = require("../../Battle/Fx")
 local Hud = require("../../Battle/Hud")
+local Icons = require("../../Battle/Icons")
 local Kit = require("../../UI")
+local Manifests = require("../../Battle/Manifests")
 local Player = require("../../Battle/Player")
 local Screen = require("../../App/Screen")
 local SoundIds = require("../../Battle/SoundIds")
+local Sprites = require("../../Battle/Sprites")
 local Stage = require("../../Battle/Stage")
 local Store = require("../../App/Store")
 
+local Protocol = require(ReplicatedStorage.Shared.Net.Protocol)
 local Teams = require(ReplicatedStorage.Shared.Meta.Domains.Teams)
+local Units = require(ReplicatedStorage.Shared.Data.Units)
+local WaveCrews = require(ReplicatedStorage.Shared.Data.WaveCrews)
 
 export type Rig = {
 	holder: Frame,
@@ -35,6 +41,7 @@ export type Rig = {
 local Rig = {}
 
 local FINISHER_HITS = 16
+local LOAD_TIME = 0.012 -- seconds of drawing sheets in one frame
 -- Sounds the "impact" slider is for.
 local IMPACTS = { "hit", "heavy", "crit", "launch", "slam", "blast", "ko", "ult_slash", "ult_blast", "ult_smash" }
 
@@ -176,7 +183,11 @@ function Rig.reset(rig: Rig, stageId: string?, tint: { number }?, ownTeam: boole
 	rig.player.skip = Rig.skip
 	rig.stage.calm = settings.reducedMotion
 	if stageId then
-		rig.stage:setArena(Arenas.pick(stageId))
+		local wave = string.match(stageId, "^wave%-(%d+)$")
+		rig.stage:setArena(
+			Arenas.pick(stageId, if wave then WaveCrews.world(tonumber(wave) :: number) else nil),
+			Arenas.color(stageId)
+		)
 	else
 		rig.stage:clearArena()
 	end
@@ -193,6 +204,39 @@ function Rig.reset(rig: Rig, stageId: string?, tint: { number }?, ownTeam: boole
 	table.clear(rig.player.skins)
 	rig.player.onHit = nil
 	return function() end
+end
+
+-- Gets the art of a battle ready, and lets go of what the last one had. Yields when it
+-- takes longer than a frame should, so the loading text keeps moving. `skins` as in
+-- `wear`, if that is still to come.
+function Rig.load(rig: Rig, ticket: Protocol.BattleTicket, skins: { [string]: string }?)
+	local units: { [string]: string } = {}
+	local art: { [string]: boolean } = {}
+	for side, team in { A = ticket.teamA, B = ticket.teamB } :: { [string]: { any } } do
+		for i, unit in team do
+			units[side .. i] = unit.defId
+			art[unit.defId] = true
+			local def = Units.byId[unit.defId]
+			if def and def.form then
+				art[Manifests.formOf(unit.defId, def.form.id)] = true
+			end
+		end
+	end
+	Sprites.releaseExtras(art)
+	Sprites.sweep((Screen.current :: Screen.Mounted).gui)
+	local began = os.clock()
+	local function rest()
+		if os.clock() - began > LOAD_TIME then
+			task.wait()
+			began = os.clock()
+		end
+	end
+	for id, defId in units do
+		local skin = if skins then Kit.skin(skins[id]) else rig.player.skins[id]
+		Actor.load(defId, skin, rest)
+		Icons.load(defId)
+		rest()
+	end
 end
 
 -- Takes the stage off screen again.

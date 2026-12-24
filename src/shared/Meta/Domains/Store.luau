@@ -7,6 +7,7 @@
 local Calendar = require("../Calendar")
 local Cosmetics = require("../../Data/Cosmetics")
 local Economy = require("../../Data/Economy")
+local Ftue = require("./Ftue")
 local Ledger = require("../Ledger")
 local LiveOps = require("../LiveOps")
 local Loadout = require("./Loadout")
@@ -492,6 +493,11 @@ local function unitsNeeded(p: Profile, product: ProductDef): { string }
 	return if product.once then {} else missingUnits(p, product)
 end
 
+-- A season's premium track is no use to someone who can't open the Season screen yet.
+local function tooEarly(p: Profile, product: ProductDef): boolean
+	return product.grants.season ~= nil and not Ftue.unlocked(p, "SEASON")
+end
+
 -- Guards against spending a lot in one sitting. `spent` is this session's
 -- total, kept by the server. The first purchase is never held up.
 function Store.spendCheck(spent: number, price: number, confirmed: boolean): string?
@@ -517,6 +523,8 @@ function Store.canBuy(p: Profile, ctx: ShopCtx, skuId: string): Result
 		return fail("NOT_AVAILABLE")
 	elseif product.giftOf then
 		return fail("GIFT_NEEDS_FRIEND") -- see canGift
+	elseif tooEarly(p, product) then
+		return fail("SEASON_LOCKED")
 	end
 	local have, total = ownedParts(p, ctx, product)
 	if total > 0 and have == total then
@@ -579,6 +587,8 @@ function Store.canGift(friend: Profile, ctx: ShopCtx, skuId: string, fromRestric
 		return fail("PAID_GEMS_RESTRICTED")
 	elseif friend.settings.refuseGifts then
 		return fail("GIFTS_REFUSED")
+	elseif tooEarly(friend, item) then
+		return fail("FRIEND_NO_SEASON")
 	elseif ownedParts(friend, ctx, item) > 0 then
 		return fail("FRIEND_OWNS_IT")
 	end
@@ -599,7 +609,7 @@ local SECTIONS: { { id: string, title: string, categories: { string } } } = {
 	{ id = "PASSES", title = "Passes", categories = { "VIP", "BOOST", "SLOTS" } },
 	{ id = "SKINS", title = "Skins", categories = { "SKIN" } },
 	{ id = "UNITS", title = "Units", categories = { "DIRECT_UNLOCK" } },
-	{ id = "STYLE", title = "Sounds and auras", categories = { "COSMETIC" } },
+	{ id = "STYLE", title = "Sounds, auras and trails", categories = { "COSMETIC" } },
 	{ id = "HELPERS", title = "Helpers", categories = { "HELPER", "SERVER_TREAT" } },
 	{ id = "SEASON", title = "This season", categories = { "SEASON" } },
 }
@@ -685,7 +695,8 @@ function Store.shelf(p: Profile, ctx: ShopCtx, prices: { [string]: number }): { 
 		local cards = {}
 		for _, skuId in Products.order do
 			local product = Products.byId[skuId]
-			if table.find(section.categories, product.category) and available(product, ctx) then
+			local shown = available(product, ctx) and not tooEarly(p, product)
+			if shown and table.find(section.categories, product.category) then
 				local made = card(p, ctx, product, prices)
 				if made then
 					table.insert(cards, made)

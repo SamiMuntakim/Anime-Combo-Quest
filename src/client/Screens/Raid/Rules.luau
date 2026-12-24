@@ -31,6 +31,8 @@ local LINES: { { icon: string, text: string } } = {
 	},
 }
 
+local WEEKS_SHOWN = 3 -- this week and the next two
+
 function Rules.open()
 	local window = Kit.window({ title = "HOW RAIDS WORK", tone = "red", size = Vector2.new(680, 460) })
 	local pitch = 66
@@ -49,8 +51,8 @@ function Rules.open()
 			fit = true,
 		})
 	end
-	local wide = (window.size.X - 16) / #Raids.ROTATION
-	for i = 1, #Raids.ROTATION do
+	local wide = (window.size.X - 16) / WEEKS_SHOWN
+	for i = 1, WEEKS_SHOWN do
 		local boss = Raids.boss(Store.now(), i - 1)
 		local card = Kit.panel(window.body, {
 			Name = "Week" .. i,

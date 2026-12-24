@@ -70,6 +70,7 @@ return function(t: any)
 			end
 			t.expect(Arenas.pick("s1-05")).toBe("Harbor")
 			t.expect(Arenas.pick("wave-17")).toBe("Storm")
+			t.expect(Arenas.pick("wave-71", 4)).toBe("MidnightRailway")
 			t.expect(Arenas.pick("arena-revenge-3")).toBe("Colosseum")
 			t.expect(Arenas.pick("raid-2")).toBe("Lair")
 			t.expect(Arenas.pick("dummy")).toBe("Yard")

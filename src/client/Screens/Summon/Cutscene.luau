@@ -190,12 +190,13 @@ function Cutscene.play(parent: Frame, unitId: string, done: () -> ())
 		Size = UDim2.fromOffset(BACK.X * 2, BACK.Y * 2),
 		ZIndex = 2,
 	})
-	picture.ImageContent = backdrop(def.rarity)
+	picture.ImageContent = backdrop(def.rarity) or Content.none
 	local stage = Kit.group(root, { Name = "Stage", Size = UDim2.fromOffset(STAGE.X, STAGE.Y), ZIndex = 3 })
 	local zoom = Instance.new("UIScale")
 	zoom.Parent = stage
 	local figure = Kit.figure(stage, {
 		unitId = unitId,
+		whole = true,
 		still = Kit.Motion.reduced,
 		aura = Theme.tone(def.rarity).light,
 		Position = UDim2.fromOffset(FEET.X, FEET.Y),
@@ -203,7 +204,8 @@ function Cutscene.play(parent: Frame, unitId: string, done: () -> ())
 	})
 	local sheet = figure.sheet :: BattleSprites.Sheet
 	local clip = sheet.moves.ULT
-	local actor: any = { sprite = sheet, pos = FEET, look = 1, root = figure.root }
+	local actor: any =
+		{ sprite = sheet, effects = BattleSprites.effects(sheet), pos = FEET, look = 1, root = figure.root }
 
 	local function aim(focus: Vector2, scale: number)
 		zoom.Scale = scale
@@ -306,7 +308,7 @@ function Cutscene.play(parent: Frame, unitId: string, done: () -> ())
 				figure:play("ULT")
 				actor.clip = clip
 				local target = { pos = FAR, home = FAR, root = figure.root, pose = "IDLE" }
-				local staging: MoveStaging.Staging = MoveStaging.of(def.id, ult.id) or {}
+				local staging: MoveStaging.Staging = MoveStaging[`{def.id}/{ult.id}`] or MoveStaging[ult.id] or {}
 				fx:attach(actor, clip, { target }, staging.effects or {}, ult.name, {})
 				fx:clones(actor, clip)
 			end

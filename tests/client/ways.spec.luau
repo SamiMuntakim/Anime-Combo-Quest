@@ -1,0 +1,228 @@
+--!strict
+-- Finding the way: what opens when and how the player hears of it, the page with
+-- all modes, the list of worlds, the end of a chapter, and filters.
+
+local BattleHost = require("../lib/BattleHost")
+local Ftue = require("../../src/shared/Meta/Domains/Ftue")
+local Page = require("../../tools/ui/preview/Page")
+local StageData = require("../../src/shared/Data/Stages")
+
+local function clean(page: any)
+	local problems = table.concat(page:problems(), "\n")
+	assert(problems == "", problems)
+end
+
+local function screen(page: any): string
+	return (page:module("App/Router").current())
+end
+
+-- Someone strong who won everything before this stage, without scenes.
+local function before(stageId: string): (any) -> ()
+	return function(state: any)
+		local p = state.profile
+		p.settings.storyScenes = false
+		p.ftue.step = "DONE"
+		for _, unit in p.roster do
+			unit.level, unit.awakening = 80, 5
+		end
+		for _, chapter in StageData.chapters do
+			for _, id in chapter.stages do
+				p.story.stars[id] = nil
+			end
+		end
+		for _, chapter in StageData.chapters do
+			for _, id in chapter.stages do
+				if id == stageId then
+					return
+				end
+				p.story.stars[id] = 3
+			end
+		end
+	end
+end
+
+local function fight(stageId: string, state: string?): any
+	local page = BattleHost.page({ state = state or "at-1-10", edit = before(stageId) })
+	page:open("Battle", { stageId = stageId })
+	page:step(1)
+	page:click("Speed")
+	page:click("Skip")
+	for _ = 1, 200 do
+		page:step(0.5)
+		if page:has("Results") or page:has("ChapterDone") then
+			break
+		end
+	end
+	page:step(3)
+	return page
+end
+
+return function(t)
+	t.describe("Finding the way", function()
+		t.it("one button on the hub leads to every mode, with only the next one still locked", function()
+			local page = Page.new({ state = "at-2-5" })
+			page:click("Modes.Modes")
+			page:step(0.6)
+			t.expect(screen(page)).toBe("Modes")
+			for _, id in { "WAVES", "TRIALS", "HARD_MODE", "HERO_STORIES" } do
+				t.expect(page:has(id)).toBe(true)
+			end
+			t.expect(page:has("Opens after 2-6 The Medic Tent")).toBe(true)
+			t.expect(page:has("ARENA")).toBe(false)
+			page:click("HERO_STORIES") -- says when, goes nowhere
+			page:step(0.3)
+			t.expect(screen(page)).toBe("Modes")
+			page:click("WAVES")
+			page:step(0.6)
+			t.expect(screen(page)).toBe("Stages")
+			t.expect(page:has("BEST WAVE")).toBe(true)
+			clean(page)
+			page:click("Left.Back")
+			page:step(0.6)
+			t.expect(screen(page)).toBe("Modes")
+		end)
+
+		t.it("shows a switched-off mode to nobody, not even as the next one", function()
+			local page = Page.new({ state = "live-10-10" })
+			page:open("Modes")
+			for _, id in { "ARENA", "RAIDS", "EVENTS" } do
+				t.expect(page:has(id)).toBe(false)
+			end
+			clean(page)
+			local Unlocks = page:module("App/Unlocks")
+			t.expect((Unlocks.next())).toBe(nil)
+		end)
+
+		t.it("tags one new thing at a time until it is visited", function()
+			local page = Page.new({
+				state = "at-3-3" :: string,
+				edit = function(state)
+					state.profile.ftue.seen = {} -- was away for long
+				end,
+			})
+			t.expect(page:has("Modes.New")).toBe(true) -- the Waves, inside
+			t.expect(page:has("Pets.New")).toBe(false)
+			page:open("Modes")
+			t.expect(page:has("WAVES.New")).toBe(true)
+			t.expect(page:has("TRIALS.New")).toBe(false)
+			page:click("WAVES")
+			page:step(0.1) -- at once: they may leave right away
+			t.expect(page.server.state.profile.ftue.seen).toEqual({ WAVES = true })
+			page:step(3)
+			t.expect(page.server.state.profile.ftue.seen).toEqual({ WAVES = true })
+			page:click("Left.Back")
+			page:step(0.6)
+			t.expect(page:has("WAVES.New")).toBe(false)
+			t.expect(page:has("TRIALS.New")).toBe(true)
+			clean(page)
+		end)
+
+		t.it("jumps from the last world to the first in two taps", function()
+			for _, device in { "desktop", "phone", "tablet" } do
+				local page = Page.new({ state = "at-10-10", device = device })
+				page:open("Stages", { stageId = "s10-10" })
+				page:click("Place.Chapter")
+				page:step(0.5)
+				for id = 1, #StageData.chapters do
+					t.expect(page:has("World" .. id)).toBe(true)
+				end
+				clean(page)
+				page:click("World1")
+				page:step(0.6)
+				t.expect(page:has("1. REDWAKE HARBOR")).toBe(true)
+				clean(page)
+			end
+		end)
+
+		t.it("marks chests and locks in the list of worlds, and keeps to Hard Mode", function()
+			local page = Page.new({ state = "at-5-5" })
+			page:open("Stages", { stageId = "h2-01" })
+			page:click("Place.Chapter")
+			page:step(0.5)
+			t.expect(page:has("World5.Ready")).toBe(true)
+			t.expect(page:has("World1.Ready")).toBe(false)
+			t.expect(page:has("World5.Next")).toBe(true)
+			t.expect(page:has("Beat Chapter 5")).toBe(true)
+			page:click("World3")
+			page:step(0.6)
+			t.expect(page:has("HARD 3-1 TAKE A NUMBER")).toBe(true)
+			clean(page)
+		end)
+
+		t.it("back never shows the same screen twice", function()
+			local page = Page.new({ state = "at-5-5" })
+			page:open("Stages")
+			page:open("Team")
+			page:run(function()
+				page:module("App/Router").replace("Stages", { stageId = "s2-01" })
+			end)
+			page:step(0.6)
+			page:click("Left.Back")
+			page:step(0.6)
+			t.expect(screen(page)).toBe("Home")
+		end)
+
+		t.it("says what a win opened, and leads there", function()
+			local stage = Ftue.opensAt("TRIALS") :: string
+			local page = fight(stage)
+			t.expect(page:has("NEW: COMBO TRIALS")).toBe(true)
+			clean(page)
+			page:click("ShowMe")
+			page:step(0.8)
+			t.expect(screen(page)).toBe("Trials")
+		end)
+
+		t.it("ends a chapter with a page of its own, then the rewards, then the next world", function()
+			local page = fight("s2-10")
+			t.expect(page:has("CHAPTER 2 COMPLETE!")).toBe(true)
+			t.expect(page:has("Chapter 3: Palebell Court")).toBe(true)
+			t.expect(page:has("TOP LEVEL 40")).toBe(true)
+			t.expect(page:has("LINK 2 OF 10")).toBe(true)
+			clean(page)
+			page:click("Continue")
+			page:step(3)
+			t.expect(page:has("VICTORY!")).toBe(true)
+			t.expect(page:has("NEXT WORLD")).toBe(true)
+			clean(page)
+			page:click("NEXT WORLD")
+			page:step(0.8)
+			t.expect(screen(page)).toBe("Stages")
+			t.expect(page:has("3. PALEBELL COURT")).toBe(true)
+			clean(page)
+		end)
+
+		t.it("filters and sorts pets, looks and gear sets", function()
+			for _, device in { "desktop", "phone" } do
+				local page = Page.new({ state = "everything", device = device })
+				page:open("Pets")
+				t.expect(page:has("Pet_star_whale") or page:has("Unknown")).toBe(true)
+				page:click("Home.Show") -- only the player's own
+				page:step(0.3)
+				t.expect(page:has("Unknown")).toBe(false)
+				page:click("Home.Sort")
+				clean(page)
+				page:open("Profile")
+				page:click("Profile.Show")
+				page:click("Profile.Show") -- nothing left to get
+				page:step(0.3)
+				t.expect(page:has("YOU HAVE THEM ALL")).toBe(true)
+				clean(page)
+				page:open("Units")
+				page:click("Bag")
+				page:step(0.4)
+				page:click("Top.Sets")
+				page:step(0.4)
+				t.expect(page:has("Set_kite")).toBe(true)
+				clean(page)
+				page:click("Set_kite")
+				page:step(0.4)
+				for _, item in page.server.state.profile.gear do
+					t.expect(item ~= nil).toBe(true)
+					break
+				end
+				t.expect(page:has("Set_kite")).toBe(false)
+				clean(page)
+			end
+		end)
+	end)
+end

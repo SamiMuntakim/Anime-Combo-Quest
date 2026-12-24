@@ -10,13 +10,17 @@ local EventRoad = require("@self/EventRoad")
 local Info = require("@self/Info")
 local Kit = require("../UI")
 local Map = require("@self/Map")
+local Router = require("../App/Router")
 local Screens = require("../Screens")
 local Store = require("../App/Store")
+local Story = require("../App/Story")
+local Unlocks = require("../App/Unlocks")
 local Waves = require("@self/Waves")
 
 local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
 local StageData = require(ReplicatedStorage.Shared.Data.Stages)
 local Stages = require(ReplicatedStorage.Shared.Meta.Domains.Stages)
+local StoryRules = require(ReplicatedStorage.Shared.Meta.Domains.Story)
 
 local TAB_OF = { STORY = "story", WAVE = "waves", EVENT = "event" }
 
@@ -67,7 +71,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			Kit.tabs(tabs, {
 				tabs = list,
 				selected = open,
-				tabWidth = 168,
+				tabWidth = if #list > 2 then 150 else 160,
 				onSelect = function(id: string)
 					if id == "waves" then
 						choose(Info.wave())
@@ -80,12 +84,37 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			})
 		end
 
+		-- At the end of the row: everything that isn't on this screen.
+		if Screens.canOpen("Modes") then
+			Kit.button(tabs, {
+				Name = "Modes",
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.fromOffset(588, 2),
+				Size = UDim2.fromOffset(if #list > 2 then 120 else 156, 42),
+				kind = "secondary",
+				icon = "MODES",
+				iconSize = 28,
+				text = if #list > 2 then "MODES" else "ALL MODES",
+				textSize = Kit.Theme.SMALL,
+				onPress = function()
+					Router.open("Modes")
+				end,
+			})
+		end
+
 		if open == "waves" then
+			Unlocks.visit("WAVES")
 			Waves.draw(place, chosen.id, choose)
 		elseif open == "event" and event then
 			EventRoad.draw(place, event, chosen.id, choose)
 		else
-			Map.draw(place, StageData.chapterOf(chosen), chosen.id, choose)
+			local chapter = StageData.chapterOf(chosen)
+			if chapter.hard then
+				Unlocks.visit("HARD_MODE")
+			end
+			Map.draw(place, chapter, chosen.id, choose)
+			-- The first look at a new chapter.
+			task.spawn(Story.tell, StoryRules.opening(p, chapter))
 		end
 		Detail.draw(detail, chosen)
 	end

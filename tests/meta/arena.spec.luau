@@ -9,11 +9,14 @@ local BattleSim = require("../../src/shared/BattleSim")
 local Calendar = require("../../src/shared/Meta/Calendar")
 local Data = require("../../src/shared/Data/Arena")
 local Fixtures = require("../lib/MetaFixtures")
+local Ftue = require("../../src/shared/Meta/Domains/Ftue")
 local Ledger = require("../../src/shared/Meta/Ledger")
 local Meta = require("../../src/shared/Meta")
 local Replay = require("../../src/shared/Meta/Replay")
 local Snapshot = require("../../src/shared/Content/Snapshot")
 local Table = require("../../src/shared/Meta/Table")
+
+local OPENS = Ftue.opensAt("ARENA") :: string -- the stage that opens them
 
 return function(t)
 	-- Past stage 1-10, team at `level`, first rivals found.
@@ -21,7 +24,7 @@ return function(t)
 		local ctx: any = Fixtures.ctx(overrides)
 		local p: any = Fixtures.profile(ctx)
 		p.ftue.step = "DONE"
-		p.story.stars["s1-10"] = 1
+		p.story.stars[OPENS] = 1
 		for _, unit in p.roster do
 			unit.level = level or 12
 		end

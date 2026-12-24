@@ -41,6 +41,7 @@ Own the **entire playable experience**: combat rules, fight-screen feel, unit ro
 | [progression-gear-pets.md](./progression-gear-pets.md) | Wave 2A | Unit leveling, awakening, gear slots/stats/upgrading, pets (Update 1), power scaling curve | `combat-system`, `roster-and-kits` | `currency-and-sinks`, `shop-catalog-and-pricing`, `menu-architecture` | `Skeleton` |
 | [quests-and-onboarding.md](./quests-and-onboarding.md) | Wave 2A | First-60s & first-15m FTUE, progressive system unlocks (Stages 1–20+), daily/weekly/milestone quests | `fight-screen`, `progression-gear-pets` | `retention-and-events`, `currency-and-sinks`, `analytics-and-growth` | `Skeleton` |
 | [modes-and-social.md](./modes-and-social.md) | Wave 2A | Story chapters, Infinite Waves, Async PvP Arena, Social Hub interactions, post-MVP Raids & Draft PvP | `combat-system`, `progression-gear-pets` | `environments-and-hub`, `social-commerce`, `retention-and-events` | `Skeleton` |
+| [enemy-toolbox.md](./enemy-toolbox.md) | – | Enemy passives, boss phases and battlefield rules, field by field, for whoever builds a world | `combat-system` | `modes-and-social` | `Built` |
 
 ---
 

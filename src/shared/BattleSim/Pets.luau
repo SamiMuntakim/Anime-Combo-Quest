@@ -25,31 +25,29 @@ function Pets.boost(stats: Types.Stats, pet: PetSnapshot): Types.Stats
 	}
 end
 
--- Stands in as the caster, so the usual effects work. It is never in
--- `state.units`: "petA" only shows up as the source of what it did.
+-- "petA" or "petB", with the team's average ATK.
 local function asCaster(state: BattleState, side: Side, pet: PetSnapshot): Unit
 	local team = Query.living(state, side)
 	local atk = 0
 	for _, unit in team do
 		atk += unit.stats.atk / #team
 	end
-	return {
-		id = "pet" .. side,
-		side = side,
-		slot = 0,
-		defId = pet.id,
-		name = pet.name,
-		element = pet.element,
-		stats = { hp = 1, atk = atk, def = 0, critRate = 0, critDmg = 1 },
-		maxHp = 1,
-		hp = 1,
-		alive = true,
-		kit = {},
-		ownKit = {},
-		cooldowns = {},
-		statuses = {},
-		chasedThisRound = false,
-	}
+	return Query.standIn("pet" .. side, side, pet.name, pet.element, atk)
+end
+
+local function targets(state: BattleState, side: Side, on: Types.PetTarget): { Unit }
+	local ours = on == "ALLIES" or on == "FRONT_ALLIES"
+	local units = Query.living(state, if ours then side else Query.other(side))
+	if on == "ALLIES" or on == "ENEMIES" then
+		return units
+	end
+	local front = {}
+	for _, unit in units do
+		if not Query.isBackRow(unit) then
+			table.insert(front, unit)
+		end
+	end
+	return if on == "FRONT_ENEMY" then { front[1] } else front
 end
 
 function Pets.act(state: BattleState, side: Side, pet: PetSnapshot)
@@ -60,17 +58,17 @@ function Pets.act(state: BattleState, side: Side, pet: PetSnapshot)
 	ctx.hitBy = nil
 	ctx.isPassive = true
 	ctx.skipCombo = true
-	for _, target in Query.living(state, if start.on == "ALLIES" then side else Query.other(side)) do
-		if start.on ~= "FRONT_ENEMIES" or not Query.isBackRow(target) then
-			Effects.executeMove(state, caster, {
-				id = pet.id,
-				name = start.name,
-				slot = "ATTACK",
-				target = "SELF", -- hits only `target`
-				hits = 1,
-				effects = start.effects,
-			}, target, ctx)
-		end
+	-- Or a small pet would ruin a fight that begins with sleeping enemies.
+	ctx.gentle = true
+	for _, target in targets(state, side, start.on) do
+		Effects.executeMove(state, caster, {
+			id = pet.id,
+			name = start.name,
+			slot = "ATTACK",
+			target = "SELF", -- hits only `target`
+			hits = 1,
+			effects = start.effects,
+		}, target, ctx)
 	end
 end
 

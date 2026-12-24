@@ -28,7 +28,7 @@ export type Built = {
 export type Screen = {
 	title: string,
 	tone: string?, -- of the title plate; default blue
-	backdrop: string?, -- see UI/Backdrop; default QUIET
+	backdrop: string?, -- see UI/Backdrop; default QUIET. NONE for a screen that covers everything itself
 	header: boolean?, -- false: the screen gets the whole canvas and draws its own
 	wallet: { string }?, -- currencies in the header; default Gold and Gems, {} for none
 	build: (ctx: Ctx) -> Built,
@@ -60,6 +60,31 @@ local GATES: { [string]: Gate } = {
 		feature = "ARENA",
 		open = function()
 			return Store.flag("ARENA")
+		end,
+	},
+	Modes = { feature = "WAVES" }, -- the first of them; before that PLAY is all there is
+	Trials = {
+		feature = "TRIALS",
+		open = function()
+			return Store.flag("COMBO_TRIALS")
+		end,
+	},
+	HeroStories = {
+		feature = "HERO_STORIES",
+		open = function()
+			return Store.flag("HERO_STORIES")
+		end,
+	},
+	Codex = {
+		feature = "CODEX",
+		open = function()
+			return Store.flag("CODEX")
+		end,
+	},
+	Margins = {
+		feature = "MARGINS",
+		open = function()
+			return Store.flag("MARGINS")
 		end,
 	},
 	Raid = {

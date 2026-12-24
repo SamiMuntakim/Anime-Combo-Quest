@@ -4,19 +4,28 @@
 
 local Arena = require("../../src/shared/Data/Arena")
 local Calendar = require("../../src/shared/Meta/Calendar")
+local Chapters = require("../../src/shared/Data/Cosmetics/Chapters")
 local CheckIn = require("../../src/shared/Data/CheckIn")
 local Codes = require("../../src/server/DataPrivate/Codes")
+local Codex = require("../../src/shared/Data/Codex")
 local Cosmetics = require("../../src/shared/Data/Cosmetics")
 local Earned = require("../../src/shared/Data/Cosmetics/Earned")
 local Economy = require("../../src/shared/Data/Economy")
 local Events = require("../../src/shared/Data/Events")
+local Festivals = require("../../src/shared/Data/Cosmetics/Festivals")
 local Gear = require("../../src/shared/Data/Gear")
+local HeroStories = require("../../src/shared/Data/HeroStories")
+local HeroTitles = require("../../src/shared/Data/Cosmetics/HeroTitles")
 local Ladder = require("../lib/Ladder")
+local Products = require("../../src/shared/Data/Products")
 local Profile = require("../../src/shared/Meta/Profile")
 local Quests = require("../../src/shared/Data/Quests")
 local Raids = require("../../src/shared/Data/Raids")
 local Seasons = require("../../src/shared/Data/Seasons")
 local Stages = require("../../src/shared/Data/Stages")
+local TownTitles = require("../../src/shared/Data/Cosmetics/TownTitles")
+local Townsfolk = require("../../src/shared/Data/Townsfolk")
+local Trials = require("../../src/shared/Data/Trials")
 local Units = require("../../src/shared/Data/Units")
 
 -- Every reward in the live content, with a name for error messages.
@@ -40,9 +49,11 @@ local function rewards(): { { where: string, reward: any } }
 	for _, def in CheckIn.NEWCOMER do
 		add(`check-in {def.day}`, def.reward)
 	end
-	for _, def in CheckIn.VETERAN do
-		add(`veteran {def.day}`, def.reward)
-		add(`veteran {def.day} again`, def.again)
+	for i, cycle in CheckIn.VETERAN do
+		for _, def in cycle do
+			add(`veteran {i} {def.day}`, def.reward)
+			add(`veteran {i} {def.day} again`, def.again)
+		end
 	end
 	for _, event in Events.list do
 		for _, stage in event.stages do
@@ -74,7 +85,33 @@ local function rewards(): { { where: string, reward: any } }
 		add(`raid {difficulty.id} week`, difficulty.weekly)
 	end
 	for _, boss in Raids.ROTATION do
-		add(`raid {boss.id}`, { gear = { boss.gear } })
+		for _, difficulty in Raids.DIFFICULTIES do
+			for day = 0, 1 do -- its set's weapon, and its charm
+				add(`raid {boss.id}`, { gear = { Raids.drop(boss, difficulty, day) } })
+			end
+		end
+	end
+	for _, boss in Raids.ROTATION do
+		add(`raid {boss.id} week`, { pets = { boss.pet }, cosmetics = { `title_{boss.id}` } })
+	end
+	for n = 1, 200 do
+		-- (Its gems are counted with the stages', in content/economy.)
+		local first: any = Stages.wave(n).firstClear or {}
+		add(`wave {n}`, { gear = first.gear, pets = first.pets, cosmetics = first.cosmetics })
+	end
+	for _, set in Trials.sets do
+		add(`trials {set.name}`, set.all)
+	end
+	for _, goal in Codex.goals do
+		add(`codex {goal.id}`, goal.reward)
+	end
+	for id, errand in Townsfolk.errands do
+		add(`errand {id}`, errand.reward)
+	end
+	for _, hero in HeroStories.order do
+		for i, episode in HeroStories.byId[hero].episodes do
+			add(`hero story {hero} {i}`, episode.reward)
+		end
 	end
 	return out
 end
@@ -102,11 +139,13 @@ return function(t)
 			end
 		end)
 
-		t.it("keeps gems to check-in, the quest tracks, the Arena, raids and codes", function()
+		t.it("keeps gems to check-in, the quest tracks, the Arena, raids, trials, hero stories and codes", function()
 			for _, entry in rewards() do
 				local where = entry.where
 				local elsewhere = string.find(where, "^code ")
 					or string.find(where, "^arena ")
+					or string.find(where, "^trials ")
+					or string.find(where, "^hero story [%l_]+ 3$")
 					or string.find(where, "^raid %u+ week$")
 				if gems(entry.reward) > 0 and not elsewhere then
 					t.expect(where == "weekly_track" or where == "daily_track").toBe(true)
@@ -140,6 +179,43 @@ return function(t)
 					end
 				end
 			end
+			t.expect(#Quests.DAILY_SETS).toBe(10)
+			t.expect(#Quests.WEEKLY_SETS).toBe(6)
+		end)
+
+		t.it("never opens a code after its last day", function()
+			for _, code in Codes.list do
+				if code.firstDay then
+					local first, last = Calendar.utc(unpack(code.firstDay)), Calendar.utc(unpack(code.lastDay))
+					assert(first < last, code.id)
+				end
+			end
+		end)
+
+		t.it("keeps 30 looks or more on sale for the rotating shop", function()
+			local count = 0
+			for _ in Products.byCosmetic do
+				count += 1
+			end
+			assert(count >= 30, `only {count}`)
+		end)
+
+		t.it("has a title, a frame and a recolor for the chests of chapters 3 to 10", function()
+			local kinds: { [string]: { [string]: number } } = {}
+			for _, def in Chapters do
+				local chapter = string.match(def.source, "^Chapter (%d+) star chest$")
+				assert(chapter, `{def.id}: {def.source}`)
+				kinds[chapter] = kinds[chapter] or {}
+				kinds[chapter][def.kind] = (kinds[chapter][def.kind] or 0) + 1
+			end
+			for chapter = 3, 10 do
+				t.expect(kinds[tostring(chapter)]).toEqual({ TITLE = 1, FRAME = 1, SKIN = 1 })
+			end
+			for _, entry in rewards() do -- they belong to the story alone
+				for _, id in entry.reward.cosmetics or {} do
+					assert(not string.find(Cosmetics.byId[id].source, "^Chapter %d+ star"), `{entry.where}: {id}`)
+				end
+			end
 		end)
 
 		t.it("has achievements that go up and can be reached", function()
@@ -148,7 +224,11 @@ return function(t)
 					assert(def.tiers[i].target > def.tiers[i - 1].target, def.id)
 				end
 				if def.counter == "UNITS_OWNED" then
-					assert(def.tiers[#def.tiers].target <= #Units.roster, "more units than exist")
+					local last = def.tiers[#def.tiers].target
+					assert(last <= #Units.roster, "more units than exist")
+					assert(last > #Units.roster - 4, "a goal is missing for the newest units")
+				elseif def.counter == "HERO_STORIES" then
+					assert(def.tiers[#def.tiers].target <= #HeroStories.order, "more stories than exist")
 				end
 			end
 		end)
@@ -168,7 +248,11 @@ return function(t)
 					end
 				end
 			end
-			for _, def in Earned do
+			local all = table.clone(Earned)
+			table.move(Festivals, 1, #Festivals, #all + 1, all)
+			table.move(HeroTitles, 1, #HeroTitles, #all + 1, all)
+			table.move(TownTitles, 1, #TownTitles, #all + 1, all)
+			for _, def in all do
 				assert(given[def.id], `{def.id} can't be earned anywhere`)
 				assert(#def.name <= 24 and #def.text > 0, def.id)
 				if def.kind == "SKIN" then
@@ -184,6 +268,14 @@ return function(t)
 	end)
 
 	t.describe("Events", function()
+		t.it("fill a year, and none has run before anyone could play", function()
+			assert(#Events.list >= 10, "too few events")
+			for _, def in Events.list do
+				assert(def.startsAt >= Calendar.utc(2027, 3, 1), `{def.id} starts too early`)
+				t.expect(string.sub(def.id, -4)).toBe(tostring(os.date("!*t", def.startsAt).year))
+			end
+		end)
+
 		t.it("run one at a time, shop week included", function()
 			for i, def in Events.list do
 				t.expect(def.endsAt - def.startsAt).toBe(14 * Calendar.DAY)
@@ -196,6 +288,7 @@ return function(t)
 		t.it("follow the blueprint", function()
 			for _, def in Events.list do
 				t.expect(#def.stages).toBe(5)
+				assert(#def.shop <= 8, `{def.id}: the shop has room for 8`)
 				local seen: { [string]: boolean } = {}
 				local hasHeadliner = false
 				for _, item in def.shop do
@@ -240,7 +333,7 @@ return function(t)
 					assert(stage.power > last, `{def.id} {i}: power doesn't rise`)
 					last = stage.power
 					local step = Ladder.stepFor(Profile.STARTERS, stage.power)
-					assert(step <= Economy.LEVEL_CAP, `{def.id} {i}`)
+					assert(step <= Economy.LEVEL_CAP_START, `{def.id} {i}`)
 					local fight = { kind = "EVENT", enemies = stage.enemies }
 					local rate = Ladder.play(Ladder.team(Profile.STARTERS, step), fight, 20).win
 					assert(rate >= 0.7, `{def.id} {i}: won {rate} on Auto at step {step}`)
@@ -250,6 +343,25 @@ return function(t)
 	end)
 
 	t.describe("Seasons", function()
+		t.it("each like some quests that really come up", function()
+			assert(#Seasons.list >= 8, "too few seasons")
+			local asked: { [string]: boolean } = {}
+			for _, sets in { Quests.DAILY_SETS, Quests.WEEKLY_SETS } do
+				for _, set in sets do
+					for _, id in set do
+						asked[Quests.tasks[id].counter] = true
+					end
+				end
+			end
+			for _, def in Seasons.list do
+				assert(def.startsAt >= Calendar.utc(2027, 3, 1), `{def.id} starts too early`)
+				assert(#def.focusText > 0 and #def.focusText <= 30, def.id)
+				for _, counter in def.focus do
+					assert(asked[counter], `{def.id}: no quest counts {counter}`)
+				end
+			end
+		end)
+
 		t.it("run 28 days from a Monday with 7 days of rest", function()
 			for i, def in Seasons.list do
 				t.expect(def.endsAt - def.startsAt).toBe(28 * Calendar.DAY)

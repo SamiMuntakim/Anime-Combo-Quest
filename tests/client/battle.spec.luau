@@ -4,6 +4,7 @@
 
 local BattleHost = require("../lib/BattleHost")
 local BattleSim = require("../../src/shared/BattleSim")
+local EventData = require("../../src/shared/Data/Events")
 local Fixtures = require("../lib/MetaFixtures")
 local Meta = require("../../src/shared/Meta")
 local Page = require("../../tools/ui/preview/Page")
@@ -55,7 +56,7 @@ return function(t)
 		-- Every kind of stage, a strong and a weak team, on Auto and with random
 		-- taps (some of them nonsense). The server must see the very same battle.
 		t.it("hundreds of battles come out the same on the server", function()
-			local page = Page.new({ state = "midgame" })
+			local page = Page.new({ state = "midgame", now = EventData.list[1].startsAt })
 			local Recorder = page:module("Screens/Battle/Recorder")
 			local ids = table.clone(STORY)
 			for _, wave in { 1, 11, 15, 21, 30, 31, 41 } do -- every modifier, and two bosses
@@ -155,6 +156,36 @@ return function(t)
 			t.expect(host.tickets[2].stageId).toBe("s1-06")
 		end)
 
+		t.it("names the stage before anybody moves", function()
+			for _, stageId in { "s1-02", "s1-05" } do
+				local page = start({
+					state = "midgame",
+					edit = function(state: any)
+						state.profile.settings.autoBattle = true
+						state.profile.settings.storyScenes = false
+					end,
+				}, stageId)
+				local rig = page:module("Screens/Battle/Rig").mount(page:find("Battle"))
+				local seen, moved = false, false
+				local playBeat = rig.player.playBeat
+				rig.player.playBeat = function(...)
+					moved = true
+					assert(not page:has("Announce"), "a move under the name of the stage")
+					return playBeat(...)
+				end
+				for _ = 1, 120 do
+					page:step(1 / 30)
+					if page:has("Announce") then
+						seen = true
+						t.expect(next(rig.player.actors) ~= nil).toBe(true) -- they stand there already
+					end
+				end
+				t.expect(seen).toBe(true)
+				t.expect(moved).toBe(true)
+				t.expect(page.world.errors).toEqual({})
+			end
+		end)
+
 		t.it("fast play is never told it was too fast", function()
 			local page = start({ state = "rich" }, "s1-01")
 			finish(page)
@@ -191,6 +222,7 @@ return function(t)
 			local page, host = start({
 				state = "new",
 				edit = function(state: any)
+					state.profile.settings.storyScenes = false
 					for i = 1, 9 do
 						state.profile.story.stars[STORY[i]] = 1
 					end
@@ -306,6 +338,30 @@ return function(t)
 			t.expect(page.server.state.profile.commerce.revives).toBe(1)
 		end)
 
+		t.it("a wave that broke off too often leads to a revive or the checkpoint", function()
+			for _, choice in { "Revive", "Restart" } do
+				local page = Page.new({
+					state = "rich",
+					edit = function(state: any)
+						local waves = state.profile.waves
+						waves.best, waves.checkpoint, waves.run, waves.tries = 37, 30, 36, 2
+						state.profile.commerce.revives = 2
+					end,
+				})
+				page:open("Battle", { stageId = "wave-37" })
+				page:step(1)
+				t.expect(page.server.state.profile.waves.lost).toBe(37)
+				t.expect(page:has("RUN OVER")).toBe(true)
+				t.expect(table.concat(page:problems(), "\n")).toBe("")
+				page:click(choice)
+				page:step(2)
+				t.expect(page:has("RUN OVER")).toBe(false)
+				local begun = sent(page, "Battle.begin")
+				t.expect(begun[2].args.stageId).toBe(if choice == "Revive" then "wave-37" else "wave-31")
+				t.expect(page.world.errors[1]).toBe(nil)
+			end
+		end)
+
 		t.it("keeps a revive that arrives after the player moved on", function()
 			local page, host = lostWave()
 			page.server.prompt = function(_, args)
@@ -409,11 +465,16 @@ return function(t)
 				state = "new",
 				edit = function(state: any)
 					state.profile.settings.autoBattle = false
+					state.profile.settings.storyScenes = false
 				end,
 			}, "s1-01")
 			page:step(2)
+			local controls = page:module("Screens/Battle/Rig").mount(page:find("Battle")).controls
+			local icon = controls.cards.ATTACK.icon
+			t.expect(icon.ImageTransparency).toBe(0)
 			page:click("Dock.ATTACK")
 			page:click("Targets.B2")
+			t.expect(icon.ImageTransparency > 0).toBe(true) -- not this player's turn any more
 			finish(page, true)
 			t.expect(sent(page, "Battle.finish")[1].args.inputs[1]).toEqual({ slot = "ATTACK", targetId = "B2" })
 			t.expect(host.replays[1].ok).toBe(true)

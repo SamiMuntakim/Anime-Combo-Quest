@@ -23,11 +23,22 @@ local function claim(p: any, ctx: any, tier: number, track: string): any
 end
 
 -- Days of ordinary play until the last tier: 3 daily quests a day, and the 3
--- weekly ones by the fourth day played that week.
-local function daysToFinish(daysAWeek: number): number
+-- weekly ones by the fourth day played that week. `best` picks the 3 that pay
+-- most, else the first 3.
+local function daysToFinish(def: Data.SeasonDef, daysAWeek: number, best: boolean): number
 	local p, ctx = start()
+	ctx.now = def.startsAt
 	local function xp(track: any): number
-		return 3 * track.tasks[1].reward.seasonXp + track.track.reward.seasonXp
+		local each = {}
+		for _, task in track.tasks do
+			table.insert(each, task.reward.seasonXp)
+		end
+		if best then
+			table.sort(each, function(a, b)
+				return a > b
+			end)
+		end
+		return each[1] + each[2] + each[3] + track.track.reward.seasonXp
 	end
 	local played, total = 0, 0
 	for day = 0, 27 do
@@ -83,11 +94,33 @@ return function(t)
 			t.expect(p.wallet).toEqual(wallet) -- looks only
 		end)
 
-		t.it("takes about 17 ordinary days", function()
-			for _, daysAWeek in { 5, 6, 7 } do
-				local days = daysToFinish(daysAWeek)
-				assert(days >= 15 and days <= 18, `{daysAWeek} days a week: {days}`)
+		t.it("takes about 16 ordinary days, in every season", function()
+			for _, def in Data.list do
+				for _, daysAWeek in { 5, 6, 7 } do
+					for _, best in { false, true } do
+						local days = daysToFinish(def, daysAWeek, best)
+						assert(days >= 14 and days <= 18, `{def.id}, {daysAWeek} days a week: {days}`)
+					end
+				end
 			end
+		end)
+
+		t.it("pays more for the quests it is about", function()
+			local p, ctx = start()
+			local function pays(counter: string): number
+				for _ = 1, 10 do
+					for _, task in Quests.view(p, ctx).daily.tasks do
+						if task.counter == counter then
+							return task.reward.seasonXp
+						end
+					end
+					ctx.now += Calendar.DAY
+				end
+				error(counter)
+			end
+			t.expect(pays("CHASES_TRIGGERED")).toBe(pays("BATTLES_WON") + Data.FOCUS_XP)
+			ctx.now = SEASON.endsAt -- a rest week pays none at all
+			t.expect(Quests.view(p, ctx).daily.tasks[1].reward.seasonXp).toBe(nil)
 		end)
 
 		t.it("mails what was earned but never collected", function()

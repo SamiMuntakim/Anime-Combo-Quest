@@ -8,6 +8,7 @@ local ArenaTeam = require("../../Content/ArenaTeam")
 local Calendar = require("../Calendar")
 local Counters = require("../Counters")
 local Data = require("../../Data/Arena")
+local Economy = require("../../Data/Economy")
 local Ftue = require("./Ftue")
 local Ledger = require("../Ledger")
 local Replay = require("../Replay")
@@ -142,14 +143,22 @@ function Arena.defence(p: Profile): { string }
 end
 
 -- How the n-th step of growth looks on one unit: levels first, then grades,
--- awakenings and better gear.
-local LAST_STEP = 40
+-- awakenings and better gear, and from step 41 the levels of the later chapters.
+local LAST_STEP = 90
 local function grown(unitId: string, step: number): string
 	local past = math.max(0, step - 30)
-	local gear = if step < 12 then nil elseif step < 22 then "common" elseif step <= 30 then "refined" else "masterwork"
-	local weapon = if gear then `weapon_{gear}.{past}.CRIT_RATE` else ""
-	local charm = if gear then `charm_hp_{gear}.{past}.DEF` else ""
-	return `{unitId}:{math.min(step, 30)}:{math.min(3, past // 3)}:{math.min(5, past // 2)}:{weapon}:{charm}:`
+	local gear = if step < 12
+		then nil
+		elseif step < 22 then "common"
+		elseif step <= 30 then "refined"
+		elseif step <= 60 then "masterwork"
+		else "astral"
+	local plus = if step <= 60 then math.min(past, Economy.GEAR_MAX_LEVEL) else math.min(step // 10, 10)
+	local weapon = if gear then `weapon_{gear}.{plus}.CRIT_RATE` else ""
+	local charm = if gear then `charm_hp_{gear}.{plus}.DEF` else ""
+	local level = math.max(math.min(step, 30), step - 10)
+	local awakening = if level >= 60 then 5 elseif level >= 45 then 4 else math.min(3, past // 3)
+	return `{unitId}:{level}:{awakening}:{math.min(5, past // 2)}:{weapon}:{charm}:`
 end
 
 -- These units, grown one after the other until together they reach `power`.
