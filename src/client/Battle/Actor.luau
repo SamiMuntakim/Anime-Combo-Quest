@@ -4,12 +4,12 @@
 -- Everything else (position, poses, HP bar, statuses) is the same for both.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Mobs = require(ReplicatedStorage.Shared.Data.Mobs)
 local Units = require(ReplicatedStorage.Shared.Data.Units)
 
 local Clock = require("./Clock")
 local HealthBar = require("./HealthBar")
 local Icons = require("./Icons")
+local Idle = require("./Idle")
 local Manifests = require("./Manifests")
 local MoveClip = require("./MoveClip")
 local Sprites = require("./Sprites")
@@ -33,8 +33,6 @@ export type Pose =
 
 local Actor = {}
 Actor.__index = Actor
-
-local idleRandom = Random.new()
 
 export type Info = {
 	id: string,
@@ -60,8 +58,7 @@ export type Actor = typeof(setmetatable(
 		image: ImageLabel?,
 		white: ImageLabel?,
 		poseAt: number,
-		idleSpeed: number?,
-		idleOffset: number,
+		idle: Idle.Rhythm?,
 		clip: MoveClip.Clip?, -- set while pose is "MOVE"
 		depth: number?, -- during a clip: at least as far in front as someone standing at this height
 		spotlit: boolean,
@@ -261,7 +258,6 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		end
 	end
 
-	local mobIdle = if sheet and Mobs.byId[info.defId] then sheet.poses.IDLE else nil
 	local self = setmetatable({
 		info = info,
 		clock = clock,
@@ -273,8 +269,7 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		image = image,
 		white = white,
 		poseAt = clock.now,
-		idleSpeed = if mobIdle then idleRandom:NextNumber(0.36, 0.5) else nil,
-		idleOffset = if mobIdle then idleRandom:NextNumber() * MoveClip.duration(mobIdle) else 0,
+		idle = if sheet then Idle.rhythm(info.defId, sheet.poses.IDLE) else nil,
 		clip = nil :: MoveClip.Clip?,
 		depth = nil :: number?,
 		spotlit = true,
@@ -468,9 +463,9 @@ function Actor.updateFrame(self: Actor)
 	end
 	local clip = self.clip or sheet.poses[self.pose] or sheet.poses.IDLE
 	local elapsed = self.clock.now - self.poseAt
-	if self.pose == "IDLE" and self.idleSpeed then
-		-- Keep each mob's rhythm across pose changes, even when a whole group recovers together.
-		elapsed = self.clock.now * self.idleSpeed + self.idleOffset
+	if self.pose == "IDLE" and self.idle then
+		-- Keep each unit's rhythm across pose changes, even when a whole group recovers together.
+		elapsed = Idle.at(self.idle, self.clock.now)
 	end
 	local seen = not (self.clip and MoveClip.vanished(clip, elapsed))
 	if self.image then

@@ -616,6 +616,7 @@ local function authored(d: any, beat: any, clip: MoveClip.Clip)
 
 	local hits = d:hitCount(beat)
 	local times = MoveClip.hitTimes(clip, math.max(hits, 1))
+	d:soundBlow(beat, times[#times])
 	local reveal = staging.reveal
 	if reveal then
 		waitUntil(MoveClip.frameStart(clip, reveal.frame))

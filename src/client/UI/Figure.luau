@@ -10,6 +10,7 @@ local CosmeticArt = require("./CosmeticArt")
 local CosmeticFx = require("./CosmeticFx")
 local Icon = require("./Icon")
 local Icons = require("../Battle/Icons")
+local Idle = require("../Battle/Idle")
 local Motion = require("./Motion")
 local MoveClip = require("../Battle/MoveClip")
 local Props = require("./Props")
@@ -29,6 +30,7 @@ export type Figure = typeof(setmetatable(
 		unitId: string,
 		look: number,
 		stance: string, -- the pose it holds between moves: "IDLE" or "DASH"
+		idle: Idle.Rhythm?,
 		clip: MoveClip.Clip?,
 		clipAt: number,
 		time: number,
@@ -101,6 +103,7 @@ function Figure.new(parent: Instance, props: Props.Props): Figure
 		unitId = props.unitId,
 		look = props.look or 1,
 		stance = "IDLE",
+		idle = nil :: Idle.Rhythm?,
 		clip = nil :: MoveClip.Clip?,
 		clipAt = 0,
 		time = 0,
@@ -128,13 +131,13 @@ function Figure.new(parent: Instance, props: Props.Props): Figure
 	})
 	image.ImageContent = sheet.content
 	self.image = image
-	-- Not everyone breathes in step.
-	local offset = #props.unitId * 0.13
 	if props.still then
-		self:draw(0)
-	else
+		self:draw(0) -- the first frame, before it has a rhythm of its own
+	end
+	self.idle = Idle.rhythm(props.unitId, sheet.poses.IDLE)
+	if not props.still then
 		Motion.loop(root, function(t)
-			self:draw(t + offset)
+			self:draw(t)
 		end, true)
 	end
 	return self
@@ -157,7 +160,11 @@ function Figure.draw(self: Figure, time: number)
 		end
 	end
 	local shown = clip or sheet.poses[self.stance] or sheet.poses.IDLE
-	local cell = shown.start + MoveClip.frameAt(shown, if clip then t else time) - 1
+	local elapsed = if clip then t else time
+	if shown == sheet.poses.IDLE and self.idle then
+		elapsed = Idle.at(self.idle, time)
+	end
+	local cell = shown.start + MoveClip.frameAt(shown, elapsed) - 1
 	if cell ~= self.cell then
 		self.cell = cell
 		BattleSprites.showBody(image, cell, sheet, self.look)

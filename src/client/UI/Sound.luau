@@ -14,8 +14,8 @@ function Sound.sfx(): Sfx.Sfx
 	return player
 end
 
-function Sound.play(cue: string, pitch: number?)
-	Sound.sfx():play(cue, pitch)
+function Sound.play(cue: string, pitch: number?, from: number?)
+	Sound.sfx():play(cue, pitch, from)
 end
 
 function Sound.tap()

@@ -46,18 +46,20 @@ Batch all icons onto one crisp pixel-icon sheet:
 - [ ] **Compact Tile Variant** (used in Roster Grid & Team Slots): Portrait, Element badge, Role badge, Level, Rarity border, mini Chase icon pair (`↑ → ↓`).
 - [ ] **Full Inspector Card Variant** (used on Tap/Inspect & Summon Reveal): Animated pixel sprite preview, 7 stats, 5-part kit tabs/rows, **highlighted Chase Link diagram**, Skins switcher tab, Upgrade/Awaken buttons.
 
-### 3.4 Audio — made, not yet heard or uploaded
-Every sound and song is synthesized by our own scripts, so all of it is ours. **No person has listened to any of it.** Levels, clicks, lengths and spectra are measured; taste isn't. Listen before uploading ([checklist](../06-production-and-launch/studio-checklist.md)).
+### 3.4 Audio — made, not yet uploaded
+Every sound and song is synthesized by our own scripts, so all of it is ours. Sami approved the whole set on 2026-12-23, from a web page; it has not been heard in the game yet. Levels, clicks, lengths, spectra and what survives a phone speaker are measured; taste isn't. Next: upload ([checklist](../06-production-and-launch/studio-checklist.md)).
+
+**Palette: a modern hero shooter** (think of the headshot in Overwatch or Valorant). Hard metal ticks, crunch packed into the first instant, clean glass bells, synth bass, and deep drops with a hole of near silence before them. Fight sounds are damage, not melody: only `chase`, `ko` and rewards carry notes, and those keep to C major / A minor like the songs. Quick ones are dry because dozens play in one chain. `tools/sound/synth.py` holds the shared parts. *Tried and rejected: a night festival, jazz.*
 
 **Songs** (`tools/sound/songs.py` holds the notes, `make_music.py` plays them into `assets/sounds/music/*.ogg`; ids go in `src/client/UI/SongIds.luau`):
 
 | Song | Where | Length | Feel |
 |---|---|---|---|
-| `plaza` | Town and every menu | 50 s loop | C major, 116 bpm, strolling |
-| `summon` | Summon screen | 44 s loop | Slow bells, 88 bpm |
-| `battle` | Story, waves, events, dummy | 38 s loop | A minor, 152 bpm |
-| `boss` | Boss stages and raids | 34 s loop | D minor, 168 bpm |
-| `pvp` | The Arena | 42 s loop | E minor, 138 bpm, marching |
+| `plaza` | Town and every menu | 77 s loop | C major, 100 bpm: soft plucks and bells over a warm bass |
+| `summon` | Summon screen | 38 s loop | 100 bpm: glass and a slow pulse, so the reveals stand out |
+| `battle` | Story, waves, events, dummy | 51 s loop | A minor, 150 bpm: a riff over a pumping bass, then a big chorus |
+| `boss` | Boss stages and raids | 41 s loop | A minor with a wrong note (Bb), 140 bpm at half speed: heavy, grinding |
+| `pvp` | The Arena | 45 s loop | A minor, 172 bpm: fast breaks |
 | `victory`, `defeat` | Once, after a battle; then the town's song | 7 to 8 s | |
 
 - `src/client/UI/Music.luau` plays one song at a time and crossfades. `SCREENS` and `BATTLES` say what plays where. It follows the `music` setting, whose slider appears in Settings once a song has an id. `Music.duck()` makes it quiet and returns the function that ends that (the Mythic cutscene uses it).
@@ -65,12 +67,13 @@ Every sound and song is synthesized by our own scripts, so all of it is ours. **
 
 **Sounds** (`tools/sound/make_sounds.py` → `assets/sounds/*.wav`; ids and volumes in `src/client/Battle/SoundIds.luau`). While an id is 0, a sound that ships with Roblox stands in.
 - Battle: `hit`, `heavy`, `crit`, `launch`, `slam`, `blast`, `dash`, `ult`, `burn`, `poison`, `heal`, `shield`, `dodge`, `ko`, `chase`, `victory`, `defeat`. Hits climb in pitch with the combo; `chase` goes one step up a five-note scale for every link of the chain.
+- Ults: `ult` when the move starts, then one blow by kind of damage: `ult_slash`, `ult_blast`, `ult_smash`, or `ult_aura` for Ults that protect. `src/client/Battle/UltSounds.luau` says whose is which. Each file has a wind-up; `lead` in `SoundIds` is how long, and the game starts it early so that the blow lands on the last hit, at any battle speed.
 - Menus: `tap`, `back`, `tab`, `confirm`, `error`, `claim`, `coins`, `purchase`, `levelup`, `upgrade`.
 - Summon: `charge` (until the light breaks), then `reveal_rare`, `reveal_epic`, `reveal_legendary`, `reveal_mythic`, each longer and fuller.
 - Finishers for sale: `finisher_fanfare`, `finisher_boom`, `finisher_power`, `finisher_chimes`.
 - The same sound can't start twice within 0.03 s, and at most four copies ring at once.
 
-`python tools/sound/check_sounds.py` prints the measurements and fails on anything broken: sounds peak at −1.4 dB, songs sit near −15.5 LUFS, loops have no jump at the seam.
+`python tools/sound/check_sounds.py` prints the measurements and fails on anything broken: sounds peak at −1.4 dB, songs sit near −15.5 LUFS, nothing loses more than 10 dB on a phone. Its `game` column is the loudness at the volume in the id table: that is the mix, so change volumes by it. Loops have no jump at the seam.
 
 ---
 

@@ -34,7 +34,7 @@ Run `rojo serve`, connect, press Play. Studio has every feature switched on, kee
 | **Server size** | *Game Settings → Places*: 20 players to start with, 30 at most. |
 | **Paid random items** | Answer yes in the experience questionnaire: Gems come in Robux bundles, so summons count. |
 | **Create the three products** | `BUNDLE_STARTER` (developer product, 99, **not** listed on Roblox's shop page), `PASS_COMBO_SOUND` (pass, 35), `PRODUCT_XP_5` (developer product, 29). Paste the ids into `ROBLOX_IDS` in `src/shared/Data/Products.luau`. |
-| **Upload the finisher sounds** | `assets/sounds/finisher_*.wav`; ids go in `src/client/Battle/SoundIds.luau`. A test refuses to sell a sound that isn't uploaded. Listen to them first: nobody has. |
+| **Upload the finisher sounds** | `assets/sounds/finisher_*.wav`; `tools/sound/upload.py` does it (below). A test refuses to sell a sound that isn't uploaded. |
 | **Refund webhook** | Host a small endpoint for Roblox's refund notice. It adds `[purchaseId] = true` to the DataStore `Refunds` under the player's user id. The game takes the item back on the next join. |
 | **Unit art** | The four Rares and Cherry Blossom Medic wear recoloured enemy art until their own is drawn (`STAND_INS` in `src/client/Battle/Manifests.luau`). |
 | **One real purchase of each kind** | In a private published place. Prompts, receipts and analytics can't be fully tested in Studio. |
@@ -53,18 +53,17 @@ The flags and their milestones are in `src/shared/Meta/Flags.luau`. Events and s
 
 ## Upload the sounds and music
 
-Everything is made by script and **nobody has listened to it yet**. Do that first, on a phone speaker and on headphones. What sounds wrong is changed in `tools/sound/make_sounds.py` or `tools/sound/songs.py` and made again.
+Everything is made by script. Sami approved the whole set on 2026-12-23, from a web page. What sounds wrong in the game is changed in `tools/sound/make_sounds.py`, `make_music.py` (instruments and balance) or `songs.py` (notes) and made again.
 
-1. Listen to all 36 files in `assets/sounds/*.wav` and the 7 in `assets/sounds/music/*.ogg`. Let each loop run round twice: the seam should be inaudible.
-2. Upload them on the [Creator Dashboard](https://create.roblox.com/dashboard/creations) (*Development Items → Audio*) as the account or group that owns the game. Uploads are moderated, and there is a monthly limit; do the music and the four finishers first.
-3. Give the experience permission to use each one (*Permissions* on the asset), or it stays silent in the live game.
-4. Paste the ids. The key is the file name without its ending:
+1. If you changed a sound since then, listen to it on a phone speaker and on headphones: a file can't be replaced once it is up.
+2. Make an API key on the [Creator Dashboard](https://create.roblox.com/dashboard/credentials) with the *Assets* API, read and write. Keep it secret; the script never saves it.
+3. Run the upload with the id of the account that owns the game (or `--group` and the group's id). It asks for the key, uploads all 47 and writes the ids into `src/client/Battle/SoundIds.luau` and `src/client/UI/SongIds.luau`. Uploads are moderated and there is a monthly limit; if it stops, run it again and it goes on from there. Commit the tables and `tools/sound/uploaded.json`.
 
-| Files | Ids go in |
-|---|---|
-| `assets/sounds/*.wav` | `id` in `src/client/Battle/SoundIds.luau` |
-| `assets/sounds/music/*.ogg` | `id` in `src/client/UI/SongIds.luau` |
+   ```powershell
+   python tools/sound/upload.py --user YOUR_USER_ID
+   ```
 
+4. If a sound is silent in the published game, give the experience permission to use it (*Permissions* on the asset in *Development Items → Audio*).
 5. Play and check: town, summon (song goes quiet in the Mythic cutscene), a normal fight, a boss, the Arena, a win and a loss. The Music slider is now in Settings.
 
 An id of 0 is safe to ship: a sound uses its Roblox stand-in and a song is silent. The exception is a finisher on sale, which a test refuses.

@@ -105,7 +105,9 @@ with a test in `tests/battlesim/`. A new status also needs a name and color in `
    python tools/ui/draw_icons.py
    ```
 
-4. If the character had borrowed art until now, take them out of both `STAND_INS` in `src/client/Battle/Manifests.luau`
+4. **`src/client/Battle/UltSounds.luau`**: add the Ult to the kind of damage it does: slash, blast, smash, or aura if it
+   only protects. A test fails until it is there.
+5. If the character had borrowed art until now, take them out of both `STAND_INS` in `src/client/Battle/Manifests.luau`
    and `src/shared/Data/StandInArt.luau`.
 
 ### Making a move flow

@@ -23,6 +23,7 @@ local Sprites = require("./Sprites")
 local Stage = require("./Stage")
 local Templates = require("./Templates")
 local Theme = require("./Theme")
+local UltSounds = require("./UltSounds")
 
 local Moves = require(ReplicatedStorage.Shared.Data.Moves)
 
@@ -40,6 +41,7 @@ export type Beat = {
 	hits: { Event },
 	after: { Event },
 	dodges: { Event },
+	blow: string?, -- an Ult's own sound, until it has been played
 }
 
 type Shot = { a: Actor.Actor, b: Actor.Actor?, zoom: number }
@@ -270,9 +272,31 @@ function Player.showDodges(self: Player, beat: Beat, seconds: number?)
 	table.clear(beat.dodges)
 end
 
+-- Plays an Ult's own sound so that its blow lands in `seconds` of battle time. The wind-up is in
+-- the file: it starts early, or is cut short when there is no time for it.
+function Player.soundBlow(self: Player, beat: Beat, seconds: number)
+	local cue = beat.blow
+	if not cue then
+		return
+	end
+	beat.blow = nil
+	local early = seconds / self.clock.timeScale - self.sfx:lead(cue) -- sounds don't speed up with the battle
+	if early <= 0 then
+		self.sfx:play(cue, 1, -early)
+		return
+	end
+	task.spawn(function()
+		self.clock:wait(early * self.clock.timeScale)
+		self.sfx:play(cue)
+	end)
+end
+
 -- Plays every hit with this hitIndex (several targets for AoE moves). Only the
 -- heavy hit of a move freezes the screen; light hits stay quick.
 function Player.playHits(self: Player, beat: Beat, index: number, heavy: boolean?)
+	if heavy then
+		self:soundBlow(beat, 0)
+	end
 	local crit, final = false, false
 	for _, e in beat.hits do
 		if (e.hitIndex or 1) == index then
@@ -805,6 +829,10 @@ function Player.playBeat(self: Player, beat: Beat)
 	if beat.kind == "ACTION_CAST" then
 		if move and move.slot == "ULT" then
 			self.sfx:play("ult")
+			beat.blow = if self.skip then nil else UltSounds.byMove[move.id]
+			if #beat.hits == 0 and not beat.clip then
+				self:soundBlow(beat, 0) -- a template with nothing to hit
+			end
 		end
 		if not (beat.clip and not self.skip and hasTitle(beat.caster.info.defId, beat.moveId)) then
 			self:callout(beat.caster, beat.moveName)

@@ -3,7 +3,13 @@
 -- with the same name in assets/sounds (made by tools/sound/make_sounds.py).
 -- While it is 0, a sound that ships with Roblox stands in, at `standInSpeed`.
 
-export type Entry = { id: number, volume: number, standIn: string, standInSpeed: number }
+export type Entry = {
+	id: number,
+	volume: number,
+	standIn: string,
+	standInSpeed: number,
+	lead: number?, -- seconds into the file before the blow lands (`go` in make_sounds.py)
+}
 
 local THUD = "rbxasset://sounds/action_jump_land.mp3"
 local BOOM = "rbxasset://sounds/impact_explosion_03.mp3"
@@ -14,45 +20,50 @@ local FALL = "rbxasset://sounds/action_falling.ogg"
 local TICK = "rbxasset://sounds/volume_slider.ogg"
 
 local SoundIds: { [string]: Entry } = {
-	hit = { id = 0, volume = 0.45, standIn = THUD, standInSpeed = 1.4 },
-	heavy = { id = 0, volume = 0.6, standIn = BOOM, standInSpeed = 1.5 },
-	crit = { id = 0, volume = 0.45, standIn = BOOM, standInSpeed = 2.4 },
-	launch = { id = 0, volume = 0.5, standIn = JUMP, standInSpeed = 0.9 },
-	slam = { id = 0, volume = 0.65, standIn = BOOM, standInSpeed = 1.1 },
-	blast = { id = 0, volume = 0.55, standIn = BOOM, standInSpeed = 1.8 },
-	dash = { id = 0, volume = 0.35, standIn = JUMP, standInSpeed = 1.6 },
-	ult = { id = 0, volume = 0.6, standIn = RISE, standInSpeed = 0.6 },
-	burn = { id = 0, volume = 0.5, standIn = SPLASH, standInSpeed = 2.2 },
-	poison = { id = 0, volume = 0.5, standIn = SPLASH, standInSpeed = 1.5 },
+	hit = { id = 0, volume = 0.5, standIn = THUD, standInSpeed = 1.4 },
+	heavy = { id = 0, volume = 0.55, standIn = BOOM, standInSpeed = 1.5 },
+	crit = { id = 0, volume = 0.6, standIn = BOOM, standInSpeed = 2.4 },
+	launch = { id = 0, volume = 0.4, standIn = JUMP, standInSpeed = 0.9 },
+	slam = { id = 0, volume = 0.6, standIn = BOOM, standInSpeed = 1.1 },
+	blast = { id = 0, volume = 0.35, standIn = BOOM, standInSpeed = 1.8 },
+	dash = { id = 0, volume = 0.3, standIn = JUMP, standInSpeed = 1.6 },
+	ult = { id = 0, volume = 0.65, standIn = RISE, standInSpeed = 0.6 },
+	-- How an Ult lands; UltSounds says whose is which.
+	ult_slash = { id = 0, volume = 0.7, standIn = BOOM, standInSpeed = 1.2, lead = 0.36 },
+	ult_blast = { id = 0, volume = 0.7, standIn = BOOM, standInSpeed = 0.8, lead = 0.3 },
+	ult_smash = { id = 0, volume = 0.75, standIn = BOOM, standInSpeed = 1, lead = 0.4 },
+	ult_aura = { id = 0, volume = 0.55, standIn = RISE, standInSpeed = 0.8, lead = 0.55 },
+	burn = { id = 0, volume = 0.35, standIn = SPLASH, standInSpeed = 2.2 },
+	poison = { id = 0, volume = 0.3, standIn = SPLASH, standInSpeed = 1.5 },
 	heal = { id = 0, volume = 0.4, standIn = RISE, standInSpeed = 1.6 },
-	dodge = { id = 0, volume = 0.45, standIn = JUMP, standInSpeed = 2 },
+	dodge = { id = 0, volume = 0.35, standIn = JUMP, standInSpeed = 2 },
 	ko = { id = 0, volume = 0.75, standIn = BOOM, standInSpeed = 0.7 },
-	tap = { id = 0, volume = 0.3, standIn = TICK, standInSpeed = 1 },
+	tap = { id = 0, volume = 0.4, standIn = TICK, standInSpeed = 1 },
 	confirm = { id = 0, volume = 0.35, standIn = TICK, standInSpeed = 1.5 },
-	victory = { id = 0, volume = 0.55, standIn = RISE, standInSpeed = 1.2 },
-	defeat = { id = 0, volume = 0.5, standIn = RISE, standInSpeed = 0.5 },
-	chase = { id = 0, volume = 0.35, standIn = JUMP, standInSpeed = 1.3 },
-	shield = { id = 0, volume = 0.45, standIn = RISE, standInSpeed = 1.9 },
+	victory = { id = 0, volume = 0.5, standIn = RISE, standInSpeed = 1.2 },
+	defeat = { id = 0, volume = 0.45, standIn = RISE, standInSpeed = 0.5 },
+	chase = { id = 0, volume = 0.5, standIn = JUMP, standInSpeed = 1.3 },
+	shield = { id = 0, volume = 0.5, standIn = RISE, standInSpeed = 1.9 },
 	-- Menus
-	back = { id = 0, volume = 0.3, standIn = TICK, standInSpeed = 0.75 },
+	back = { id = 0, volume = 0.35, standIn = TICK, standInSpeed = 0.75 },
 	tab = { id = 0, volume = 0.35, standIn = TICK, standInSpeed = 1.2 },
-	error = { id = 0, volume = 0.3, standIn = JUMP, standInSpeed = 0.6 },
-	claim = { id = 0, volume = 0.45, standIn = RISE, standInSpeed = 1.3 },
-	coins = { id = 0, volume = 0.3, standIn = TICK, standInSpeed = 2 },
+	error = { id = 0, volume = 0.35, standIn = JUMP, standInSpeed = 0.6 },
+	claim = { id = 0, volume = 0.4, standIn = RISE, standInSpeed = 1.3 },
+	coins = { id = 0, volume = 0.35, standIn = TICK, standInSpeed = 2 },
 	purchase = { id = 0, volume = 0.45, standIn = RISE, standInSpeed = 1.1 },
 	levelup = { id = 0, volume = 0.45, standIn = RISE, standInSpeed = 1.5 },
 	upgrade = { id = 0, volume = 0.5, standIn = BOOM, standInSpeed = 2 },
-	charge = { id = 0, volume = 0.5, standIn = RISE, standInSpeed = 0.7 },
-	reveal_rare = { id = 0, volume = 0.4, standIn = TICK, standInSpeed = 1.4 },
-	reveal_epic = { id = 0, volume = 0.45, standIn = RISE, standInSpeed = 1.7 },
-	reveal_legendary = { id = 0, volume = 0.55, standIn = RISE, standInSpeed = 1.2 },
-	reveal_mythic = { id = 0, volume = 0.65, standIn = RISE, standInSpeed = 0.9 },
+	charge = { id = 0, volume = 0.6, standIn = RISE, standInSpeed = 0.7 },
+	reveal_rare = { id = 0, volume = 0.5, standIn = TICK, standInSpeed = 1.4 },
+	reveal_epic = { id = 0, volume = 0.6, standIn = RISE, standInSpeed = 1.7 },
+	reveal_legendary = { id = 0, volume = 0.8, standIn = RISE, standInSpeed = 1.2 },
+	reveal_mythic = { id = 0, volume = 0.95, standIn = RISE, standInSpeed = 0.9 },
 	-- Cosmetics for the 16-hit combo. The stand-ins only need to be told apart;
 	-- upload the real ones before their products get Roblox ids.
-	finisher_fanfare = { id = 0, volume = 0.55, standIn = RISE, standInSpeed = 2.4 },
-	finisher_boom = { id = 0, volume = 0.75, standIn = BOOM, standInSpeed = 0.42 },
+	finisher_fanfare = { id = 0, volume = 0.5, standIn = RISE, standInSpeed = 2.4 },
+	finisher_boom = { id = 0, volume = 0.6, standIn = BOOM, standInSpeed = 0.42 },
 	finisher_power = { id = 0, volume = 0.55, standIn = FALL, standInSpeed = 2 },
-	finisher_chimes = { id = 0, volume = 0.5, standIn = SPLASH, standInSpeed = 3.2 },
+	finisher_chimes = { id = 0, volume = 0.4, standIn = SPLASH, standInSpeed = 3.2 },
 }
 
 return SoundIds

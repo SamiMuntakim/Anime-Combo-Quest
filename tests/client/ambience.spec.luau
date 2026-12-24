@@ -19,6 +19,49 @@ return function(t: any)
 		return page, Rig.mount(page:find("Battle")).stage
 	end
 
+	t.describe("Ult sounds", function()
+		t.it("the wind-up starts early, so the blow lands with the last hit", function()
+			for _, speed in { 1, 2 } do
+				local page = BattleHost.page({ state = "midgame" })
+				local ids = page:module("Battle/SoundIds")
+				for name, bank in page:module("UI").Sound.sfx().banks do
+					bank.lead = ids[name].lead or 0 -- as if uploaded; a stand-in has no wind-up
+				end
+				local Sfx = page:module("Battle/Sfx")
+				local real, now, cues = Sfx.play, 0, {} :: { any }
+				Sfx.play = function(self: any, name: string, pitch: number?, from: number?)
+					table.insert(cues, { name = name, at = now, from = from or 0 })
+					return real(self, name, pitch, from)
+				end
+				assert(page:open("Battle", { stageId = "s1-02" }), "the battle didn't open")
+				if speed == 2 then
+					page:click("Speed")
+				end
+				for _ = 1, 60 * 30 do
+					page:step(1 / 30) -- one frame
+					now += 1 / 30
+					if page:has("Results") then
+						break
+					end
+				end
+				local checked = 0
+				for _, cue in cues do
+					if string.sub(cue.name, 1, 4) == "ult_" and cue.name ~= "ult_aura" then
+						local lands, nearest = cue.at + ids[cue.name].lead - cue.from, math.huge
+						for _, other in cues do
+							if other.name == "heavy" then
+								nearest = math.min(nearest, math.abs(other.at - lands))
+							end
+						end
+						assert(nearest < 0.07, `{cue.name} is {nearest} s off at speed {speed}`)
+						checked += 1
+					end
+				end
+				assert(checked > 0, "no Ult was played")
+			end
+		end)
+	end)
+
 	t.describe("Battle backdrop", function()
 		t.it("shows the stage's own place and frees it on leaving", function()
 			local page, stage = battle("s1-02")

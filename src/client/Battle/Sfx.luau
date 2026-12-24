@@ -12,7 +12,7 @@ Sfx.__index = Sfx
 local VOICES = 4
 local MIN_GAP = 0.03 -- seconds; the same sound twice at once is just louder
 
-type Bank = { voices: { Sound }, next: number, last: number, speed: number }
+type Bank = { voices: { Sound }, next: number, last: number, speed: number, lead: number }
 
 export type Sfx = typeof(setmetatable(
 	{} :: {
@@ -40,13 +40,24 @@ function Sfx.new(): Sfx
 			sound.Parent = group
 			voices[i] = sound
 		end
-		banks[name] = { voices = voices, next = 1, last = -1, speed = if uploaded then 1 else entry.standInSpeed }
+		banks[name] = {
+			voices = voices,
+			next = 1,
+			last = -1,
+			speed = if uploaded then 1 else entry.standInSpeed,
+			lead = if uploaded then entry.lead or 0 else 0,
+		}
 	end
 	return setmetatable({ group = group, banks = banks, muted = false }, Sfx)
 end
 
--- `pitch` multiplies the playback speed.
-function Sfx.play(self: Sfx, name: string, pitch: number?)
+-- How many seconds before its blow a sound has to start.
+function Sfx.lead(self: Sfx, name: string): number
+	return self.banks[name].lead
+end
+
+-- `pitch` multiplies the playback speed; `from` skips that many seconds of the start.
+function Sfx.play(self: Sfx, name: string, pitch: number?, from: number?)
 	local bank = self.banks[name]
 	local now = os.clock()
 	if self.muted or now - bank.last < MIN_GAP then
@@ -56,7 +67,7 @@ function Sfx.play(self: Sfx, name: string, pitch: number?)
 	local sound = bank.voices[bank.next]
 	bank.next = bank.next % VOICES + 1
 	sound.PlaybackSpeed = bank.speed * (pitch or 1)
-	sound.TimePosition = 0
+	sound.TimePosition = from or 0
 	sound:Play()
 end
 

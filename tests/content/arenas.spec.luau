@@ -5,9 +5,11 @@
 local fs = require("@lune/fs")
 
 local Arenas = require("../../src/client/Battle/Arenas")
+local Moves = require("../../src/shared/Data/Moves")
 local SongIds = require("../../src/client/UI/SongIds")
 local SoundIds = require("../../src/client/Battle/SoundIds")
 local Stages = require("../../src/shared/Data/Stages")
+local UltSounds = require("../../src/client/Battle/UltSounds")
 
 local FOLDER = "src/client/Battle/Arenas"
 
@@ -86,6 +88,19 @@ return function(t: any)
 			for _, file in fs.readDir("assets/sounds") do
 				local name = string.match(file, "^(.+)%.wav$")
 				assert(not name or SoundIds[name], `{file} is in no table`)
+			end
+		end)
+
+		t.it("every Ult lands with a sound of its own", function()
+			local ults = {}
+			for id, move in Moves do
+				if move.slot == "ULT" then
+					ults[id] = true
+					assert(SoundIds[UltSounds.byMove[id] or ""], `{id} has no sound in UltSounds`)
+				end
+			end
+			for id in UltSounds.byMove do
+				assert(ults[id], `UltSounds: no Ult called {id}`)
 			end
 		end)
 

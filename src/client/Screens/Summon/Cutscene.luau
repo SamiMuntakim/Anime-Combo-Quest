@@ -14,6 +14,7 @@ local MoveClip = require("../../Battle/MoveClip")
 local MoveStaging = require("../../Battle/MoveStaging")
 local Paint = require("../../UI/Paint")
 local Press = require("../../UI/Press")
+local UltSounds = require("../../Battle/UltSounds")
 
 local Moves = require(ReplicatedStorage.Shared.Data.Moves)
 local Units = require(ReplicatedStorage.Shared.Data.Units)
@@ -283,6 +284,9 @@ function Cutscene.play(parent: Frame, unitId: string, done: () -> ())
 			end
 		end
 	end
+	-- The Ult's own sound starts early enough to land with the last hit.
+	local blow = if #hits > 0 then UltSounds.byMove[ult.id] else nil
+	local blowAt = if blow then hits[#hits] - Kit.Sound.sfx():lead(blow) else 0
 	local started, landed, named = false, 0, false
 	local title: Frame? = nil
 
@@ -321,6 +325,10 @@ function Cutscene.play(parent: Frame, unitId: string, done: () -> ())
 			})
 			Kit.Motion.slide(card, -200, 0, 0.2)
 			title = card
+		end
+		if blow and at >= blowAt then
+			Kit.Sound.play(blow, 1, at - blowAt)
+			blow = nil
 		end
 		while hits[landed + 1] and at >= hits[landed + 1] do
 			landed += 1

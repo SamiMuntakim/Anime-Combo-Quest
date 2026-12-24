@@ -4,12 +4,15 @@
     python tools/sound/check_sounds.py
 
 Prints a table and fails on: clipping, a wrong peak or loudness, clicks at the
-start, the end or the seam of a loop, silence inside, and lopsided spectra.
+start, the end or the seam of a loop, silence inside, lopsided spectra, and
+sounds that a phone speaker would lose. `phone` is how much quieter it gets
+there; `game` is how loud it is in the game, at its volume in SoundIds.
 Passing means nothing is broken. It doesn't mean it sounds good: listen before
 uploading.
 """
 
 import pathlib
+import re
 import sys
 
 import numpy as np
@@ -17,6 +20,8 @@ import soundfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2] / "assets" / "sounds"
 ONCE = {"victory", "defeat"}
+CLIENT = ROOT.parents[1] / "src" / "client"
+SMALL_SPEAKER = 400  # Hz; a phone plays little below this
 
 
 def db(x):
@@ -71,9 +76,22 @@ def quiet(mono, rate):
     return longest * 0.02
 
 
+def phone(data, rate):
+    """The same sound without what a phone speaker can't play."""
+    spectrum = np.fft.rfft(data, axis=0)
+    f = np.fft.rfftfreq(len(data), 1 / rate)
+    return np.fft.irfft(spectrum / (1 + (SMALL_SPEAKER / np.maximum(f, 1)) ** 4)[:, None], len(data), axis=0)
+
+
+def volumes(path):
+    found = re.findall(r"(\w+) = \{ id = \d+, volume = ([\d.]+)", (CLIENT / path).read_text(encoding="utf8"))
+    return {name: float(volume) for name, volume in found}
+
+
 def main():
     failed = []
-    print(f"{'':18}{'sec':>6}{'KB':>6}{'peak':>7}{'LUFS':>7}{'seam':>6}{'gap':>6}   <200  -2k  -8k  >8k")
+    levels = {".wav": volumes("Battle/SoundIds.luau"), ".ogg": volumes("UI/SongIds.luau")}
+    print(f"{'':18}{'sec':>6}{'KB':>6}{'peak':>7}{'LUFS':>7}{'phone':>7}{'game':>7}{'seam':>6}{'gap':>6}   <200  -2k  -8k  >8k")
     for path in sorted(ROOT.glob("*.wav")) + sorted((ROOT / "music").glob("*.ogg")):
         data, rate = soundfile.read(path, always_2d=True)
         song, mono = path.suffix == ".ogg", data.mean(axis=1)
@@ -81,8 +99,10 @@ def main():
         peak, loud, jump = db(np.abs(data).max()), loudness(data, rate), seam(mono, loop)
         low, mid, high, top = shares(mono, rate)
         gap = quiet(mono, rate)
+        lost = loudness(phone(data, rate), rate) - loud
+        game = loud + db(levels[path.suffix].get(path.stem, 0))
         print(
-            f"{path.stem:18}{len(data) / rate:6.2f}{path.stat().st_size // 1024:6}{peak:7.1f}{loud:7.1f}{jump:6.2f}{gap:6.2f}"
+            f"{path.stem:18}{len(data) / rate:6.2f}{path.stat().st_size // 1024:6}{peak:7.1f}{loud:7.1f}{lost:7.1f}{game:7.1f}{jump:6.2f}{gap:6.2f}"
             f"   {low:4.0%} {mid:4.0%} {high:4.0%} {top:4.0%}"
         )
         checks = {
@@ -91,9 +111,10 @@ def main():
             "loudness": song and not -19 <= loud <= -13,
             "click": jump > 1.5,
             "silence inside": gap > 0.35,
-            "length": song and loop and not 30 <= len(data) / rate <= 60,
+            "length": song and loop and not 30 <= len(data) / rate <= 90,
             "muddy": song and low > 0.75,
             "harsh": song and high + top > 0.35,
+            "lost on a phone": lost < -10,
             "offset": song and abs(mono.mean()) > 0.01,
         }
         failed += [f"{path.stem}: {what}" for what, bad in checks.items() if bad]

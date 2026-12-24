@@ -36,7 +36,7 @@ local Rig = {}
 
 local FINISHER_HITS = 16
 -- Sounds the "impact" slider is for.
-local IMPACTS = { "hit", "heavy", "crit", "launch", "slam", "blast", "ko" }
+local IMPACTS = { "hit", "heavy", "crit", "launch", "slam", "blast", "ko", "ult_slash", "ult_blast", "ult_smash" }
 
 -- The player's choices for this visit.
 Rig.speed = 1
