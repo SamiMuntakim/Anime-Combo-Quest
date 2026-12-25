@@ -101,7 +101,7 @@ skin(
 	"Surf Wolf",
 	"Sea-green armor and a teal cape. That sword is a perfectly good surfboard.",
 	SPLASH,
-	{ -90, 2.8, 1.6 }
+	{ -135, 3.5, 1.6 }
 )
 add(
 	"AURA",
@@ -265,7 +265,7 @@ skin(
 	"Pumpkin Wolf",
 	"Rusty orange armor with leaf-green trim. Scary from the front, tasty from the side.",
 	MASKS,
-	{ 105, 4, 1.7 }
+	{ 60, 5, 1.7 }
 )
 add(
 	"AURA",
@@ -424,7 +424,7 @@ skin(
 	"Mossy Wolf",
 	"Pale sage armor and a gray-green cape. He sat still for too long.",
 	S3_PAID,
-	{ 180, 1.1, 2.25 }
+	{ 135, 1.38, 2.25 }
 )
 add(
 	"AURA",
@@ -477,7 +477,7 @@ skin(
 	"Dune Wolf",
 	"Cream armor and a sandy cape. There is sand in the armor too.",
 	S4_FREE,
-	{ 120, 1.4, 2.2 }
+	{ 75, 1.75, 2.2 }
 )
 add(
 	"TITLE",
@@ -632,7 +632,7 @@ skin(
 	"Thunderhead Wolf",
 	"Deep violet armor and a dark purple cape, like the sky before it pours.",
 	S5_PAID,
-	{ 0, 4, 1.2 }
+	{ -45, 5, 1.2 }
 )
 add(
 	"VICTORY_POSE",
@@ -804,7 +804,7 @@ skin(
 	"Conductor Wolf",
 	"Rose-tinted armor and a burgundy cape, with a red glow and golden finishing hits.",
 	S6_PAID,
-	{ 60, 3, 1.5 },
+	{ 15, 3.75, 1.5 },
 	"SHOWPIECE",
 	{ 220, 70, 85 },
 	{ 255, 210, 110 }
@@ -1029,7 +1029,7 @@ skin(
 	"Polar Dawn Wolf",
 	"White-pink armor and a dusty rose cape, like the first sunrise in months.",
 	S8_PAID,
-	{ 60, 1.1, 2.25 }
+	{ 15, 1.38, 2.25 }
 )
 add(
 	"AURA",

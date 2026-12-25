@@ -156,6 +156,7 @@ Pure ordered stream emitted by `BattleSim.run(teamA, teamB, seed, options)`:
 - `BOON_TRIGGERED` (boon, name, unit): a boon of [The Margins](./01-gameplay/margins.md) acts; its effects follow as normal events. Only with `options.boons`.
 - `PET_TRIGGERED` (side, petId, name — once per pet as the battle starts; its effects follow as normal events, with `petA` or `petB` as their source)
 - `FORM_STARTED` (unit, form, name, turns), `FORM_ENDED` (unit, form — just before its `TURN_END`): a unit takes another form and changes back. Stats, HP, statuses and cooldowns carry over; only moves change
+- `PREY_MARKED` (target, unit, stacks, bonus): a hit from a unit whose passive has `prey` (Light Hawk) counted. `bonus` is what its next hit on that enemy adds. The screen shows it as a chip; it is not a status and can't be removed
 - `UNIT_DEFEATED`
 - `TURN_END`, `BATTLE_END` (winner, summaryStats)
 
@@ -217,7 +218,7 @@ Art comes in as `assets/sprites/Heroes/<Name>-200px/Normal/` or `assets/sprites/
 
 The importer cuts every frame to its own size and packs them into as many sheets of at most 1024×1024 as they need. Effects go on their own sheets.
 
-Sprites face right; the pivot is (224, 344), the middle of the feet. Motion data (hands, pins, effect positions) stays on a 128×128 grid with the feet at (64, 116). Orange Fox Ninja, Black Wolf, the Duskveil crew and the raid bosses are still in the old 84 px size until they are redrawn. A 128×128 bust portrait per unit/skin is still to come.
+Sprites face right; the pivot is (224, 344), the middle of the feet. Motion data (hands, pins, effect positions) stays on a 128×128 grid with the feet at (64, 116). Orange Fox Ninja, the Duskveil crew and the raid bosses are still in the old 84 px size until they are redrawn. A 128×128 bust portrait per unit/skin is still to come.
 
 ---
 

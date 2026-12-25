@@ -45,6 +45,8 @@ Jade Empress (Legendary Healer, Wind) is in the game as a 13th unit, on top of t
 
 Black Wolf (Mythic DPS, Fire) is the 14th, and the first with a second form. His rarity, element, stat grades and the damage of his Skill, Ult and chase are starting values too; the rest comes from his move cards.
 
+Light Hawk (Mythic DPS, Light) is the 15th, also with a second form. His rarity, element, stat grades and percentages are starting values. His move cards gave a 30% chance to dodge on his Skill, 20% under the helm, and more speed under the helm. The game has no speed and no dodge chance, so the Skill readies one sure Dodge with Attack Up, and the helm gives his Attack a 50% chance to ready one.
+
 Element balance check (`FIRE`, `WIND`, `WATER`, `LIGHT`, `DARK`):
 - [x] Launch 12: Fire 2, Wind 2, Water 2, Light 3, Dark 3.
 - [x] With the twelve upcoming units (§3.7): Fire 5, Wind 6, Water 5, Light 5, Dark 5, and 4 Tanks, 6 Supports, 5 Healers, 11 DPS.
@@ -55,8 +57,8 @@ Element balance check (`FIRE`, `WIND`, `WATER`, `LIGHT`, `DARK`):
 |---|---|---|
 | **High Float** | Gale Ronin, Yellow Flash, Limitless Frost, Shrine Tyrant, Cherry Blossom Medic, Black Wolf | Yellow Flash and Crimson Crow → Knockdown · Limitless Frost, Shrine Tyrant and Black Wolf → Knockback · Tidebreaker → High Float again |
 | **Low Float** | Orange Fox Ninja, Limitless Frost, Tidebreaker | Gale Ronin and Cherry Blossom Medic → High Float · Crimson Crow → Knockdown · Black Wolf → Knockback |
-| **Knockdown** | Yellow Flash, Lightning Avenger, Limitless Frost, Shrine Tyrant, Cherry Blossom Medic, Black Wolf | Iron Monk, Lightning Avenger and Shrine Tyrant → Knockback · Lotus Sage → ends it with a heal |
-| **Knockback** | Gale Ronin, Lightning Avenger, Orange Fox Ninja, Tidebreaker | Venom Shade, Orange Fox Ninja and Jade Empress → Low Float |
+| **Knockdown** | Light Hawk, Yellow Flash, Lightning Avenger, Limitless Frost, Shrine Tyrant, Cherry Blossom Medic, Black Wolf | Iron Monk, Lightning Avenger and Shrine Tyrant → Knockback · Lotus Sage → ends it with a heal |
+| **Knockback** | Gale Ronin, Lightning Avenger, Orange Fox Ninja, Tidebreaker | Venom Shade, Orange Fox Ninja and Jade Empress → Low Float · Light Hawk → Knockdown |
 
 **The free starter chain is 9 hits:** Gale Ronin's Crosswind (4, Knockback) → Venom Shade (2, Low Float) → Gale Ronin (3, High Float). Nobody on the starter team can knock down, so Iron Monk and Lotus Sage only join in once a summoned unit does. That is on purpose: the first new unit makes the chain visibly longer.
 
@@ -90,6 +92,7 @@ Source of truth: `src/shared/Data/Moves.luau` and `Passives.luau`. Percentages a
 | **Cherry Blossom Medic** | 100%, High Float | Heals the lowest-HP ally 260%, removes 1 debuff, Attack Up on self | 150% to all, Regen on allies, Knockdown | Low Float → 45%, High Float | **Overflowing Bloom:** half of her healing past full HP becomes a Shield |
 | **Jade Empress** | 90%, 40% Charm | Removes 1 debuff from all allies (control first), heals each for 18% of her max HP | 60% Charm on each enemy, then a Shield of 20% of her max HP and Attack Up (25%) on all allies | Knockback → 50%, heals the lowest-HP ally 5% of her max HP, Low Float | **Royal Favor:** once per round, Charming an enemy heals the lowest-HP ally for 6% of her max HP |
 | **Black Wolf** | 100%; as a wolf also 20% to the others | Brace on self until his next turn (20% less damage from moves), 180%, High Float | Becomes the wolf for 3 turns, 220%, 110% to the others, Knockdown. Recharges only after he changes back | High or Low Float → 45%, Knockback | **Struggler:** once per battle survives a lethal turn at 1 HP; +5% damage for every 15% of max HP missing, up to 30% |
+| **Light Hawk** | 145%; under the helm also 50% chance to ready a Dodge | Dodge the next enemy move, Attack Up on self | Puts on the helm for 3 turns, 330%, 66% to the others. Recharges only after he changes back | Knockback → 45%, Knockdown | **Chosen Prey:** every hit on the same enemy adds 8% to his damage against it, up to 40%; if it falls, the next enemy he hits inherits the bonus |
 
 ### 3.4 Duplicate Unit & Awakening Design
 - [x] Duplicates (PRD D-05): grade +1 each up to +5 for a small stat bonus, then a tradable copy (Legendary/Mythic) or Gold (Rare/Epic). See [CONTRACTS.md](../CONTRACTS.md) §2.1.

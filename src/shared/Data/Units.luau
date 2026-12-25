@@ -209,6 +209,18 @@ local list: { UnitDef } = {
 		form = { id = "awakened_wolf", name = "Awakened Wolf", kit = { ATTACK = "awakened_wolf_attack" } },
 		visualManifestId = "black_wolf",
 	},
+	{
+		id = "light_hawk",
+		name = "Light Hawk",
+		rarity = "MYTHIC",
+		element = "LIGHT",
+		role = "DPS",
+		grades = { hp = "B", atk = "S", def = "C", crit = "C" },
+		kit = kit("light_hawk"),
+		passive = "light_hawk_passive",
+		form = { id = "awakened_hawk", name = "Awakened Hawk", kit = { ATTACK = "awakened_hawk_attack" } },
+		visualManifestId = "light_hawk",
+	},
 }
 
 -- Units whose art is still being drawn. Their cards for the artist are in

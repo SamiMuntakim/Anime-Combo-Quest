@@ -516,29 +516,6 @@ function Fx.once(self: Fx, actor: any, effect: string, pos: Vector2, scale: numb
 	end)
 end
 
--- Plays the pictures of a unit leaving a form (Sprites.revert), where `body` stands.
-function Fx.revert(self: Fx, sheet: Sprites.Sheet, feet: Vector2, look: number, body: Frame)
-	local pictures = sheet.revert :: Sprites.Revert
-	local size = pictures.cell * sheet.motionScale
-	local label = Instance.new("ImageLabel")
-	label.Name = "Revert"
-	label.AnchorPoint = Vector2.new(0.5, pictures.feetY / pictures.cell)
-	label.BackgroundTransparency = 1
-	label.ImageContent = Sprites.revert(sheet)
-	label.ResampleMode = Enum.ResamplerMode.Pixelated
-	label.Size = UDim2.fromOffset(size, size)
-	label.Position = UDim2.fromOffset(feet.X, feet.Y)
-	label.ZIndex = body.ZIndex
-	label.Parent = body.Parent
-	self.clock:animate(pictures.count * pictures.ms / 1000, "linear", function(a)
-		local index = math.min(math.floor(a * pictures.count), pictures.count - 1)
-		Sprites.show(label, index, pictures.cell, pictures.columns, look)
-		if a >= 1 then
-			label:Destroy()
-		end
-	end)
-end
-
 -- Shows a clip's clones: extra copies of the caster's own frames around it.
 function Fx.clones(self: Fx, actor: any, clip: MoveClip.Clip)
 	local sheet: Sprites.Sheet = actor.sprite

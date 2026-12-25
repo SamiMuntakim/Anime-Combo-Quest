@@ -115,7 +115,7 @@ skin(
 	"Rampart Wolf",
 	"Olive armor and a moss-brown cape for a long watch.",
 	from(6),
-	{ 150, 2.2, 1.4 }
+	{ 105, 2.75, 1.4 }
 )
 
 -- Capeline City

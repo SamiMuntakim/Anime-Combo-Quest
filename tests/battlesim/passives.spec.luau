@@ -24,6 +24,45 @@ end
 
 return function(t)
 	t.describe("Passives", function()
+		t.it("Chosen Prey: every hit on one enemy adds to the next, and it moves on when that enemy falls", function()
+			local passive = Passives.light_hawk_passive
+			local hunter = F.unit({
+				stats = { atk = 1000, critRate = 0 },
+				passive = passive,
+				kit = { ATTACK = F.move("ATTACK", { hits = 2 }) },
+			})
+			local state = start({ hunter }, F.dummies(3))
+			for _, id in { "B1", "B2", "B3" } do
+				state.units[id].maxHp, state.units[id].hp = 1e6, 1e6
+			end
+			local first
+			-- Plays one Attack; how much more than the first ever it did, in percent.
+			local function strike(id: string): number
+				local events = BattleSim.step(state, { slot = "ATTACK", targetId = id })
+				local total = 0
+				for _, e in F.ofType(events, "HIT_LANDED") do
+					if e.attacker == "A1" then
+						total += e.damage
+					end
+				end
+				first = first or total / 1.04 -- the second hit already gained 8%
+				F.stepUntilAwaiting(state, "A1")
+				return math.floor((total / first - 1) * 100 + 0.5)
+			end
+			t.expect(strike("B1")).toBe(4)
+			t.expect(strike("B1")).toBe(20) -- 16% and 24%
+			t.expect(strike("B1")).toBe(36) -- 32% and 40%
+			t.expect(strike("B1")).toBe(40)
+			t.expect(state.units.A1.preyStacks).toBe(passive.prey.max)
+			t.expect(strike("B2")).toBe(4) -- B1 still stands
+			t.expect(strike("B2")).toBe(20)
+			state.units.B2.hp = 1
+			strike("B2")
+			t.expect(state.units.B2.alive).toBe(false)
+			t.expect(strike("B3")).toBe(40) -- six hits counted, five at most
+			t.expect(state.units.A1.preyId).toBe("B3")
+		end)
+
 		t.it("Never Stay Down: survives a lethal turn once at 1 HP, cleansed and fired up", function()
 			local fox = F.unit({ stats = { hp = 100 }, passive = Passives.orange_fox_ninja_passive })
 			local killer = F.unit({

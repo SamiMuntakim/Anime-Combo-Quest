@@ -481,17 +481,18 @@ return function(t)
 		end)
 
 		t.it("a unit looks like its other form until it changes back, in its skin, skipped or not", function()
-			for _, skip in { false, true } do
+			local function check(unitId: string, formId: string, skinId: string, skip: boolean)
 				local page = start({ state = "everything" }, "s1-05")
 				page:step(1)
 				local rig = page:module("Screens/Battle/Rig").mount(page:find("Battle"))
+				local Sprites = page:module("Battle/Sprites")
 				rig.controls:cancel()
 				rig.clock:reset()
 				rig.player.skip = skip
-				local skin = page:module("UI/Tiles").skin("skin_black_wolf_midnight")
+				local skin = page:module("UI/Tiles").skin(skinId)
 				rig.player.skins = { A1 = skin }
 
-				local team = Snapshot.team({ "black_wolf" })
+				local team = Snapshot.team({ unitId })
 				team[1].stats.hp *= 100
 				local foes = Snapshot.team({ "iron_monk" })
 				foes[1].stats.hp *= 100
@@ -520,16 +521,20 @@ return function(t)
 					if actor and looks[#looks] ~= actor.sprite.sheetId then
 						table.insert(looks, actor.sprite.sheetId)
 						t.expect(actor.sprite.skin).toBe(skin)
-						t.expect(actor.image.ImageContent).toBe(actor.sprite.content)
+						t.expect(actor.image.ImageContent).toBe(Sprites.page(actor.sprite, actor.shownPage))
 					end
 				end
 				t.expect(done).toBe(true)
-				if looks[1] == "black_wolf" then -- skipping, the Ult is over before the first look
+				if looks[1] == unitId then -- skipping, the Ult is over before the first look
 					table.remove(looks, 1)
 				end
-				t.expect(looks).toEqual({ "awakened_wolf", "black_wolf" })
+				t.expect(looks).toEqual({ formId, unitId })
 				t.expect(rig.player.actors.A1.root.Visible).toBe(true)
 				t.expect(page.world.errors).toEqual({})
+			end
+			for _, skip in { false, true } do
+				check("black_wolf", "awakened_wolf", "skin_black_wolf_midnight", skip)
+				check("light_hawk", "awakened_hawk", "skin_light_hawk_midnight", skip)
 			end
 		end)
 

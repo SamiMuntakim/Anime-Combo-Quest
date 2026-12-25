@@ -45,6 +45,8 @@ export type StatusInfo = { label: string, color: Color3, buff: boolean, order: n
 local STATUS: { [string]: StatusInfo } = {
 	-- Not a status: the chip that explains an enemy's passive.
 	TRICK = { label = "Trick", color = Color3.fromRGB(255, 216, 79), buff = true, order = 0 },
+	-- Nor is this: whom somebody with a `prey` passive hunts.
+	PREY = { label = "Prey", color = Color3.fromRGB(255, 214, 92), buff = false, order = 0.5 },
 	STUN = { label = "Stun", color = Color3.fromRGB(255, 220, 80), buff = false, order = 1 },
 	CHARM = { label = "Charm", color = Color3.fromRGB(255, 130, 176), buff = false, order = 1.5 },
 	FREEZE = { label = "Freeze", color = Color3.fromRGB(150, 220, 255), buff = false, order = 1.6 },
@@ -79,6 +81,11 @@ local YELLOW_FLASH: Style = {
 	main = Color3.fromRGB(255, 214, 70),
 	dark = Color3.fromRGB(90, 190, 255),
 	burst = { Color3.fromRGB(255, 236, 140), Color3.fromRGB(255, 200, 50), Color3.new(1, 1, 1) },
+}
+local LIGHT_HAWK: Style = {
+	main = Color3.fromRGB(255, 214, 92),
+	dark = Color3.fromRGB(38, 78, 190),
+	burst = { Color3.fromRGB(255, 240, 170), Color3.fromRGB(110, 165, 255), Color3.new(1, 1, 1) },
 }
 local JADE_EMPRESS: Style = {
 	main = Color3.fromRGB(241, 71, 112),
@@ -119,6 +126,8 @@ local STYLES: { [string]: Style } = {
 	},
 	black_wolf = BLACK_WOLF,
 	awakened_wolf = BLACK_WOLF,
+	light_hawk = LIGHT_HAWK,
+	awakened_hawk = LIGHT_HAWK,
 	jade_empress = JADE_EMPRESS,
 	cherry_blossom_medic = {
 		main = Color3.fromRGB(255, 130, 170),

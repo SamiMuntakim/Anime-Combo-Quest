@@ -85,6 +85,7 @@ export type Player = typeof(setmetatable(
 		onEnd: ((won: boolean) -> boolean)?, -- true if it plays the closing music
 		onPassive: ((unitId: string) -> ())?,
 		onHit: ((by: Actor.Actor, target: Actor.Actor, hit: Event, combo: number) -> ())?,
+		prey: { [string]: Actor.Actor }, -- whom each hunter is after, by its unit id
 		skins: { [string]: Sprites.Skin }, -- by unit id, "A1"
 		during: (() -> ())?, -- lets go of the effects of the move playing now,
 		ahead: (() -> ())?, -- and of the next one
@@ -132,6 +133,7 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 		onEnd = nil :: ((boolean) -> boolean)?,
 		onPassive = nil :: ((unitId: string) -> ())?,
 		onHit = nil :: ((Actor.Actor, Actor.Actor, Event, number) -> ())?,
+		prey = {},
 		skins = {},
 		during = nil :: (() -> ())?,
 		ahead = nil :: (() -> ())?,
@@ -286,22 +288,45 @@ function Player.spawnClone(self: Player, actor: Actor.Actor, pos: Vector2): Acto
 	return clone
 end
 
--- A unit changes back to itself in a cloud of smoke. It has to be home by then.
+local function revertStaging(sheet: Sprites.Sheet): MoveStaging.Staging
+	return MoveStaging[`{sheet.sheetId}_revert`] or {}
+end
+
+-- A unit changes back to itself, if its art shows how. It has to be home by then.
 function Player.playRevert(self: Player, actor: Actor.Actor)
 	local motion = actor.motion
 	if motion and not motion.cancelled then
 		self.clock:await(motion)
 	end
 	local sheet = actor.sprite
-	if sheet and sheet.revert and not self.skip then
-		actor.root.Visible = false
+	local clip: MoveClip.Clip? = if sheet then sheet.moves.REVERT else nil
+	if sheet and clip and not self.skip then
+		local staging = revertStaging(sheet)
 		self.sfx:play("dash")
-		self.fx:revert(sheet, actor.pos, actor.look, actor.root)
-		self.clock:wait(sheet.revert.count * sheet.revert.ms / 1000)
-		actor.root.Visible = actor.shown
+		actor:playClip(clip)
+		self.fx:attach(actor, clip, {}, staging.effects or {}, nil, {})
+		self.clock:wait(MoveClip.duration(clip))
+	end
+	if clip and actor.clip == clip then
+		actor:setPose("IDLE") -- first: its own sheet has no frames for the change
 	end
 	actor:setForm(nil)
 	self.hud:setForm(actor.info.id, nil)
+end
+
+-- What a unit's own art shows when it dodges: the effect of its Skill that is staged for it.
+local function dodgeEffect(actor: Actor.Actor): string?
+	local sheet = actor.sprite
+	if not sheet then
+		return nil
+	end
+	local staging = MoveStaging[`{sheet.sheetId}_skill`] or MoveStaging[`{actor.info.defId}_skill`]
+	for effect, placement in if staging then staging.effects or {} else {} do
+		if placement.at == "DODGE" and sheet.effects[effect] then
+			return effect
+		end
+	end
+	return nil
 end
 
 -- Units that dodge the move vanish as it lands, for `seconds` and a moment more.
@@ -313,9 +338,9 @@ function Player.showDodges(self: Player, beat: Beat, seconds: number?)
 		self.sfx:play("dodge")
 		self:callout(actor, "DODGE!", Color3.fromRGB(150, 230, 255), "DODGE")
 		local middle = actor.pos - Vector2.new(0, 48)
-		local sheet = actor.sprite
-		if sheet and sheet.effects.blackout then
-			self.fx:once(actor, "blackout", middle)
+		local effect = dodgeEffect(actor)
+		if effect then
+			self.fx:once(actor, effect, middle)
 		else
 			self.fx:poof(middle)
 		end
@@ -624,6 +649,7 @@ function Player.setupUnits(self: Player, units: { Event }, pets: { [string]: Pet
 	table.clear(self.actors)
 	table.clear(self.immuneAt)
 	table.clear(self.boonAt)
+	table.clear(self.prey)
 	table.clear(self.clones)
 	self.callouts:clear()
 	for _, u in units do
@@ -694,6 +720,15 @@ local STATUS_BROKEN: { [string]: string } = { FREEZE = "SHATTER!", SLEEP = "WOKE
 -- Statuses that are heard as they land.
 local STATUS_SOUND: { [string]: string } = { FREEZE = "freeze", SLEEP = "sleep", MARK = "mark" }
 local STATUS_LOST = { STATUS_CLEANSED = "CLEANSED", STATUS_DISPELLED = "STRIPPED", SHIELD_BROKEN = "SHIELD BROKEN" }
+
+-- Takes the chip off whoever this unit was after.
+function Player.dropPrey(self: Player, hunter: string)
+	local target = self.prey[hunter]
+	if target then
+		target:setStatus("PREY", false)
+		self.prey[hunter] = nil
+	end
+end
 
 function Player.handle(self: Player, e: Event)
 	local t = e.type
@@ -789,6 +824,16 @@ function Player.handle(self: Player, e: Event)
 		if STATUS_LOST[t] then
 			self:callout(actor, STATUS_LOST[t], Color3.fromRGB(220, 235, 255), e.status)
 		end
+	elseif t == "PREY_MARKED" then
+		local hunter, target = self.actors[e.unit], self.actors[e.target]
+		self:dropPrey(e.unit)
+		self.prey[e.unit] = target
+		target:setStatus("PREY", true, {
+			turns = 0,
+			stacks = e.stacks,
+			value = e.bonus,
+			sourceName = hunter.info.name,
+		})
 	elseif t == "FORM_STARTED" then
 		local actor = self.actors[e.unit]
 		actor:setForm(e.form)
@@ -906,6 +951,7 @@ function Player.handle(self: Player, e: Event)
 		self:pause(0.4)
 	elseif t == "UNIT_DEFEATED" then
 		self.actors[e.unit]:kill()
+		self:dropPrey(e.unit)
 		self.hud:markDead(e.unit)
 		self:pause(0.2)
 	elseif t == "CHAIN_END" then
@@ -1168,18 +1214,25 @@ end
 -- is the Attack and Skill of the unit whose turn it is: an Ult has time until its first effect.
 function Player.prepare(self: Player, events: { Event }, i: number): number
 	local turn: Actor.Actor? = nil
-	while i <= #events and not BEAT_START[events[i].type] do
-		if events[i].type == "TURN_START" then
-			turn = self.actors[events[i].unit]
-		end
-		i += 1
-	end
 	local releases: { () -> () } = {}
 	local function hold(actor: Actor.Actor?, names: { string })
 		local sheet = if actor then actor.sprite else nil
 		if sheet and #names > 0 then
 			table.insert(releases, Sprites.holdEffects(sheet, names))
 		end
+	end
+	while i <= #events and not BEAT_START[events[i].type] do
+		if events[i].type == "TURN_START" then
+			turn = self.actors[events[i].unit]
+		elseif events[i].type == "FORM_ENDED" and not self.skip then
+			local actor = self.actors[events[i].unit]
+			local sheet = actor.sprite
+			local clip: MoveClip.Clip? = if sheet then sheet.moves.REVERT else nil
+			if sheet and clip then
+				hold(actor, effectsOf(clip, revertStaging(sheet)))
+			end
+		end
+		i += 1
 	end
 	if self.skip then
 		turn = nil -- nothing will show
@@ -1188,7 +1241,8 @@ function Player.prepare(self: Player, events: { Event }, i: number): number
 		hold(beat.caster, effectsOf(beat.clip, beat.staging))
 		for _, e in beat.dodges do
 			local actor = self.actors[e.target]
-			hold(actor, if actor.sprite and actor.sprite.effects.blackout then { "blackout" } else {})
+			local effect = dodgeEffect(actor)
+			hold(actor, if effect then { effect } else {})
 		end
 	elseif turn and turn.sprite then
 		for _, slot in { "ATTACK", "SKILL" } do

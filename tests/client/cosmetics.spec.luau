@@ -44,7 +44,7 @@ return function(t)
 				last = create(self, options)
 				return last
 			end
-			local EDGES = { 85 + 58 * 0x100 + 49 * 0x10000, 56 + 38 * 0x100 + 41 * 0x10000 }
+			local EDGES = { 83 + 59 * 0x100 + 48 * 0x10000, 110 + 78 * 0x100 + 62 * 0x10000 }
 			local function edges(skin: any): number
 				page:run(function()
 					Sprites.get("black_wolf", skin)

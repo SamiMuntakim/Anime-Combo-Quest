@@ -105,6 +105,9 @@ function Awakening.passive(def: PassiveDef): PassiveDef
 	if out.damageVsLowHp then
 		out.damageVsLowHp.bonus *= PASSIVE
 	end
+	if out.prey then
+		out.prey.bonus *= PASSIVE
+	end
 	for _, key in TRIGGERS do
 		strengthen(out[key] or {}, PASSIVE)
 	end

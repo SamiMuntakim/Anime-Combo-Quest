@@ -53,15 +53,8 @@ PACKS = {
         "cues": {"skill": 9, "ult": 12},  # these moves have no hit: when the team gets its healing or shields
         "rename": {"ult": {("charm", 7): "omen"}},  # the heart in her own hands, not the ones on enemies
     },
-    # Both forms of Black Wolf. `thrown` effects fly to the target in that many ms, and what is
-    # left of them stays behind. `half` effects are drawn small, so they are kept at half size.
-    "black_wolf": {
-        "tracks": {"attack": ["sweep"], "ult": ["eclipse"]},
-        "thrown": {"chase": {"breach": 100}},
-        "half": ["breach", "sparks", "shrapnel", "ward"],
-    },
 }
-PACKS["awakened_wolf"] = PACKS["black_wolf"]
+SHADES = 32  # for 200 px art painted in thousands of colours; nobody sees the difference at this size
 PINS = ("hand", "offhand", "tip", "blade", "orb")
 
 
@@ -278,7 +271,7 @@ def from_manifest(manifest, pack):
     next_cell = {"body": 0, "fx": 0}
     for name, (sheet, _, count) in manifest["atlas"].items():
         if sheet not in next_cell:
-            continue  # the way back from another form: see `revert`
+            continue
         start = next_cell[sheet]
         next_cell[sheet] += count
         if sheet == "fx":
@@ -331,7 +324,7 @@ def from_manifest(manifest, pack):
         data["events"], held = [], {}
         ticks = manifest.get("ticks", {}).get(name, [])
         if move.get("tracks"):
-            data["events"] = tracks(ticks, tick, effects)
+            data["events"] = tracks(ticks, tick, effects, middle)
             continue
         followed = tracked.get(name, [])
         shifts = manifest.get("preview_offsets_x", {}).get(name, [])
@@ -563,25 +556,6 @@ def body_atlas(images, body, feet, shifts):
     return atlas([(i, [cell]) for i, cell in cells], 128), anchors, wide
 
 
-def revert_sheet(folder, manifest):
-    """The way back to the first form: whole pictures, body and smoke in one."""
-    first = folder.name == "Normal"
-    if first or not any(sheet == "revert" for sheet, _, _ in manifest["atlas"].values()):
-        return None, None
-    images = [Image.open(path).convert("RGBA") for path in sorted((folder / "revert").glob("*.png"))]
-    (foot_x, foot_y), boxes = manifest["pivot"], [image.getbbox() for image in images]
-    reach = max(max(foot_x - b[0], b[2] - foot_x) for b in boxes)
-    top, bottom = min(b[1] for b in boxes), max(b[3] for b in boxes)
-    side = max(2 * reach, bottom - top)
-    cols = 1024 // side
-    sheet = Image.new("RGBA", (cols * side, -(-len(images) // cols) * side))
-    for i, image in enumerate(images):
-        part = image.crop((foot_x - side // 2, bottom - side, foot_x - side // 2 + side, bottom))
-        sheet.paste(part, (i % cols * side, i // cols * side))
-    return sheet, {"cell": side, "columns": cols, "count": len(images), "ms": manifest["tick_ms"],
-                   "feetY": foot_y - bottom + side}
-
-
 def delivered(unit, manifest):
     """Builds a pack straight from its delivery: big cells, and timings in `moves` and `ticks`."""
     folder, pack = manifest["folder"], PACKS.get(unit, {})
@@ -599,12 +573,8 @@ def delivered(unit, manifest):
         pictures[name] = [halved(image) for image in pictures[name]]
     scale = round(PIXEL, 5)
     fx, rects = resolution84.pack_effects(unit, pictures, effects, None, side, scale)
-    back, revert = revert_sheet(folder, manifest)
     emit(unit, timeline, manifest.get("slots", MOVES), sheet, pictures, fx, rects, anchors,
-         round(128 * PIXEL, 5), round(84 * PIXEL), scale, {"wide": wide, "revert": revert})
-    if back:
-        write_pixels(ROOT / "src/client/Battle/SpriteData" / unit / "Revert.luau", back)
-        tidy(ROOT / "src/client/Battle/SpriteData" / unit)
+         round(128 * PIXEL, 5), round(84 * PIXEL), scale, {"wide": wide})
 
 
 # Painted art, too fine for 84 pixels and 51 colours. The body is stored about as tall as a
@@ -650,8 +620,9 @@ def pack_frames(images, body, feet, first, margin=16):
     return sheets, dict(sorted(rects.items()))
 
 
-def write_packed(out, name, sheets, single=False):
-    """Writes `name`.luau with the palette, and the pixels in modules beside it."""
+def write_packed(out, name, sheets, single=False, reduced_to=None):
+    """Writes `name`.luau with the palette, and the pixels in modules beside it. Art with more
+    colours than there are codes gets `reduced_to` colours: fewer make a smaller download."""
     pixels = [px[:3] for sheet in sheets for px in sheet.getdata() if px[3]]
     strip = Image.new("RGB", (len(pixels), 1))
     strip.putdata(pixels)
@@ -660,7 +631,7 @@ def write_packed(out, name, sheets, single=False):
         code = {color: i for i, color in enumerate(exact)}
         colors, index = [v for color in exact for v in color], iter([code[px] for px in pixels])
     else:
-        strip = strip.quantize(len(CODES), Image.Quantize.MEDIANCUT, kmeans=2, dither=Image.Dither.NONE)
+        strip = strip.quantize(reduced_to or len(CODES), Image.Quantize.MEDIANCUT, kmeans=2, dither=Image.Dither.NONE)
         colors, index = strip.getpalette(), iter(strip.getdata())
     parts, pages = [], []
     for sheet in sheets:
@@ -728,6 +699,22 @@ def effect_pages(pictures, art, side, display):
     return pages, places
 
 
+def same_effects(entry, pictures):
+    """The unit whose effects a second form shares: the one in Normal, if every picture is the same."""
+    first = entry["folder"].parent / "Normal"
+    if entry["folder"] == first or not (first / "manifest.json").exists():
+        return None
+    other = json.loads((first / "manifest.json").read_text(encoding="utf-8-sig"))
+    names = [k for k, e in other["timeline"]["effects"].items() if not e.get("alias")]
+    if names != list(pictures) or other["fxCell"] != entry["fxCell"]:
+        return None
+    for name, frames in pictures.items():
+        theirs = load(first / "fx" / name, len(frames), entry["fxCell"])
+        if any(a.tobytes() != b.tobytes() for a, b in zip(frames, theirs)):
+            return None
+    return other["unit"]
+
+
 def native(unit, entry):
     """Keep the original battle timeline and canvas scale independent of texture density."""
     timeline, folder = entry["timeline"], entry["folder"]
@@ -738,6 +725,9 @@ def native(unit, entry):
     box = idle.getbbox()
     assert box[3] - box[1] == entry["standingHeight"]
     sheets, rects = pack_frames(images, body, entry["pivot"], "idle", 48)
+    for name, lifts in entry.get("lift", {}).items():
+        for i, up in enumerate(lifts, 1):  # drawn off the ground, in pixels of the art
+            rects[body[name]["start"] + i][6] += up
     sheets = [sheet.crop((0, 0, *sheet.getbbox()[2:])) for sheet in sheets]
     art = {k: e for k, e in timeline["effects"].items() if not e.get("alias")}
     pictures = {k: load(folder / "fx" / k, e["count"], small) for k, e in art.items()}
@@ -747,11 +737,17 @@ def native(unit, entry):
     preview_sheet(entry, "fx", pictures, small)
     out = ROOT / "src/client/Battle/SpriteData" / unit
     out.mkdir(parents=True, exist_ok=True)
-    write_packed(out, "Body", sheets)
-    write_packed(out, "Effects", pages)
+    write_packed(out, "Body", sheets, reduced_to=SHADES)
+    shared = same_effects(entry, pictures)
+    if shared:
+        for old in out.glob("Effects*.luau"):
+            old.unlink()
+        write(out / "Effects.luau", f'return require("../{shared}/Effects")\n')
+    else:
+        write_packed(out, "Effects", pages, reduced_to=SHADES)
     height = round(entry["standingHeight"] * entry["displaySize"] / side, 5)
     emit(unit, timeline, entry["slots"], None, pictures, None, places, {}, entry["displaySize"], height,
-         entry["scale"], {"rects": rects}, (side, entry["pivot"][1]))
+         entry["scale"], {"rects": rects, "aura": entry.get("aura")}, (side, entry["pivot"][1]))
 
 
 def large(unit, manifest, timeline):

@@ -30,7 +30,7 @@ local STATS = set("element side hp atk def critRate")
 local ON = set("ALL A B FRONT BACK RANDOM RANDOM_EACH LOWEST LOWEST_EACH")
 local ELEMENTS = set("FIRE WIND WATER LIGHT DARK")
 local PASSIVE = set(
-	"id name text maxHpPct critRateVsComboState damageVsStatus damagePerMissingHp damageVsLowHp healingPct "
+	"id name text maxHpPct critRateVsComboState damageVsStatus damagePerMissingHp damageVsLowHp prey healingPct "
 		.. "poisonMaxStacks immuneComboStates overhealShield chaseVsStatus onBattleStart onDodge onKill onEachKill "
 		.. "onChase onInflict onComboBlocked onLongChain noHealingWith lastStand phases immuneStatuses damageCap "
 		.. "immuneWhile protects onAllyDefeated onStatusReceived onChained onTurns reviveAlly"

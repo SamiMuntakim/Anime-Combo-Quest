@@ -35,7 +35,7 @@ Copy `Heroes/Yellow-Flash-200px` for a hero and `Enemies/Redwake/Redwake-Corsair
 
 Points in `timeline` are not in pixels of the art. They use a small 128 × 128 grid with the feet at [64, 116]. At `displaySize` 268.8, x = 64 + (px − 224) × 0.3 and y = 116 + (py − 344) × 0.3.
 
-**Still in the old 84 px size:** Orange Fox Ninja, Black Wolf (both forms), the Duskveil crew and the raid bosses. They keep working, but don't copy their format. Redraw them at 200 px; never enlarge them.
+**Still in the old 84 px size:** Orange Fox Ninja, the Duskveil crew and the raid bosses. They keep working, but don't copy their format. Redraw them at 200 px; never enlarge them.
 
 ## Working with packs
 
@@ -43,9 +43,9 @@ Points in `timeline` are not in pixels of the art. They use a small 128 × 128 g
 - Edit the numbered transparent PNGs in `body/<clip>/` and `fx/<effect>/`. Keep the existing transparent margins and cell sizes.
 - The importer refreshes `body.png`, `fx.png` and `reference.png` from those frames. The reference is the first idle pose.
 - Each active form has a `manifest.json` containing the unit ID, atlas rows, display scale, anchors, slot bindings and timeline. Keep authored motion coordinates separate from image dimensions.
-- Old 84 px deliveries with a `body_ms` manifest, such as `Black-Wolf-84px`, also bring move cards, abilities and transformation art. Keep them together. Add `"unit"` to the manifest and an entry in `PACKS` (`import_character.py`) to import one.
+- Old 84 px deliveries with a `body_ms` manifest may also bring move cards, abilities and transformation art. Keep them together. Add `"unit"` to the manifest and an entry in `PACKS` (`import_character.py`) to import one.
 - A 200 px pack must have `idleLeft` and `timeline`, or the importer reads it as another format: `standing_height` with `body_ms` means painted art, which is made smaller (`large`), and a `timeline` without `idleLeft` means a pack with playback files (`full_size`).
-- A second form is its own unit ID (`awakened_wolf`) with the same clips and frame times as the first. `form` in `Units.luau` links them, and a `TRANSFORM` effect starts it. `revert.png` is played when it ends.
+- A second form is its own unit ID (`awakened_wolf`) with the same clips and frame times as the first. `form` in `Units.luau` links them, and a `TRANSFORM` effect starts it. The second form's `revert` clip is played when it ends.
 - The roster rebuild skips unregistered deliveries without a unit ID and game timeline. Adding a folder alone does not register gameplay or transformations.
 
 Run `python tools/sprites/import_character.py jade_empress` for one character or `python tools/sprites/import_character.py --all` for the active roster. Run `python tools/ui/draw_icons.py --portraits-only` after changing head positions. Verify with `lune run tests/run sprites`.

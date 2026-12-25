@@ -304,27 +304,47 @@ skin(
 )
 
 -- Black Wolf: the colors carry over to his wolf form.
-skin("black_wolf", "midnight", "Midnight Wolf", "Navy armor and a deep blue cape.", "RECOLOR", { -30, 2.5, 1.5 })
+skin("black_wolf", "midnight", "Midnight Wolf", "Navy armor and a deep blue cape.", "RECOLOR", { -75, 3.12, 1.5 })
 skin(
 	"black_wolf",
 	"winter",
 	"Winter Wolf",
 	"White armor and an ash-gray cape. Icy blue glow, pale blue finishing hits.",
 	"EDITION",
-	{ 0, 0.4, 2 },
+	{ -45, 0.5, 2 },
 	{ 130, 200, 255 },
 	{ 215, 240, 255 }
 )
-skin("black_wolf", "forest", "Forest Wolf", "Leaf-green armor and a pine-green cape.", "RECOLOR", { -150, 2.5, 1.5 })
+skin("black_wolf", "forest", "Forest Wolf", "Leaf-green armor and a pine-green cape.", "RECOLOR", { 165, 3.12, 1.5 })
 skin(
 	"black_wolf",
 	"ember",
 	"Ember Wolf",
 	"Dark brown armor and a deep red cape. Glows like hot coals, with orange finishing hits.",
 	"EDITION",
-	{ 90, 3.75, 1.15 },
+	{ 45, 4.69, 1.15 },
 	{ 255, 85, 40 },
 	{ 255, 170, 90 }
+)
+
+-- Light Hawk: the colors carry over to his helm.
+skin(
+	"light_hawk",
+	"crimson",
+	"Crimson Hawk",
+	"Blush-silver armor and a crimson cape with mint trim.",
+	"RECOLOR",
+	{ 130, 1.2, 0.95 }
+)
+skin(
+	"light_hawk",
+	"midnight",
+	"Midnight Hawk",
+	"Gunmetal armor and a deep indigo cape. Violet glow, golden finishing hits.",
+	"EDITION",
+	{ 20, 1.8, 0.62 },
+	{ 150, 110, 255 },
+	{ 255, 214, 92 }
 )
 
 -- Units that were released since. Their skins wait in Upcoming.luau until then.

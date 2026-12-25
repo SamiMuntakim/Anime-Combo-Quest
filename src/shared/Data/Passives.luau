@@ -116,6 +116,13 @@ local list: { PassiveDef } = {
 		damagePerMissingHp = { step = 0.15, bonus = 0.05, max = 0.3 },
 		lastStand = {},
 	},
+	-- Picks one enemy and doesn't let go. Counts for both of his forms.
+	{
+		id = "light_hawk_passive",
+		name = "Chosen Prey",
+		text = "Every hit on the same enemy adds 8% to his damage against it, up to 40%. If it falls, the next enemy he hits inherits the bonus.",
+		prey = { bonus = 0.08, max = 5 },
+	},
 
 	-- Units still to be drawn (Units.luau, `later`).
 

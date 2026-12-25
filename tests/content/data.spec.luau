@@ -1,6 +1,8 @@
 --!strict
 -- Content validators: catch broken data before it reaches a battle.
 
+local fs = require("@lune/fs")
+
 local IconData = require("../../src/client/Battle/IconData")
 local Look = require("../../src/client/Battle/Worlds/Look")
 local Mobs = require("../../src/shared/Data/Mobs")
@@ -118,6 +120,7 @@ return function(t)
 					"SLEEP",
 					"MARK",
 					"TRICK",
+					"PREY",
 					"FIELD",
 				}
 			do
@@ -146,19 +149,18 @@ return function(t)
 					error(`no icon for {id}`)
 				end
 			end
-			for id, moves in IconData.moves :: { [string]: { [string]: any } } do
+			local units: { [string]: boolean } = {}
+			for _, file in fs.readDir("src/client/Battle/MoveIcons") do
+				local id = string.match(file, "^(.+)_%u+%.luau$") or file
 				if not Units.byId[id] then
 					error(`icons for unknown unit {id}`)
 				end
+				units[id] = true
+			end
+			for id in units do
 				for _, slot in { "ATTACK", "SKILL", "ULT", "CHASE", "PASSIVE" } do
-					local icon = moves[slot]
-					if
-						not icon
-						or icon.cell <= 16
-						or icon.cell > 200
-						or icon.width ~= icon.cell
-						or icon.height ~= icon.cell
-					then
+					local icon = (require :: any)(`../../src/client/Battle/MoveIcons/{id}_{slot}`)
+					if icon.cell <= 16 or icon.cell > 200 or icon.width ~= icon.cell or icon.height ~= icon.cell then
 						error(`invalid FX icon for {id} {slot}`)
 					end
 					local count = 0

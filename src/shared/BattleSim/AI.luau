@@ -66,8 +66,15 @@ local function pickEnemyTarget(state: BattleState, unit: Unit, action: Types.Leg
 		local advantage = Query.elementRelation(unit.element, target.element)
 		-- Lexicographic: higher is better for each component.
 		local move = unit.kit[action.slot]
-		local key =
-			{ timing(state, move, target, chain), aimScore(move, target), chain, advantage, -target.hp, -target.slot }
+		local key = {
+			timing(state, move, target, chain),
+			aimScore(move, target),
+			chain,
+			if unit.preyId == id then 1 else 0, -- a hunter stays on its prey
+			advantage,
+			-target.hp,
+			-target.slot,
+		}
 		local better = bestKey == nil
 		if bestKey then
 			for i = 1, #key do

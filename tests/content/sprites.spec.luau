@@ -212,7 +212,7 @@ return function(t: any)
 			local form = Units.byId[unitId].form
 			if form then
 				local own, other = load(Units.byId[unitId].visualManifestId), load(form.id)
-				assert(other.revert, `{form.id} has no way back`)
+				assert(other.moves.REVERT, `{form.id} has no way back`)
 				for _, group in { "poses", "moves" } do
 					for name, clip in own[group] do
 						local twin = other[group][name]
@@ -222,10 +222,7 @@ return function(t: any)
 						end
 					end
 				end
-				local sheet = load(`{form.id}/Revert`)
-				local revert = other.revert
-				assert(sheet.width // revert.cell == revert.columns)
-				assert(revert.columns * (sheet.height // revert.cell) >= revert.count)
+				assert(not other.aura or other.effects[other.aura.effect], `{form.id}: no such aura`)
 			end
 		end
 	end)

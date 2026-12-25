@@ -28,6 +28,9 @@ export type EffectAnim = {
 	smooth: boolean?,
 }
 
+-- An effect behind the body for as long as the unit is in this form. The centre is in the motion cell.
+export type Aura = { effect: string, x: number, y: number, ms: number }
+
 export type Sheet = {
 	sheetId: string,
 	content: any,
@@ -46,17 +49,14 @@ export type Sheet = {
 	anchors: { [number]: { number } },
 	wide: { [number]: number }?, -- long poses: cell + 1 -> first of the two sheet cells that hold it
 	-- Painted art (import_character.py `large`): frames of any size on several sheets.
-	-- cell + 1 -> { sheet, x, y, width, height, feet x, feet y }. No other form can have it.
+	-- cell + 1 -> { sheet, x, y, width, height, feet x, feet y }
 	rects: { [number]: { number } }?,
 	pages: { any }?, -- the content of each sheet; `content` is the first
 	smooth: boolean?, -- not pixel art: blend when it is scaled
-	revert: Revert?,
+	aura: Aura?,
 	skin: Skin?, -- whose colours the body has
 	small: boolean?, -- only what SMALL names is in it (Sprites.small)
 }
-
--- Whole pictures (body and smoke) of a unit leaving this form.
-export type Revert = { cell: number, columns: number, count: number, ms: number, feetY: number }
 
 -- A skin that shifts the palette (Data/Cosmetics Recolor). `key` names it in the cache.
 export type Skin = {
@@ -171,20 +171,26 @@ end
 -- still; recoloured, they became green, blue and red specks.
 local SKIN_FROM = 0.45
 local SKIN_FROM_ON: { [string]: number } = { black_wolf = 0.2, awakened_wolf = 0.2 }
+-- Light pixels in these hues are skin or bandages here, not clothes.
+local PALE_ON: { [string]: boolean } =
+	{ black_wolf = true, awakened_wolf = true, light_hawk = true, awakened_hawk = true }
 
 -- Peach to brown, plus the rosy shade some units have on the dark side of a face
 -- or arm. Hair and clothes in these hues are more saturated.
-local function isSkinTone(hue: number, saturation: number, value: number, from: number): boolean
-	return (hue <= 40 or hue >= 340) and saturation >= 0.25 and saturation <= 0.76 and value >= from
+local function isSkinTone(hue: number, saturation: number, value: number, from: number, pale: boolean): boolean
+	if (hue > 40 and hue < 340) or saturation > 0.76 then
+		return false
+	end
+	return if saturation >= 0.25 then value >= from else pale and saturation >= 0.07 and value >= 0.7
 end
 
 -- The same palette with its hue, saturation and brightness shifted.
 local function shifted(palette: { [string]: { number } }, recolor: any, sheetId: string): { [string]: { number } }
-	local from = SKIN_FROM_ON[sheetId] or SKIN_FROM
+	local from, pale = SKIN_FROM_ON[sheetId] or SKIN_FROM, PALE_ON[sheetId] == true
 	local out = {}
 	for key, rgb in palette do
 		local h, s, v = Color3.fromRGB(rgb[1], rgb[2], rgb[3]):ToHSV()
-		if recolor.keepSkin and isSkinTone(h * 360, s, v, from) then
+		if recolor.keepSkin and isSkinTone(h * 360, s, v, from, pale) then
 			out[key] = rgb
 			continue
 		end
@@ -451,7 +457,7 @@ local function load(sheetId: string, module: Instance, skin: Skin?): (Sheet?, nu
 		rects = data.rects,
 		pages = if body.pages then pages else nil,
 		smooth = data.smooth,
-		revert = data.revert,
+		aura = data.aura,
 		skin = skin,
 	},
 		bytesOf(body)
@@ -668,9 +674,9 @@ local function drawHalf(data: any, rects: { [number]: { number } }, page: number
 	end)
 end
 
-local function extra(sheet: Sheet, name: string, skin: Skin?, page: number?): any
+local function extra(sheet: Sheet, name: string, page: number?): any
 	local white = name == "white" or name == "shape"
-	local key = `{sheet.sheetId}/{name}{page or 1}` .. (if skin then `#{skin.key}` else "")
+	local key = `{sheet.sheetId}/{name}{page or 1}`
 	local known = take(extras, key)
 	if known then
 		return known
@@ -681,10 +687,6 @@ local function extra(sheet: Sheet, name: string, skin: Skin?, page: number?): an
 		return Content.none
 	end
 	data = pageOf(data, page or 1)
-	if skin then
-		data = table.clone(data)
-		data.palette = shifted(data.palette, skin.recolor, sheet.sheetId)
-	end
 	local half = if name == "shape" then sheet.rects else nil
 	local bytes = if half then (data.width + 1) // 2 * ((data.height + 1) // 2) * 4 else data.width * data.height * 4
 	-- An actor may hold it still.
@@ -702,13 +704,13 @@ end
 
 -- The same sheet in white, to swap for the body's own picture.
 function Sprites.white(sheet: Sheet, page: number?): any
-	return extra(sheet, "white", nil, page)
+	return extra(sheet, "white", page)
 end
 
 -- The frames as white silhouettes, for hit flashes and outlines. Painted art has them at
 -- half size: place them with `bodyCell` or `showBody`, and `white` set.
 function Sprites.shape(sheet: Sheet, page: number?): any
-	return extra(sheet, "shape", nil, page)
+	return extra(sheet, "shape", page)
 end
 
 -- Every page of the silhouettes. Whoever keeps the list never has to wait for one of them
@@ -857,11 +859,6 @@ function Sprites.holdEffects(sheet: Sheet, names: { string }): () -> ()
 		end
 		table.clear(held)
 	end
-end
-
--- The pictures of `sheet.revert`, in the colours of the skin: they show the body.
-function Sprites.revert(sheet: Sheet): any
-	return extra(sheet, "Revert", sheet.skin)
 end
 
 -- When a battle or the summon screen has closed, or before the next battle in a row:

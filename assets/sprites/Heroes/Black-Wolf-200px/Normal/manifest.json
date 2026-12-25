@@ -1,0 +1,934 @@
+{
+ "unit": "black_wolf",
+ "cell": [
+  428,
+  428
+ ],
+ "pivot": [
+  214,
+  389
+ ],
+ "atlas": {
+  "idle": [
+   "body",
+   0,
+   4
+  ],
+  "chase": [
+   "body",
+   1,
+   8
+  ],
+  "attack": [
+   "body",
+   2,
+   6
+  ],
+  "skill": [
+   "body",
+   3,
+   10
+  ],
+  "ult": [
+   "body",
+   4,
+   14
+  ],
+  "dash": [
+   "body",
+   5,
+   2
+  ],
+  "hurt": [
+   "body",
+   6,
+   1
+  ],
+  "airborne": [
+   "body",
+   7,
+   2
+  ],
+  "knockdown": [
+   "body",
+   8,
+   1
+  ],
+  "knockback": [
+   "body",
+   9,
+   1
+  ],
+  "ko": [
+   "body",
+   10,
+   1
+  ],
+  "breach": [
+   "fx",
+   0,
+   4
+  ],
+  "shrapnel": [
+   "fx",
+   1,
+   4
+  ],
+  "sweep": [
+   "fx",
+   2,
+   4
+  ],
+  "sparks": [
+   "fx",
+   3,
+   4
+  ],
+  "ward": [
+   "fx",
+   4,
+   4
+  ],
+  "ascent": [
+   "fx",
+   5,
+   4
+  ],
+  "maw": [
+   "fx",
+   6,
+   4
+  ],
+  "rupture": [
+   "fx",
+   7,
+   4
+  ],
+  "eclipse": [
+   "fx",
+   8,
+   4
+  ],
+  "cutin": [
+   "fx",
+   9,
+   4
+  ],
+  "smoke": [
+   "fx",
+   10,
+   11
+  ]
+ },
+ "fxCell": 428,
+ "scale": 2,
+ "displaySize": 256.8,
+ "standingHeight": 200,
+ "idleLeft": 10,
+ "anchors": {},
+ "slots": {
+  "ATTACK": "attack",
+  "SKILL": "skill",
+  "CHASE": "chase",
+  "ULT": "ult"
+ },
+ "timeline": {
+  "cell": 128,
+  "feet": [
+   64,
+   116
+  ],
+  "body": {
+   "idle": {
+    "start": 0,
+    "loop": true,
+    "frames": [
+     {
+      "ms": 200
+     },
+     {
+      "ms": 200
+     },
+     {
+      "ms": 200
+     },
+     {
+      "ms": 200
+     }
+    ]
+   },
+   "chase": {
+    "start": 4,
+    "loop": false,
+    "frames": [
+     {
+      "ms": 50,
+      "hand": [
+       78.1,
+       90.5
+      ]
+     },
+     {
+      "ms": 100,
+      "hand": [
+       90.1,
+       80.6
+      ]
+     },
+     {
+      "ms": 100,
+      "hand": [
+       87.1,
+       91.4
+      ]
+     },
+     {
+      "ms": 100,
+      "hand": [
+       87.1,
+       86.6
+      ]
+     },
+     {
+      "ms": 50,
+      "hand": [
+       88.9,
+       83.6
+      ]
+     },
+     {
+      "ms": 200,
+      "hand": [
+       87.1,
+       73.4
+      ],
+      "hit": true,
+      "hitDelay": 50
+     },
+     {
+      "ms": 100,
+      "hand": [
+       88.9,
+       83.6
+      ]
+     },
+     {
+      "ms": 100,
+      "hand": [
+       87.1,
+       78.5
+      ]
+     }
+    ],
+    "clones": [],
+    "events": [
+     {
+      "effect": "breach",
+      "first": 5,
+      "last": 5,
+      "pin": [
+       100,
+       83.6
+      ],
+      "angle": 0,
+      "flight": 100,
+      "scale": 0.33
+     },
+     {
+      "effect": "breach",
+      "first": 6,
+      "pin": [
+       109.9,
+       84.1
+      ],
+      "angle": 0,
+      "track": [
+       {
+        "ms": 50,
+        "cell": 2,
+        "x": 109.9,
+        "y": 84.1,
+        "scale": 0.33
+       },
+       {
+        "ms": 50,
+        "cell": 2,
+        "x": 106,
+        "y": 84.1,
+        "scale": 0.33
+       },
+       {
+        "ms": 50,
+        "cell": 3,
+        "x": 100.9,
+        "y": 84.1,
+        "scale": 0.33
+       },
+       {
+        "ms": 50,
+        "cell": 3,
+        "x": 97.9,
+        "y": 84.1,
+        "scale": 0.33
+       },
+       {
+        "ms": 50,
+        "cell": 3,
+        "x": 97,
+        "y": 84.1,
+        "scale": 0.33
+       }
+      ],
+      "delay": 50,
+      "last": 7
+     },
+     {
+      "effect": "shrapnel",
+      "first": 6,
+      "last": 7,
+      "pin": [
+       124,
+       83.6
+      ],
+      "angle": 0,
+      "stages": [
+       {
+        "ms": 50,
+        "scale": 0.59
+       },
+       {
+        "ms": 50,
+        "scale": 0.59
+       },
+       {
+        "ms": 50,
+        "scale": 0.59
+       },
+       {
+        "ms": 50,
+        "scale": 0.59
+       }
+      ],
+      "delay": 50
+     }
+    ]
+   },
+   "attack": {
+    "start": 12,
+    "loop": false,
+    "frames": [
+     {
+      "ms": 50,
+      "hand": [
+       76.9,
+       64.4
+      ]
+     },
+     {
+      "ms": 50,
+      "hand": [
+       67,
+       81.5
+      ]
+     },
+     {
+      "ms": 100,
+      "hand": [
+       88,
+       72.5
+      ]
+     },
+     {
+      "ms": 50,
+      "hand": [
+       85,
+       70.4
+      ]
+     },
+     {
+      "ms": 150,
+      "hand": [
+       58,
+       91.4
+      ],
+      "hit": true
+     },
+     {
+      "ms": 100,
+      "hand": [
+       51.1,
+       94.4
+      ]
+     }
+    ],
+    "clones": [],
+    "events": [
+     {
+      "effect": "sweep",
+      "first": 4,
+      "pin": [
+       82.9,
+       91
+      ],
+      "angle": 0,
+      "track": [
+       {
+        "ms": 50,
+        "cell": 0,
+        "x": 82.9,
+        "y": 91,
+        "scale": 0.86
+       },
+       {
+        "ms": 50,
+        "cell": 1,
+        "x": 100.9,
+        "y": 91,
+        "scale": 0.86
+       },
+       {
+        "ms": 50,
+        "cell": 2,
+        "x": 100.9,
+        "y": 91,
+        "scale": 0.86
+       },
+       {
+        "ms": 50,
+        "cell": 3,
+        "x": 100.9,
+        "y": 91,
+        "scale": 0.86
+       }
+      ],
+      "last": 5
+     },
+     {
+      "effect": "sparks",
+      "first": 5,
+      "last": 6,
+      "pin": [
+       121.9,
+       91.4
+      ],
+      "angle": 0,
+      "stages": [
+       {
+        "ms": 50,
+        "scale": 0.46
+       },
+       {
+        "ms": 50,
+        "scale": 0.46
+       },
+       {
+        "ms": 50,
+        "scale": 0.46
+       },
+       {
+        "ms": 50,
+        "scale": 0.46
+       }
+      ]
+     }
+    ]
+   },
+   "skill": {
+    "start": 18,
+    "loop": false,
+    "frames": [
+     {
+      "ms": 100,
+      "hand": [
+       75.1,
+       64.4
+      ]
+     },
+     {
+      "ms": 100,
+      "hand": [
+       66.1,
+       71.6
+      ]
+     },
+     {
+      "ms": 50,
+      "hand": [
+       70.9,
+       78.5
+      ]
+     },
+     {
+      "ms": 100,
+      "hand": [
+       58.9,
+       91.4
+      ]
+     },
+     {
+      "ms": 50,
+      "hand": [
+       63.1,
+       91.4
+      ]
+     },
+     {
+      "ms": 100,
+      "hand": [
+       64.9,
+       102.5
+      ]
+     },
+     {
+      "ms": 100,
+      "hand": [
+       66.1,
+       77.6
+      ]
+     },
+     {
+      "ms": 100,
+      "hand": [
+       73.9,
+       88.4
+      ]
+     },
+     {
+      "ms": 200,
+      "hand": [
+       78.1,
+       65.6
+      ],
+      "hit": true
+     },
+     {
+      "ms": 100,
+      "hand": [
+       76,
+       64.4
+      ]
+     }
+    ],
+    "clones": [],
+    "events": [
+     {
+      "effect": "ward",
+      "first": 2,
+      "last": 4,
+      "pin": [
+       79.9,
+       87.5
+      ],
+      "angle": 0,
+      "stages": [
+       {
+        "ms": 50,
+        "scale": 0.54
+       },
+       {
+        "ms": 50,
+        "scale": 0.54
+       },
+       {
+        "ms": 50,
+        "scale": 0.54
+       },
+       {
+        "ms": 50,
+        "scale": 0.54
+       }
+      ]
+     },
+     {
+      "effect": "ascent",
+      "first": 9,
+      "last": 9,
+      "pin": [
+       91,
+       71.6
+      ],
+      "angle": 0,
+      "stages": [
+       {
+        "ms": 50,
+        "scale": 0.84
+       },
+       {
+        "ms": 50,
+        "scale": 0.84
+       },
+       {
+        "ms": 50,
+        "scale": 0.84
+       },
+       {
+        "ms": 50,
+        "scale": 0.84
+       }
+      ]
+     }
+    ]
+   },
+   "ult": {
+    "start": 28,
+    "loop": false,
+    "frames": [
+     {
+      "ms": 150,
+      "hand": [
+       79.9,
+       63.5
+      ]
+     },
+     {
+      "ms": 150,
+      "hand": [
+       78.1,
+       62.6
+      ]
+     },
+     {
+      "ms": 150,
+      "hand": [
+       78.1,
+       74.6
+      ]
+     },
+     {
+      "ms": 250,
+      "hand": [
+       76,
+       66.5
+      ]
+     },
+     {
+      "ms": 100,
+      "hand": [
+       76,
+       77.6
+      ]
+     },
+     {
+      "ms": 100,
+      "hand": [
+       73.9,
+       81.5
+      ]
+     },
+     {
+      "ms": 100,
+      "hand": [
+       72.1,
+       104.6
+      ]
+     },
+     {
+      "ms": 100,
+      "hand": [
+       76.9,
+       66.5
+      ]
+     },
+     {
+      "ms": 100,
+      "hand": [
+       70.9,
+       60.5
+      ]
+     },
+     {
+      "ms": 100,
+      "hand": [
+       64.9,
+       59.6
+      ]
+     },
+     {
+      "ms": 150,
+      "hand": [
+       69.1,
+       55.4
+      ]
+     },
+     {
+      "ms": 300,
+      "hand": [
+       67.9,
+       109.4
+      ],
+      "hit": true
+     },
+     {
+      "ms": 200,
+      "hand": [
+       67.9,
+       107.6
+      ]
+     },
+     {
+      "ms": 150,
+      "hand": [
+       69.1,
+       97.4
+      ]
+     }
+    ],
+    "clones": [],
+    "events": [
+     {
+      "effect": "eclipse",
+      "first": 2,
+      "pin": [
+       63.1,
+       61.9
+      ],
+      "angle": 0,
+      "track": [
+       {
+        "ms": 50,
+        "cell": 0,
+        "x": 63.1,
+        "y": 61.9,
+        "scale": 0.94
+       },
+       {
+        "ms": 1550,
+        "cell": 1,
+        "x": 63.1,
+        "y": 61.9,
+        "scale": 0.94
+       },
+       {
+        "ms": 100,
+        "cell": 2,
+        "x": 63.1,
+        "y": 61.9,
+        "scale": 0.94
+       },
+       {
+        "ms": 100,
+        "cell": 3,
+        "x": 63.1,
+        "y": 61.9,
+        "scale": 0.94
+       }
+      ],
+      "last": 13
+     },
+     {
+      "effect": "maw",
+      "first": 3,
+      "last": 4,
+      "pin": [
+       58,
+       75.5
+      ],
+      "angle": 0,
+      "stages": [
+       {
+        "ms": 50,
+        "scale": 1.03
+       },
+       {
+        "ms": 50,
+        "scale": 1.03
+       },
+       {
+        "ms": 50,
+        "scale": 1.03
+       },
+       {
+        "ms": 50,
+        "scale": 1.03
+       }
+      ]
+     },
+     {
+      "effect": "rupture",
+      "first": 12,
+      "last": 13,
+      "pin": [
+       115.9,
+       77.6
+      ],
+      "angle": 0,
+      "stages": [
+       {
+        "ms": 100,
+        "scale": 1.04
+       },
+       {
+        "ms": 100,
+        "scale": 1.04
+       },
+       {
+        "ms": 100,
+        "scale": 1.04
+       },
+       {
+        "ms": 100,
+        "scale": 1.04
+       }
+      ]
+     },
+     {
+      "effect": "cutin",
+      "first": 1,
+      "last": 2,
+      "pin": [
+       61.9,
+       52.4
+      ],
+      "angle": 0,
+      "stages": [
+       {
+        "ms": 50,
+        "scale": 1.16
+       },
+       {
+        "ms": 50,
+        "scale": 1.16
+       },
+       {
+        "ms": 50,
+        "scale": 1.16
+       },
+       {
+        "ms": 50,
+        "scale": 1.16
+       }
+      ]
+     }
+    ]
+   },
+   "dash": {
+    "start": 42,
+    "loop": true,
+    "frames": [
+     {
+      "ms": 100
+     },
+     {
+      "ms": 100
+     }
+    ]
+   },
+   "hurt": {
+    "start": 44,
+    "loop": false,
+    "frames": [
+     {
+      "ms": 150
+     }
+    ]
+   },
+   "airborne": {
+    "start": 45,
+    "loop": true,
+    "frames": [
+     {
+      "ms": 150
+     },
+     {
+      "ms": 150
+     }
+    ]
+   },
+   "knockdown": {
+    "start": 47,
+    "loop": false,
+    "frames": [
+     {
+      "ms": 300
+     }
+    ]
+   },
+   "knockback": {
+    "start": 48,
+    "loop": false,
+    "frames": [
+     {
+      "ms": 200
+     }
+    ]
+   },
+   "ko": {
+    "start": 49,
+    "loop": false,
+    "frames": [
+     {
+      "ms": 600
+     }
+    ]
+   }
+  },
+  "effects": {
+   "breach": {
+    "start": 0,
+    "count": 4,
+    "ms": 50,
+    "loop": false
+   },
+   "shrapnel": {
+    "start": 4,
+    "count": 4,
+    "ms": 50,
+    "loop": false
+   },
+   "sweep": {
+    "start": 8,
+    "count": 4,
+    "ms": 50,
+    "loop": false
+   },
+   "sparks": {
+    "start": 12,
+    "count": 4,
+    "ms": 50,
+    "loop": false
+   },
+   "ward": {
+    "start": 16,
+    "count": 4,
+    "ms": 50,
+    "loop": false
+   },
+   "ascent": {
+    "start": 20,
+    "count": 4,
+    "ms": 50,
+    "loop": false
+   },
+   "maw": {
+    "start": 24,
+    "count": 4,
+    "ms": 50,
+    "loop": false
+   },
+   "rupture": {
+    "start": 28,
+    "count": 4,
+    "ms": 50,
+    "loop": false
+   },
+   "eclipse": {
+    "start": 32,
+    "count": 4,
+    "ms": 50,
+    "loop": false
+   },
+   "cutin": {
+    "start": 36,
+    "count": 4,
+    "ms": 50,
+    "loop": false
+   },
+   "smoke": {
+    "start": 40,
+    "count": 11,
+    "ms": 100,
+    "loop": false
+   }
+  }
+ }
+}

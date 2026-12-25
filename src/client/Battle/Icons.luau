@@ -75,9 +75,10 @@ end
 
 -- `slot` is a kit slot or "PASSIVE".
 function Icons.setMove(label: ImageLabel, defId: string, slot: string)
-	local moves = (IconData.moves :: { [string]: { [string]: any } })[defId]
-	local icon = moves and moves[slot]
-	if icon then
+	local folder = script.Parent:FindFirstChild("MoveIcons")
+	local module = if folder then folder:FindFirstChild(`{defId}_{slot}`) else nil
+	if module then
+		local icon = (require :: any)(module)
 		local content, ready = Sprites.shared(icon)
 		if ready then
 			label.Visible = true

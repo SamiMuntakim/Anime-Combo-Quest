@@ -798,6 +798,74 @@ local list: { MoveDef } = {
 		},
 	},
 
+	---------------------------------------------------------------- Light Hawk
+	{
+		id = "light_hawk_attack",
+		name = "Silver Needle",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 2,
+		template = "SWORD_SLASHES",
+		effects = {
+			{ op = "DAMAGE", mult = 1.45 },
+		},
+	},
+	-- The same thrusts under the helm, quick enough to slip away afterwards.
+	{
+		id = "awakened_hawk_attack",
+		name = "Silver Needle",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 2,
+		template = "SWORD_SLASHES",
+		effects = {
+			{ op = "DAMAGE", mult = 1.45 },
+			{ op = "STATUS", status = "DODGE", duration = 2, scope = "SELF", chance = 0.5 },
+		},
+	},
+	{
+		id = "light_hawk_skill",
+		name = "Feather Guard",
+		slot = "SKILL",
+		target = "SELF",
+		hits = 0,
+		template = "SUPPORT_AURA_PULSE",
+		effects = {
+			{ op = "STATUS", status = "DODGE", duration = 2 },
+			{ op = "STATUS", status = "ATTACK_UP", duration = 2 },
+		},
+	},
+	{
+		id = "light_hawk_ult",
+		name = "Thousand Feathers",
+		slot = "ULT",
+		target = "AOE_ENEMY",
+		hits = 4,
+		cooldown = 8, -- like Sun Eater: 3 turns under the helm, then the usual 5
+		template = "SWORD_SLASHES",
+		effects = {
+			{
+				op = "TRANSFORM",
+				duration = 3,
+				note = "Puts on the hawk helm for 3 turns: his Attack may ready a Dodge",
+			},
+			{ op = "DAMAGE", mult = 3.3, scope = "PRIMARY" },
+			{ op = "DAMAGE", mult = 0.66, scope = "OTHERS" },
+		},
+	},
+	{
+		id = "light_hawk_chase",
+		name = "Wing Dash",
+		slot = "CHASE",
+		hits = 2,
+		triggers = { "KNOCKBACK" },
+		template = "MELEE_DASH_STRIKE",
+		effects = {
+			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "COMBO", state = "KNOCKDOWN" },
+		},
+	},
+
 	------------------------------------------- Units still to be drawn (Units.luau, `later`)
 	---------------------------------------------------------- Spiky Gold Warrior
 	{

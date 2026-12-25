@@ -144,6 +144,9 @@ export type PassiveDef = {
 	-- Deals `bonus` more damage for every full `step` of its own max HP that is missing, up to `max`.
 	damagePerMissingHp: { step: number, bonus: number, max: number }?,
 	damageVsLowHp: { below: number, bonus: number }?, -- against targets below this share of max HP
+	-- Every hit on its main target does `bonus` more for each one that enemy took from it before, up to
+	-- `max` of them. Turning to another enemy starts over, unless the last one has fallen.
+	prey: { bonus: number, max: number }?,
 	healingPct: number?,
 	poisonMaxStacks: number?,
 	immuneComboStates: { ComboState }?,
@@ -367,6 +370,8 @@ export type Unit = {
 	chasedThisRound: boolean, -- as often as it may
 	chases: number, -- this round
 	inflictRound: number?, -- round in which a once-per-round `onInflict` last ran
+	preyId: string?, -- the enemy it hunts, for a passive with `prey`
+	preyStacks: number?,
 	lastStandTurn: number?, -- state.turnCount when `lastStand` was used up
 	lastStandPending: boolean?, -- used, but its effects haven't run yet
 	phase: number, -- phases begun

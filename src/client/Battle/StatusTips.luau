@@ -88,6 +88,9 @@ local DESCRIBE: { [string]: (status: StatusChips.Status, actor: Actor.Actor) -> 
 	MARK = function(status)
 		return `The next chase on it deals {percent(Query.modifier("MARK", status.value) or 0)} more damage.`
 	end,
+	PREY = function(status)
+		return `Hits from whoever hunts it do {percent(status.value * status.stacks)} more damage. They start over on another enemy, unless this one falls.`
+	end,
 	TRICK = function(_, actor)
 		local mob = Mobs.byId[actor.info.defId]
 		return (mob and mob.passive and mob.passive.text) or ""

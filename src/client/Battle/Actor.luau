@@ -103,6 +103,8 @@ export type Actor = typeof(setmetatable(
 		stateLabel: TextLabel,
 		marker: Frame,
 		outlines: { ImageLabel }, -- a one-pixel edge round the sprite
+		aura: ImageLabel?, -- what its form keeps behind it
+		auraShown: number, -- the picture it has now, negative when mirrored; 0 for none yet
 		active: boolean,
 	},
 	Actor
@@ -266,7 +268,6 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		local other = if formId ~= info.defId then Sprites.get(formId, info.skin) else nil
 		if other then -- drawn now, so the change doesn't stutter
 			Sprites.whites(other)
-			Sprites.revert(other)
 		end
 	end
 
@@ -325,6 +326,8 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		stateLabel = stateLabel,
 		marker = marker,
 		outlines = outlines,
+		aura = nil :: ImageLabel?,
+		auraShown = 0,
 		active = false,
 	}, Actor)
 	self:setPose("IDLE")
@@ -350,8 +353,6 @@ function Actor.load(defId: string, skin: Sprites.Skin?, rest: () -> ())
 	if other then
 		rest()
 		Sprites.whites(other, rest)
-		Sprites.revert(other)
-		rest()
 	end
 end
 
@@ -459,6 +460,70 @@ function Actor.playClip(self: Actor, clip: MoveClip.Clip)
 	self:updateFrame()
 end
 
+-- The effect that belongs to the form it is in now, or none.
+local function changeAura(self: Actor)
+	if self.aura then
+		self.aura:Destroy()
+		self.aura = nil
+	end
+	local sheet = self.sprite
+	local aura = if sheet then sheet.aura else nil
+	if not sheet or not aura then
+		return
+	end
+	local label = Instance.new("ImageLabel")
+	label.Name = "Aura"
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.BackgroundTransparency = 1
+	local size = sheet.effects[aura.effect].display
+	label.Size = UDim2.fromOffset(size, size)
+	label.Visible = false
+	label.ZIndex = 0
+	label.Destroying:Once(Sprites.holdEffects(sheet, { aura.effect }))
+	label.Parent = self.root
+	self.aura, self.auraShown = label, 0
+end
+
+-- Hidden while it lies down, is gone for a moment, or plays a move that draws its own.
+local function updateAura(self: Actor, sheet: Sprites.Sheet, lying: boolean)
+	local label, aura = self.aura, sheet.aura
+	if not label or not aura then
+		return
+	end
+	local visible = self.alive and self.seen and not lying and self.pose ~= "KNOCKBACK"
+	if visible and self.clip then
+		for _, event in self.clip.events do
+			visible = visible and event.effect ~= aura.effect
+		end
+	end
+	if label.Visible ~= visible then
+		label.Visible = visible
+	end
+	if not visible then
+		return
+	end
+	local anim = sheet.effects[aura.effect]
+	local index = math.floor(self.clock.now * 1000 / aura.ms) % anim.count
+	local shown = (index + 1) * self.look
+	if shown ~= self.auraShown then
+		self.auraShown = shown
+		label.Position = UDim2.new(
+			0.5,
+			(aura.x - sheet.motionCell / 2) * sheet.motionScale * self.look,
+			1,
+			(aura.y - sheet.motionFeet) * sheet.motionScale
+		)
+		Sprites.showEffect(label, anim, index, self.look, sheet)
+	end
+	local image = self.image :: ImageLabel
+	if label.ImageColor3 ~= image.ImageColor3 then
+		label.ImageColor3 = image.ImageColor3
+	end
+	if label.ImageTransparency ~= image.ImageTransparency then
+		label.ImageTransparency = image.ImageTransparency
+	end
+end
+
 -- Takes on the looks of another form, or its own again. The clip that is playing goes
 -- on: the forms of a unit share their timing and the order of their cells.
 function Actor.setForm(self: Actor, formId: string?)
@@ -481,6 +546,7 @@ function Actor.setForm(self: Actor, formId: string?)
 		image.ImageContent = sheet.content
 		white.ImageContent = silhouette
 	end
+	changeAura(self)
 	self:updateFrame()
 end
 
@@ -576,6 +642,7 @@ function Actor.updateFrame(self: Actor)
 			outline.Visible = seen
 		end
 	end
+	updateAura(self, sheet, lying)
 	local cellIndex = clip.start + MoveClip.frameAt(clip, elapsed) - 1
 	-- Most frames show the same cell as the last.
 	if cellIndex == self.shownCell and self.look == self.shownLook and sheet == self.shownSheet then

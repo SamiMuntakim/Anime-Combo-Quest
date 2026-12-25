@@ -270,6 +270,27 @@ local function dealHits(
 	end
 end
 
+-- What a passive with `prey` adds to `hits` hits on the main target, and the hits it counts from now
+-- on. The hits of one move share its damage evenly, so they share the bonus too.
+local function hunt(
+	state: BattleState,
+	unit: Unit,
+	target: Unit,
+	prey: { bonus: number, max: number },
+	hits: number
+): (number, number)
+	local stacks = unit.preyStacks or 0
+	local last = if unit.preyId then state.units[unit.preyId] else nil
+	if last and last ~= target and last.alive then
+		stacks = 0
+	end
+	local more = 0
+	for i = 0, hits - 1 do
+		more += math.min(prey.max, stacks + i) * prey.bonus / hits
+	end
+	return 1 + more, math.min(prey.max, stacks + hits)
+end
+
 -- Freeze and Sleep end with the first hit, and a chase uses a Mark up. The log says so
 -- just before the hit.
 local function breakStatuses(state: BattleState, attacker: Unit, target: Unit, ctx: Context)
@@ -509,6 +530,13 @@ function Effects.executeMove(
 					Log.emit(state, "DAMAGE_BLOCKED", { target = target.id, attacker = caster.id, by = safe.id })
 				elseif target.alive then
 					local total, isCrit, isGlancing = Effects.computeDamage(state, caster, target, effect, ctx)
+					local prey = if passive and target == primary and not ctx.isPassive then passive.prey else nil
+					local stacks = 0
+					if prey then
+						local more
+						more, stacks = hunt(state, caster, target, prey, math.max(1, move.hits))
+						total = math.floor(total * more)
+					end
 					local cap = if target.passive then target.passive.damageCap else nil
 					local most = if cap then math.max(1, math.floor(target.maxHp * cap)) else math.huge
 					breakStatuses(state, caster, target, ctx)
@@ -523,6 +551,17 @@ function Effects.executeMove(
 						ctx,
 						if total > most then true else nil
 					)
+					if prey then
+						caster.preyId, caster.preyStacks = target.id, stacks
+						if target.alive then
+							Log.emit(state, "PREY_MARKED", {
+								target = target.id,
+								unit = caster.id,
+								stacks = stacks,
+								bonus = prey.bonus,
+							})
+						end
+					end
 					if not target.alive then
 						kills += 1
 					end

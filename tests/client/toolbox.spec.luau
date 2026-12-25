@@ -93,7 +93,7 @@ return function(t)
 							t.expect(shown.turns).toBe(held.duration)
 						end
 						for status in actor.statuses do
-							if status ~= "TRICK" and not (unit.statuses :: any)[status] then
+							if status ~= "TRICK" and status ~= "PREY" and not (unit.statuses :: any)[status] then
 								error(`{id} still shows {status}`)
 							end
 						end

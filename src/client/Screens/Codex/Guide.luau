@@ -138,6 +138,7 @@ end
 
 -- Everything that can hang over a fighter, except the chip for an enemy's own trick.
 local STATUS: { [string]: string } = {
+	PREY = "Somebody hunts it, and every hit from them hurts more than the last.",
 	BURN = `Hurts at the start of every turn, for {percent(Config.BURN_ATK_MULT)} of the Attack of whoever lit it.`,
 	POISON = `Hurts at the start of every turn, for {percent(Config.POISON_MAX_HP_PCT)} of max HP. Stacks up to {Config.POISON_MAX_STACKS} times.`,
 	STUN = "Loses the next turn. No chases either.",

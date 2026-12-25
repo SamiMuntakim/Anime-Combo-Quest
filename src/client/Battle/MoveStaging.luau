@@ -316,6 +316,46 @@ local MoveStaging: { [string]: Staging } = {
 		},
 	},
 
+	-- Two thrusts, a needle of light at the point of each.
+	light_hawk_attack = { dashIn = true, distance = 100 },
+	awakened_hawk_attack = { dashIn = true, distance = 100 },
+	-- Salutes at home. The feathers burst when he really slips a blow.
+	light_hawk_skill = { dim = 0.35, effects = { burst = { at = "DODGE" } } },
+	-- One gliding step in, runs the target through and rips the blade back out.
+	light_hawk_chase = {
+		travel = { 1, 2 },
+		distance = 84,
+		dim = 0.35,
+		effects = {
+			wing = { behind = true },
+			pillar = { at = "TARGETS", offset = Vector2.new(0, -62) },
+		},
+	},
+	-- Rises in a storm of feathers, comes down under the helm, thrusts three times up close, then
+	-- steps back for the length of the lance.
+	light_hawk_ult = {
+		dim = 0.7,
+		glides = {
+			{ first = 15, last = 17, distance = 96, height = 0, easing = "inQuad" },
+			{ first = 23, last = 24, distance = 168, height = 0, easing = "outQuad" },
+		},
+		effects = {
+			aura = { behind = true },
+			hawk = { behind = true },
+			face = { at = "SCREEN", offset = Vector2.new(426, 204), scale = 1.6 },
+			nova = { at = "TARGETS", offset = Vector2.new(0, -66) },
+		},
+	},
+	-- The wings rise off him and break up.
+	awakened_hawk_revert = {
+		effects = {
+			aura = { behind = true },
+			hawk = { behind = true },
+			burst_left = { behind = true },
+			burst_right = { behind = true },
+		},
+	},
+
 	-- Upcoming units, staged for their borrowed art (Battle/Manifests): one short clip
 	-- stands in for all four moves. Restage a unit when its own clips are in.
 	-- Runs in for everything: his borrowed art has no beam yet.

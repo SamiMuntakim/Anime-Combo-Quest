@@ -2,8 +2,8 @@
 
 How a delivered sprite pack becomes a playable character. Follow it from top to bottom when asked
 "see `<name>` under sprites, add them to the game". Black Wolf (commit `5eaa4e2`) is the worked example: search the
-repo for `black_wolf` to see every place a character appears. His art is still in the old 84 px size, so for the art and its
-manifest copy `Yellow-Flash-200px` instead.
+repo for `black_wolf` to see every place a character appears. For the art and its manifest, copy `Yellow-Flash-200px`, or
+`Light-Hawk-200px` for a hero with two forms.
 
 To *draw* a pack, see [sprite-pack-workflow.md](./sprite-pack-workflow.md). This guide starts when the art is finished.
 For a hero built with `packkit`, the art is checked and imported already: start at step 3, and make changes in `card.json`.
@@ -36,7 +36,7 @@ Read `Move cards.md`, `abilities.json` and `manifest.json` in every form, and lo
 |---|---|
 | Files | `manifest.json`, `body/<clip>/*.png`, `fx/<effect>/*.png`; `revert/*.png` in a second form |
 | Clips | `idle dash hurt airborne knockdown knockback ko attack skill chase ult` |
-| Size | First idle frame exactly 200 px tall, 448 × 448 px cells, `pivot` [224, 344] |
+| Size | First idle frame exactly 200 px tall, 448 × 448 px cells, `pivot` [224, 344]. Another cell size works if `cell`, `pivot` and `displaySize` (0.6 × the cell) in the manifest say so: Black Wolf has 428, Light Hawk 480 |
 | Frames | The drawing stays inside its cell. The importer cuts each frame to its own size and uses as many sheets as it needs |
 | Pixels | Alpha 0 or 255 only, no empty frames, at most 24 colors for the body |
 | Manifest | `unit`, `cell`, `pivot`, `atlas`, `fxCell`, `scale`, `displaySize`, `standingHeight`, `anchors`, `slots`, `timeline`, `idleLeft` |
@@ -105,9 +105,14 @@ with a test in `tests/battlesim/`. A new status also needs a name and color in `
    python tools/ui/draw_icons.py
    ```
 
+   Each move icon becomes its own file in `src/client/Battle/MoveIcons/`, because Roblox refuses a script of over 200,000 letters.
+
 4. **`src/client/Battle/UltSounds.luau`**: add the Ult to the kind of damage it does: slash, blast, smash, or aura if it
    only protects. A test fails until it is there.
-5. If the character had borrowed art until now, take them out of both `STAND_INS` in `src/client/Battle/Manifests.luau`
+5. **Pale skin or bandages** that a recolor skin tints by mistake: add the sheet to `PALE_ON` in
+   `src/client/Battle/Sprites.luau`. New art for an old hero can have another base hue, so look at all his skins again and
+   correct their `RECOLOR` values.
+6. If the character had borrowed art until now, take them out of both `STAND_INS` in `src/client/Battle/Manifests.luau`
    and `src/shared/Data/StandInArt.luau`.
 
 ### Making a move flow
@@ -124,10 +129,7 @@ Yellow Flash's chase is the example to copy. What made the difference, in this o
 
 ## 5. A second form
 
-Skip this for a character with one form. The engine already supports forms, but the importer
-only builds the change back (`revert/`) for old 84 px packs. Add that to `native` in `import_character.py` before the first
-200 px character with two forms.
-
+Skip this for a character with one form.
 
 - In `Units.luau`: `form = { id = "awakened_wolf", name = "Awakened Wolf", kit = { ATTACK = "awakened_wolf_attack" } }`.
   List only the moves that change.
@@ -135,8 +137,11 @@ only builds the change back (`revert/`) for old 84 px packs. Add that to `native
   HP, statuses and cooldowns carry over, and the unit changes back after `duration` of its own turns.
 - If the Ult should recharge only after changing back, set `cooldown` to the form's turns plus the usual 5.
 - Both forms need the same clips, frame counts and frame times, because the change happens in the middle of a move.
-- The second form needs `revert/` (the change back) and must not be in a folder called `Normal`.
-- `PACKS`, `STYLES`, `HEADS` and `MoveStaging` need entries for the second form too. Move icons don't.
+- The second form must not be in a folder called `Normal`. It needs a `revert` clip (the change back): frames in
+  `body/revert/` and a `revert` entry in its `timeline`, with effects like any other move. Stage it as `<form id>_revert`.
+- Something that stays on the body in that form, such as Light Hawk's wings, is `aura` in its manifest. It hides while a move
+  draws its own, and while the unit lies on the ground.
+- `STYLES`, `HEADS` and `MoveStaging` need entries for the second form too. Move icons don't.
 
 One form for each unit is supported, started by a move. Anything else, such as a third form, is new engine work.
 

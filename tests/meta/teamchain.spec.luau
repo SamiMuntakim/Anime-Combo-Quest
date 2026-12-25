@@ -96,7 +96,10 @@ return function(t)
 		end)
 
 		t.it("keeps a healer when there is one, and never repeats a unit", function()
-			local p = roster(Units.roster)
+			-- Without Light Hawk: his chain is so much longer that four attackers are worth it.
+			local units = table.clone(Units.roster)
+			table.remove(units, table.find(units, "light_hawk"))
+			local p = roster(units)
 			local built: any = TeamChain.build(p)
 			t.expect(built.sustain).toBe(true)
 			local seen, helps = {}, false
