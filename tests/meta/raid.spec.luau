@@ -212,27 +212,23 @@ return function(t)
 			t.expect(Raid.rewardsLeft(p, ctx)).toBe(2) -- days off don't add up
 		end)
 
-		t.it("give the boss's Masterwork item once a day, for Extreme", function()
+		t.it("drop the boss's item once a day, from Extreme on", function()
 			local ctx = Fixtures.ctx()
 			local p = player(ctx)
+			t.expect(settle(p, ctx, "r0", { difficulty = "HARD" }).data.gear).toBe(false)
 			t.expect(settle(p, ctx, "r1", { difficulty = "EXTREME", won = false }).data.gear).toBe(false)
 			t.expect(settle(p, ctx, "r2", { difficulty = "EXTREME" }).data.gear).toBe(true)
-			t.expect(settle(p, ctx, "r3", { difficulty = "EXTREME" }).data.gear).toBe(false)
+			ctx.now += Calendar.DAY
+			t.expect(settle(p, ctx, "r3", { difficulty = "EXTREME" }).data.gear).toBe(true)
+			t.expect(settle(p, ctx, "r4", { difficulty = "EXTREME" }).data.gear).toBe(false)
 			local count = 0
 			for _, item in p.gear do
 				count += 1
-				local slot = if Calendar.day(ctx.now) % 2 == 0 then "weapon" else "charm"
-				t.expect(item.defId).toBe(`{slot}_snail_masterwork`)
+				local def = Gear.byId[item.defId]
+				t.expect(def.item).toBe("snail_shell")
+				t.expect(def.quality ~= "RARE").toBe(true)
 			end
-			t.expect(count).toBe(1)
-			-- The other half of the set comes the next day.
-			ctx.now += Calendar.DAY
-			settle(p, ctx, "r4", { difficulty = "EXTREME" })
-			local worn = {}
-			for _, item in p.gear do
-				table.insert(worn, item.defId)
-			end
-			t.expect(Gear.setOf(worn[1], worn[2]).id).toBe("snail")
+			t.expect(count).toBe(2)
 		end)
 
 		t.it("give the boss's pet with the first Extreme win of a week, and its title for Ultra", function()
@@ -260,15 +256,16 @@ return function(t)
 			t.expect(p.cosmetics.title_raid_basalt ~= nil).toBe(true)
 		end)
 
-		t.it("give the same item as Astral for Ultra, and no gems", function()
-			local ctx = Fixtures.ctx()
-			local p = player(ctx)
-			t.expect(settle(p, ctx, "r1", { difficulty = "ULTRA" }).data.gear).toBe(true)
-			for _, item in p.gear do
-				t.expect(string.match(item.defId, "_snail_astral$") ~= nil).toBe(true)
+		t.it("roll how good the item is, and Ultra pays no gems", function()
+			for roll, quality in { [0] = "EPIC", [0.5] = "LEGENDARY", [0.95] = "MYTHIC" } do
+				local ctx = Fixtures.ctx(nil, { roll })
+				local p = player(ctx)
+				t.expect(settle(p, ctx, "r1", { difficulty = "ULTRA" }).data.gear).toBe(true)
+				for _, item in p.gear do
+					t.expect(Gear.byId[item.defId].quality).toBe(quality)
+				end
+				t.expect(p.wallet.FREE_GEMS).toBe(0)
 			end
-			t.expect(p.wallet.FREE_GEMS).toBe(0)
-			t.expect(Raids.drop(Raids.bosses.raid_basalt, Raids.difficulties.HARD, 0)).toBe(nil)
 		end)
 
 		t.it("pay taking part when the boss got away", function()

@@ -4,9 +4,11 @@
 local Autoplay = require("../lib/Autoplay")
 local Boosts = require("../../src/shared/Meta/Boosts")
 local Counters = require("../../src/shared/Meta/Counters")
+local Drops = require("../../src/shared/Data/Drops")
 local Economy = require("../../src/shared/Data/Economy")
 local EventData = require("../../src/shared/Data/Events")
 local Fixtures = require("../lib/MetaFixtures")
+local Gear = require("../../src/shared/Data/Gear")
 local Ladder = require("../lib/Ladder")
 local Meta = require("../../src/shared/Meta")
 local Panel = require("../lib/Panel")
@@ -176,6 +178,65 @@ return function(t)
 			t.expect(win("s2-01").share).toBe(1)
 			ctx.now += 86400
 			t.expect(win("s1-05").granted.resources.GOLD).toBe(gold)
+		end)
+
+		t.it("a boss drops its item by chance, for sure in time, and never on a late repeat", function()
+			local ctx = Fixtures.ctx(nil, { 0.99 }) -- never lucky
+			local p = Fixtures.profile(ctx)
+			local function items(stageId: string): { string }
+				local out = {}
+				for _, uid in settle(p, ctx, stageId).data.granted.gear do
+					table.insert(out, p.gear[uid].defId)
+				end
+				return out
+			end
+			t.expect(items("s1-05")).toEqual({ "life_ring_rare" }) -- the first win's own
+			for left = Drops.SURE, 2, -1 do
+				t.expect(Stages.dropIn(p, "s1-05")).toBe(left)
+				t.expect(items("s1-05")).toEqual({})
+			end
+			t.expect(Stages.dropIn(p, "s1-05")).toBe(1)
+			t.expect(#items("s1-05")).toBe(1)
+			t.expect(Stages.dropIn(p, "s1-05")).toBe(Drops.SURE)
+			t.expect(items("s1-04")).toEqual({}) -- not a boss
+
+			local lucky = Fixtures.ctx(nil, { 0 })
+			for _ = Drops.SURE + 1, Economy.REPEATS_FULL do
+				t.expect((Meta.run(p, lucky, "Stages.settle", {
+					stageId = "s1-05",
+					won = true,
+					maxCombo = 0,
+					chases = 0,
+					alliesLost = 0,
+					rounds = 9,
+				})).data.granted.gear[1] ~= nil).toBe(true)
+			end
+			t.expect(items("s1-05")).toEqual({})
+			t.expect(p.story.dry["s1-05"]).toBe(nil) -- and it doesn't count towards the next
+		end)
+
+		t.it("better items are rarer, and Hard Mode's are better", function()
+			for id, odds in Drops.ODDS do
+				local sum = 0
+				for _, entry in odds do
+					sum += entry.share
+				end
+				t.expect(sum).toBeCloseTo(1, 6)
+				t.expect(Drops.quality(odds, 0)).toBe(odds[1].quality)
+				t.expect(Drops.quality(odds, 0.99999)).toBe("MYTHIC")
+				assert(odds[#odds].share <= 0.1, id)
+			end
+			for i = 3, 4 do
+				t.expect(Drops.ODDS.HARD[i].share > Drops.ODDS.STORY[i].share).toBe(true)
+			end
+			for id = 1, 3 do
+				for _, i in { 5, 10 } do
+					local normal: any = StageData.get(StageData.chapters[id].stages[i])
+					local hard: any = StageData.get(StageData.hard[id].stages[i])
+					t.expect(hard.drop.item).toBe(normal.drop.item)
+					t.expect(Gear.byId[normal.firstClear.gear[1].defId].item).toBe(normal.drop.item)
+				end
+			end
 		end)
 
 		t.it("keep the best stars and count only new ones", function()

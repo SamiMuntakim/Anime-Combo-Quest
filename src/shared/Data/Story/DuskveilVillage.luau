@@ -95,9 +95,10 @@ return {
 			atk = 0.9,
 			power = 2300,
 			star = { kind = "CHASES", value = 6 },
+			drop = "smoke_pellet",
 			firstClear = {
 				resources = { GOLD = 800, FREE_GEMS = 100, AWAKEN_MAT = 15 },
-				gear = { { defId = "charm_hp_refined", secondary = "ATK" } },
+				gear = { { defId = "smoke_pellet_rare" } },
 				pets = { "dewdrop" },
 			},
 			scenes = {
@@ -214,9 +215,10 @@ return {
 			atk = 1.1,
 			power = 2750,
 			star = { kind = "COMBO", value = 12 },
+			drop = "shadow_kunai",
 			firstClear = {
 				resources = { GOLD = 1200, FREE_GEMS = 300, AWAKEN_MAT = 25 },
-				gear = { { defId = "weapon_masterwork", secondary = "CRIT_RATE" } },
+				gear = { { defId = "shadow_kunai_epic" } },
 				pets = { "button_mouse" },
 			},
 			scenes = {

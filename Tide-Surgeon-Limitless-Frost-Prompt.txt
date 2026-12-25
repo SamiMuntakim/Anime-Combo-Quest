@@ -1,0 +1,249 @@
+ONE-SHOT CHARACTER PRODUCTION PROMPT • LIMITLESS FROST 200PX STANDARD
+
+CHARACTER BRIEF — TIDE SURGEON
+
+Inspiration = Trafalgar Law from One Piece. Create a distinct original fighter for Anime Combo Quest.
+Roster name = Tide Surgeon
+Unit ID = tide_surgeon
+Role = WATER / HEALER with combo support and single-target rescue
+Attack = Fine Incision
+Skill = Operating Tide
+Chase = Switchback, Knockback → Low Float
+Ultimate = Second Opinion
+Passive = Stitch in Time
+Preview = Blender. Use the game only if supplied. This is a sprite pack and integration spec. Do not modify live combat code.
+
+THE FANTASY
+
+A ship’s surgeon who can rearrange anything inside a patch of sea he carries with him. He never races across the battlefield to reach a patient. He turns two fingers and the battlefield comes to him. Make him look like he knew which ally would need saving three turns ago.
+
+Take three ideas from Law’s powers. ROOM gives the surgeon a bounded space where he controls the rules. Shambles inspires the sudden exchange of two objects. His surgical precision inspires the extraction of a harmful condition without hurting the patient. Translate those ideas into a tidal operating field, a pair of brass floats and a luminous surgical thread. All move names, costume details and choreography are original. No franchise symbols, copied tattoos, named sword replicas, exact outfits or traced poses.
+
+LOCKED DESIGN
+
+• Tall, lean adult, relaxed shoulders, dark hair curling beside his ears, a small pointed beard and an amused, assessing squint. His head tilts a little toward the patient while his eyes stay on the enemy.
+• Give him a soft ivory mariner’s cap with a low asymmetric brim, a deep teal underside and three large navy wedge-shaped vents on one side. Keep the broad pale crown readable against dark hair. No spotted fur pattern.
+• Short mustard-yellow oilskin cape over one shoulder, fitted midnight-blue double-breasted surgeon’s jacket, split tails, narrow trousers and dark deck boots. A spool of coral suture thread hangs from his belt. Use a broken brass circle joined by a single stitch as the original motif on the cape clasp and weapon guard.
+• Long, narrow, single-edged silver blade with a forked brass guard and a dark teal scabbard. His left hand balances the sheathed sword across his left shoulder at rest, hilt forward. His right hand draws it or directs the field with a precise pinching gesture. When drawn, the left hand retains the empty scabbard. Track both ends of the weapon through every pose.
+• Idle acting: he gently turns a brass float between thumb and forefinger, catches it without looking and gives the smallest sideways smile. Keep the attached float on a short thread. Use a separate effect for any free-moving float.
+• FX language: cobalt outer arc, turquoise waterline and ivory highlights. Coral knots identify the patient. Angular gold flashes mark exchanges. Use shape as well as color. An open dome means the field is active. A knot closing means healing. Two objects trading places means rescue. Leave the middle of the dome clear so every fighter remains visible.
+
+KIT — DESIGN TARGETS, TUNABLE AND UNTESTED
+
+The player chooses who needs help now, then uses allied combos to keep the rest of the team alive. One patient can receive the initial heal while a different ally benefits from the next chase. All healing scales from Tide Surgeon’s ATK. Living allies include the caster. Break ties by roster slot. No revival, permanent stat theft or extra turns.
+
+SKILL • OPERATING TIDE • single ally • 4-turn cooldown • zero damage
+Choose a living ally. Open a field across the friendly side, pull out one cleansable debuff as a dark splinter, then stitch the gap shut for 1.6× ATK healing. With no debuff, the heal and field still work. The field holds two brass floats, each worth one stitch. It lasts until the start of the surgeon’s third subsequent turn, until both stitches are spent or until he falls. Recasting replaces the field and resets it to two stitches. Never stack fields.
+10 poses: 1 lower sword from shoulder, 2 plant scabbard tip, 3 spread right fingers, 4 sweep palm level, 5 turn wrist, 6 lift the dome, 7 pinch the splinter, 8 pull a bright thread taut, 9 close the knot and open both floats on the 200 ms hold, 10 settle back. Resolve cleanse then healing and field activation on frame 9. Show the field expanding from the caster and the knot closing over the chosen ally.
+
+PASSIVE • STITCH IN TIME
+While Operating Tide is open, each completed allied chase, including his own, spends one stitch to heal the living ally with the lowest HP percentage for 0.8× ATK. Re-evaluate after every chase. If everyone is full, keep the stitch. Trigger once per chase, never per hit. This heal cannot start another chase. Let one float pop out of the rim and become a knot over the recipient. Collapse the rim when the second float leaves. No extra body clip.
+Example: he treats a poisoned tank. A teammate takes a heavy hit. The next chase sends the first stitch to that teammate. If the tank is now lowest, the following chase sends the other stitch back to the tank.
+
+ATTACK • FINE INCISION • one enemy • one hit
+Deal 0.8× ATK. If the field is open, remove one dispellable enemy buff and turn it into a 0.6× ATK shield for the lowest-HP ally. No removed buff means no shield. This does not spend a stitch. The player has a reason to pick a protected enemy even when another enemy is nearly down.
+6 poses: 1 tip scabbard forward, 2 grip hilt, 3 draw halfway, 4 step inside the guard, 5 flick the blade across a tiny seam on the 150 ms hold, 6 seat blade and recover. On frame 5 a thin cut peels a gold sliver away. Only on successful dispel does the sliver fold into a protective shell at the ally. Keep the ordinary attack readable without the shell.
+
+CHASE • SWITCHBACK • Knockback → Low Float • one hit
+Catch a knocked-back enemy by exchanging their position with a brass buoy just above the ground. The opponent snaps back into reach and bobs upward for the next teammate. Deal 0.55× ATK and apply Low Float on frame 6. Works outside the field using a temporary buoy. The swap is visual staging with no permanent slot change. During Operating Tide this chase qualifies for the passive exactly once, just like any other chase.
+8 poses: 1 track the retreating enemy, 2 angle scabbard low, 3 flick out buoy, 4 point at the enemy, 5 cross two fingers, 6 uncross sharply and lift the scabbard on the 200 ms hold, 7 follow the short rise with his eyes, 8 return sword to shoulder. Show paired rings snapping shut at the old and new positions, with a short upward splash. Keep the target low enough for Gale Ronin’s Low Float → High Float chase.
+
+ULTIMATE • SECOND OPINION • all living allies • zero damage
+Heal all living allies for 1.2× ATK. Before healing, identify the ally with the lowest HP percentage and tie a unique coral rescue line to them. From activation through the end of the following battle round, the first direct enemy hit that would knock that patient out swaps them with a hollow brass buoy. The buoy takes that hit, leaving the patient at their pre-hit HP. The patient immediately returns to the same slot. The line breaks after one rescue. Later hits in a multi-hit attack still resolve. Damage over time and self-damage bypass it. Expire at the end of the following battle round or on the patient’s defeat. Recasting replaces the old line. This independent line works with or without the field and never consumes its stitches.
+14 poses: 1 lower chin, 2 bring sword upright, 3 draw to guard, 4 pause with blade dividing the silhouette, 5 tilt edge flat, 6 sweep a horizontal waterline, 7 hook the thread with the left scabbard guard, 8 pull it toward the chest, 9 pivot the sheathed side forward, 10 spread the line into branches, 11 raise blade like a conductor, 12 snap it down on the 300 ms hold for the team heal and rescue knot, 13 guide blade home, 14 balance it on shoulder. Give frame 12 a wide wave that separates into individual sutures. The later rescue is a reactive effect at the patient, never a second ultimate cast.
+
+EIGHT PHYSICAL EFFECT ROWS • 428×428 • FOUR CELLS EACH
+0 exchange — paired closing rings, reuse at two anchors
+1 buoy — brass float, hop, shell crack, splash. Hold cell 0 for an intact float
+2 incision — hairline blade arc opening a bright seam
+3 shell — gold sliver curls into a small protective shell
+4 tide — expanding dome rim with a clear center. Hold the full rim during field uptime
+5 stitch — thread loops, tightens, flashes and dissolves. Reuse for passive healing
+6 surge — branching crest across the friendly team
+7 lifeline — coral loop, tied knot, stretched line, snapped ends. Hold the knot until rescue or expiry
+
+Do not bake the two charges into the dome. Place two instances of buoy cell 0 along its rim. Reuse exchange, buoy and lifeline for the rescue. A quiet expiry simply clears the knot. Stage the reactive rescue in a separate short Blender demonstration using the same art and an original neutral training dummy. Export Tide-Surgeon-Rescue.gif outside the ZIP. Show a lethal strike approaching, the buoy taking it and the patient returning. Neither a second body atlas nor extra FX rows are needed.
+
+INTEGRATION NOTES
+
+Use existing heal, cleanse, dispel, shield and combo operations where applicable. Document the persistent field, chase listener, conditional shield, lethal-hit interception and reactive VFX as proposed game logic in Move cards.md. Specify trigger order, target selection, expiry and cleanup. Do not claim the sprite manifest implements these behaviors. Never play a conditional shield, rescue or passive heal unconditionally on every cast. Show optional outcomes in the preview and document which game events drive them.
+
+CHECKPOINT
+
+Show the standing design first at native size and enlarged, with the sword and cap fully visible. Wait for my approval. After approval complete the remaining production steps without another checkpoint. Keep a short progress file so a resumed run can reuse approved work.
+
+Use the attached Limitless-Frost-200px.zip as the visual and technical benchmark. Inspect Limitless-Frost-200px/Normal/ including reference.png, body.png, fx.png, the individual frames and manifest.json. No benchmark GIF, Blender file or move cards are required. Use the source pictures for character identity and the Frost pack for scale, shading, timing and export. If a recognizable existing character is requested for animation and its source material is missing, ask me for that reference.
+
+YOUR JOB
+
+Create and deliver the actual complete, playable sprite pack for the fighter in my brief. Work through design, illustration, animation, export and verification in this run. Do not stop at a concept, example sheet, plan, prompt list or instructions for me to follow. I want the same quality, packaging, scale and timing as Limitless Frost. Preserve existing characters. Save a separate new version if the destination already exists.
+
+DESIGN CALIBRATION — GOJO → LIMITLESS FROST
+
+Look at how Limitless Frost reads at a glance. A swept burst of white hair sits above a single dark band across the eyes. A high collar frames the jaw. Violet highlights separate the sleeves, jacket and trousers even though the outfit is almost entirely dark. One hand rests in a pocket while the other makes a precise, casual gesture. The narrow stance and asymmetry suggest confidence before any power appears.
+
+Apply the same clarity to Tide Surgeon. The cap, mustard shoulder, long diagonal scabbard and pinching hand should communicate the whole design in silhouette. Keep Frost’s blindfold, white spikes, pocket pose and spell gestures with Frost.
+
+Identify the 3-5 strongest recognition cues specific to this character. Consider the outer silhouette, hair or headwear contour, characteristic face and expression, body build, dominant color placement, iconic negative space, weapon silhouette, stance and signature combat behavior. Decide which cues have to survive at 200 pixels. Redesign supporting details intentionally, including garment construction, closures, patterns, trim, equipment, blade geometry or accessory placement. Give the design a memorable original motif visible at game size. Avoid directly copying franchise insignia, lettering, logos, exact costume prints or another game’s sprites. Give the fighter an original descriptive alias and original move names. Do not claim legal clearance or assume a number of cosmetic changes guarantees it.
+
+Judge the result at native resolution beside Limitless Frost. Cover the name and powers. Is the inspiration still easy to read? Do the fighters look like they belong in the same game? If recognition is weak, restore the most important shape, color placement or gesture first. If the design is just a replica, redesign the costume structure and prop details while preserving the strongest cues. Resolve problems before scaling up to 50 frames. Choose the strongest version yourself unless I explicitly request a design checkpoint. If I supply an approved redesign, use it as the master.
+
+TOOLS AND ARTWORK
+
+Use ImageGen for the standing illustration, all character poses, weapons, effects, and visual corrections. No drawing the character with code. No procedural anatomy, stick figures, assembled geometric limbs, mesh-built pixel figures, traced polygons, puppet deformation, warping a still, or palette-swapping Limitless Frost into another fighter.
+
+Use Blender MCP for the production and playback work. I authorize scripted Blender commands solely for mechanical formatting, assembly, timing, playback, rendering, checks and packaging. These include importing ImageGen artwork, slicing, mirroring for facing, pixel alignment, whole-frame uniform scaling, palette mapping, binary alpha cleanup, atlases, metadata, texture planes, packed images, timeline keys, previews and ZIP export. Ordinary file operations and encoding Blender-rendered frames are fine. All creative drawing and redrawing stays in ImageGen. Never write code to invent missing art. If anatomy, costume, props or expressions drift, correct the affected artwork in ImageGen.
+
+Check the actual Blender MCP connection and active file first. On this computer port 9877 previously worked. Verify a response rather than assuming a listening port means connected. Preserve unrelated scenes and unsaved work. Use a separate production file. If a required tool or game project is unavailable, complete the independent parts, state exactly what remains unverified and never claim you tested something you did not.
+
+VISUAL STANDARD
+
+• Classic 16-bit arcade combat pixel art. Match Limitless Frost’s pixel density, compact heroic proportions, dark contour weight, shadow placement, highlight size and detail hierarchy. Use the standing reference’s long legs, tapered torso and clear hand silhouettes as a guide. Adapt build and anatomy to the source. Hands, elbows, knees, hips, neck and shoulders must connect naturally. Keep the torso athletic or true to the source. Avoid round inflated torsos, separated joints, stiff tubing and mismatched limb lengths.
+• Favor bold pixel clusters, stepped diagonal edges, clean negative space between limbs, a readable expression and three or four main color families. Use controlled deep shadows and bright highlights. Use a shared body palette with up to 48 visible RGB colors, the budget of the Frost body atlas excluding transparency. Effects may use their own limited palettes.
+• Use RGBA PNGs. Body and standing reference cells are 448×448. FX cells are 428×428. Alpha only 0 or 255. No fringe, checkerboard, matte, stray border, ground shadow, text, watermark, guide marks, or baked lighting. Crisp nearest-neighbor presentation. All figures face screen right, including their gaze and the direction of attack.
+• Upright figure exactly 200 px in reference.png and idle/01.png from hair or headwear to soles. Ground pivot (224,344) is the midpoint of support, not a requirement for both feet to occupy the same pixel. Grounded support touches y=344. Keep a consistent head and limb scale. A crouch is shorter, a prone fighter wider. Do not stretch every bounding box to 200 px. Allow natural limb extension and cloak motion without clipping.
+• Animate in place. The game handles horizontal travel, jumps, launches, knockback and target positions. Keep preview movement separate from sprite pixels. Bodies contain clothing, ordinary physical props and held weapons only. No energy, flashes, glows, trails, impact marks, shadows or extra clones baked into the body. A thrown weapon must leave the hand and become an independent effect. Keep the buoy and patient on separate layers.
+
+ORDER OF WORK
+
+1. Inspect the supplied references, actual ZIP structure, atlas order, manifest and any supplied playback examples. Make a short internal design specification with the recognition cues, redesigned elements, palette, proportions and weapon rules.
+2. Make ONE clean standing full-body reference in ImageGen first. Check it at game size. Keep the high-resolution transparent original and a normalized 448×448 reference.png. The reference is extra and does not count toward 50.
+3. Use that exact approved standing image as the primary visual reference on EVERY body sheet. Generate the four-frame idle first. Establish the scale, feet and palette. Use the Limitless Frost sheets only as secondary examples of pose spacing, action readability and proportions. The new character’s design always wins over the guide.
+4. Complete the chase card, its eight poses and two effects. Test the entry, contact and finisher in the supplied game if available. Otherwise run a Blender preview and label it as such.
+5. Complete attack, skill and ultimate, each with a move card first and its own two effects. Then finish the remaining shared poses.
+6. Review, correct, assemble, render, reopen and verify all deliverables. Keep working through correctable defects.
+
+MOVE CARD - fill this in BEFORE generating each move, then replace planned anchors with measured values after slicing
+
+Original move name
+Type, number of frames, total duration, number of hits
+Starting target state → resulting target state
+One specific action beat per numbered body frame
+Duration in milliseconds per frame
+Hit frame numbers, contact source and intended direction, or ally support events
+Two required effects, which loop, when they start and end, and where they appear
+Active hand, weapon or relevant attachment coordinates for EVERY frame
+Actual impact coordinates for every hit, including any projectile delay
+Any additional layers and preview-only movement
+
+Design the four unique moves around this fighter. Never reuse another character’s action art. Make the poses, weight shifts, anticipation, weapon path and finishing silhouettes individual. Use strong key poses instead of near-duplicate in-betweens. Show contact at phone size. Arrange the strongest impact on the longer hold in each timing track. For a support move, replace the damaging contact with an equally readable heal, buff or shield event. Do not invent damage.
+
+BODY INVENTORY AND EXACT TIMING
+
+Exactly 50 unique body PNGs. The 12 shared states are 4 idle + 2 dash + 1 hurt + 2 airborne + 1 knockdown + 1 knockback + 1 KO. The remaining 38 are 6 attack + 10 skill + 8 chase + 14 ult. No duplicates to pad counts. A held pose is one image displayed longer.
+
+Use these exact zero-based body atlas rows and per-frame durations in milliseconds. Keep this row order even though the playback order is different.
+
+0  idle       4   [200,200,200,200]                               breathing guard loop, planted feet, subtle cloth motion
+1  chase      8   [50,100,100,100,50,200,100,100]                  track target, exchange, one upward hit, recover
+2  attack     6   [50,50,100,50,150,100]                           wind-up, one precise hit, recover
+3  skill     10   [100,100,50,100,50,100,100,100,200,100]          charge, signature action, patient heal, reset
+4  ult       14   [150,150,150,250,100,100,100,100,100,100,150,300,200,150]  charge, hold, release, team heal, end pose
+5  dash       2   [100,100]                                      low forward sprint, contrasting strides, loop
+6  hurt       1   [150]                                          clear flinch
+7  airborne   2   [150,150]                                      limp tumbling loop
+8  knockdown  1   [300]                                          flat on back
+9  knockback  1   [200]                                          braced, skidding backward
+10 ko         1   [600]                                          defeated and distinct from knockdown
+
+Attack lasts 0.50 s, skill 1.00 s, chase 0.80 s and ultimate 2.10 s. All durations are multiples of 50 ms.
+
+CHASE LOGIC
+
+Choose and record one entry state and one resulting state for this chase, respecting my brief. The entry and finisher may differ. The four state rules describe how to connect moves, not a request for four separate chase clips.
+• High Float - enter by leaping or blinking above the target. Cause it with a strong upward launch.
+• Low Float - meet the target just above the ground. Cause it with a short upward pop.
+• Knockdown - enter against a grounded opponent. Cause it with a downward slam.
+• Knockback - close distance or appear behind the target. Cause it with a strong sideways blast.
+Show direction in the body and impact shape. Put actual movement and combat physics in game logic. Use the brief’s Knockback → Low Float for Switchback.
+
+IMAGEGEN SHEET INSTRUCTIONS
+
+Use separate manageable grids. Recommended layouts are idle 4×1, chase 4×2, attack 3×2, skill 5×2, ultimate 4×2 followed by 3×2, other shared poses 4×2. For the last sheet use dash A, dash B, hurt, airborne A / airborne B, knockdown, knockback, KO. Read left to right then top to bottom. If a sheet fails, regenerate the affected cells or smaller strips. Do not trust equal grid cuts blindly. Inspect hair, coat, weapon, fingers and feet before trimming.
+
+Adapt this ImageGen brief to each body sheet with the actual design details and numbered beats filled in:
+
+“Draw exactly [N] isolated full-body pixel art combat sprites in [columns] columns and [rows] rows. The attached standing design is authoritative for the face, hair, anatomy, outfit construction, palette, prop and silhouette. [List locked character details.] Match the Limitless Frost benchmark for compact arcade proportions, bold darkest outline, angular flat shading and crisp stepped pixels. Every pose faces screen right, same scale, in place, one full fighter per cell with generous clear margins. [Explicit row-by-row numbered actions including which hand holds or releases the weapon.] Show natural joints, decisive contact silhouettes, clean hands, room for separate powers. Transparent empty background. No visible grid, text, glow, effects, flying projectiles, shadows, scene, target or extra figures.”
+
+EFFECTS
+
+Exactly eight distinct effects with four frames each, 32 individual 428×428 PNGs. Use four 4×2 sheets if helpful. Preserve these zero-based effect row roles, naming each clip for this fighter in concise lowercase ASCII. Do not force irrelevant Frost effects onto a different character.
+
+0 exchange
+1 buoy
+2 incision
+3 shell
+4 tide
+5 stitch
+6 surge
+7 lifeline
+
+Attached powers loop at the hand, blade or other recorded anchor. Travelling effects face right and loop independently. One-shots start with an obvious burst, then fragment and clear. Preserve a stable effect origin at (214,214). Allow larger composites to extend beyond the body cell without clipping. Keep the hand readable. Sequence effects independently at 50 ms per effect frame unless the manifest explicitly holds one. Projectiles must spawn at the release hand and play impact on collision. Preview delays are examples for timing, not game collision rules.
+
+Adapt this ImageGen brief for effects:
+
+“Transparent arcade pixel art VFX sheet. Exactly four separate animation stages per row, one centered effect per square, ample padding, aligned origins. [Describe the effect, shape, color, direction and the four visible phases for each row.] Solid pixel clusters, stepped contours and selective bright highlights. No human figures, hands, scenery, UI, typography, grid lines, diffuse glow or translucent haze.”
+
+EXPORT CONTRACT - MATCH THE LIMITLESS FROST 200PX PACK
+
+Deliver the following files together.
+Tide-Surgeon.png — high-resolution transparent standing design.
+Tide-Surgeon-200px.zip — the base archive.
+Move cards.md — four complete move cards and integration notes, outside the ZIP.
+Tide-Surgeon.blend — editable project with all 82 animation images packed.
+Tide-Surgeon-Rescue.gif — separate demonstration of the reactive swap.
+Tide-Surgeon.gif — looping Blender preview at 20 fps, 840×468, midnight-blue background, no labels or watermarks.
+
+Inside the ZIP use exactly one folder path Tide-Surgeon-200px/Normal/ containing these 86 files, excluding directory entries:
+reference.png — 448×448 standing pose
+body.png — 6272×4928, 14 columns × 11 rows of 448×448
+fx.png — 1712×3424, 4 columns × 8 rows of 428×428
+manifest.json — UTF-8 JSON
+body/<clip>/01.png, 02.png, … — 50 files total
+fx/<effect>/01.png through 04.png — 32 files total
+
+Pack rows left to right with no gutters. Leave unused cells transparent. Every occupied atlas cell must match its individual PNG exactly. Use the row orders above. No previews, notes, scripts or old assets inside the base ZIP.
+
+MANIFEST COMPATIBILITY
+
+Open the supplied Normal/manifest.json before exporting. Match its field types and nesting. Use these top-level fields:
+unit = "tide_surgeon"
+cell = [448,448]
+pivot = [224,344]
+fxCell = 428
+scale = 2
+displaySize = 268.8
+standingHeight = 200
+anchors = {}
+slots = {"ATTACK":"attack","SKILL":"skill","CHASE":"chase","ULT":"ult"}
+atlas = map each physical clip key to ["body" or "fx", zero-based row, frame count]
+idleLeft = round(64 + (leftmost visible x in idle/01.png − 224) × 0.42), measured afresh
+timeline = object containing cell, feet, body and effects as follows.
+
+timeline.cell = 128 and timeline.feet = [64,116]. Measure attachment points on the final 448×448 art. Follow the project’s packkit.py on_grid convention for body points [x,y] → [64 + (x−224)×0.3, 116 + (y−344)×0.3], rounded to one decimal. Positive x goes right and positive y goes down. Keep raw and converted coordinates in the move cards. Check overlays against the rendered pose.
+
+timeline.body maps each clip to start, loop and frames. Use cumulative zero-based starts 0,4,12,18,28,42,44,45,47,48,49 in atlas order. Loop idle, dash and airborne. Every frame has ms. Include hand coordinates on move frames and hit=true on contact frames. For moves include clones (empty array if unused) and events. Each event identifies effect, first, last, pin and angle. Use one-based inclusive body frame numbers. For tracked effects use track entries with ms, zero-based effect cell, x, y and scale, plus event delay in milliseconds where needed. Set timing and positions from this fighter’s art. For the zero-damage skill and ultimate, mark hit=true on the support cue only (frames 9 and 12 respectively). Record zero damage hits on their move cards.
+
+timeline.effects maps each physical effect to start (0,4,…,28), count 4, ms 50 and a boolean loop. Only use alias=true for an intentional reuse of an existing row. Do not inherit Frost’s aliases or event coordinates. Validate every reference and preview the base manifest independently.
+
+In Move cards.md document import scale, pivots, origins, loops, timeline markers, support events, hit counts, entry and exit states, physics and preview-only motion. Include one table per move with Frame | ms | Pose | Hand | Contact | Effect centre | Contact source. Explain reactive effects separately.
+
+BLENDER AND PLAYBACK
+
+Use a separate scene named Tide Surgeon | Final. Build a 20 fps, 139-frame timeline with stepped pose changes and separate editable body, projectile and effect layers. Keep pixel textures on nearest sampling. Use an orthographic camera and transparent support for render output. Make the opening camera view show the fighter clearly. Pack the 50 body images and 32 effect images. Keep the preview legible at phone size and allow overscan for the largest impact. Frame the 840×468 preview at one screen pixel per art pixel where possible, ground near the bottom. Allow headroom for the dome and wave. For wider shots render a larger stage and downsample the whole shot with nearest sampling. Keep the camera steady through each action. No scene from an earlier character should appear in the playback.
+
+Use exactly these Blender timeline start markers, independent of atlas order:
+1 IDLE | 17 DASH | 21 ATTACK | 31 SKILL | 51 CHASE | 67 ULT | 109 HURT | 112 AIRBORNE | 118 KNOCKBACK | 122 KNOCKDOWN | 128 KO. End at 139.
+
+QUALITY GATE - CHECK AND FIX BEFORE DELIVERY
+
+• Compare the standing reference, idle, hit frames and reactions side by side at native size and enlarged. Confirm the intended inspiration is recognizable without a label and the character belongs beside Limitless Frost. Check for costume drift, accidental old character details, mirrored markings, changing weapons, missing limbs or detached joints.
+• Verify one standing reference, 50 distinct body frames, eight four-frame effects, correct clip counts, 448×448 body and reference cells, 428×428 FX cells, binary alpha, no matte, no clipping, maximum 48 visible body colors, consistent upright height, and grounded support at y=344.
+• Verify the atlas dimensions, every occupied cell against the individual file, transparent unused cells, exact case-sensitive paths and ZIP integrity. Check for duplicate body frames. Do not use invisible changes or stray pixels to fake uniqueness.
+• Check every hit and every attachment against the FINAL scaled artwork. Inspect the frame before, during and after each hit. Verify blade tips, projectile release, empty-hand follow-through, one-shot timing, chase launch direction, effect loops and held contacts. Confirm all four moves read differently.
+• Verify each clip’s frame durations against the timing table and check every effect track. Confirm 139 main playback frames total. Reopen the saved .blend, check active scene, packed assets, first frame, markers and rendered playback. Review the GIF and inspect fast contacts at game scale. Test actual engine integration only if a game project is available.
+• Correct failures at the source, re-export affected files and repeat checks. If something cannot be verified, identify it specifically. Do not claim a guarantee of copyright safety, game compatibility or testing that has not happened.
+
+FINAL RESPONSE
+
+Show the finished GIF inline. Link the ZIP, both GIFs, Move cards.md, the editable .blend and the high-resolution standing reference. Briefly report verified frame count, effect count, palette size, transparency and anything untested. Mention significant design assumptions or deviations. Keep the response short and put the detail in the files. Deliver the complete pack in this run.

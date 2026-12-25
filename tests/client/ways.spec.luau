@@ -190,7 +190,7 @@ return function(t)
 			clean(page)
 		end)
 
-		t.it("filters and sorts pets, looks and gear sets", function()
+		t.it("filters and sorts pets, looks and gear", function()
 			for _, device in { "desktop", "phone" } do
 				local page = Page.new({ state = "everything", device = device })
 				page:open("Pets")
@@ -209,17 +209,6 @@ return function(t)
 				page:open("Units")
 				page:click("Bag")
 				page:step(0.4)
-				page:click("Top.Sets")
-				page:step(0.4)
-				t.expect(page:has("Set_kite")).toBe(true)
-				clean(page)
-				page:click("Set_kite")
-				page:step(0.4)
-				for _, item in page.server.state.profile.gear do
-					t.expect(item ~= nil).toBe(true)
-					break
-				end
-				t.expect(page:has("Set_kite")).toBe(false)
 				clean(page)
 			end
 		end)

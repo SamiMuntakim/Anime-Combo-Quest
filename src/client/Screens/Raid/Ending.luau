@@ -13,7 +13,6 @@ local RaidNews = require("../../App/RaidNews")
 local Store = require("../../App/Store")
 local Text = require("../../App/Text")
 
-local Gear = require(ReplicatedStorage.Shared.Data.Gear)
 local Protocol = require(ReplicatedStorage.Shared.Net.Protocol)
 local Raid = require(ReplicatedStorage.Shared.Meta.Domains.Raid)
 local Raids = require(ReplicatedStorage.Shared.Data.Raids)
@@ -176,7 +175,7 @@ local function reward(parent: Frame, room: Protocol.RaidView, mine: Protocol.Rai
 			if entry.kind == "resource" then
 				icon = entry.id
 			elseif entry.kind == "gear" then
-				icon = Gear.byId[entry.id].slot
+				icon = Kit.gearIcon(entry.id)
 			end
 			Kit.icon(spot, icon, {
 				AnchorPoint = Vector2.new(0.5, 0),

@@ -165,21 +165,21 @@ return function(t)
 			t.expect(seen.WIDE_AWAKE and seen.GRUMPY and seen.LUCKY and seen.GLASSY and seen.BULKY).toBe(true)
 		end)
 
-		t.it("every ten pay a piece of a set, and by 200 all seven are whole", function()
-			local halves: { [string]: number } = {}
+		t.it("every ten pay a unique item, and by 200 all of them came", function()
+			local seen: { [string]: boolean } = {}
 			local last = 0
 			for n = 70, 200, 10 do
 				local first = wave(n).firstClear
 				t.expect(#first.gear).toBe(1)
 				local def = Gear.byId[first.gear[1].defId]
-				halves[def.set :: string] = (halves[def.set :: string] or 0) + 1
-				t.expect(table.find(Gear.legalSecondaries(def.id), first.gear[1].secondary) ~= nil).toBe(true)
+				seen[def.item :: string] = true
+				t.expect(def.quality).toBe(if n < 110 then "EPIC" else "LEGENDARY")
 				t.expect(first.resources.GEAR_ORE > last).toBe(true)
 				last = first.resources.GEAR_ORE
 				t.expect(first.resources.FREE_GEMS).toBe(if n % 25 == 0 then 50 else nil)
 			end
-			for _, id in Gear.setOrder do
-				t.expect(halves[id]).toBe(2)
+			for _, id in Gear.itemOrder do
+				t.expect(seen[id]).toBe(true)
 			end
 			t.expect(wave(200).firstClear.pets).toEqual({ "sun_lion" })
 		end)

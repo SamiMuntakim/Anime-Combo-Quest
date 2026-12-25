@@ -6,6 +6,7 @@ local Fixtures = require("../lib/MetaFixtures")
 local GearData = require("../../src/shared/Data/Gear")
 local Ledger = require("../../src/shared/Meta/Ledger")
 local Meta = require("../../src/shared/Meta")
+local Profile = require("../../src/shared/Meta/Profile")
 local Snapshot = require("../../src/shared/Content/Snapshot")
 local Table = require("../../src/shared/Meta/Table")
 
@@ -57,47 +58,81 @@ return function(t)
 			t.expect(run(p, ctx, "Gear.equipBest", { unitId = "yellow_flash" }).data.changed).toBe(false)
 		end)
 
-		t.it("a set is a weapon and a charm of one name, whatever their quality", function()
-			for _, id in GearData.setOrder do
-				for _, quality in { "masterwork", "astral" } do
-					local weapon = GearData.setPiece(id, "weapon", quality)
-					local charm = GearData.setPiece(id, "charm", "astral")
-					t.expect((GearData.setOf(weapon, charm) :: any).id).toBe(id)
-					t.expect((GearData.setOf(charm, weapon) :: any).id).toBe(id)
-					t.expect(GearData.setOf(weapon, weapon)).toBe(nil)
-					t.expect(GearData.setOf(weapon, "charm_hp_astral")).toBe(nil)
-					-- A piece alone is exactly an item of its quality.
-					t.expect(GearData.bonuses(weapon, 5, "CRIT_RATE"))
-						.toEqual(GearData.bonuses(`weapon_{quality}`, 5, "CRIT_RATE"))
+		t.it("unique items have four qualities, with the numbers of plain gear", function()
+			for _, id in GearData.itemOrder do
+				local item = GearData.items[id]
+				t.expect(#item.text <= 80).toBe(true)
+				t.expect(item.effect.id).toBe(id)
+				t.expect(item.secondary ~= item.main).toBe(true)
+				for _, quality in GearData.ITEM_QUALITIES do
+					local def = GearData.byId[GearData.itemId(id, quality)]
+					t.expect({ def.item :: any, def.quality, def.slot }).toEqual({ id, quality, item.slot })
 				end
-				t.expect(#GearData.sets[id].text <= 80).toBe(true)
 			end
-			t.expect(GearData.setOf(nil, "charm_hp_astral")).toBe(nil)
-			t.expect(GearData.setOf("weapon_astral", "charm_hp_astral")).toBe(nil)
+			t.expect(GearData.bonuses("rusty_hook_epic", 5, "HP"))
+				.toEqual(GearData.bonuses("weapon_masterwork", 5, "HP"))
+			-- Mythic is only a lucky drop.
+			for defId, def in GearData.byId do
+				t.expect(def.quality ~= "MYTHIC" or def.item ~= nil).toBe(true)
+				t.expect(GearData.effect(defId) ~= nil).toBe(def.item ~= nil)
+			end
 		end)
 
-		t.it("puts a set's bonus on whoever wears both pieces", function()
-			local p, ctx, uids = setup({ "weapon_snail_masterwork", "charm_snail_astral" })
+		t.it("a unique item works for whoever wears it, once per team", function()
+			local p, ctx, uids = setup({ "smoke_pellet_rare", "smoke_pellet_mythic", "bell_blade_epic" })
+			t.expect(p.gear[uids[1]].secondary).toBe("ATK")
 			run(p, ctx, "Gear.equip", { unitId = "yellow_flash", uid = uids[1] })
-			t.expect(Snapshot.fromProfile(p, "yellow_flash").set).toBe(nil)
-			run(p, ctx, "Gear.equip", { unitId = "yellow_flash", uid = uids[2] })
-			t.expect(Snapshot.fromProfile(p, "yellow_flash").set).toEqual(GearData.sets.snail.bonus)
-			t.expect(Snapshot.fromProfile(p, "crimson_crow").set).toBe(nil)
+			run(p, ctx, "Gear.equip", { unitId = "crimson_crow", uid = uids[2] })
+			run(p, ctx, "Gear.equip", { unitId = "crimson_crow", uid = uids[3] })
+			local function ids(team: { string }): { [string]: { string } }
+				local out = {}
+				for _, unit in Snapshot.teamFromProfile(p, team) do
+					local list = {}
+					for _, item in unit.items or {} do
+						table.insert(list, item.id)
+					end
+					out[unit.defId] = list
+				end
+				return out
+			end
+			t.expect(ids({ "yellow_flash", "crimson_crow" }))
+				.toEqual({ yellow_flash = { "smoke_pellet" }, crimson_crow = { "bell_blade" } })
+			t.expect(#ids({ "crimson_crow" }).crimson_crow).toBe(2)
 		end)
 
-		t.it("equips a set before a pair that is only as good", function()
-			local p, ctx, uids = setup({ "weapon_masterwork", "weapon_snail_masterwork", "charm_snail_masterwork" })
-			local best = run(p, ctx, "Gear.equipBest", { unitId = "yellow_flash" }).data
-			t.expect({ best.weapon, best.charm }).toEqual({ uids[2], uids[3] })
-			-- But not before clearly better numbers.
-			local q, ctx2, more = setup({ "weapon_astral", "weapon_snail_masterwork", "charm_snail_masterwork" })
-			t.expect(run(q, ctx2, "Gear.equipBest", { unitId = "yellow_flash" }).data.weapon).toBe(more[1])
+		t.it("equips a unique item before plain gear that is only as good", function()
+			local p, ctx, uids = setup({ "weapon_masterwork", "bell_blade_epic", "bell_blade_epic", "weapon_astral" })
+			run(p, ctx, "Gear.favorite", { uid = uids[4], on = true })
+			run(p, ctx, "Gear.equip", { unitId = "limitless_frost", uid = uids[4] })
+			local best = run(p, ctx, "Gear.equipBest", { unitId = "yellow_flash" }).data.weapon
+			-- Clearly better numbers win.
+			t.expect(p.gear[best].defId).toBe("weapon_astral")
+			run(p, ctx, "Gear.equip", { unitId = "lightning_avenger", uid = uids[4] })
+			run(p, ctx, "Gear.equipBest", { unitId = "yellow_flash" })
+			t.expect(p.gear[p.roster.yellow_flash.weapon].defId).toBe("bell_blade_epic")
+			-- A second one would do nothing on this team.
+			run(p, ctx, "Gear.equipBest", { unitId = "crimson_crow" })
+			t.expect(p.gear[p.roster.crimson_crow.weapon].defId).toBe("weapon_masterwork")
 		end)
 
-		t.it("salvages set pieces like any other, for the ore of their quality", function()
-			local p, ctx, uids = setup({ "weapon_kite_masterwork", "weapon_masterwork" })
-			local set = run(p, ctx, "Gear.salvage", { uids = { uids[1] } }).data.ore
-			t.expect(run(p, ctx, "Gear.salvage", { uids = { uids[2] } }).data.ore).toBe(set)
+		t.it("turns the pieces of old sets into plain gear", function()
+			local p = Fixtures.profile(Fixtures.ctx())
+			local old: any = Table.clone(p)
+			old.schemaVersion = 1
+			old.gear.a = { defId = "weapon_kite_astral", level = 3, secondary = "CRIT_RATE" }
+			old.gear.b = { defId = "charm_snail_masterwork", level = 0, secondary = "HP" }
+			old.gear.c = { defId = "charm_hp_masterwork", level = 0, secondary = "ATK" }
+			old.commerce.inbox = { { id = "m", reward = { gear = { { defId = "charm_tea_astral" } } } } }
+			old.cosmetics.title_raid_brrr = { source = "EARNED", at = 0 }
+			old.equipped.TITLE = "title_raid_brrr"
+			local new = Profile.upgrade(old, 0)
+			t.expect(new.gear.a.defId).toBe("weapon_astral")
+			t.expect(new.gear.a.level).toBe(3)
+			t.expect(new.gear.b.defId).toBe("charm_def_masterwork")
+			t.expect(new.gear.c.defId).toBe("charm_hp_masterwork")
+			t.expect((new.commerce.inbox[1].reward :: any).gear[1].defId).toBe("charm_hp_astral")
+			t.expect(new.cosmetics.title_raid_brrr).toBe(nil)
+			t.expect((new.equipped :: any).TITLE).toBe(nil)
 		end)
 
 		t.it("upgrades to +10 for exactly 400 ore and 3,500 gold", function()

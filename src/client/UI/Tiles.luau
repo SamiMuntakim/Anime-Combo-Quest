@@ -305,8 +305,17 @@ end
 local TILE = Vector2.new(92, 92)
 Tiles.TILE_SIZE = TILE
 
-local QUALITY_TONE: { [string]: string } =
-	{ COMMON = "quiet", REFINED = "RARE", MASTERWORK = "LEGENDARY", ASTRAL = "MYTHIC" }
+-- Gear wears the colours of unit rarities.
+function Tiles.gearTone(defId: string): string
+	local quality = GearData.byId[defId].quality
+	return if quality == "COMMON" then "quiet" else quality
+end
+
+-- A unique item has an icon of its own; plain gear is a weapon or a charm.
+function Tiles.gearIcon(defId: string): string
+	local def = GearData.byId[defId]
+	return if def.item then string.upper(def.item) else def.slot
+end
 
 -- A square tile: icon, corner text and a strip of words below.
 local function square(name: string, parent: Instance, props: Props.Props, options: { string }, look: any): Tile
@@ -361,29 +370,20 @@ function Tiles.gear(parent: Instance, props: Props.Props): Tile
 		"ready",
 		"onPress",
 	}, {
-		tone = QUALITY_TONE[def.quality],
-		icon = if def.slot == "WEAPON" then "WEAPON" else "CHARM",
+		tone = Tiles.gearTone(props.defId),
+		icon = Tiles.gearIcon(props.defId),
 		text = `{if def.main == "CRIT_RATE" then "CRIT" else def.main} +{level}`,
 	})
-	-- Quality also shows as one to four marks, not only as a colour.
+	-- Quality also shows as one to five marks, not only as a colour.
 	local marks = table.find(GearData.QUALITIES, def.quality) :: number
 	for i = 1, marks do
 		local mark = Instance.new("Frame")
 		mark.Name = "Mark" .. i
-		mark.BackgroundColor3 = Theme.tone(QUALITY_TONE[def.quality]).shine
+		mark.BackgroundColor3 = Theme.tone(Tiles.gearTone(props.defId)).shine
 		mark.BorderSizePixel = 0
 		mark.Position = UDim2.fromOffset(10, 4 + i * 8)
 		mark.Size = UDim2.fromOffset(6, 6)
 		mark.Parent = tile.root
-	end
-	-- Two links: it is one half of a set.
-	if def.set then
-		Icon.new(tile.root, "SET", {
-			Name = "Set",
-			Position = UDim2.fromOffset(20, 8),
-			Size = UDim2.fromOffset(18, 18),
-			ZIndex = 3,
-		})
 	end
 	if props.favorite then
 		Icon.new(tile.root, "HEART", {

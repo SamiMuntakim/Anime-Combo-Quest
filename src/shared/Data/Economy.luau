@@ -71,7 +71,7 @@ local Economy = {
 		{ ore = 80, gold = 900 },
 	},
 	GEAR_MAIL_MAX = 20, -- gear waiting for room in the bag; more turns into ore
-	SALVAGE_ORE = { COMMON = 5, REFINED = 10, MASTERWORK = 20, ASTRAL = 40 },
+	SALVAGE_ORE = { COMMON = 5, RARE = 10, EPIC = 20, LEGENDARY = 40, MYTHIC = 80 },
 	GEAR_SLOTS_FREE = 150,
 	GEAR_SLOTS_PASS = 250,
 

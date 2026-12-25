@@ -5,6 +5,7 @@
 
 local Boons = require("./Boons")
 local Effects = require("./Effects")
+local Items = require("./Items")
 local Log = require("./Log")
 local Query = require("./Query")
 local Triggers = require("./Triggers")
@@ -60,6 +61,9 @@ function Reactions.settle(state: BattleState)
 							Effects.runPassive(state, ally, passive.onAllyDefeated, ally)
 							again = true
 						end
+						if ally.alive and Items.allyFell(state, ally) then
+							again = true
+						end
 					end
 					if #Boons.of(state, side) > 0 then
 						Triggers.run(state, side, "FALL", nil, nil, {})
@@ -74,6 +78,9 @@ function Reactions.settle(state: BattleState)
 						Effects.runPassive(state, unit, hook.effects, state.units[by])
 						again = true
 					end
+				end
+				if Items.hurt(state, unit) then
+					again = true
 				end
 				local phase = nextPhase(unit)
 				while phase do

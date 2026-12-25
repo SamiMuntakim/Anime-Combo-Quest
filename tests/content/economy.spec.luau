@@ -35,9 +35,8 @@ return function(t)
 
 	t.describe("Economy content", function()
 		t.it("gear comes in every quality, and better quality is always stronger", function()
-			for _, quality in Gear.QUALITIES do
-				t.expect(Gear.QUALITY[quality] ~= nil and Upgrades.salvageOre("weapon_" .. string.lower(quality)) > 0)
-					.toBe(true)
+			for id, def in Gear.byId do
+				t.expect(Gear.QUALITY[def.quality] ~= nil and Upgrades.salvageOre(id) > 0).toBe(true)
 			end
 			for _, main in { "ATK", "HP", "DEF" } do
 				local last = 0
@@ -45,9 +44,13 @@ return function(t)
 					local found = nil
 					for _, id in Gear.order do
 						local def = Gear.byId[id]
-						if def.main == main and def.quality == quality then
+						-- (Plain gear stops at Legendary: only unique items are Mythic.)
+						if def.main == main and def.quality == quality and (not def.item or quality == "MYTHIC") then
 							found = def
 						end
+					end
+					if not found then
+						continue
 					end
 					local def = found :: Gear.GearDef
 					t.expect(def.slot).toBe(if main == "ATK" then "WEAPON" else "CHARM")
@@ -148,10 +151,10 @@ return function(t)
 			t.expect(waves <= 200).toBe(true)
 		end)
 
-		t.it("Astral gear comes from chapter 5 on, and waves as hard as that", function()
-			local function astral(reward: any): boolean
+		t.it("Legendary gear comes for sure from chapter 5 on, and waves as hard as that", function()
+			local function legendary(reward: any): boolean
 				for _, item in (reward or {}).gear or {} do
-					if Gear.byId[item.defId].quality == "ASTRAL" then
+					if Gear.byId[item.defId].quality == "LEGENDARY" then
 						return true
 					end
 				end
@@ -161,15 +164,15 @@ return function(t)
 				local found = false
 				for i, stageId in chapter.stages do
 					found = found
-						or astral((StageData.get(stageId) :: any).firstClear)
-						or astral((StageData.get(StageData.hard[id].stages[i]) :: any).firstClear)
+						or legendary((StageData.get(stageId) :: any).firstClear)
+						or legendary((StageData.get(StageData.hard[id].stages[i]) :: any).firstClear)
 				end
 				t.expect(found).toBe(id >= 5)
 			end
 			local first = (StageData.get(StageData.chapters[5].stages[1]) :: any).power
 			for n = 1, 200 do
 				local wave = StageData.wave(n)
-				if astral(wave.reward) or astral(wave.firstClear) then
+				if legendary(wave.reward) or legendary(wave.firstClear) then
 					t.expect(wave.power >= first).toBe(true)
 				end
 			end

@@ -90,6 +90,8 @@ return table.freeze({
 	chase = Tiles.chase,
 	pips = Pips.new,
 	gearTile = Tiles.gear,
+	gearTone = Tiles.gearTone,
+	gearIcon = Tiles.gearIcon,
 	petTile = Tiles.pet,
 	itemTile = Tiles.item,
 	cosmeticTile = Tiles.cosmetic,

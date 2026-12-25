@@ -187,7 +187,7 @@ Chosen by Sami. If another doc disagrees with this section, this section wins.
   - **Highest price for one item:** 1,999 R.
 - [x] **D-05 Duplicates — LOCKED 2026-12-22:** The first 5 duplicates of a unit each give a small stat bonus (starting value +2%, +10% at most). They are a bonus, never needed: all content must be beatable without them, and awakening doesn't use them. After that, extra **Legendary and Mythic** copies can be traded or sold on the auction house. Extra Rare and Epic copies turn into Gold. Details: [CONTRACTS.md](./CONTRACTS.md) §2.1.
 - [x] **D-06 Social Hub Scope for MVP — LOCKED 2026-12-21:** The **whole game is 2D**, Anime Pixel Legends-style. The Hub is a 2D side-view pixel plaza where every player appears as their showcase unit sprite, with Summon Altar, Battle Gate, Shop and Leaderboard stations (also on HUD buttons). No 3D world or avatar. See [CONTRACTS.md](./CONTRACTS.md) §6.
-- [x] **D-07 Gear & Pets — LOCKED 2026-12-22:** 2 gear slots per unit, with fixed stats and fixed upgrades (no random rolls). Pets ship in Update 1.
+- [x] **D-07 Gear & Pets — LOCKED 2026-12-22:** 2 gear slots per unit, with fixed stats and fixed upgrades (no random stat rolls). Changed 2026-12-25: bosses drop unique items by chance, in a random quality ([power systems §5](./01-gameplay/power-systems.md)). Pets ship in Update 1.
 - [x] **D-08 Platform — LOCKED 2026-12-22:** Landscape, phone first, computer supported. Aim for 60 FPS and never drop below 30 on a 4 GB Android phone.
 
 ### 7.1 Anime Pixel Legends price reference

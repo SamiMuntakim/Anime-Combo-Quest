@@ -11,6 +11,7 @@
 
 local Boons = require("./Boons")
 local Effects = require("./Effects")
+local Items = require("./Items")
 local Log = require("./Log")
 local Query = require("./Query")
 local Triggers = require("./Triggers")
@@ -203,6 +204,9 @@ function Chains.resolve(
 		local passive = chaser.passive
 		if passive and passive.onChase and chaser.alive and not isBattleOver() then
 			Effects.runPassive(state, chaser, passive.onChase, chaser)
+		end
+		if chaser.alive and not isBattleOver() then
+			Items.chased(state, chaser, target)
 		end
 		local long = if target.passive then target.passive.onLongChain else nil
 		if long and chases == long.chases and target.alive then

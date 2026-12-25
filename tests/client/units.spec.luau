@@ -119,30 +119,32 @@ return function(t)
 			clean(page)
 		end)
 
-		t.it("names the set a unit wears, or the half that is missing", function()
+		t.it("says what the unique items a unit wears do", function()
 			local page = open({
 				state = "midgame",
 				edit = function(state: any)
 					local p = state.profile
 					local item = next(p.gear)
-					for i, defId in { "weapon_snail_masterwork", "charm_snail_astral" } do
+					for i, defId in { "rusty_hook_epic", "snail_shell_mythic" } do
 						local piece = table.clone(p.gear[item])
 						piece.defId, piece.level, piece.favorite = defId, 0, false
-						p.gear[`set{i}`] = piece
+						p.gear[`item{i}`] = piece
 					end
-					p.roster.yellow_flash.weapon, p.roster.yellow_flash.charm = "set1", "set2"
+					p.roster.yellow_flash.weapon, p.roster.yellow_flash.charm = "item1", "item2"
 				end,
 			}, { unitId = "yellow_flash", tab = "gear" })
-			t.expect(page:has("Snail Shell set: Starts every battle with a Shield worth 10% of its HP.")).toBe(true)
-			clean(page)
-			page:click("Slot_CHARM.TakeOff")
-			page:step(0.5)
-			t.expect(page:has("Add the Snail Shell charm: Starts every battle with a Shield worth 10% of its HP."))
-				.toBe(true)
+			t.expect(
+				page:has(
+					"Rusty Hook: The first enemy it hits in a battle gets Defense Down.\n"
+						.. "Snail Shell: Starts every battle with a Shield worth 10% of its HP."
+				)
+			).toBe(true)
 			clean(page)
 			page:click("Slot_WEAPON.Change")
 			page:step(0.5)
-			t.expect(page:has("Masterwork weapon, Snail Shell set")).toBe(true)
+			t.expect(page:has("Unique Epic weapon")).toBe(true)
+			t.expect(page:has("The first enemy it hits in a battle gets Defense Down. Only one per team works."))
+				.toBe(true)
 			clean(page)
 		end)
 

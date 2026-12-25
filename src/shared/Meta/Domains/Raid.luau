@@ -6,7 +6,9 @@
 local Calendar = require("../Calendar")
 local Codex = require("./Codex")
 local Counters = require("../Counters")
+local Drops = require("../../Data/Drops")
 local Ftue = require("./Ftue")
+local Gear = require("../../Data/Gear")
 local Ledger = require("../Ledger")
 local Moves = require("../../Data/Moves")
 local Pets = require("./Pets")
@@ -35,7 +37,8 @@ export type Mode = {
 export type Lineup = { index: number, name: string, units: { string }, power: number }
 
 -- What a raid pays, part by part.
-export type Payout = { own: Reward, kill: Reward?, weekly: Reward?, gear: Reward?, total: Reward }
+-- `item`: the unique item that drops on top; how good it is, is rolled as it is paid.
+export type Payout = { own: Reward, kill: Reward?, weekly: Reward?, item: string?, total: Reward }
 
 local PAID_KEPT = 12
 
@@ -187,11 +190,8 @@ function Raid.payout(
 			out.weekly = weekly
 			table.insert(parts, weekly)
 		end
-		local drop = Raids.drop(boss, difficulty, Calendar.day(ctx.now))
-		if drop and p.raid.gearDay ~= Calendar.day(ctx.now) then
-			local gear: Reward = { gear = { drop } }
-			out.gear = gear
-			table.insert(parts, gear)
+		if difficulty.odds and p.raid.gearDay ~= Calendar.day(ctx.now) then
+			out.item = boss.item
 		end
 	end
 	out.total = Tasks.merge(parts)
@@ -212,7 +212,7 @@ local function settle(p: Profile, ctx: Ctx, args: any): Result
 	if #raid.paid > PAID_KEPT then
 		table.remove(raid.paid, 1)
 	end
-	Codex.record(p, if boss.helper then { boss.id, boss.helper.id } else { boss.id }, args.won)
+	Codex.record(p, { boss.id }, args.won)
 	local tier = Raids.TIERS[#Raids.TIERS]
 	for _, def in Raids.TIERS do
 		tier = if def.id == args.tier then def else tier
@@ -231,12 +231,15 @@ local function settle(p: Profile, ctx: Ctx, args: any): Result
 		if payout.weekly then
 			raid.gems[difficulty.id] = true
 		end
-		if payout.gear then
+		local total = payout.total
+		if payout.item then
 			raid.gearDay = Calendar.day(ctx.now)
+			local quality = Drops.quality(Drops.ODDS[difficulty.odds :: string], ctx.roll())
+			total = Tasks.merge({ total, { gear = { { defId = Gear.itemId(payout.item, quality) } } } })
 		end
 		data.weekly = payout.weekly ~= nil
-		data.gear = payout.gear ~= nil
-		data.granted = Ledger.grant(p, ctx, payout.total, "raid")
+		data.gear = payout.item ~= nil
+		data.granted = Ledger.grant(p, ctx, total, "raid")
 	end
 	data.left = Raid.rewardsLeft(p, ctx)
 	table.insert(ctx.log, {
@@ -298,7 +301,6 @@ local function begin(p: Profile, ctx: Ctx, args: any): Result
 				manual = { A = true },
 				maxRounds = Raids.ROUNDS,
 				pets = { A = Pets.forBattle(p, ctx) },
-				field = boss.field,
 			},
 			mode = mode,
 		},

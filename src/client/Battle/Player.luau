@@ -557,7 +557,7 @@ end
 function Player.affected(self: Player, beat: Beat): { [string]: { Actor.Actor } }
 	local out: { [string]: { Actor.Actor } } = {}
 	for _, e in beat.after do
-		if e.type == "PASSIVE_TRIGGERED" or e.type == "BOON_TRIGGERED" then
+		if e.type == "PASSIVE_TRIGGERED" or e.type == "ITEM_TRIGGERED" or e.type == "BOON_TRIGGERED" then
 			break
 		end
 		local key = if e.type == "HEAL_APPLIED"
@@ -891,6 +891,8 @@ function Player.handle(self: Player, e: Event)
 		if self.onPassive then
 			self.onPassive(e.unit)
 		end
+	elseif t == "ITEM_TRIGGERED" then
+		self:callout(self.actors[e.unit], Theme.shout(e.name), Color3.fromRGB(150, 225, 255))
 	elseif t == "BOON_TRIGGERED" then
 		-- Many boons answer to every chase; their name now and then is enough.
 		local said = self.boonAt[e.boon]

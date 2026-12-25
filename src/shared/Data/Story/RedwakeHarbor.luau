@@ -86,7 +86,11 @@ return {
 			atk = 0.85,
 			power = 1350,
 			star = { kind = "ROUNDS", value = 8 },
-			firstClear = { resources = { GOLD = 250, UNIT_XP = 125, FREE_GEMS = 100, AWAKEN_MAT = 10 } },
+			drop = "life_ring",
+			firstClear = {
+				resources = { GOLD = 250, UNIT_XP = 125, FREE_GEMS = 100, AWAKEN_MAT = 10 },
+				gear = { { defId = "life_ring_rare" } },
+			},
 			scenes = {
 				before = {
 					{ who = "redwake_headsman", text = "I'm Cinder. One swing. That's all I ever need." },
@@ -201,9 +205,10 @@ return {
 			atk = 1,
 			power = 1850,
 			star = { kind = "CHASES", value = 4 },
+			drop = "rusty_hook",
 			firstClear = {
 				resources = { GOLD = 500, FREE_GEMS = 500, AWAKEN_MAT = 25 },
-				gear = { { defId = "weapon_refined", secondary = "CRIT_RATE" } },
+				gear = { { defId = "rusty_hook_rare" } },
 			},
 			scenes = {
 				music = "tense",

@@ -12,6 +12,7 @@
 | Keep the story that ties the worlds together? | [PRD](./PRD.md) D-01 asked for worlds without an overarching story. See the [story bible](./01-gameplay/story-bible.md). |
 | Launch with 15 units? | PRD D-03 says 12. Jade Empress, Black Wolf and Light Hawk came on top. See [roster](./01-gameplay/roster-and-kits.md). |
 | Is the order in which features open right? | [ux](./build-log/ux.md); the list is `UNLOCKS` in `src/shared/Meta/Domains/Ftue.luau`. |
+| Build the rest of the power systems (Training Camp, Supply Runs, items for chapters 4 to 10)? | Unique items for chapters 1 to 3 and raids are built. Proposal: [power systems](./01-gameplay/power-systems.md). |
 | Should the new modes be on for players from the start? | `TOWN`, `CODEX`, `MARGINS`, `COMBO_TRIALS` and `HERO_STORIES` are live in `src/shared/Meta/Flags.luau`. They sell nothing. Trials and Hero Stories pay some free Gems, the others none. |
 
 ## 2. Test first

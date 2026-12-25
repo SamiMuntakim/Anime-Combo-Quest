@@ -89,6 +89,8 @@ return function(t)
 			t.expect(#granted.gear).toBe(2)
 			t.expect(#reward.gear).toBe(1)
 			t.expect(#Ledger.grant(p, ctx, reward, "check_in").gear).toBe(1)
+			-- Robux never brings unique items.
+			t.expect(#Ledger.grant(p, ctx, { gear = { { defId = "life_ring_rare" } } }, "story").gear).toBe(1)
 		end)
 
 		t.it("keeps gear that doesn't fit in the inbox", function()
@@ -96,7 +98,7 @@ return function(t)
 			local p = Fixtures.profile(ctx)
 			local gear = {}
 			for i = 1, 152 do
-				gear[i] = { defId = "x" }
+				gear[i] = { defId = "weapon_common" }
 			end
 			local granted = Ledger.grant(p, ctx, { gear = gear }, "test")
 			t.expect(Ledger.gearCount(p)).toBe(150)

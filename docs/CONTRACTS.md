@@ -153,6 +153,7 @@ Pure ordered stream emitted by `BattleSim.run(teamA, teamB, seed, options)`:
 - `PHASE_STARTED` (unit, phase, name), `UNIT_REVIVED` (unit, by, hp), `DAMAGE_BLOCKED` (target, attacker, by — the ally that keeps it safe): enemy tricks, see [enemy-toolbox.md](./01-gameplay/enemy-toolbox.md)
 - `FIELD_TRIGGERED` (field, name, targets — its effects follow as normal events, with `field` as their source); `BATTLE_START` carries `field` (id, name, text) if the stage has one
 - `PASSIVE_TRIGGERED` (unit, passiveId, name — its effects follow as normal events)
+- `ITEM_TRIGGERED` (unit, item, name): the effect of a unique item goes off; what it does follows as normal events
 - `BOON_TRIGGERED` (boon, name, unit): a boon of [The Margins](./01-gameplay/margins.md) acts; its effects follow as normal events. Only with `options.boons`.
 - `PET_TRIGGERED` (side, petId, name — once per pet as the battle starts; its effects follow as normal events, with `petA` or `petB` as their source)
 - `FORM_STARTED` (unit, form, name, turns), `FORM_ENDED` (unit, form — just before its `TURN_END`): a unit takes another form and changes back. Stats, HP, statuses and cooldowns carry over; only moves change

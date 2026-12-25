@@ -142,7 +142,7 @@ function Filters.draw(row: Frame, params: { [string]: any }, onChange: () -> ())
 		option("slot", "CHARM", 42, { icon = "CHARM" })
 		for i, quality in GearData.QUALITIES do
 			local name = string.upper(GearData.QUALITY[quality].name)
-			option("quality", quality, ({ 66, 70, 96, 60 })[i], { text = name })
+			option("quality", quality, ({ 62, 44, 44, 78, 58 })[i], { text = name })
 		end
 	end
 end

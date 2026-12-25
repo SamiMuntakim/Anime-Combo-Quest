@@ -219,14 +219,13 @@ function Explain.who(id: string): Who
 		}
 	end
 	local boss = Raids.bosses[id]
-	local def: any = boss or Raids.helpers[id]
 	return {
 		id = id,
-		name = def.name,
-		title = if boss then boss.title else def.passive.name,
-		element = def.element,
-		kit = def.kit,
-		passive = def.passive,
+		name = boss.name,
+		title = boss.title,
+		element = boss.element,
+		kit = boss.kit :: any,
+		passive = boss.passive,
 		stats = nil,
 		raid = boss,
 	}
@@ -371,9 +370,7 @@ local TIPS: { Rule } = {
 		fields = { "protects" },
 		tip = function(who, passive)
 			local ally = nameOf(passive.protects.ally)
-			if ally and Raids.helpers[who.id] then
-				return `Beat {who.name} first. Then {ally} takes every hit in full again.`
-			elseif ally then
+			if ally then
 				return `Use moves that hit everybody: what lands on {ally} hurts {who.name}, too.`
 			end
 			return `Beat {who.name} first, or use moves that hit everybody. Stun, Freeze and Sleep also stop the blocking.`

@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Text = require("../../App/Text")
 
+local Drops = require(ReplicatedStorage.Shared.Data.Drops)
 local GearData = require(ReplicatedStorage.Shared.Data.Gear)
 local Types = require(ReplicatedStorage.Shared.Meta.Types)
 
@@ -45,17 +46,25 @@ function GearText.lines(item: Types.GearInstance, level: number?, secondary: str
 	return { line(def.main, def.main), line(item.secondary, (secondary or item.secondary) :: Types.StatId) }
 end
 
--- What the two pieces of its set do together; nil for gear without a set.
-function GearText.set(defId: string): { name: string, text: string }?
-	local id = GearData.byId[defId].set
-	return if id then { name = GearData.sets[id].name, text = GearData.sets[id].text } else nil
+-- What a unique item does in battle; nil for plain gear.
+function GearText.effect(defId: string): string?
+	local item = GearData.byId[defId].item
+	return if item then GearData.items[item].text else nil
 end
 
--- "Astral weapon", or "Astral weapon, Snail Shell set"
+-- "Legendary weapon", or "Unique Legendary weapon"
 function GearText.kind(defId: string): string
-	local def, set = GearData.byId[defId], GearText.set(defId)
-	local kind = `{GearData.QUALITY[def.quality].name} {string.lower(def.slot)}`
-	return if set then `{kind}, {set.name} set` else kind
+	local def = GearData.byId[defId]
+	return `{if def.item then "Unique " else ""}{GearData.QUALITY[def.quality].name} {string.lower(def.slot)}`
+end
+
+-- "Rare 70%, Epic 24%, Legendary 5.5%, Mythic 0.5%"
+function GearText.odds(odds: Drops.Odds): string
+	local parts = {}
+	for _, entry in odds do
+		table.insert(parts, `{GearData.QUALITY[entry.quality].name} {Text.percent(entry.share)}`)
+	end
+	return table.concat(parts, ", ")
 end
 
 -- "ATK +8%, CRIT +3%"

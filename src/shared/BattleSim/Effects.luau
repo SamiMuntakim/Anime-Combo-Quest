@@ -24,7 +24,6 @@ export type Context = {
 	skipCombo: boolean, -- counters never apply combo states
 	isPassive: boolean, -- triggered effects can't be dodged and never set off onKill
 	chase: number, -- which chase of the chain this is; 0 for everything else
-	isUlt: boolean?,
 	loose: boolean?, -- hits that belong to no move: of passives, phases and the battlefield
 	gentle: boolean?, -- of a pet: hits that wake nobody up
 	-- For boons:
@@ -39,23 +38,25 @@ function Effects.newContext(): Context
 	return { combo = 0, hitBy = {}, multScale = 1, skipCombo = false, isPassive = false, chase = 0 }
 end
 
--- How much more (1 = nothing) a unit's gear set makes of the damage it does now.
-local function setDamage(state: BattleState, attacker: Unit, target: Unit, ctx: Context): number
-	local set = attacker.set
-	if not set then
-		return 1
-	end
-	local bonus = (set.chase or 0) * ctx.chase + (if ctx.isUlt then set.ult or 0 else 0)
-	if set.early and state.round <= set.early.rounds then
-		bonus += set.early.bonus
-	end
-	if set.versus then
-		for _, id in set.versus.statuses do
-			if target.statuses[id] then
-				bonus += set.versus.bonus
-				break
-			end
+-- How much more (1 = nothing) a unit's items make of the damage it does now.
+local function itemDamage(state: BattleState, attacker: Unit, target: Unit): number
+	local bonus = 0
+	for _, item in attacker.items or {} do
+		if item.early and state.round <= item.early.rounds then
+			bonus += item.early.bonus
 		end
+		if item.lowHp and target.hp / target.maxHp < item.lowHp.below then
+			bonus += item.lowHp.bonus
+		end
+	end
+	return 1 + bonus
+end
+
+-- The same for its heals.
+local function itemHealing(caster: Unit): number
+	local bonus = 0
+	for _, item in caster.items or {} do
+		bonus += item.healing or 0
 	end
 	return 1 + bonus
 end
@@ -144,7 +145,13 @@ function Effects.runPassive(state: BattleState, unit: Unit, effects: { Effect },
 	Effects.runEffects(state, unit, passive.id, passive.name, effects, other)
 end
 
--- Runs effects that aren't a move: of a passive, a boss phase or the battlefield.
+-- The same for an item it wears.
+function Effects.runItem(state: BattleState, unit: Unit, item: Types.ItemEffect, effects: { Effect }, other: Unit)
+	Log.emit(state, "ITEM_TRIGGERED", { unit = unit.id, item = item.id, name = item.name })
+	Effects.runEffects(state, unit, item.id, item.name, effects, other)
+end
+
+-- Runs effects that aren't a move: of a passive, an item, a boss phase or the battlefield.
 function Effects.runEffects(state: BattleState, unit: Unit, id: string, name: string, effects: { Effect }, other: Unit)
 	local ctx = Effects.newContext()
 	ctx.skipCombo = true
@@ -387,7 +394,7 @@ function Effects.computeDamage(
 		local steps = math.floor((attacker.maxHp - attacker.hp) / (missing.step * attacker.maxHp) + 1e-9)
 		damage *= 1 + math.min(missing.max, missing.bonus * steps)
 	end
-	damage *= setDamage(state, attacker, target, ctx)
+	damage *= itemDamage(state, attacker, target)
 	damage *= 1 + bonus
 	if target.statuses.BRACE then
 		damage *= 1 - Config.BRACE_MOD
@@ -496,10 +503,10 @@ function Effects.executeMove(
 ): Types.ComboState?
 	local targets = Effects.resolveTargets(state, caster, move, primary)
 	local applied: Types.ComboState? = nil
-	local passive, set = caster.passive, caster.set
-	ctx.isUlt = move.slot == "ULT"
+	local passive = caster.passive
 	ctx.slot, ctx.wanted, ctx.missed = move.slot, nil, nil
 	local kills = 0
+	local struck: Unit? = nil -- the first enemy it hurt that still stands
 	local blocked = false
 	local inflicted: { [Types.StatusId]: boolean } = {} -- landed on enemies
 
@@ -564,6 +571,8 @@ function Effects.executeMove(
 					end
 					if not target.alive then
 						kills += 1
+					elseif target.side ~= caster.side then
+						struck = struck or target
 					end
 				end
 			end
@@ -575,11 +584,8 @@ function Effects.executeMove(
 						elseif effect.scale == "CASTER_MAX_HP" then caster.maxHp
 						else Query.effectiveAtk(caster)
 					local amount = base * (effect.mult or 1)
-					if set then
-						local healing = if op == "HEAL" then set.healing or 0 else 0
-						amount *= 1 + healing + (if ctx.isUlt then set.ult or 0 else 0)
-					end
 					if op == "HEAL" then
+						amount *= itemHealing(caster)
 						if passive and passive.healingPct then
 							amount *= 1 + passive.healingPct
 						end
@@ -692,6 +698,14 @@ function Effects.executeMove(
 	-- Passives that react to the move run once it is over.
 	if ctx.isPassive then
 		return applied
+	end
+	if struck and struck.alive and not caster.itemStruck then
+		for _, item in caster.items or {} do
+			if item.onFirstHit then
+				caster.itemStruck = true
+				Effects.runItem(state, caster, item, item.onFirstHit, struck)
+			end
+		end
 	end
 	for _, target in targets do
 		local theirs = target.passive

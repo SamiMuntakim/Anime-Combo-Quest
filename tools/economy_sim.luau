@@ -83,7 +83,9 @@ local function sustains(unitId: string): boolean
 	return role == "HEALER" or role == "TANK"
 end
 
-local JUNK = { "COMMON", "REFINED" } -- what is salvaged when nobody needs it
+-- Gear worth finishing: Legendary and better.
+local TOP: { [string]: boolean } = { LEGENDARY = true, MYTHIC = true }
+local JUNK = { "COMMON", "RARE" } -- what is salvaged when nobody needs it
 
 type Row = { [string]: number }
 
@@ -281,16 +283,16 @@ local function newPlayer(cohort: Cohort, seed: number): ({ Row }, Row, { Day })
 		end
 	end
 
-	-- An Astral item is weaker at +0 than a finished Masterwork one: this finds one
+	-- A Legendary item is weaker at +0 than a finished Epic one: this finds one
 	-- in the bag that is worth working on until it is worn.
-	local function nextAstral(): string?
+	local function nextLegendary(): string?
 		local missing: { [string]: boolean } = {}
 		local worn: { [string]: boolean } = {}
 		for _, id in team() do
 			for _, uid in gearOf(id) do
 				worn[uid] = true
 				local def = Gear.byId[p.gear[uid].defId]
-				if def.quality ~= "ASTRAL" then
+				if TOP[def.quality] == nil then
 					missing[def.slot] = true
 				end
 			end
@@ -299,7 +301,7 @@ local function newPlayer(cohort: Cohort, seed: number): ({ Row }, Row, { Day })
 		for _, uid in Table.sortedKeys(p.gear) do
 			local item = p.gear[uid]
 			local def = Gear.byId[item.defId]
-			if def.quality == "ASTRAL" and not worn[uid] and missing[def.slot] then
+			if TOP[def.quality] and not worn[uid] and missing[def.slot] then
 				if best == nil or item.level > p.gear[best].level then
 					best = uid
 				end
@@ -330,7 +332,7 @@ local function newPlayer(cohort: Cohort, seed: number): ({ Row }, Row, { Day })
 				end
 			end
 			if lowest and p.gear[lowest].level == Economy.GEAR_MAX_LEVEL then
-				lowest = nextAstral()
+				lowest = nextLegendary()
 			end
 			if not lowest or not run("Gear.upgrade", { uid = lowest }).ok then
 				break
@@ -346,7 +348,7 @@ local function newPlayer(cohort: Cohort, seed: number): ({ Row }, Row, { Day })
 				break
 			end
 		end
-		local levels, plus, astral = cap, Economy.GEAR_MAX_LEVEL, true
+		local levels, plus, legendary = cap, Economy.GEAR_MAX_LEVEL, true
 		local awake = #Economy.AWAKEN
 		for _, id in team() do
 			levels = math.min(levels, p.roster[id].level)
@@ -355,7 +357,7 @@ local function newPlayer(cohort: Cohort, seed: number): ({ Row }, Row, { Day })
 			plus = if #gear < 2 then 0 else plus
 			for _, uid in gear do
 				plus = math.min(plus, p.gear[uid].level)
-				astral = astral and Gear.byId[p.gear[uid].defId].quality == "ASTRAL"
+				legendary = legendary and TOP[Gear.byId[p.gear[uid].defId].quality] == true
 			end
 		end
 		for goal = 30, 80, 10 do
@@ -378,8 +380,8 @@ local function newPlayer(cohort: Cohort, seed: number): ({ Row }, Row, { Day })
 				reached("team gear +" .. goal)
 			end
 		end
-		if astral and plus > 0 then
-			reached("team all Astral")
+		if legendary and plus > 0 then
+			reached("team all Legendary")
 			if plus == Economy.GEAR_MAX_LEVEL then
 				reached("... at +10")
 			end
@@ -859,7 +861,7 @@ for which, cohort in COHORTS do
 	for id in StageData.hard do
 		when(`chapter {id} Hard`)
 	end
-	for _, what in { "LEGENDARY", "MYTHIC", "team gear +5", "team gear +10", "team all Astral", "... at +10" } do
+	for _, what in { "LEGENDARY", "MYTHIC", "team gear +5", "team gear +10", "team all Legendary", "... at +10" } do
 		when(what)
 	end
 	for level = 30, 80, 10 do

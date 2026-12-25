@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local GearText = require("../Units/GearText")
 local Info = require("./Info")
 local Kit = require("../../UI")
 local Router = require("../../App/Router")
@@ -11,7 +12,10 @@ local Store = require("../../App/Store")
 local Text = require("../../App/Text")
 local Unlocks = require("../../App/Unlocks")
 
+local Drops = require(ReplicatedStorage.Shared.Data.Drops)
+local Economy = require(ReplicatedStorage.Shared.Data.Economy)
 local Fighters = require(ReplicatedStorage.Shared.Data.Fighters)
+local Gear = require(ReplicatedStorage.Shared.Data.Gear)
 local Mobs = require(ReplicatedStorage.Shared.Data.Mobs)
 local Query = require(ReplicatedStorage.Shared.BattleSim.Query)
 local Snapshot = require(ReplicatedStorage.Shared.Content.Snapshot)
@@ -83,7 +87,7 @@ local function enemies(parent: Frame, stage: Info.StageDef, team: { string })
 			ZIndex = 0,
 		})
 		Kit.portrait(tile, enemy.unitId, {
-			Position = UDim2.fromOffset(6, 4),
+			Position = UDim2.fromOffset(6, 6),
 			Size = UDim2.fromOffset(58, 58),
 		})
 		Kit.icon(tile, def.element, {
@@ -184,7 +188,7 @@ local function pay(parent: Frame, title: string, reward: any, y: number, taken: 
 	for _, entry in Kit.rewardEntries(reward) do
 		local icon = if entry.kind == "resource"
 			then entry.id
-			elseif entry.kind == "gear" then "WEAPON"
+			elseif entry.kind == "gear" then Kit.gearIcon(entry.id)
 			elseif entry.kind == "unit" then "TEAM"
 			else "GIFT"
 		if not shown[icon] then
@@ -207,6 +211,42 @@ local function pay(parent: Frame, title: string, reward: any, y: number, taken: 
 			fit = true,
 		})
 	end
+end
+
+-- Where the first win's pay was: the boss's own item, how likely it is, and by when it
+-- comes for sure. A tap tells the rest.
+local function dropRow(parent: Frame, stage: Info.StageDef, drop: StageData.Drop)
+	local item = Gear.items[drop.item]
+	local sure = Stages.dropIn(Store.profile, stage.id)
+	local row: Kit.Button
+	row = Kit.button(parent, {
+		Name = "Drop",
+		Position = UDim2.fromOffset(10, 238),
+		Size = UDim2.fromOffset(WIDE - 20, 40),
+		kind = "quiet",
+		onPress = function()
+			Kit.tip(
+				row.root,
+				item.name,
+				`{item.text} If it drops: {GearText.odds(Drops.ODDS[drop.odds])}. `
+					.. `Only your first {Economy.REPEATS_FULL} repeat wins a day can drop it.`
+			)
+		end,
+	})
+	Kit.icon(row.face, string.upper(item.id), {
+		Position = UDim2.fromOffset(6, 6),
+		Size = UDim2.fromOffset(24, 24),
+	})
+	left(row.face, `{item.name} {Text.percent(Drops.CHANCE)}`, 36, 8, 150, Theme.GOLD).Name = "Chance"
+	local by = left(
+		row.face,
+		if sure == 1 then "Next win for sure" else `Sure in {sure} wins`,
+		188,
+		8,
+		WIDE - 20 - 196,
+		Theme.MUTED
+	)
+	by.Name, by.TextXAlignment = "Sure", Enum.TextXAlignment.Right
 end
 
 local function goals(parent: Frame, stage: Info.StageDef)
@@ -416,11 +456,14 @@ function Detail.draw(parent: Frame, stage: Info.StageDef)
 	if stage.field and stage.kind ~= "WAVE" then
 		fieldChip(card, stage.field, if card:FindFirstChild("Opens") then 208 else 200)
 	end
+	local drop = if Info.cleared(stage) then stage.drop else nil
 	local won = Info.cleared(stage) and (stage.kind ~= "WAVE" or stage.index :: number <= p.waves.best)
-	if stage.firstClear then
+	if drop then
+		dropRow(card, stage, drop)
+	elseif stage.firstClear then
 		pay(card, "FIRST WIN", stage.firstClear, 246, won)
 	end
-	pay(card, "EVERY WIN", stage.reward, if stage.firstClear then 274 else 260, false)
+	pay(card, "EVERY WIN", stage.reward, if drop then 278 elseif stage.firstClear then 274 else 260, false)
 	myTeam(card, stage, slots)
 
 	local locked = Detail.locked(stage)

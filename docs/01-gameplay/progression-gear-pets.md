@@ -51,22 +51,10 @@ Five tiers, paid with shards and Gold. Never with duplicates. The last two also 
 
 ### 3.3 Gear System (MVP Basic → Full) *(TBD)*
 - [x] **Slot Count per Unit:** 2 slots (PRD D-07), e.g. Weapon + Charm/Relic.
-- [x] **Quality and stats:** Common, Refined, Masterwork, Astral. Astral is 40% better than Masterwork, costs twice as much to upgrade, and comes from chapter 5 on: story bosses, waves from 110, and the Ultra raid. One main stat (ATK, HP or DEF) and one secondary. The same item always has the same numbers. Each + adds 10% of the item's own bonus, so +10 doubles it.
-- [x] **Sets:** seven, a weapon and a charm each, as Masterwork and Astral. The pieces have the numbers of any other item of their quality; a unit that wears both gets a small fixed bonus. The two may differ in quality. Never needed for the story, and worth at most about 3% power (`lune run tools/set_matrix`; the limit is 6%):
-
-| Set | Both pieces on | From | Win rate, whole team in it |
-|---|---|---|---:|
-| Kite String | Chases hit 8% harder for each link of the chain | Baron Boomerang | +2.4 |
-| Snail Shell | Starts with a Shield, 10% of HP | King Basalt | +5.2 |
-| Tea Time | Heals are 20% bigger | Lady Wildroot | +3.2 |
-| Early Bird | 10% harder in the first 2 rounds | Lord Redmoon | +7.3 |
-| Snow Day | 20% harder against Mark, Freeze, Sleep, Stun, Charm | Grandpa Brrr | +0.8 |
-| Pepper Pot | 12% harder against Burn, Poison | Duke Fairshare | +3.7 |
-| Drum Roll | Ults do 12% more | Lady Lullaby | +5.5 |
-
-  For comparison, 3% more HP and ATK is worth +6.5 and 6% is worth +14.3. Sets come from Extreme and Ultra raids and from every tenth wave from 70 on. In the auction all set pieces of one slot and quality share a shelf.
-- [x] **Upgrading:** +0 to +10, always works, nothing random. +5 costs 100 Ore and 500 Gold in all, +10 costs 400 Ore and 3,500 Gold. A main team (8 items) reaches +5 in the first week, +10 around day 21, and all Astral +10 around day 49. No reforging.
-- [x] **Salvage:** 5, 10, 20 or 40 Ore by quality. Worn, favorite and upgraded items are safe. The bag holds 150, or 400 with the pass.
+- [x] **Quality and stats:** Common, Rare, Epic, Legendary, and Mythic on unique items only. Plain Legendary is 40% better than Epic, costs twice as much to upgrade, and comes from chapter 5 on: story bosses and waves from 110. One main stat (ATK, HP or DEF) and one secondary. The same item always has the same numbers. Each + adds 10% of the item's own bonus, so +10 doubles it.
+- [x] **Unique items:** nine, each with one small effect, dropped by the bosses of chapters 1 to 3 and by raids. List, odds and measured strength: [power systems §5](./power-systems.md). They took the place of gear sets. In the auction all unique items of one slot and quality share a shelf.
+- [x] **Upgrading:** +0 to +10, always works, nothing random. +5 costs 100 Ore and 500 Gold in all, +10 costs 400 Ore and 3,500 Gold. A main team (8 items) reaches +5 in the first week, +10 around day 21, and all Legendary +10 around day 49. No reforging.
+- [x] **Salvage:** 5, 10, 20, 40 or 80 Ore by quality. Worn, favorite and upgraded items are safe. The bag holds 150, or 400 with the pass.
 
 ### 3.4 Pets System *(Update 1, flag `PETS`)*
 Built, not yet run in Studio: `Data/Pets.luau` (the pets), `Meta/Domains/Pets.luau` (rules), `BattleSim/Pets.luau` (battle), `Data/Economy.luau` (prices). Opens after stage 2-8.
@@ -108,7 +96,7 @@ Built, not yet run in Studio: `Data/Pets.luau` (the pets), `Meta/Domains/Pets.lu
 | Story, first clear | 2-5 Dewdrop, 2-7 Ember Chick, 2-10 Button Mouse |
 | Hard Mode boss, first clear | 1-10 Paper Crane, 2-10 Moon Rabbit |
 | Infinite Waves, first clear | 20 Pebble Turtle, 40 Spore Cap, 70 Ink Octopus, 80 Ticket Crab, 90 Umbrella Frog, 100 Loaf Cat, 110 Spark Hedgehog, 130 Candle Fox, 150 Drum Tanuki, 170 Comma Dragon, 200 Sun Lion |
-| Raid, first Extreme win of the week | King Basalt: Chalk Snail. Lady Wildroot: Hug Cactus. Lord Redmoon: Sock Bat. Grandpa Brrr: Popsicle Penguin. Duke Fairshare: Bullseye Owl. Lady Lullaby: Cloud Sheep. Baron Boomerang: Umbrella Frog |
+| Raid, first Extreme win of the week | King Basalt: Chalk Snail. Lady Wildroot: Hug Cactus. Lord Redmoon: Sock Bat. |
 | Achievement "Find different pets" | 6 Lantern Moth, 9 Star Whale |
 | Event shops | One in most events, listed in `Data/Events.luau` |
 | Pet Den | All of them, three a week, all within 16 weeks |

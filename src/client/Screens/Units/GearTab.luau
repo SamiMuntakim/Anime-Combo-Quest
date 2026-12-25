@@ -19,32 +19,27 @@ local Theme = Kit.Theme
 
 local GearTab = {}
 
--- The set the unit wears, or the one it wears half of.
-local function setNote(p: Types.Profile, unit: Types.RosterUnit): { text: string, on: boolean }?
-	local weapon = if unit.weapon then p.gear[unit.weapon] else nil
-	local charm = if unit.charm then p.gear[unit.charm] else nil
-	if weapon and charm and GearData.setOf(weapon.defId, charm.defId) then
-		local set = GearText.set(weapon.defId) :: { name: string, text: string }
-		return { text = `{set.name} set: {set.text}`, on = true }
-	end
-	for _, item in { weapon or false, charm or false } :: { any } do
-		local set = if item then GearText.set(item.defId) else nil
-		if set then
-			local other = if item == weapon then "charm" else "weapon"
-			return { text = `Add the {set.name} {other}: {set.text}`, on = false }
+-- What the unique items it wears do, a line each; nil without any.
+local function effects(worn: { Types.GearInstance }): string?
+	local lines = {}
+	for _, item in worn do
+		local text = GearText.effect(item.defId)
+		if text then
+			table.insert(lines, `{GearData.byId[item.defId].name}: {text}`)
 		end
 	end
-	return nil
+	return if #lines > 0 then table.concat(lines, "\n") else nil
 end
 
 function GearTab.draw(view: Parts.View)
 	local area, unitId, p = view.area, view.unitId, Store.profile
 	area:ClearAllChildren()
 	if not Ftue.unlocked(p, "GEAR") then
-		Parts.closed(area, "GEAR", "Win Stage 1-6 to get your first gear.")
+		Parts.closed(area, "GEAR", "Win Stage 1-6 to wear gear.")
 		return
 	end
 	local unit = p.roster[unitId]
+	local wearing: { Types.GearInstance } = {}
 	for i, slot in { "WEAPON", "CHARM" } do
 		local uid = if slot == "WEAPON" then unit.weapon else unit.charm
 		local item = if uid then p.gear[uid] else nil
@@ -58,6 +53,7 @@ function GearTab.draw(view: Parts.View)
 			Bag.open({ unitId = unitId, slot = slot })
 		end
 		if uid and item then
+			table.insert(wearing, item)
 			Kit.gearTile(card, {
 				defId = item.defId,
 				level = item.level,
@@ -134,26 +130,26 @@ function GearTab.draw(view: Parts.View)
 			table.insert(gains, `+{gain} {stat[2]}`)
 		end
 	end
-	local note = setNote(p, unit)
+	local note = effects(wearing)
 	local total = Kit.panel(area, {
 		Name = "Gains",
 		Position = UDim2.fromOffset(0, 224),
 		Size = UDim2.new(1, 0, 0, if note then 80 else 62),
 	})
 	if note then
-		Kit.body(total, note.text, {
-			Name = "Set",
-			Position = UDim2.fromOffset(16, 32),
-			Size = UDim2.new(1, -32, 0, 42),
+		Kit.body(total, note, {
+			Name = "Effects",
+			Position = UDim2.fromOffset(16, 28),
+			Size = UDim2.new(1, -32, 0, 48),
 			TextSize = Theme.NOTE,
-			TextColor3 = if note.on then Theme.GOLD else Theme.MUTED,
+			TextColor3 = Theme.GOLD,
 			TextYAlignment = Enum.TextYAlignment.Center,
 			fit = true,
 		})
 	end
 	Kit.body(total, if #gains > 0 then `Gear adds {table.concat(gains, ", ")}.` else "No gear on yet.", {
-		Position = UDim2.fromOffset(16, if note then 6 else 0),
-		Size = if note then UDim2.new(1, -32, 0, 26) else UDim2.new(1, -32, 1, 0),
+		Position = UDim2.fromOffset(16, if note then 4 else 0),
+		Size = if note then UDim2.new(1, -32, 0, 24) else UDim2.new(1, -32, 1, 0),
 		TextColor3 = if #gains > 0 then Theme.GOOD else Theme.MUTED,
 		TextYAlignment = Enum.TextYAlignment.Center,
 		fit = true,

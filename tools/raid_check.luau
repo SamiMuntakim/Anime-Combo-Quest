@@ -36,7 +36,7 @@ local function damage(units: { string }, step: number, boss: Raids.BossDef, diff
 	local hp, total = math.floor(max * 0.7), 0
 	for seed = 1, battles do
 		local enemies = Raids.team(boss, difficulty, Moves, hp, max)
-		local options: BattleSim.BattleOptions = { opener = "A", maxRounds = Raids.ROUNDS, field = boss.field }
+		local options: BattleSim.BattleOptions = { opener = "A", maxRounds = Raids.ROUNDS }
 		local state = BattleSim.run(Ladder.team(units, step), enemies, seed * 7919, options)
 		total += math.max(0, hp - state.units.B1.hp) / battles
 	end

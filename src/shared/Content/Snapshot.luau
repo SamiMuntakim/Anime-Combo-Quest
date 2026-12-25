@@ -25,7 +25,7 @@ export type UnitOptions = {
 	awakening: number?, -- 0..5
 	grade: number?, -- 0..5, from duplicates
 	gear: { [MetaTypes.StatId]: number }?, -- summed bonuses (Data/Gear.bonuses)
-	set: Types.SetBonus?, -- of two pieces of one set (Data/Gear.setOf)
+	items: { Types.ItemEffect }?, -- of the unique items it wears (Data/Gear.effect)
 }
 
 function Snapshot.stats(unitId: string, level: number?, opts: UnitOptions?): Types.Stats
@@ -108,7 +108,7 @@ function Snapshot.unit(unitId: string, opts: UnitOptions?): Types.UnitSnapshot
 		stats = Snapshot.stats(unitId, options.level, options),
 		kit = kit,
 		form = form,
-		set = options.set,
+		items = options.items,
 		passive = if awakening >= 1 then Awakening.passive(passive) else passive,
 	}
 end
@@ -191,29 +191,47 @@ local function options(p: Profile, unitId: string, overrides: Overrides?): UnitO
 	local unit = p.roster[unitId]
 	local o: Overrides = overrides or {}
 	local gear: { [MetaTypes.StatId]: number } = {}
-	local worn: { string } = {}
+	local items: { Types.ItemEffect } = {}
 	for _, uid in { o.weapon or (unit and unit.weapon) or "", o.charm or (unit and unit.charm) or "" } do
 		local item = p.gear[uid]
 		if item then
-			table.insert(worn, item.defId)
+			local effect = Gear.effect(item.defId)
+			if effect then
+				table.insert(items, effect)
+			end
 			for stat, amount in Gear.bonuses(item.defId, item.level, item.secondary) do
 				gear[stat] = (gear[stat] or 0) + amount
 			end
 		end
 	end
-	local set = Gear.setOf(worn[1], worn[2])
 	return {
 		level = o.level or (if unit then unit.level else 1),
 		awakening = o.awakening or (if unit then unit.awakening else 0),
 		grade = if unit then unit.grade else 0,
 		gear = gear,
-		set = if set then set.bonus else nil,
+		items = if #items > 0 then items else nil,
 	}
 end
 
 -- A unit the player doesn't own comes back as it would be at level 1.
 function Snapshot.fromProfile(p: Profile, unitId: string, overrides: Overrides?): Types.UnitSnapshot
 	return Snapshot.unit(unitId, options(p, unitId, overrides))
+end
+
+-- One of each unique item works per team: with two of one, the first in the turn order has it.
+function Snapshot.oneOfEach(team: Types.TeamSnapshot): Types.TeamSnapshot
+	local seen: { [string]: boolean } = {}
+	for _, unit in team do
+		local kept = {}
+		for _, item in unit.items or {} do
+			if not seen[item.id] then
+				seen[item.id] = true
+				table.insert(kept, item)
+			end
+		end
+		unit.items = if #kept > 0 then kept else nil
+	end
+	return team
 end
 
 -- Empty slots close up: a battle has no gaps in the turn order.
@@ -224,7 +242,7 @@ function Snapshot.teamFromProfile(p: Profile, slots: { string }): Types.TeamSnap
 			table.insert(team, Snapshot.fromProfile(p, id))
 		end
 	end
-	return team
+	return Snapshot.oneOfEach(team)
 end
 
 ---------------------------------------------------------------------------

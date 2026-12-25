@@ -220,7 +220,7 @@ pass(
 	"BOOST",
 	"2x Drops",
 	"CHEST",
-	"Twice the gear and Forge Ore from every battle you win. It doesn't change summons."
+	"Twice the plain gear and Forge Ore from every battle you win. It doesn't change unique items or summons."
 )
 pass(
 	"PASS_SPEED_3X",

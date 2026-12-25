@@ -18,7 +18,7 @@ type Profile = Types.Profile
 
 local ProfileModule = {}
 
-ProfileModule.SCHEMA_VERSION = 1
+ProfileModule.SCHEMA_VERSION = 2
 
 -- The free starter team (PRD D-03), handed over by the prologue and never by a
 -- "lucky" scripted pull. In the order that opens with the longest chain.
@@ -51,7 +51,7 @@ function ProfileModule.new(now: number): Profile
 			},
 			showcase = "",
 		},
-		story = { stars = {}, chests = {}, scene = 0 },
+		story = { stars = {}, chests = {}, scene = 0, dry = {} },
 		waves = { best = 0, checkpoint = 0, run = 0, revives = 0, lost = 0, tries = 0, claimed = {} },
 		pity = {},
 		counters = {
@@ -105,6 +105,40 @@ end
 -- MIGRATIONS[n] turns a version n profile into version n + 1. Never edit one
 -- that has shipped.
 local MIGRATIONS: { [number]: (data: any) -> () } = {}
+
+-- Gear sets are gone: a piece becomes plain gear with the same numbers, wherever it is
+-- (bag, inbox, auction). So are four raid bosses and the titles for beating them.
+MIGRATIONS[1] = function(data: any)
+	local CHARMS = { kite = "hp", snail = "def", tea = "hp", bird = "hp", snow = "hp", pepper = "def", drum = "def" }
+	local function plain(id: string): string
+		local slot, set, quality = string.match(id, "^(%a+)_(%a+)_(%a+)$")
+		if not set or not CHARMS[set] or (quality ~= "masterwork" and quality ~= "astral") then
+			return id
+		end
+		return if slot == "weapon" then `weapon_{quality}` else `charm_{CHARMS[set]}_{quality}`
+	end
+	local function walk(node: any)
+		for key, value in node do
+			if type(value) == "table" then
+				walk(value)
+			elseif type(value) == "string" then
+				node[key] = plain(value)
+			end
+		end
+	end
+	walk(data)
+	for _, boss in { "brrr", "fairshare", "lullaby", "boomerang" } do
+		local title = `title_raid_{boss}`
+		if data.cosmetics then
+			data.cosmetics[title] = nil
+		end
+		for slot, worn in data.equipped or {} do
+			if worn == title then
+				data.equipped[slot] = nil
+			end
+		end
+	end
+end
 
 local function fill(data: any, defaults: any)
 	for key, value in defaults do

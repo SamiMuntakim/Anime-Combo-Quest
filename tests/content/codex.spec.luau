@@ -18,9 +18,6 @@ local function everybody(): { string }
 	for id in Raids.bosses do
 		table.insert(out, id)
 	end
-	for id in Raids.helpers do
-		table.insert(out, id)
-	end
 	return out
 end
 

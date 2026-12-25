@@ -66,7 +66,7 @@ local function momentOf(e: any): string?
 		return `phase:{e.name}`
 	elseif e.type == "FIELD_TRIGGERED" then
 		return `field:{e.name}`
-	elseif e.type == "PASSIVE_TRIGGERED" then
+	elseif e.type == "PASSIVE_TRIGGERED" or e.type == "ITEM_TRIGGERED" then
 		return if string.sub(e.unit, 1, 1) == "B" then `passive:{e.name}` else nil
 	end
 	return `event:{e.type}`

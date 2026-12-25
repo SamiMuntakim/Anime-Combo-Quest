@@ -31,26 +31,26 @@ local Auction = {
 
 	-- Rough worth in Gold. A free player earns about 4,000 a day.
 	COPY_WORTH = { LEGENDARY = 10000, MYTHIC = 40000 } :: { [string]: number },
-	GEAR_WORTH = { COMMON = 150, REFINED = 500, MASTERWORK = 1500, ASTRAL = 5000 } :: { [string]: number },
+	GEAR_WORTH = { COMMON = 150, RARE = 500, EPIC = 1500, LEGENDARY = 5000, MYTHIC = 20000 } :: { [string]: number },
 	ORE_WORTH = 5, -- for each ore in an upgrade; Gold counts in full
 
 	-- The price range, in percent of that worth.
 	FLOOR = 50,
 	CEILING = 300,
 
-	SET_SHELF = "set_",
+	ITEM_SHELF = "item_",
 
 	SALES_KEPT = 20, -- recent sales the suggested price comes from
 	SALES_NEEDED = 3, -- with fewer, it is just the worth
 }
 
--- What sells alike: every copy of one unit, every item of one kind. Set pieces of one
+-- What sells alike: every copy of one unit, every item of one kind. Unique items of one
 -- slot and quality share a shelf: looking at all gear reads every shelf, and those reads
 -- are rationed.
 function Auction.shelf(item: Goods): string
 	local gear = if item.kind == "GEAR" then Gear.byId[item.id] else nil
-	if gear and gear.set then
-		return `GEAR:{Auction.SET_SHELF}{gear.slot}_{gear.quality}`
+	if gear and gear.item then
+		return `GEAR:{Auction.ITEM_SHELF}{gear.slot}_{gear.quality}`
 	end
 	return `{item.kind}:{item.id}`
 end

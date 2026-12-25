@@ -4,6 +4,7 @@
 -- each other, so stacking them stays predictable.
 
 local Economy = require("../Data/Economy")
+local Gear = require("../Data/Gear")
 local Types = require("./Types")
 
 type Profile = Types.Profile
@@ -72,8 +73,13 @@ function Boosts.passes(p: Profile, ctx: Ctx, reward: Types.Reward, source: strin
 	if BATTLES[source] and owned(ctx, "PASS_DOUBLE_DROPS") then
 		bonus.GEAR_ORE = resources.GEAR_ORE or 0
 		if gear then
-			gear = table.clone(gear)
-			table.move(gear, 1, #gear, #gear + 1)
+			local more = {}
+			for _, item in gear do
+				if not Gear.byId[item.defId].item then -- Robux never brings unique items
+					table.insert(more, item)
+				end
+			end
+			gear = table.move(more, 1, #more, #gear + 1, table.clone(gear))
 		end
 	end
 	local out = table.clone(reward)

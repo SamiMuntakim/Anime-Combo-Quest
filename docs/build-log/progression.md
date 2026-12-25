@@ -1,5 +1,7 @@
 # Progression for ten chapters
 
+> **Changed 2026-12-25:** Refined, Masterwork and Astral are now called Rare, Epic and Legendary. The item ids stayed. See [power systems §5](../01-gameplay/power-systems.md).
+
 > **Date:** 2026-12-22 · **State:** built headlessly, looked at in desktop renders, never run in Studio · **Design doc:** [progression-gear-pets.md](../01-gameplay/progression-gear-pets.md), [currency-and-sinks.md](../04-economy-and-liveops/currency-and-sinks.md)
 >
 > **Replaced since:** late level costs start at level 22, awakening costs 25/100/250/350/450 Shards, and the stages have other `hp` and `atk`. The days, Gold and levels measured below are from before that; the same goes for the level cap (every chapter gives 5 now) and the level for awakening 4 and 5 (now 40 and 50). The current numbers are in [pacing](./pacing.md).

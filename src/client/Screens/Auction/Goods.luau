@@ -24,11 +24,8 @@ local Theme = Kit.Theme
 
 local Goods = {}
 
-local QUALITY_TONE: { [string]: string } =
-	{ COMMON = "quiet", REFINED = "RARE", MASTERWORK = "LEGENDARY", ASTRAL = "MYTHIC" }
-
 function Goods.tone(item: Item): string
-	return if item.kind == "COPY" then Units.byId[item.id].rarity else QUALITY_TONE[GearData.byId[item.id].quality]
+	return if item.kind == "COPY" then Units.byId[item.id].rarity else Kit.gearTone(item.id)
 end
 
 -- "Yellow Flash" or "Storm Edge +3"
@@ -37,7 +34,7 @@ function Goods.name(item: Item): string
 	return Auction.itemName(item) .. (if level > 0 then ` +{level}` else "")
 end
 
--- "Legendary unit copy", "Refined weapon" or "Astral weapon, Snail Shell set"
+-- "Legendary unit copy", "Rare weapon" or "Unique Legendary weapon"
 function Goods.kind(item: Item): string
 	if item.kind == "COPY" then
 		local rarity = Units.byId[item.id].rarity
@@ -70,7 +67,7 @@ function Goods.picture(parent: Instance, item: Item, size: number, props: { [str
 	if item.kind == "COPY" then
 		return Kit.portrait(parent, item.id, props)
 	end
-	return Kit.icon(parent, GearData.byId[item.id].slot, props)
+	return Kit.icon(parent, Kit.gearIcon(item.id), props)
 end
 
 -- A 92×92 tile. Options: selected, onPress.
@@ -199,9 +196,9 @@ function Goods.meaning(p: Types.Profile, item: Item): Meaning
 			good = true,
 		}
 	end
-	local set = GearText.set(item.id)
-	if set then
-		return { icon = "TEAM", title = "PART OF A SET", text = `Both {set.name} pieces: {set.text}`, good = false }
+	local effect = GearText.effect(item.id)
+	if effect then
+		return { icon = "TEAM", title = "UNIQUE ITEM", text = effect, good = false }
 	end
 	return { icon = "TEAM", title = "NO UPGRADE", text = "Your team already wears better gear.", good = false }
 end

@@ -11,7 +11,7 @@ export type Fighter = { id: string, name: string, element: Types.Element }
 local Fighters = {}
 
 function Fighters.get(id: string): Fighter
-	local def: any = Units.byId[id] or Mobs.byId[id] or Raids.bosses[id] or Raids.helpers[id]
+	local def: any = Units.byId[id] or Mobs.byId[id] or Raids.bosses[id]
 	assert(def, `nobody is called {id}`)
 	return def
 end

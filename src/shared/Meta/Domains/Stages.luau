@@ -7,9 +7,11 @@
 local Boosts = require("../Boosts")
 local Codex = require("./Codex")
 local Counters = require("../Counters")
+local Drops = require("../../Data/Drops")
 local Economy = require("../../Data/Economy")
 local Errands = require("../Errands")
 local Events = require("./Events")
+local Gear = require("../../Data/Gear")
 local Ledger = require("../Ledger")
 local Pets = require("./Pets")
 local Snapshot = require("../../Content/Snapshot")
@@ -228,6 +230,25 @@ local function shareOf(reward: Types.Reward, share: number): Types.Reward
 	return { resources = resources, eventTokens = math.floor((reward.eventTokens or 0) * share) }
 end
 
+-- Wins left until a boss drops its item for sure, the next one included.
+function Stages.dropIn(p: Profile, stageId: string): number
+	return math.max(1, Drops.SURE - (p.story.dry[stageId] or 0))
+end
+
+-- What a boss drops for winning again, if it is lucky. The first win has its own item, and
+-- late repeats have none, so all day long isn't better than an evening.
+local function dropOf(p: Profile, ctx: Ctx, stage: StageDef, first: boolean, share: number): Types.Reward?
+	local drop = stage.drop
+	if not drop or first or share < 1 then
+		return nil
+	elseif Stages.dropIn(p, stage.id) > 1 and ctx.roll() >= Drops.CHANCE then
+		p.story.dry[stage.id] = (p.story.dry[stage.id] or 0) + 1
+		return nil
+	end
+	p.story.dry[stage.id] = nil
+	return { gear = { { defId = Gear.itemId(drop.item, Drops.quality(Drops.ODDS[drop.odds], ctx.roll())) } } }
+end
+
 -- Pays every win, plus the first-clear bonus once. Boosts apply to the win's own
 -- XP only, and not to a late repeat: that would waste a helper.
 local function pay(p: Profile, ctx: Ctx, stage: StageDef, first: boolean, share: number): any
@@ -237,7 +258,13 @@ local function pay(p: Profile, ctx: Ctx, stage: StageDef, first: boolean, share:
 		)
 		return Ledger.grant(p, ctx, reward, SOURCE[stage.kind]), 0
 	end
-	local reward = Tasks.merge({ stage.reward, if first then stage.firstClear :: Types.Reward else nil } :: any)
+	local parts: { Types.Reward } = { stage.reward }
+	for _, more in { (first and stage.firstClear) or false, dropOf(p, ctx, stage, first, share) or false } :: { any } do
+		if more then
+			table.insert(parts, more)
+		end
+	end
+	local reward = Tasks.merge(parts)
 	local resources = reward.resources :: { [string]: number }
 	local base = (stage.reward.resources :: { [string]: number }).UNIT_XP
 	local total, bonus = Boosts.xp(p, ctx, base)

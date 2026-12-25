@@ -89,7 +89,7 @@ Opens after Stage 1-10. A wave is worked out from its number, so there is no las
 | Level 14 | 10 |
 | Level 22 | 23 |
 | Level 30 | 41 |
-| Level 30, all awakenings, masterwork gear | 55 (best 61) |
+| Level 30, all awakenings, Epic gear | 55 (best 61) |
 
 A checkpoint and a better team go further. A free player who plays every day is at about wave 75 after a month (`tools/economy_sim`).
 
@@ -130,10 +130,6 @@ Flag `RAIDS`, off live; opens after Stage 3-8 (opening an Ultra raid: 8-5, joini
 | King Basalt (Fire) | Grows a shell every other turn | A chain of 3 or more chases breaks it |
 | Lady Wildroot (Wind) | Heals every time she acts | Burn or Poison stops the healing |
 | Lord Redmoon (Dark) | Attack doubles from round 5 | Early damage, or a sturdy team |
-| Grandpa Brrr (Water) | His snowballs Mark; every second turn he sneezes, and whoever has a Mark freezes | Cleanse the Marks, or Silence him |
-| Duke Fairshare (Light) | One move can take only so much HP | Many small hits: chains, Burn, Poison |
-| Lady Lullaby (Dark) | Her backup singer Harmony takes 60% of her damage and sings heroes to sleep | Beat Harmony first |
-| Baron Boomerang (Wind) | Everyone may chase twice a round, but a chain of 3 or more comes back at the last chaser. New throws at 60% and 30% HP | Let a sturdy hero chase last |
 
 - **Rewards:** 3 raids a day pay (UTC, not saved up); after that you can still help. Nothing about raids is sold.
 
@@ -143,9 +139,9 @@ Flag `RAIDS`, off live; opens after Stage 3-8 (opening an Ultra raid: 8-5, joini
 | Taking part: Gold / Forge Ore / Awakening Shards | 200 / 12 / 2 | 300 / 16 / 3 | 400 / 24 / 4 | 550 / 36 / 5 |
 | Boss down, on top | 150 / 8 / 1 | 200 / 14 / 2 | 300 / 16 / 3 | 400 / 24 / 4 |
 | First win of the week | 20 Gems | 30 Gems | 50 Gems | 60 Ore, 20 Shards |
-| Also | | Title "Giant Toppler" | Molten Crown frame; the first win of the day pays a Masterwork piece of the boss's set, the first win of the week its pet | The same piece as Astral; the first win of the week pays the boss's title |
+| Also | | Title "Giant Toppler" | Molten Crown frame; the first win of the day pays the boss's unique item, Epic or better, the first win of the week its pet | The same item with better odds; the first win of the week pays the boss's title |
 
-- **Sets and pets:** each boss carries one gear set and one pet ([progression §3.3 and §3.4](./progression-gear-pets.md)). The weapon drops on even UTC days, the charm on odd ones.
+- **Item and pet:** each boss has one unique item ([power systems §5](./power-systems.md), with the odds) and one pet ([progression §3.4](./progression-gear-pets.md)).
 - **Shares:** the reward for taking part is paid in full from 80% of an equal part of the damage, 85% of it from 40%, and 70% for anyone who fought. The reward for the boss is the same for everyone.
 - **Nothing is lost:** a battle cut off by a crash goes on from its first turn. Someone who left is paid by a message in their save. A raid uses up a daily reward only when it pays, so if the server closes in the middle, it never happened and pays nothing. Paying is one action keyed by the raid's id.
 - **Balance:** share of a four-player boss that four month-one players (level 25 to 30, no duplicates) deal on Auto with two teams each: Normal 224 to 271%, Hard 133 to 168%, Extreme 63 to 102%. Month-three players reach 127 to 151% on Extreme. On Ultra four chapter-nine players with three teams reach 83 to 114%.

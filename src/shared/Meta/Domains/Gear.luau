@@ -71,34 +71,45 @@ local function unequip(p: Profile, _ctx: Ctx, args: any): Result
 	return { ok = true, data = {} }
 end
 
--- What equipBest thinks a set is worth: about as much as its bonus really is, which the
--- power number doesn't show.
-local SET_WORTH = 1.015
+-- What equipBest thinks a unique item's effect is worth: about as much as it really is,
+-- which the power number doesn't show.
+local ITEM_WORTH = 1.015
 
--- The strongest free item for each slot, and the strongest of each set.
-local function candidates(p: Profile, unitId: string, slot: string, wearers: { [string]: string }): { string }
-	local best: { [string]: { uid: string, power: number } } = {}
-	local current = worn(p.roster[unitId], slot)
-	for _, uid in Table.sortedKeys(p.gear) do
-		local def = GearData.byId[p.gear[uid].defId]
-		if def.slot == slot and (wearers[uid] == nil or wearers[uid] == unitId) then
-			local power = Snapshot.unitPower(p, unitId, if slot == "WEAPON" then { weapon = uid } else { charm = uid })
-			for _, key in { "", def.set or "" } do
-				-- What it wears already wins a draw.
-				local known = best[key]
-				if not known or power > known.power or (power == known.power and uid == current) then
-					best[key] = { uid = uid, power = power }
-				end
+-- Unique items that somebody else on the active team wears: a second one does nothing.
+local function taken(p: Profile, unitId: string): { [string]: boolean }
+	local out: { [string]: boolean } = {}
+	local slots = p.teams.presets[p.teams.active].slots
+	for _, id in if table.find(slots, unitId) then slots else {} do
+		local unit = p.roster[id]
+		for _, uid in if unit and id ~= unitId then { unit.weapon or "", unit.charm or "" } else {} do
+			local item = p.gear[uid] and GearData.byId[p.gear[uid].defId].item
+			if item then
+				out[item] = true
 			end
 		end
 	end
-	local out: { string } = {}
-	for _, key in Table.sortedKeys(best) do
-		if not table.find(out, best[key].uid) then
-			table.insert(out, best[key].uid)
+	return out
+end
+
+-- The best free item for a slot, next to what the unit wears in the other one.
+local function best(p: Profile, unitId: string, slot: string, wearers: { [string]: string }): string?
+	local current = worn(p.roster[unitId], slot)
+	local useless = taken(p, unitId)
+	local pick: string?, most = nil, 0
+	for _, uid in Table.sortedKeys(p.gear) do
+		local def = GearData.byId[p.gear[uid].defId]
+		if def.slot == slot and (wearers[uid] == nil or wearers[uid] == unitId) then
+			local worth = Snapshot.unitPower(p, unitId, if slot == "WEAPON" then { weapon = uid } else { charm = uid })
+			if def.item and not useless[def.item] then
+				worth *= ITEM_WORTH
+			end
+			-- What it wears already wins a draw.
+			if worth > most or (worth == most and uid == current) then
+				pick, most = uid, worth
+			end
 		end
 	end
-	return out
+	return pick
 end
 
 -- The items that would make the unit the strongest, without taking anything another unit
@@ -110,30 +121,15 @@ local function equipBest(p: Profile, _ctx: Ctx, args: any): Result
 		return { ok = false, err = "UNIT_NOT_OWNED" }
 	end
 	local wearers = Gear.wearers(p)
-	local before = { unit.weapon, unit.charm }
-	local weapons: { string } = candidates(p, unitId, "WEAPON", wearers)
-	local charms: { string } = candidates(p, unitId, "CHARM", wearers)
-	local most = -1
-	for _, weapon: string in if #weapons > 0 then weapons else { "" } do
-		for _, charm: string in if #charms > 0 then charms else { "" } do
-			local worth = Snapshot.unitPower(p, unitId, { weapon = weapon, charm = charm })
-			if weapon ~= "" and charm ~= "" and GearData.setOf(p.gear[weapon].defId, p.gear[charm].defId) then
-				worth *= SET_WORTH
-			end
-			local same = weapon == (before[1] or "") and charm == (before[2] or "")
-			if worth > most or (worth == most and same) then
-				most = worth
-				unit.weapon = if weapon ~= "" then weapon else nil
-				unit.charm = if charm ~= "" then charm else nil
-			end
-		end
-	end
+	local before = { weapon = unit.weapon, charm = unit.charm }
+	unit.weapon = best(p, unitId, "WEAPON", wearers)
+	unit.charm = best(p, unitId, "CHARM", wearers)
 	return {
 		ok = true,
 		data = {
 			weapon = unit.weapon,
 			charm = unit.charm,
-			changed = unit.weapon ~= before[1] or unit.charm ~= before[2],
+			changed = unit.weapon ~= before.weapon or unit.charm ~= before.charm,
 		},
 	}
 end

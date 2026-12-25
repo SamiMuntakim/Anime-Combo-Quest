@@ -48,7 +48,7 @@ function People.hint(id: string): string
 	if entry.world == Data.RAIDS then
 		for weeks = 0, #Raids.ROTATION - 1 do
 			local boss = Raids.boss(Store.now(), weeks)
-			if boss.id == id or (boss.helper and boss.helper.id == id) then
+			if boss.id == id then
 				return if weeks == 0
 					then "It's the raid boss of this week!"
 					else `Comes to the raids in {Text.plural(weeks, "week")}.`

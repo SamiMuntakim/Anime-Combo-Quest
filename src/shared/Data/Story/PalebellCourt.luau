@@ -112,9 +112,10 @@ return {
 			atk = 2,
 			power = 4050,
 			star = { kind = "ROUNDS", value = 3 },
+			drop = "last_bell",
 			firstClear = {
 				resources = { GOLD = 1000, FREE_GEMS = 50, AWAKEN_MAT = 20 },
-				gear = { { defId = "charm_hp_masterwork", secondary = "DEF" } },
+				gear = { { defId = "last_bell_epic" } },
 			},
 			scenes = {
 				before = {
@@ -259,9 +260,10 @@ return {
 			atk = 1.51,
 			power = 5150,
 			star = { kind = "CHASES", value = 4 },
+			drop = "bell_blade",
 			firstClear = {
 				resources = { GOLD = 1700, FREE_GEMS = 100, AWAKEN_MAT = 30 },
-				gear = { { defId = "weapon_masterwork", secondary = "CRIT_RATE" } },
+				gear = { { defId = "bell_blade_epic" } },
 			},
 			scenes = {
 				music = "tense",
@@ -334,7 +336,6 @@ return {
 				atk = 2.21,
 				power = 5500,
 				star = { kind = "ROUNDS", value = 3 },
-				gear = { { defId = "weapon_snow_masterwork", secondary = "CRIT_RATE" } },
 			},
 			{ level = 44, hp = 1.02, atk = 1.94, power = 5550, star = { kind = "ROUNDS", value = 3 } },
 			{ level = 44, hp = 0.66, atk = 3.15, power = 5600, star = { kind = "ROUNDS", value = 3 } },
@@ -346,7 +347,6 @@ return {
 				atk = 1.29,
 				power = 5800,
 				star = { kind = "ROUNDS", value = 5 },
-				gear = { { defId = "charm_snow_masterwork", secondary = "DEF" } },
 			},
 		},
 		first = { GOLD = 550, UNIT_XP = 250, GEAR_ORE = 20, AWAKEN_MAT = 10 },

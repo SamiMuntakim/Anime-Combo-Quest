@@ -85,10 +85,9 @@ local function rewards(): { { where: string, reward: any } }
 		add(`raid {difficulty.id} week`, difficulty.weekly)
 	end
 	for _, boss in Raids.ROTATION do
-		for _, difficulty in Raids.DIFFICULTIES do
-			for day = 0, 1 do -- its set's weapon, and its charm
-				add(`raid {boss.id}`, { gear = { Raids.drop(boss, difficulty, day) } })
-			end
+		for _, quality in Gear.ITEM_QUALITIES do
+			local defId = Gear.itemId(boss.item, quality)
+			add(`raid {boss.id}`, { gear = { { defId = defId, secondary = Gear.secondary(defId) } } })
 		end
 	end
 	for _, boss in Raids.ROTATION do
@@ -134,7 +133,10 @@ return function(t)
 				end
 				for _, item in reward.gear or {} do
 					assert(Gear.byId[item.defId], `{entry.where}: gear {item.defId}`)
-					assert(table.find(Gear.legalSecondaries(item.defId), item.secondary), `{entry.where}: secondary`)
+					assert(
+						table.find(Gear.legalSecondaries(item.defId), item.secondary or Gear.secondary(item.defId)),
+						`{entry.where}: secondary`
+					)
 				end
 			end
 		end)

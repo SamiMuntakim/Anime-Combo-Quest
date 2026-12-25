@@ -40,6 +40,9 @@ export type Enemy = {
 -- What the third star asks for.
 export type StarGoal = { kind: "COMBO" | "CHASES" | "ROUNDS", value: number, text: string }
 
+-- How often is in Data/Drops; `odds` names how good it is there.
+export type Drop = { item: string, odds: string }
+
 export type Modifier = {
 	id: string,
 	name: string,
@@ -63,6 +66,7 @@ export type StageDef = {
 	reward: Reward, -- every win
 	firstClear: Reward?, -- on top of `reward`, once
 	boss: boolean,
+	drop: Drop?, -- a story boss's unique item, for winning again
 	chapter: number?,
 	world: number?, -- the chapter whose place, crew and song a deep wave has
 	index: number?, -- stage in the chapter, or wave number
@@ -153,6 +157,7 @@ for id, world in WORLDS do
 			reward = { resources = world.repeats },
 			firstClear = stage.firstClear,
 			boss = stage.boss ~= nil,
+			drop = if stage.drop then { item = stage.drop, odds = "STORY" } else nil,
 			chapter = id,
 			index = i,
 			star = goal(stage.star),
@@ -170,10 +175,11 @@ for id, world in WORLDS do
 		again.enemies = lineup(stage, row)
 		again.power = row.power
 		again.reward = { resources = world.hard.repeats }
+		again.drop = if stage.drop then { item = stage.drop, odds = "HARD" } else nil
 		again.firstClear = {
 			resources = if stage.boss then world.hard.boss else world.hard.first,
 			pets = (row :: any).pets,
-			gear = (row :: any).gear,
+			gear = if stage.drop then { { defId = Gear.itemId(stage.drop, "EPIC") } } else (row :: any).gear,
 		} :: any
 		again.star = goal(row.star)
 		again.modifier = MODIFIERS[(i - 1) % #MODIFIERS + 1]
@@ -346,7 +352,7 @@ local DEEP_FIELDS: { [number]: BattleTypes.FieldDef } = {
 local LONG_ROAD = WaveCrews.FIRST - 1 -- waves up to here are what a player's first month looks like
 local GEM_WAVES = 25 -- a first clear pays gems once every this many waves
 local WAVE_GEMS = 50
-local ASTRAL_WAVE = 110 -- as strong as chapter 7
+local LEGENDARY_WAVE = 110 -- as strong as chapter 7
 local PRIZE_TENS = 14 -- the prizes of the tens grow up to wave 200
 -- First clears that bring a pet (Data/Pets).
 local WAVE_PETS: { [number]: { string } } = {
@@ -370,17 +376,11 @@ local function waveGear(n: number, quality: number): any
 	return { defId = `{pick.item}_{names[math.min(quality, #names)]}`, secondary = pick.secondary }
 end
 
--- Every tenth deep wave has a piece of a set: the weapon, then the charm, then the
--- next set. Wave 200 has the last one.
-local function setGear(n: number): any
+-- Every tenth deep wave has a unique item, once: another way to them than their homes.
+local function uniqueGear(n: number): any
 	local tens = (n - LONG_ROAD) // Economy.WAVE_CHECKPOINT_EVERY - 1
-	local set = Gear.setOrder[tens // 2 % #Gear.setOrder + 1]
-	local weapon = tens % 2 == 0
-	local quality = if n < ASTRAL_WAVE then "masterwork" else "astral"
-	return {
-		defId = Gear.setPiece(set, if weapon then "weapon" else "charm", quality),
-		secondary = if weapon then Gear.sets[set].secondary.weapon else Gear.sets[set].secondary.charm,
-	}
+	local item = Gear.itemOrder[tens % #Gear.itemOrder + 1]
+	return { defId = Gear.itemId(item, if n < LEGENDARY_WAVE then "EPIC" else "LEGENDARY") }
 end
 
 local function deepEnemies(n: number, level: number): ({ Enemy }, number)
@@ -445,7 +445,7 @@ function Stages.wave(n: number): StageDef
 			AWAKEN_MAT = if boss then Economy.WAVE_BOSS_SHARDS else nil,
 		} :: any,
 	}
-	local quality = if n < 25 then 1 elseif n < 50 then 2 elseif n < ASTRAL_WAVE then 3 else 4
+	local quality = if n < 25 then 1 elseif n < 50 then 2 elseif n < LEGENDARY_WAVE then 3 else 4
 	if boss then
 		reward.gear = { waveGear(n, quality) }
 	end
@@ -476,7 +476,7 @@ function Stages.wave(n: number): StageDef
 				resources = first,
 				gear = if not checkpoint
 					then nil
-					elseif deep then { setGear(n) }
+					elseif deep then { uniqueGear(n) }
 					else { waveGear(n, if n < 50 then quality + 1 else quality) },
 				pets = WAVE_PETS[n],
 				cosmetics = WAVE_TITLES[n],

@@ -24,14 +24,8 @@ end
 -- What comes on top of the numbers: { icon, text } for each.
 function Pay.extras(payout: Raid.Payout): { { icon: string, text: string } }
 	local out = {}
-	for _, item in payout.total.gear or {} do
-		local def = Gear.byId[item.defId]
-		-- A set's name is enough beside its better kind: the cards are narrow.
-		local set, quality = if def.set then Gear.sets[def.set].name else "gear", Gear.QUALITY[def.quality].name
-		table.insert(
-			out,
-			{ icon = def.slot, text = if def.set and def.quality == "MASTERWORK" then set else `{quality} {set}` }
-		)
+	if payout.item then
+		table.insert(out, { icon = string.upper(payout.item), text = Gear.items[payout.item].name })
 	end
 	for _, petId in if Store.flag("PETS") then payout.total.pets or {} else {} do
 		table.insert(out, { icon = "PETS", text = Pets.byId[petId].name })

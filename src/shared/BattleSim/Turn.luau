@@ -24,6 +24,7 @@ local Chains = require("./Chains")
 local Config = require("./Config")
 local Effects = require("./Effects")
 local Field = require("./Field")
+local Items = require("./Items")
 local Log = require("./Log")
 local Pets = require("./Pets")
 local Query = require("./Query")
@@ -94,7 +95,7 @@ local function makeUnit(
 		},
 		statuses = {},
 		healing = healing,
-		set = snapshot.set,
+		items = snapshot.items,
 		poisonHp = snapshot.poisonHp,
 		comboState = nil,
 		chasedThisRound = false,
@@ -219,11 +220,7 @@ function Turn.new(
 	end
 	for _, side in { state.opener, Query.other(state.opener) } do
 		for _, id in state.sides[side] do
-			local unit = state.units[id]
-			if unit.set and unit.set.shield then
-				local value = math.floor(unit.maxHp * unit.set.shield)
-				Statuses.apply(state, unit, "SHIELD", { value = value, adds = true })
-			end
+			Items.battleStart(state, state.units[id])
 		end
 	end
 	for _, side in { state.opener, Query.other(state.opener) } do

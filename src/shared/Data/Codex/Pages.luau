@@ -441,26 +441,6 @@ local pages: { [string]: Page } = {
 		"Very calm until the moon comes up. Bring an umbrella. And run.",
 		"He sets the moon for five more minutes. It never listens."
 	),
-	raid_brrr = page(
-		"An iceberg with a cold. When he sneezes, it's winter.",
-		"His scarf is as long as a street. He knitted it himself. It's still going."
-	),
-	raid_fairshare = page(
-		"One hit each! No pushing! He brought his own whistle.",
-		"He showed himself the red card once. He argued, but he left."
-	),
-	raid_lullaby = page(
-		"The star of a show that never ends. There's an encore. There's always an encore.",
-		"She is asleep by nine. That's why the show starts at eight fifty-five."
-	),
-	raid_lullaby_echo = page(
-		"Sings the second voice and stands in front of the first one.",
-		"Harmony knows all the songs better than the star. That's our little secret."
-	),
-	raid_boomerang = page(
-		"Throw anything at the Baron. It comes back. So does the Baron.",
-		"The Baron can't throw away the trash. It's a real problem at home."
-	),
 }
 
 return table.freeze(pages)

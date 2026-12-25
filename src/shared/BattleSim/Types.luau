@@ -207,14 +207,18 @@ export type Form = {
 	kit: Kit,
 }
 
--- What two pieces of gear of one set add (Data/Gear). One of these, not all.
-export type SetBonus = {
-	chase: number?, -- chases do this much more for each link: twice as much on the second
-	shield: number?, -- starts with a Shield of this share of max HP, on top of any other
+-- What a unique item does for whoever wears it (Data/Gear, run by BattleSim/Items).
+export type ItemEffect = {
+	id: string,
+	name: string,
 	healing: number?, -- its heals are this much bigger
 	early: { rounds: number, bonus: number }?, -- more damage in the first rounds
-	versus: { statuses: { StatusId }, bonus: number }?, -- more damage to a target with any of these
-	ult: number?, -- its Ult's damage, heals and shields
+	lowHp: { below: number, bonus: number }?, -- more damage to a target below this share of HP
+	onBattleStart: { Effect }?,
+	onFirstHit: { Effect }?, -- once per battle, on the first enemy it hits that still stands
+	onChase: { Effect }?, -- on the target of each of its chases
+	onAllyDefeated: { Effect }?, -- for each ally that fell
+	onBelow: { share: number, effects: { Effect } }?, -- once per battle, below this share of HP
 }
 
 -- Fully resolved unit going into a battle (level, gear, awakening already applied).
@@ -226,7 +230,7 @@ export type UnitSnapshot = {
 	kit: Kit,
 	passive: PassiveDef?,
 	form: Form?,
-	set: SetBonus?,
+	items: { ItemEffect }?,
 	-- Raid bosses, whose HP belongs to several battles at once.
 	startHp: number?, -- HP it has left; default all of it
 	startShare: number?, -- the same as a share of its max HP in this battle (The Margins)
@@ -364,7 +368,9 @@ export type Unit = {
 	cooldowns: { [ActionSlot]: number }, -- ATTACK is always 0
 	statuses: { [StatusId]: StatusInstance },
 	healing: number?, -- share added to every heal it gets, from the team's pet
-	set: SetBonus?,
+	items: { ItemEffect }?,
+	itemStruck: boolean?, -- `onFirstHit` is used up
+	itemHurt: boolean?, -- `onBelow` is used up
 	poisonHp: number?, -- see UnitSnapshot
 	comboState: ComboState?,
 	chasedThisRound: boolean, -- as often as it may

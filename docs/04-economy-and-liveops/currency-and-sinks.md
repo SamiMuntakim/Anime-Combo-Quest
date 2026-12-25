@@ -49,7 +49,7 @@ What `tools/economy_sim` measures: 20 battles on day 1, then 12 a day, all quest
 | **Day 14** | 5,770 | 58 | 163,500 | 49,900 | 1,640 | 4,200 | Lv 31, gear +9, Chapter 5 won |
 | **Day 21** | 7,690 | 77 | 260,000 | 76,000 | 2,470 | 5,800 | Lv 36, gear +10, Chapter 6 won |
 | **Day 30** | 10,030 | 100 | 366,000 | 108,000 | 3,230 | 7,300 | Lv 40, 3 awakenings each, Chapter 8 won |
-| **Day 45** | 14,500 | 145 | 566,000 | 162,000 | 4,420 | 9,900 | Lv 48, 4 awakenings, nearly all Astral +10, Chapter 10 won |
+| **Day 45** | 14,500 | 145 | 566,000 | 162,000 | 4,420 | 9,900 | Lv 48, 4 awakenings, nearly all Legendary +10, Chapter 10 won |
 | **Day 60** | 18,170 | 181 | 767,000 | 215,000 | 5,770 | 13,400 | Lv 54, 4 to 5 awakenings each |
 
 - The Legendary promise (30 pulls) falls in week 1, and day 7 adds a Legendary of the player's choice.
@@ -60,7 +60,7 @@ What `tools/economy_sim` measures: 20 battles on day 1, then 12 a day, all quest
 - **The Margins** pay up to 30 pages a week: 7,500 Gold, 1,800 XP, 120 Ore, 30 Shards in all. Milestones, once: 21,000 Gold, 800 XP, 120 Ore, 80 Shards. No Gems.
 - **Errands** of the townsfolk aren't either. All 41 pay once, over ten chapters: 59,200 Gold, 14,100 XP, 135 Shards, 450 Ore, no Gems.
 - **Shards:** 10 for each weekly quest and 40 for the weekly track. The rest are one-time rewards from Story, chests, waves and achievements. Duplicates give none.
-- **What things cost:** one unit to level 30 is 19,110 Gold and 7,325 XP. To level 50 it is 101,000 Gold and 36,000 XP, to 70 240,000 and 85,000. Three awakenings are 375 Shards and 3,500 Gold, all five 1,175 and 20,500. One item to +5 is 100 Ore and 500 Gold, to +10 it is 400 Ore and 3,500 Gold; an Astral one costs twice that.
+- **What things cost:** one unit to level 30 is 19,110 Gold and 7,325 XP. To level 50 it is 101,000 Gold and 36,000 XP, to 70 240,000 and 85,000. Three awakenings are 375 Shards and 3,500 Gold, all five 1,175 and 20,500. One item to +5 is 100 Ore and 500 Gold, to +10 it is 400 Ore and 3,500 Gold; an Legendary one costs twice that.
 - **Repeats:** the first 50 wins a day on something already won pay in full, the next 50 pay half and no gear, and after that nothing until 00:00 UTC. First wins and new waves always pay, and quests go on counting. Without this a script could earn a month of Gold in half an hour. The numbers (`REPEATS_FULL`, `REPEATS_HALF`) are a proposal; a normal day has 12 to 20 battles.
 - **Grades are never needed:** a player whose grades never count can clear the same story, chapter 10 about 8 days later (2 of 6 needed more than 60 days).
 

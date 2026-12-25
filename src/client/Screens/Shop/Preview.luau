@@ -288,7 +288,7 @@ end
 
 -- What a pass without looks does, in one big word.
 local PASS_WORDS: { [string]: { string } } = {
-	PASS_DOUBLE_DROPS = { "2X", "gear and Forge Ore" },
+	PASS_DOUBLE_DROPS = { "2X", "plain gear and Forge Ore" },
 	PASS_SPEED_3X = { "3X", "battle speed" },
 	PASS_SKIP_SUMMON = { "SKIP", "summon animations" },
 	PASS_GEAR_BAG = {

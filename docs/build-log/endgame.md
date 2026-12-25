@@ -1,5 +1,7 @@
 # Endgame: Raids, Pets, Deep Waves, Gear Sets
 
+> **Changed 2026-12-25:** four raid bosses (`raid_brrr`, `raid_fairshare`, `raid_lullaby`, `raid_boomerang`) and all gear sets are gone; what this page says about them is history. Unique items took their place, and `tools/set_matrix` is now `tools/item_matrix`. See [power systems §5](../01-gameplay/power-systems.md).
+
 > **Date:** 2026-12-22 · **State:** built headlessly, looked at in rendered pictures, never run in Studio · **Design docs:** [modes-and-social.md §3.2 and §3.5](../01-gameplay/modes-and-social.md), [progression-gear-pets.md §3.3 and §3.4](../01-gameplay/progression-gear-pets.md)
 
 ## What it is
@@ -17,7 +19,7 @@ What players do after and beside the story: seven raid bosses instead of three, 
 | [Data/WaveTrim.luau](../../src/shared/Data/WaveTrim.luau) | Written by [tools/wave_tune.luau](../../tools/wave_tune.luau): how strong each line-up is |
 | [Data/Stages.luau](../../src/shared/Data/Stages.luau) | `DEEP_MODIFIERS`, `DEEP_FIELDS`, `WAVE_PETS`, `WAVE_TITLES`, `setGear` |
 | [Data/Gear.luau](../../src/shared/Data/Gear.luau) | `SETS`: names, texts, bonuses |
-| [tools/set_matrix.luau](../../tools/set_matrix.luau) | How much each set helps |
+| [tools/item_matrix.luau](../../tools/item_matrix.luau) | How much each unique item helps |
 
 ## How to change it
 - **A raid boss:** edit it in `BOSSES`, run `lune run tools/raid_check 40 raid_brrr`. Aim (four month-one players): Normal 230 to 270%, Hard 140 to 165%, Extreme 62 to 95%, Ultra about 100% for chapter nine.

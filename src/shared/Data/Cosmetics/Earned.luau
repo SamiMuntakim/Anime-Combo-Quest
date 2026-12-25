@@ -411,10 +411,6 @@ for _, title in
 		{ "basalt", "Rock Star", "A lava-red nameplate. Basalt wants an encore.", { 235, 90, 70 } },
 		{ "wildroot", "Weed Whacker", "A leaf-green nameplate. The garden is quiet now.", { 120, 205, 100 } },
 		{ "redmoon", "Moon Light", "A moon-red nameplate. You left the light on.", { 230, 100, 130 } },
-		{ "brrr", "Ice Breaker", "An ice-blue nameplate. Bless you, Grandpa.", { 140, 215, 250 } },
-		{ "fairshare", "Big Slice", "A cake-yellow nameplate. You had seconds.", { 250, 215, 120 } },
-		{ "lullaby", "Still Awake", "A night-violet nameplate. Not tired. Not even a bit.", { 165, 140, 240 } },
-		{ "boomerang", "Good Catch", "A breeze-green nameplate. It came back, and so did you.", { 110, 220, 180 } },
 	} :: { { any } }
 do
 	add("TITLE", `title_raid_{title[1]}`, title[2], title[3], "Ultra raids", title[4])

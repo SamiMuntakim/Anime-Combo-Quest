@@ -15,7 +15,7 @@ local Units = require(ReplicatedStorage.Shared.Data.Units)
 export type Card = Protocol.MarketCard
 -- As small as it can be: MemoryStore gives a game about 1 KB for each player.
 -- The key holds the listing's id, the shelf what it is, the sort key the price. `i` is
--- the item, on shelves that hold more than one kind (gear sets).
+-- the item, on shelves that hold more than one kind (unique items).
 export type Packed = { s: number, n: string, e: number, l: number?, x: string?, p: boolean?, i: string? }
 
 local AuctionIndex = {}

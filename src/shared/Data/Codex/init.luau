@@ -97,9 +97,6 @@ for _, id in Mobs.order do
 end
 for _, boss in Raids.ROTATION do
 	add(boss.id, RAIDS, true, {}, NEEDS.RAID)
-	if boss.helper then
-		add(boss.helper.id, RAIDS, false, {}, NEEDS.RAID)
-	end
 end
 
 -- Pages of the story, without the raids: those can be switched off.

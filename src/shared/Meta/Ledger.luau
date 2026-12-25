@@ -6,6 +6,7 @@ local Auction = require("./State/Auction")
 local Boosts = require("./Boosts")
 local Counters = require("./Counters")
 local Economy = require("../Data/Economy")
+local GearData = require("../Data/Gear")
 local Pets = require("../Data/Pets")
 local Types = require("./Types")
 local Units = require("../Data/Units")
@@ -414,7 +415,7 @@ function Ledger.grant(p: Profile, ctx: Ctx, base: Reward, source: string, option
 		p.gear[uid] = {
 			defId = item.defId,
 			level = 0,
-			secondary = item.secondary or "CRIT_RATE",
+			secondary = item.secondary or GearData.secondary(item.defId),
 			origin = source,
 			paidDerived = opts.purchaseId ~= nil or i > earned,
 			bound = not SELLABLE[source],

@@ -357,8 +357,8 @@ return function(t)
 			end)
 			local percent = server.request(seller, "Auction.price", ask).data.percent
 			t.expect(Data.suggest({ kind = "GEAR", id = "weapon_refined", paid = false, level = 0 }, percent)).toBe(750)
-			-- A set piece is priced by its shared shelf.
-			t.expect(server.request(seller, "Auction.price", { kind = "GEAR", id = "weapon_kite_astral" }).err)
+			-- A unique item is priced by its shared shelf.
+			t.expect(server.request(seller, "Auction.price", { kind = "GEAR", id = "rusty_hook_legendary" }).err)
 				.toBe(nil)
 			t.expect(server.request(seller, "Auction.price", { kind = "GEAR", id = "nothing" }).err).toBe("BAD_ARGS")
 			server.close()
@@ -414,9 +414,9 @@ return function(t)
 				end
 				return #Index.shelves(full)
 			end
-			t.expect(shelves({})).toBe(16) -- 12 items, and set pieces by slot and quality
-			t.expect(shelves({ slot = "WEAPON" })).toBe(6)
-			t.expect(shelves({ slot = "CHARM", quality = "MASTERWORK" })).toBe(3)
+			t.expect(shelves({})).toBe(20) -- 12 plain ones, and unique ones by slot and quality
+			t.expect(shelves({ slot = "WEAPON" })).toBe(8)
+			t.expect(shelves({ slot = "CHARM", quality = "EPIC" })).toBe(3)
 			local mythics = 0
 			for _, unitId in Units.roster do
 				mythics += if Units.byId[unitId].rarity == "MYTHIC" then 1 else 0
@@ -468,9 +468,9 @@ return function(t)
 			t.expect(back.sellerName).toBe("MoonRunner")
 		end)
 
-		t.it("keeps every set's pieces of a kind on one shelf, and knows them apart", function()
-			local shelf = "GEAR:set_WEAPON_ASTRAL"
-			for _, id in { "weapon_kite_astral", "weapon_snow_astral" } do
+		t.it("keeps the unique items of a kind on one shelf, and knows them apart", function()
+			local shelf = "GEAR:item_WEAPON_LEGENDARY"
+			for _, id in { "rusty_hook_legendary", "bell_blade_legendary" } do
 				local item: any = { kind = "GEAR", id = id, uid = "u", level = 2, secondary = "HP", paid = false }
 				t.expect(Data.shelf(item)).toBe(shelf)
 				local packed = Index.pack({

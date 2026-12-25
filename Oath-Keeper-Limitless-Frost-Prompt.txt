@@ -1,0 +1,272 @@
+ONE-SHOT CHARACTER PRODUCTION PROMPT • LIMITLESS FROST 200PX STANDARD
+
+MY CHARACTER BRIEF - edit these lines, then run the entire prompt
+
+Inspiration character and series = Yuta Okkotsu from Jujutsu Kaisen 0, with his cursed spirit wife
+Source character image(s) = the attached pictures (see PICTURE ROLES below)
+New roster name = Oath Keeper
+Must-keep visual or personality cues = loose white high collar jacket with gold buttons, dark slim pants, white sneakers, messy dark hair, tired eyes, a gold wedding ring. Black katana in a black sheath on his left hip. No sword case on his back and no cord on the sheath
+Attack = Spirit Slash. Unsheathes into a quick upward slash, then a quick downward slash that ends in sheathing, with a small click spark
+Skill = Spirit Echo. He shouts into a megaphone while a ghostly fanged mouth screams with him. Small damage to all enemies and floats one chosen enemy low
+Chase and combo state in → out = High Float → Knockdown. Thousand Vows, delayed cuts
+Ultimate = Oathbound. Puts on the ring, summons the Veiled Bride, then they slash together
+Role, palette, weapon, support mechanics or other constraints = swordsman who fights beside a summoned spirit. White, near black and gold on him. Light purple appears only in effects, never on his clothes or sword. Full kit is under OATH KEEPER ADDITIONS below
+Game project or test scene = none supplied, use a Blender preview
+
+OATH KEEPER ADDITIONS (part of my brief. Where these add to or differ from the rules below, these win)
+
+PICTURE ROLES
+- If the starter kit holds its own master prompt, ignore it. Follow this file.
+- White jacket full body picture: his outfit and build. Remove the sword case and strap on his back.
+- Black katana picture: the sword. Black wrapped handle with white diamonds, black round guard, gold blade collar, silver blade, glossy black sheath. Leave the cord off.
+- Manga grip picture and running picture: how he holds and draws the sword. Pose only, never their sword colors.
+- Megaphone picture: the shape only. No markings and not the person holding it.
+- Ring picture: the ring design, drawn in gold.
+- Teal aura picture: the aura STYLE only. Ours is light purple with a jagged black outline. Never copy the person or background.
+- Spirit alone: the basis for the Veiled Bride. Him with her: size and placement.
+- Black ink art: staging for her entrance and her hand on his sword only. Its head design differs, so do not use it for her look.
+- Light Hawk GIF: the quality bar and art style, and how its large close-up floats above him. Never copy its poses, design or colors.
+
+SIZE AND CONSISTENCY
+- Use the Limitless Frost 200px standard. The standing figure is 200 pixels tall inside a 448×448 cell. Each effect has a 428×428 cell.
+- His head size, proportions, hair and face stay the same in every frame.
+- He faces right, so keep the sheath on his left hip with the hilt at the front of his waist and the sheath trailing behind. Never mirror it.
+
+AURA AND EFFECTS
+- Light purple aura with a jagged BLACK outline, as independent effect layers, never baked into a body frame.
+- Every effect has a black outline, never a blue one.
+- Effects are large, solid and layered: black edge, purple body, white core, with shards and cracked ground on heavy hits.
+
+THE VEILED BRIDE
+- Make one reference sheet of her first (front, side facing right, attack shapes) and attach it to every generation that includes her. She never changes design or size.
+- From the spirit picture keep the pale white hulking body, no eyes, huge fanged mouth, long clawed hands and a dark smoky tail instead of legs.
+- Make her ours: the head ridges become a torn bridal veil, the thick coils become long wild hair, she wears a matching gold ring and has a purple glow.
+- About twice his height. She floats behind his shoulder and never covers the whole screen. She is a separate layer.
+
+KIT
+- Spirit Slash: the aura follows the blade on both slashes. Keep the finish to a small click spark.
+- Spirit Echo: he pulls out the megaphone, the ghost mouth (matching hers) appears in front of it and screams, purple sound waves hit all enemies and the chosen one lifts into low float. Cooldown 4 turns. He puts the megaphone away at the end.
+- Thousand Vows: he leaps to a high floating target, slashes a flurry of many cuts, passes through and lands with his back to them while still facing right, clicks the sword shut on the 200 ms hold, and every cut bursts at once, slamming them down. It works off her uppercut or a teammate's high float. It never builds or triggers Echo Bell.
+- Passive Echo Bell: every 3rd attack. Basic, skill and ultimate count. When it triggers after a basic or skill, he casts one free Spirit Slash on the same enemy (the chosen one after the skill). On the ultimate it becomes a return slash. Free slashes, chases and her hits never count. Show a small purple chime ripple when it triggers.
+
+ULTIMATE: OATHBOUND
+- It charges from damage taken instead of a cooldown, and does not charge while she is out.
+- While she is out he gets +20% defense and +20% max health. No attack boost. She uses his attack stats and deals 50% of his damage.
+- She lasts 3 turns. These numbers must be easy to tune.
+
+Summon clip "summon": 8 body frames, 1.40 seconds, [150,150,200,150,150,250,150,200]
+1. Purple aura bursts around him with a jagged black outline and cracked ground.
+2. He raises his left hand with the ring.
+3. A LARGE close-up floats above him: his hand sliding on the gold ring, framed by ragged aura.
+4. The ring is on and flashes.
+5. A dark tear opens behind him.
+6. Her claws grab the edges and she rips her way out, screaming, with a purple shockwave.
+7. She rises to full size.
+8. She looms over his shoulder as he takes his stance.
+The close-up is never a rectangle and never fills the screen.
+
+Ultimate attack (the 14 ult body frames, 2.10 seconds)
+- He grips the sheathed katana harder while the aura builds around him.
+- She leans over him and closes her giant hand over his on the handle. Both rings glint.
+- A purple ring with a jagged black outline snaps shut around the main target, so it is obvious who was chosen.
+- He draws as she screams and swipes with him: one huge slash through every enemy. The ring shatters on the main target in a big burst. Others get a clean cut line and take about 20% as cleave.
+- If Echo Bell is ready, they bring the blade and claws back in the same slash on the same target, leaving a giant X.
+
+While she is out
+- His Spirit Slash, including a free one, is followed by her slam on that enemy.
+- His Spirit Echo floats the enemy low, then she uppercuts them into high float, which opens Thousand Vows.
+
+How she leaves
+- After 3 turns: she wraps her arms around him gently from behind, then melts into purple wisps that flow into his ring. He clicks the katana shut and returns to his normal stance.
+- Only if he dies while she is out: she curls over him and screams, then breaks apart into black and purple smoke, and the ring flickers one last time.
+
+HER CLIPS
+- idle 4 frames [200,200,200,200], emerge 8 frames (same timing as summon), slam 6 frames [100,150,50,200,100,100], uppercut 6 frames [100,100,50,200,100,50], ult 14 frames (same timing as his ult), exit 8 frames [150 each], death 6 frames [100,100,150,200,200,300]
+
+EXTRA EFFECTS, on top of the eight required ones (4 frames each, 428×428)
+- aura, closeup, tear, mark (the target ring), xslash, wisps, bell
+- The eight required rows are: delayed cut lines, the bursting cuts, Spirit Slash trail, click spark, ghost mouth, sound waves and lift, the giant ultimate slash, the ring shatter burst.
+
+PACKAGING
+- Keep the base ZIP at 86 files. Deliver Move cards.md beside it.
+- Put her clips, the summon body frames and the extra effects in Oath-Keeper-Bride.zip with their atlases, manifest.json and notes using the same conventions. Give her a separate 896×896 transparent canvas for the roughly 400 px figure, with a documented anchor and offset to his shoulder. His summon uses 448×448 cells. The base manifest never references add-on art.
+- Oath-Keeper.gif is the 167 frame preview, with the summon right before the ultimate. Add Oath-Keeper-Bride.gif showing: her idle, Spirit Slash with her slam, Spirit Echo with her uppercut into Thousand Vows, an Echo Bell trigger, the ultimate with the X, her exit, and then the death version as its own section. The .blend holds all art on separate layers.
+
+ONE CHECKPOINT AND RESUMING
+- Make his standing sprite and her reference sheet first, show me both, and wait for my approval. After approval finish everything without stopping.
+- Follow ORDER OF WORK for the base poses and effects. Then finish base exports, summon, her clips, extra effects and previews. Keep a short progress file so that when I say "continue" you do not redraw finished work.
+
+Use the attached Limitless-Frost-200px.zip as the visual and technical benchmark. Inspect Limitless-Frost-200px/Normal/ including reference.png, body.png, fx.png, the individual frames and manifest.json. No benchmark GIF, Blender file or move cards are required. Use the source pictures for character identity and the Frost pack for scale, shading, timing and export. If a recognizable existing character is requested for animation and its source material is missing, ask me for that reference.
+
+YOUR JOB
+
+Create and deliver the actual complete, playable sprite pack for the fighter in my brief. Work through design, illustration, animation, export and verification in this run. Do not stop at a concept, example sheet, plan, prompt list or instructions for me to follow. I want the same quality, packaging, scale and timing as Limitless Frost. Preserve existing characters. Save a separate new version if the destination already exists.
+
+DESIGN CALIBRATION — GOJO → LIMITLESS FROST
+
+Look at how Limitless Frost reads at a glance. A swept burst of white hair sits above a single dark band across the eyes. A high collar frames the jaw. Violet highlights separate the sleeves, jacket and trousers even though the outfit is almost entirely dark. One hand rests in a pocket while the other makes a precise, casual gesture. The narrow stance and asymmetry suggest confidence before any power appears.
+
+Give Oath Keeper that same clarity. His tired gaze, uneven dark fringe, broad white jacket over narrow dark legs and low hand poised by the guard should read before the spirit appears. Let the gold ring catch the light as his grip tightens. Carry that circle motif into the guard and jacket fasteners. Keep his weight slightly forward, protective and tense. Leave Frost’s blindfold, white spikes, pocket pose and spell gestures with Frost.
+
+Identify the 3-5 strongest recognition cues specific to this character. Consider the outer silhouette, hair or headwear contour, characteristic face and expression, body build, dominant color placement, iconic negative space, weapon silhouette, stance and signature combat behavior. Decide which cues have to survive at 200 pixels. Redesign supporting details intentionally, including garment construction, closures, patterns, trim, equipment, blade geometry or accessory placement. Give the design a memorable original motif visible at game size. Avoid directly copying franchise insignia, lettering, logos, exact costume prints or another game’s sprites. Give the fighter an original descriptive alias and original move names. Do not claim legal clearance or assume a number of cosmetic changes guarantees it.
+
+Judge the result at native resolution beside Limitless Frost. Cover the name and powers. Is the inspiration still easy to read? Do the fighters look like they belong in the same game? If recognition is weak, restore the most important shape, color placement or gesture first. If the design is just a replica, redesign the costume structure and prop details while preserving the strongest cues. Resolve problems before scaling up to 50 frames. Choose the strongest version yourself unless I explicitly request a design checkpoint. If I supply an approved redesign, use it as the master.
+
+TOOLS AND ARTWORK
+
+Use ImageGen for the standing illustration, all character poses, weapons, effects, and visual corrections. No drawing the character with code. No procedural anatomy, stick figures, assembled geometric limbs, mesh-built pixel figures, traced polygons, puppet deformation, warping a still, or palette-swapping Limitless Frost into another fighter.
+
+Use Blender MCP for the production and playback work. I authorize scripted Blender commands solely for mechanical formatting, assembly, timing, playback, rendering, checks and packaging. These include importing ImageGen artwork, slicing, mirroring for facing, pixel alignment, whole-frame uniform scaling, palette mapping, binary alpha cleanup, atlases, metadata, texture planes, packed images, timeline keys, previews and ZIP export. Ordinary file operations and encoding Blender-rendered frames are fine. All creative drawing and redrawing stays in ImageGen. Never write code to invent missing art. If anatomy, costume, props or expressions drift, correct the affected artwork in ImageGen.
+
+Check the actual Blender MCP connection and active file first. On this computer port 9877 previously worked. Verify a response rather than assuming a listening port means connected. Preserve unrelated scenes and unsaved work. Use a separate production file. If a required tool or game project is unavailable, complete the independent parts, state exactly what remains unverified and never claim you tested something you did not.
+
+VISUAL STANDARD
+
+• Classic 16-bit arcade combat pixel art. Match Limitless Frost’s pixel density, compact heroic proportions, dark contour weight, shadow placement, highlight size and detail hierarchy. Use the standing reference’s long legs, tapered torso and clear hand silhouettes as a guide. Adapt build and anatomy to the source. Hands, elbows, knees, hips, neck and shoulders must connect naturally. Keep the torso athletic or true to the source. Avoid round inflated torsos, separated joints, stiff tubing and mismatched limb lengths.
+• Favor bold pixel clusters, stepped diagonal edges, clean negative space between limbs, a readable expression and three or four main color families. Use controlled deep shadows and bright highlights. Use a shared body palette with up to 48 visible RGB colors, the budget of the Frost body atlas excluding transparency. Effects may use their own limited palettes.
+• Use RGBA PNGs. Body and standing reference cells are 448×448. FX cells are 428×428. Alpha only 0 or 255. No fringe, checkerboard, matte, stray border, ground shadow, text, watermark, guide marks, or baked lighting. Crisp nearest-neighbor presentation. All figures face screen right, including their gaze and the direction of attack.
+• Upright figure exactly 200 px in reference.png and idle/01.png from hair or headwear to soles. Ground pivot (224,344) is the midpoint of support, not a requirement for both feet to occupy the same pixel. Grounded support touches y=344. Keep a consistent head and limb scale. A crouch is shorter, a prone fighter wider. Do not stretch every bounding box to 200 px. Allow natural limb extension and cloak motion without clipping.
+• Animate in place. The game handles horizontal travel, jumps, launches, knockback and target positions. Keep preview movement separate from sprite pixels. Bodies contain clothing, ordinary physical props and held weapons only. No energy, flashes, glows, trails, impact marks, shadows or extra clones baked into the body. A thrown weapon must leave the hand and become an independent effect. Duplicate fighters or summons are separate layers.
+
+ORDER OF WORK
+
+1. Inspect the supplied references, actual ZIP structure, atlas order, manifest and any supplied playback examples. Make a short internal design specification with the recognition cues, redesigned elements, palette, proportions and weapon rules.
+2. Make ONE clean standing full-body reference in ImageGen first. Check it at game size. Keep the high-resolution transparent original and a normalized 448×448 reference.png. The reference is extra and does not count toward 50.
+3. Use that exact approved standing image as the primary visual reference on EVERY body sheet. Generate the four-frame idle first. Establish the scale, feet and palette. Use the Limitless Frost sheets only as secondary examples of pose spacing, action readability and proportions. The new character’s design always wins over the guide.
+4. Complete the chase card, its eight poses and two effects. Test the entry, contact and finisher in the supplied game if available. Otherwise run a Blender preview and label it as such.
+5. Complete attack, skill and ultimate, each with a move card first and its own two effects. Then finish the remaining shared poses.
+6. Review, correct, assemble, render, reopen and verify all deliverables. Keep working through correctable defects.
+
+MOVE CARD - fill this in BEFORE generating each move, then replace planned anchors with measured values after slicing
+
+Original move name
+Type, number of frames, total duration, number of hits
+Starting target state → resulting target state
+One specific action beat per numbered body frame
+Duration in milliseconds per frame
+Hit frame numbers, contact source and intended direction, or ally support events
+Two required effects, which loop, when they start and end, and where they appear
+Active hand, weapon or relevant attachment coordinates for EVERY frame
+Actual impact coordinates for every hit, including any projectile delay
+Any additional layers and preview-only movement
+
+Design the four unique moves around this fighter. Never reuse another character’s action art. Make the poses, weight shifts, anticipation, weapon path and finishing silhouettes individual. Use strong key poses instead of near-duplicate in-betweens. Show contact at phone size. Arrange the strongest impact on the longer hold in each timing track. For a support move, replace the damaging contact with an equally readable heal, buff or shield event. Do not invent damage.
+
+BODY INVENTORY AND EXACT TIMING
+
+Exactly 50 unique body PNGs. The 12 shared states are 4 idle + 2 dash + 1 hurt + 2 airborne + 1 knockdown + 1 knockback + 1 KO. The remaining 38 are 6 attack + 10 skill + 8 chase + 14 ult. No duplicates to pad counts. A held pose is one image displayed longer.
+
+Use these exact zero-based body atlas rows and per-frame durations in milliseconds. Keep this row order even though the playback order is different.
+
+0  idle       4   [200,200,200,200]                               breathing guard loop, planted feet, subtle cloth motion
+1  chase      8   [50,100,100,100,50,200,100,100]                  reach target, quick contacts, decisive finisher, recover
+2  attack     6   [50,50,100,50,150,100]                           wind-up, one to three fast hits, recover
+3  skill     10   [100,100,50,100,50,100,100,100,200,100]          charge, signature action, big contact, reset
+4  ult       14   [150,150,150,250,100,100,100,100,100,100,150,300,200,150]  charge, hold, release, huge hit, end pose
+5  dash       2   [100,100]                                      low forward sprint, contrasting strides, loop
+6  hurt       1   [150]                                          clear flinch
+7  airborne   2   [150,150]                                      limp tumbling loop
+8  knockdown  1   [300]                                          flat on back
+9  knockback  1   [200]                                          braced, skidding backward
+10 ko         1   [600]                                          defeated and distinct from knockdown
+
+Attack lasts 0.50 s, skill 1.00 s, chase 0.80 s and ultimate 2.10 s. All durations are multiples of 50 ms.
+
+CHASE LOGIC
+
+Choose and record one entry state and one resulting state for this chase, respecting my brief. The entry and finisher may differ. The four state rules describe how to connect moves, not a request for four separate chase clips.
+• High Float - enter by leaping or blinking above the target. Cause it with a strong upward launch.
+• Low Float - meet the target just above the ground. Cause it with a short upward pop.
+• Knockdown - enter against a grounded opponent. Cause it with a downward slam.
+• Knockback - close distance or appear behind the target. Cause it with a strong sideways blast.
+Show direction in the body and impact shape. Put actual movement and combat physics in game logic. Use the brief’s High Float → Knockdown for Thousand Vows.
+
+IMAGEGEN SHEET INSTRUCTIONS
+
+Use separate manageable grids. Recommended layouts are idle 4×1, chase 4×2, attack 3×2, skill 5×2, ultimate 4×2 followed by 3×2, other shared poses 4×2. For the last sheet use dash A, dash B, hurt, airborne A / airborne B, knockdown, knockback, KO. Read left to right then top to bottom. If a sheet fails, regenerate the affected cells or smaller strips. Do not trust equal grid cuts blindly. Inspect hair, coat, weapon, fingers and feet before trimming.
+
+Adapt this ImageGen brief to each body sheet with the actual design details and numbered beats filled in:
+
+“Draw exactly [N] isolated full-body pixel art combat sprites in [columns] columns and [rows] rows. The attached standing design is authoritative for the face, hair, anatomy, outfit construction, palette, prop and silhouette. [List locked character details.] Match the Limitless Frost benchmark for compact arcade proportions, bold darkest outline, angular flat shading and crisp stepped pixels. Every pose faces screen right, same scale, in place, one full fighter per cell with generous clear margins. [Explicit row-by-row numbered actions including which hand holds or releases the weapon.] Show natural joints, decisive contact silhouettes, clean hands, room for separate powers. Transparent empty background. No visible grid, text, glow, effects, flying projectiles, shadows, scene, target or extra figures.”
+
+EFFECTS
+
+Exactly eight distinct effects with four frames each, 32 individual 428×428 PNGs. Use four 4×2 sheets if helpful. Preserve these zero-based effect row roles, naming each clip for this fighter in concise lowercase ASCII. Do not force irrelevant Frost effects onto a different character.
+
+0 chase main or attached power
+1 chase finisher impact
+2 attack projectile or slash
+3 attack contact spark
+4 skill main power, blink or charge
+5 skill impact or follow-through
+6 ultimate signature main effect
+7 ultimate huge impact
+
+Attached powers loop at the hand, blade or other recorded anchor. Travelling effects face right and loop independently. One-shots start with an obvious burst, then fragment and clear. Preserve a stable effect origin at (214,214). Allow larger composites to extend beyond the body cell without clipping. Keep the hand readable. Sequence effects independently at 50 ms per effect frame unless the manifest explicitly holds one. Projectiles must spawn at the release hand and play impact on collision. Preview delays are examples for timing, not game collision rules.
+
+Adapt this ImageGen brief for effects:
+
+“Transparent arcade pixel art VFX sheet. Exactly four separate animation stages per row, one centered effect per square, ample padding, aligned origins. [Describe the effect, shape, color, direction and the four visible phases for each row.] Solid pixel clusters, stepped contours and selective bright highlights. No human figures, hands, scenery, UI, typography, grid lines, diffuse glow or translucent haze.”
+
+EXPORT CONTRACT - MATCH THE LIMITLESS FROST 200PX PACK
+
+Deliver the following files together. Keep the Bride add-on separate as specified above.
+Oath-Keeper.png — high-resolution transparent standing design.
+Oath-Keeper-200px.zip — the base archive.
+Move cards.md — four complete move cards and integration notes, outside the ZIP.
+Oath-Keeper.blend — editable project with all 82 base animation images and the add-on art packed.
+Oath-Keeper.gif — looping Blender preview at 20 fps, 840×468, midnight-blue background, no labels or watermarks.
+
+Inside the ZIP use exactly one folder path Oath-Keeper-200px/Normal/ containing these 86 files, excluding directory entries:
+reference.png — 448×448 standing pose
+body.png — 6272×4928, 14 columns × 11 rows of 448×448
+fx.png — 1712×3424, 4 columns × 8 rows of 428×428
+manifest.json — UTF-8 JSON
+body/<clip>/01.png, 02.png, … — 50 files total
+fx/<effect>/01.png through 04.png — 32 files total
+
+Pack rows left to right with no gutters. Leave unused cells transparent. Every occupied atlas cell must match its individual PNG exactly. Use the row orders above. No previews, notes, scripts or old assets inside the base ZIP.
+
+MANIFEST COMPATIBILITY
+
+Open the supplied Normal/manifest.json before exporting. Match its field types and nesting. Use these top-level fields:
+unit = "oath_keeper"
+cell = [448,448]
+pivot = [224,344]
+fxCell = 428
+scale = 2
+displaySize = 268.8
+standingHeight = 200
+anchors = {}
+slots = {"ATTACK":"attack","SKILL":"skill","CHASE":"chase","ULT":"ult"}
+atlas = map each physical clip key to ["body" or "fx", zero-based row, frame count]
+idleLeft = round(64 + (leftmost visible x in idle/01.png − 224) × 0.42), measured afresh
+timeline = object containing cell, feet, body and effects as follows.
+
+timeline.cell = 128 and timeline.feet = [64,116]. Measure attachment points on the final 448×448 art. Follow the project’s packkit.py on_grid convention for body points [x,y] → [64 + (x−224)×0.3, 116 + (y−344)×0.3], rounded to one decimal. Positive x goes right and positive y goes down. Keep raw and converted coordinates in the move cards. Check overlays against the rendered pose.
+
+timeline.body maps each clip to start, loop and frames. Use cumulative zero-based starts 0,4,12,18,28,42,44,45,47,48,49 in atlas order. Loop idle, dash and airborne. Every frame has ms. Include hand coordinates on move frames and hit=true on contact frames. For moves include clones (empty array if unused) and events. Each event identifies effect, first, last, pin and angle. Use one-based inclusive body frame numbers. For tracked effects use track entries with ms, zero-based effect cell, x, y and scale, plus event delay in milliseconds where needed. Set timing and positions from this fighter’s art. Keep all Bride interactions in the add-on.
+
+timeline.effects maps each physical effect to start (0,4,…,28), count 4, ms 50 and a boolean loop. Only use alias=true for an intentional reuse of an existing row. Do not inherit Frost’s aliases or event coordinates. Validate every reference and preview the base manifest independently.
+
+In Move cards.md document import scale, pivots, origins, loops, timeline markers, support events, hit counts, entry and exit states, physics and preview-only motion. Include one table per move with Frame | ms | Pose | Hand | Contact | Effect centre | Contact source. Explain add-on synchronization separately.
+
+BLENDER AND PLAYBACK
+
+Use a separate scene named <Alias> | Final. Build a 20 fps, 167-frame timeline with stepped pose changes and separate editable body, projectile and effect layers. Keep pixel textures on nearest sampling. Use an orthographic camera and transparent support for render output. Make the opening camera view show the fighter clearly. Pack the 50 body images and 32 effect images. Keep the preview legible at phone size and allow overscan for the largest impact. Frame the 840×468 preview at one screen pixel per art pixel where possible, ground near the bottom. Allow headroom for the Bride and close-up. For wider shots render a larger stage and downsample the whole shot with nearest sampling. Keep the camera steady through each action. No scene from an earlier character should appear in the playback.
+
+Use exactly these Blender timeline start markers, independent of atlas order:
+1 IDLE | 17 DASH | 21 ATTACK | 31 SKILL | 51 CHASE | 67 SUMMON | 95 ULT | 137 HURT | 140 AIRBORNE | 146 KNOCKBACK | 150 KNOCKDOWN | 156 KO. End at 167.
+
+QUALITY GATE - CHECK AND FIX BEFORE DELIVERY
+
+• Compare the standing reference, idle, hit frames and reactions side by side at native size and enlarged. Confirm the intended inspiration is recognizable without a label and the character belongs beside Limitless Frost. Check for costume drift, accidental old character details, mirrored markings, changing weapons, missing limbs or detached joints.
+• Verify one standing reference, 50 distinct body frames, eight four-frame effects, correct clip counts, 448×448 body and reference cells, 428×428 FX cells, binary alpha, no matte, no clipping, maximum 48 visible body colors, consistent upright height, and grounded support at y=344.
+• Verify the atlas dimensions, every occupied cell against the individual file, transparent unused cells, exact case-sensitive paths and ZIP integrity. Check for duplicate body frames. Do not use invisible changes or stray pixels to fake uniqueness.
+• Check every hit and every attachment against the FINAL scaled artwork. Inspect the frame before, during and after each hit. Verify blade tips, projectile release, empty-hand follow-through, one-shot timing, chase launch direction, effect loops and held contacts. Confirm all four moves read differently.
+• Verify each clip’s frame durations against the timing table and check every effect track. Confirm 167 playback frames total. Reopen the saved .blend, check active scene, packed assets, first frame, markers and rendered playback. Review the GIF and inspect fast contacts at game scale. Test actual engine integration only if a game project is available.
+• Correct failures at the source, re-export affected files and repeat checks. If something cannot be verified, identify it specifically. Do not claim a guarantee of copyright safety, game compatibility or testing that has not happened.
+
+FINAL RESPONSE
+
+Show the finished GIF inline. Link both ZIPs, both GIFs, Move cards.md, the editable .blend and the high-resolution standing reference. Briefly report verified frame count, effect count, palette size, transparency and anything untested. Mention significant design assumptions or deviations. Keep the response short and put the detail in the files. Deliver the complete pack in this run.

@@ -27,12 +27,12 @@ export type ResourceId =
 	| "AWAKEN_MAT"
 	| "GEAR_ORE"
 export type GearSlot = "WEAPON" | "CHARM"
-export type GearQuality = "COMMON" | "REFINED" | "MASTERWORK" | "ASTRAL"
+export type GearQuality = "COMMON" | Rarity -- plain gear goes from COMMON to LEGENDARY, unique items from RARE up
 export type StatId = "HP" | "ATK" | "DEF" | "CRIT_RATE" | "CRIT_DMG"
 export type CosmeticKind = "SKIN" | "FRAME" | "TITLE" | "AURA" | "TRAIL" | "FINISHER_SOUND" | "VICTORY_POSE"
 
--- Fixed contents only. Nothing in a Reward is random; summons are the one
--- random system, and they take gems and nothing else.
+-- Fixed contents only: whatever is luck was rolled before it got here. That is summons,
+-- which take gems and nothing else, and the unique items of bosses (Data/Drops).
 export type Reward = {
 	resources: { [string]: number }?, -- ResourceId -> amount
 	gear: { { defId: string, secondary: StatId? } }?,
@@ -137,7 +137,8 @@ export type Profile = {
 	equipped: { [string]: string }, -- CosmeticKind -> cosmetic id (skins live on the unit)
 	teams: { active: number, presets: { TeamPreset }, showcase: string },
 	-- `scene`: how far the story has been told, see Domains/Story
-	story: { stars: { [string]: number }, chests: { [string]: boolean }, scene: number },
+	-- `dry`: wins in a row over a boss without its unique item, by stage (Data/Drops)
+	story: { stars: { [string]: number }, chests: { [string]: boolean }, scene: number, dry: { [string]: number } },
 	-- `run`: last wave won in the current run, 0 without one. `revives`: used in it.
 	-- `lost`: the wave that ended the last run, until a new one starts
 	-- `tries`: how often the next wave of the run was begun and not finished
