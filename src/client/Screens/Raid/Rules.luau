@@ -1,11 +1,11 @@
 --!strict
--- How raids work, in a few short lines, and who comes next.
+-- How raids work, in a few short lines, and what each boss drops.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Kit = require("../../UI")
-local Store = require("../../App/Store")
 
+local Gear = require(ReplicatedStorage.Shared.Data.Gear)
 local Raids = require(ReplicatedStorage.Shared.Data.Raids)
 
 local Theme = Kit.Theme
@@ -31,8 +31,6 @@ local LINES: { { icon: string, text: string } } = {
 	},
 }
 
-local WEEKS_SHOWN = 3 -- this week and the next two
-
 function Rules.open()
 	local window = Kit.window({ title = "HOW RAIDS WORK", tone = "red", size = Vector2.new(680, 460) })
 	local pitch = 66
@@ -51,28 +49,26 @@ function Rules.open()
 			fit = true,
 		})
 	end
-	local wide = (window.size.X - 16) / WEEKS_SHOWN
-	for i = 1, WEEKS_SHOWN do
-		local boss = Raids.boss(Store.now(), i - 1)
+	local wide = (window.size.X - 16) / #Raids.BOSSES
+	for i, boss in Raids.BOSSES do
 		local card = Kit.panel(window.body, {
-			Name = "Week" .. i,
+			Name = "Boss" .. i,
 			tone = "raised",
 			Position = UDim2.fromOffset((i - 1) * (wide + 8), #LINES * pitch + 4),
 			Size = UDim2.fromOffset(wide, 84),
-			edge = if i == 1 then Theme.GOLD else nil,
 		})
 		Kit.portrait(card, boss.id, { Position = UDim2.fromOffset(8, 10), Size = UDim2.fromOffset(64, 64) })
-		Kit.heading(card, if i == 1 then "THIS WEEK" elseif i == 2 then "NEXT WEEK" else "AFTER THAT", {
-			Name = "When",
+		Kit.heading(card, string.upper(boss.name), {
+			Name = "Who",
 			Position = UDim2.fromOffset(80, 16),
 			Size = UDim2.new(1, -88, 0, 18),
 			TextSize = Theme.SMALL,
-			TextColor3 = if i == 1 then Theme.GOLD else Theme.MUTED,
+			TextColor3 = Theme.GOLD,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			fit = true,
 		})
-		Kit.body(card, boss.name, {
-			Name = "Who",
+		Kit.body(card, `Drops {Gear.items[boss.item].name}`, {
+			Name = "Drops",
 			Position = UDim2.fromOffset(80, 38),
 			Size = UDim2.new(1, -88, 0, 26),
 			fit = true,

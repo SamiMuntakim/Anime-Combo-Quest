@@ -78,7 +78,7 @@ function Ways.of(petId: string): { Way }
 			end
 		end
 	end
-	for _, boss in if Store.flag("RAIDS") then Raids.ROTATION else {} do
+	for _, boss in if Store.flag("RAIDS") then Raids.BOSSES else {} do
 		if boss.pet == petId then
 			table.insert(out, {
 				icon = "RAID",

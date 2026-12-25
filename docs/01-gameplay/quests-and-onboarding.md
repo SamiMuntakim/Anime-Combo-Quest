@@ -68,7 +68,6 @@ From `Ftue.UNLOCKS` (`Meta/Domains/Ftue.luau`); the trial sets' stages are in `D
 | 4-7 | Combo Trials set 3 | yes |
 | 5-7 | Combo Trials set 4 | yes |
 | 6-6 | Combo Trials set 5 | yes |
-| 8-5 | Opening Ultra raids (joining one always works) | no |
 | Each chapter's last boss | The next world, a higher level cap, Hard Mode of that chapter (2–10). With the cap of chapter 2 the fourth awakening, of chapter 4 the fifth | yes |
 
 **One introduction each.** What the guide (3.1) doesn't cover is introduced by one sentence, in `client/App/Unlocks.luau`: on the results of the win that opened it, with SHOW ME, or on the page that ends a chapter. After that a NEW tag leads there from the hub until it is visited (`ftue.seen` in the save, action `Ftue.visit`). There is never more than one NEW tag, also for someone who comes back to five new things.

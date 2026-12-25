@@ -35,6 +35,8 @@ local ALL: { StatusId } = {
 	"GUARD",
 	"DODGE",
 	"BRACE",
+	"TIDE",
+	"LIFELINE",
 }
 
 -- Cleanse removes the most disruptive debuff first: control, then damage over time.
@@ -87,6 +89,7 @@ export type ApplyOptions = {
 	sourceId: string?,
 	allyId: string?,
 	maxStacks: number?,
+	stacks: number?,
 	adds: boolean?,
 }
 
@@ -129,7 +132,7 @@ function Statuses.apply(state: BattleState, target: Unit, id: StatusId, opts: Ap
 		value = existing.value
 	end
 
-	local stacks = 1
+	local stacks = opts.stacks or 1
 	if id == "POISON" then
 		local maxStacks = opts.maxStacks or Config.POISON_MAX_STACKS
 		stacks = math.min((if existing then existing.stacks else 0) + 1, maxStacks)
@@ -153,6 +156,18 @@ function Statuses.apply(state: BattleState, target: Unit, id: StatusId, opts: Ap
 		ally = opts.allyId,
 	})
 	return true
+end
+
+-- Uses up one stack; the last one takes the status with it.
+function Statuses.spend(state: BattleState, unit: Unit, id: StatusId)
+	local status = unit.statuses[id]
+	if status then
+		status.stacks -= 1
+		if status.stacks <= 0 then
+			unit.statuses[id] = nil
+		end
+		Log.emit(state, "STATUS_SPENT", { target = unit.id, status = id, stacks = status.stacks })
+	end
 end
 
 function Statuses.remove(state: BattleState, unit: Unit, id: StatusId, eventType: string)
@@ -215,11 +230,37 @@ function Statuses.startOfTurnTicks(unit: Unit): { Tick }
 	return ticks
 end
 
--- Counts down every duration except those of statuses that are consumed when a turn is skipped.
+-- Takes the Lifelines that `sourceId` gave off its side, except the one on `keep`.
+function Statuses.cutLifelines(state: BattleState, side: Types.Side, sourceId: string, keep: Unit?)
+	for _, unit in Query.living(state, side) do
+		local line = unit.statuses.LIFELINE
+		if line and line.sourceId == sourceId and unit ~= keep then
+			Statuses.remove(state, unit, "LIFELINE", "STATUS_EXPIRED")
+		end
+	end
+end
+
+-- Lifelines count rounds: called as each one begins.
+function Statuses.startRound(state: BattleState)
+	for _, side in { "A", "B" } :: { Types.Side } do
+		for _, unit in Query.living(state, side) do
+			local line = unit.statuses.LIFELINE
+			if line then
+				line.duration -= 1
+				if line.duration <= 0 then
+					Statuses.remove(state, unit, "LIFELINE", "STATUS_EXPIRED")
+				end
+			end
+		end
+	end
+end
+
+-- Counts down every duration except those of statuses that are consumed when a turn is
+-- skipped, and of Lifelines.
 function Statuses.decrementDurations(state: BattleState, unit: Unit)
 	for _, id in ALL do
 		local status = unit.statuses[id]
-		if status and not SKIPS_TURN[id] then
+		if status and not SKIPS_TURN[id] and id ~= "LIFELINE" then
 			status.duration -= 1
 			if status.duration <= 0 then
 				Statuses.remove(state, unit, id, "STATUS_EXPIRED")

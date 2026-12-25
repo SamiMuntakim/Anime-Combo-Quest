@@ -41,19 +41,19 @@ return function(t)
 		t.it("start with what is left of their HP", function()
 			local state = BattleSim.new(
 				Snapshot.team(CHAINS),
-				{ boss("raid_redmoon", 1234, 50000) },
+				{ boss("raid_light_hawk", 1234, 50000) },
 				1,
 				{ opener = "A" }
 			)
 			t.expect(state.units.B1.hp).toBe(1234)
 			t.expect(state.units.B1.maxHp).toBe(50000)
-			local won = run(CHAINS, boss("raid_redmoon", 1234, 50000), 1)
+			local won = run(CHAINS, boss("raid_light_hawk", 1234, 50000), 1)
 			t.expect(won.winner).toBe("A")
 		end)
 
 		t.it("take Poison from a fixed amount, not from the whole pool", function()
 			local team = { "gale_ronin", "flame_fist", "venom_shade", "lotus_sage" }
-			local _, log = run(team, boss("raid_redmoon", 200000, 200000), 3)
+			local _, log = run(team, boss("raid_light_hawk", 200000, 200000), 3)
 			local ticks = count(log, function(e)
 				return e.type == "STATUS_TICK" and e.status == "POISON" and e.target == "B1"
 			end)
@@ -68,7 +68,7 @@ return function(t)
 		t.it("lose their shell to a chain of three", function()
 			local broken, longest = 0, 0
 			for seed = 1, 20 do
-				local _, log = run(CHAINS, boss("raid_basalt", 60000, 60000), seed)
+				local _, log = run(CHAINS, boss("raid_limitless_frost", 60000, 60000), seed)
 				local chases, shield = 0, false
 				for _, e in log do
 					if e.type == "CHASE_TRIGGERED" then
@@ -88,36 +88,25 @@ return function(t)
 			t.expect(broken > 0).toBe(true)
 		end)
 
-		t.it("can't heal while they burn or are poisoned", function()
-			local poison = { "gale_ronin", "flame_fist", "venom_shade", "lotus_sage" }
-			local plain = { "tidebreaker", "orange_fox_ninja", "crimson_crow", "cherry_blossom_medic" }
-			local healed = {}
-			for i, team in { poison, plain } do
-				local state = BattleSim.new(
-					Snapshot.team(team, { level = 25 }),
-					{ boss("raid_wildroot", 40000, 60000) },
-					7,
-					{ opener = "A", maxRounds = Raids.ROUNDS }
-				)
-				healed[i] = 0
-				while state.phase ~= "ENDED" do
-					local before = state.units.B1.statuses
-					local sick = before.BURN ~= nil or before.POISON ~= nil
-					for _, e in BattleSim.step(state) do
-						if e.type == "HEAL_APPLIED" and e.target == "B1" then
-							local after = state.units.B1.statuses
-							assert(not (sick and (after.BURN or after.POISON)), "healed anyway")
-							healed[i] += e.amount
-						end
+		t.it("turn into the wolf from round 3 on, whose Attack hits everyone", function()
+			for seed = 1, 10 do
+				local _, log = run(QUIET, boss("raid_black_wolf", 200000, 200000), seed)
+				local round, turned = 0, 0
+				for _, e in log do
+					round = if e.type == "ROUND_START" then e.round else round
+					if e.type == "FORM_STARTED" and e.unit == "B1" then
+						turned = round
+					elseif e.type == "ACTION_CAST" and e.caster == "B1" and e.moveId == "raid_black_wolf_attack" then
+						t.expect(turned).toBe(0)
 					end
 				end
+				t.expect(turned >= 3 and turned <= 4).toBe(true) -- a Stun can cost him a turn
 			end
-			t.expect(healed[2] > 5 * healed[1]).toBe(true)
 		end)
 
 		t.it("get angry in round 5, and not before", function()
 			for seed = 1, 10 do
-				local _, log = run(CHAINS, boss("raid_redmoon", 60000, 60000), seed)
+				local _, log = run(CHAINS, boss("raid_light_hawk", 60000, 60000), seed)
 				local round, angry = 0, 0
 				for _, e in log do
 					round = if e.type == "ROUND_START" then e.round else round

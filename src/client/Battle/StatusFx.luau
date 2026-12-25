@@ -145,6 +145,13 @@ local LOOKS: { [string]: Look } = {
 			gui.ImageTransparency = 0.3 + 0.2 * math.sin(t * 5)
 		end,
 	},
+	LIFELINE = {
+		count = 1,
+		make = mini("LIFELINE"),
+		place = function(gui, _, _, t, height, lying)
+			at(gui, -32, (if lying then 40 else height - 8) + math.sin(t * 3) * 2)
+		end,
+	},
 	SILENCE = {
 		count = 1,
 		make = mini("SILENCE"),

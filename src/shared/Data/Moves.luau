@@ -866,6 +866,74 @@ local list: { MoveDef } = {
 		},
 	},
 
+	---------------------------------------------------------------- Tide Surgeon
+	{
+		id = "tide_surgeon_attack",
+		name = "Fine Incision",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 1,
+		template = "SWORD_SLASHES",
+		effects = {
+			{ op = "DAMAGE", mult = 1 },
+			{ op = "DISPEL", count = 1, during = "TIDE", note = "During Operating Tide: strips 1 buff" },
+			{
+				op = "SHIELD",
+				mult = 0.6,
+				scope = "LOWEST_HP_ALLY",
+				during = "TIDE",
+				onDispel = true,
+				note = "and turns it into a 60% Shield for the weakest ally",
+			},
+		},
+	},
+	{
+		id = "tide_surgeon_skill",
+		name = "Operating Tide",
+		slot = "SKILL",
+		target = "SINGLE_ALLY",
+		hits = 0,
+		cooldown = 4,
+		template = "SUPPORT_AURA_PULSE",
+		effects = {
+			{ op = "CLEANSE", count = 1 },
+			{ op = "HEAL", mult = 1.9 },
+			{
+				op = "STATUS",
+				status = "TIDE",
+				stacks = 2,
+				duration = 3,
+				scope = "SELF",
+				note = "2 stitches for 3 turns",
+			},
+		},
+	},
+	-- The Lifeline picks its patient before anybody is healed.
+	{
+		id = "tide_surgeon_ult",
+		name = "Second Opinion",
+		slot = "ULT",
+		target = "AOE_ALLY",
+		hits = 0,
+		template = "SUPPORT_AURA_PULSE",
+		effects = {
+			{ op = "STATUS", status = "LIFELINE", duration = 2, scope = "LOWEST_HP_ALLY" },
+			{ op = "HEAL", mult = 1.5 },
+		},
+	},
+	{
+		id = "tide_surgeon_chase",
+		name = "Switchback",
+		slot = "CHASE",
+		hits = 1,
+		triggers = { "KNOCKBACK" },
+		template = "AIR_INTERCEPT_JUGGLE",
+		effects = {
+			{ op = "DAMAGE", mult = 0.8 },
+			{ op = "COMBO", state = "LOW_FLOAT" },
+		},
+	},
+
 	------------------------------------------- Units still to be drawn (Units.luau, `later`)
 	---------------------------------------------------------- Spiky Gold Warrior
 	{

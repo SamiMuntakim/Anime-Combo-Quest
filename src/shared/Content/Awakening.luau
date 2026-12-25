@@ -111,6 +111,9 @@ function Awakening.passive(def: PassiveDef): PassiveDef
 	for _, key in TRIGGERS do
 		strengthen(out[key] or {}, PASSIVE)
 	end
+	if out.onAllyChase then
+		strengthen(out.onAllyChase.effects, PASSIVE)
+	end
 	if out.onInflict then
 		strengthen(out.onInflict.effects, PASSIVE)
 	end

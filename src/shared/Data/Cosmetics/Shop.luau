@@ -347,6 +347,26 @@ skin(
 	{ 255, 214, 92 }
 )
 
+-- Tide Surgeon
+skin(
+	"tide_surgeon",
+	"crimson_tide",
+	"Crimson Surgeon",
+	"A dark wine-red coat with gold trim.",
+	"RECOLOR",
+	{ 45, 2.6, 1.9 }
+)
+skin(
+	"tide_surgeon",
+	"deep_sea",
+	"Deep Sea Surgeon",
+	"A deep blue coat with gold trim. Aqua glow, foam-white finishing hits.",
+	"EDITION",
+	{ -80, 2.6, 1.9 },
+	{ 60, 225, 215 },
+	{ 215, 255, 250 }
+)
+
 -- Units that were released since. Their skins wait in Upcoming.luau until then.
 for _, looks in Upcoming do
 	if not Units.byId[looks.unit].upcoming then

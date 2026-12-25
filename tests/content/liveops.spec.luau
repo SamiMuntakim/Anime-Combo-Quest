@@ -84,13 +84,13 @@ local function rewards(): { { where: string, reward: any } }
 		add(`raid {difficulty.id} win`, difficulty.kill)
 		add(`raid {difficulty.id} week`, difficulty.weekly)
 	end
-	for _, boss in Raids.ROTATION do
+	for _, boss in Raids.BOSSES do
 		for _, quality in Gear.ITEM_QUALITIES do
 			local defId = Gear.itemId(boss.item, quality)
 			add(`raid {boss.id}`, { gear = { { defId = defId, secondary = Gear.secondary(defId) } } })
 		end
 	end
-	for _, boss in Raids.ROTATION do
+	for _, boss in Raids.BOSSES do
 		add(`raid {boss.id} week`, { pets = { boss.pet }, cosmetics = { `title_{boss.id}` } })
 	end
 	for n = 1, 200 do

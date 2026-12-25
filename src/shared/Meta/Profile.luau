@@ -18,7 +18,7 @@ type Profile = Types.Profile
 
 local ProfileModule = {}
 
-ProfileModule.SCHEMA_VERSION = 2
+ProfileModule.SCHEMA_VERSION = 3
 
 -- The free starter team (PRD D-03), handed over by the prologue and never by a
 -- "lucky" scripted pull. In the order that opens with the longest chain.
@@ -128,6 +128,21 @@ MIGRATIONS[1] = function(data: any)
 	end
 	walk(data)
 	for _, boss in { "brrr", "fairshare", "lullaby", "boomerang" } do
+		local title = `title_raid_{boss}`
+		if data.cosmetics then
+			data.cosmetics[title] = nil
+		end
+		for slot, worn in data.equipped or {} do
+			if worn == title then
+				data.equipped[slot] = nil
+			end
+		end
+	end
+end
+
+-- Heroes took the place of the last three raid bosses; their titles went with them.
+MIGRATIONS[2] = function(data: any)
+	for _, boss in { "basalt", "wildroot", "redmoon" } do
 		local title = `title_raid_{boss}`
 		if data.cosmetics then
 			data.cosmetics[title] = nil

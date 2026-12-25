@@ -40,7 +40,7 @@ local LIST: { [string]: Flag } = {
 	MARGINS = { live = true, studio = true, milestone = "M3", note = "Runs of fights and boons, new every time" },
 	ARENA = { live = false, studio = true, milestone = "M4", note = "Async PvP with weekly seasons" },
 	PETS = { live = false, studio = true, milestone = "M4", note = "Update 1" },
-	RAIDS = { live = false, studio = true, milestone = "M6", note = "Co-op bosses" },
+	RAIDS = { live = true, studio = true, milestone = "M3", note = "Co-op bosses, alone or with up to three others" },
 	AUCTION = {
 		live = false,
 		studio = true,

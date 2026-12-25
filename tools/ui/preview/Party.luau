@@ -144,10 +144,10 @@ function Party.start(self: Party, world: any)
 	end
 	self.started = true
 	if not self.quiet then
-		local boss = Raids.boss(world:now())
+		local boss, other = Raids.BOSSES[1], Raids.BOSSES[2]
 		RaidRoom.create(self.state, self:newId(), boss.id, "HARD", Party.friend(1))
 		RaidRoom.join(self.state, "raid1", Party.friend(2))
-		RaidRoom.create(self.state, self:newId(), boss.id, "NORMAL", Party.friend(6))
+		RaidRoom.create(self.state, self:newId(), other.id, "NORMAL", Party.friend(6))
 	end
 	self:publish(world)
 	world.environment.task.spawn(function()
@@ -167,8 +167,8 @@ local function answer(code: string?): Result
 end
 
 local REQUESTS: { [string]: (self: Party, world: any, args: any) -> string? } = {
-	["Raid.create"] = function(self, world, args)
-		return RaidRoom.create(self.state, self:newId(), Raids.boss(world:now()).id, args.difficulty, self:me())
+	["Raid.create"] = function(self, _, args)
+		return RaidRoom.create(self.state, self:newId(), args.boss, args.difficulty, self:me())
 	end,
 	["Raid.join"] = function(self, _, args)
 		return RaidRoom.join(self.state, args.raidId, self:me())

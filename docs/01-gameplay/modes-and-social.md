@@ -119,32 +119,33 @@ Flag `ARENA`, off live; opens after Stage 3-4. Numbers are in `Data/Arena.luau`,
 - **Telemetry:** `arena_start`, `arena_result` (tier, won, bot or player, rounds, rating change) and `arena_season`. Watch the attacker's win rate: 52 to 60% is the goal.
 
 ### 3.5 Co-op Raids — built
-Flag `RAIDS`, off live; opens after Stage 3-8 (opening an Ultra raid: 8-5, joining one: any time). Numbers are in `Data/Raids.luau`, rules in `Meta/Domains/Raid.luau`, the party and the shared boss in `server/Lib/RaidRoom.luau`; check the balance with `lune run tools/raid_check`.
+Flag `RAIDS`, on live; opens after Stage 3-8. A button on the hub, and a card on the Modes page that everyone sees from the start. Numbers are in `Data/Raids.luau`, rules in `Meta/Domains/Raid.luau`, the party and the shared boss in `server/Lib/RaidRoom.luau`; check the balance with `lune run tools/raid_check`.
 - **Fight:** up to 4 players on the same server, or one alone. Everyone plays their own battle against the same boss, 8 rounds long, and all the damage comes off one HP bar. The battle doesn't have to be won. The server replays it and counts what the replay says.
 - **Send another team:** battles can start for 5 minutes; those still running get 2½ minutes more. Each unit fights once per raid, so a big collection helps.
 - **Party:** open a raid or join one, get ready, the host starts. The boss's HP grows with the party, a little less for each player (×1, 1.9, 2.75, 3.55); its Attack and Defense don't. During the raid everyone sees the HP bar, faces, damage and long chains, and can send cheers (the hub's six pictures, no text).
-- **Boss of the week,** worked out from the clock:
+- **Three bosses,** all open at any time. For now they are heroes of the game with their own art, 1.65 times as big, and far stronger than anyone's own:
 
-| Boss | What it does | What beats it |
-|---|---|---|
-| King Basalt (Fire) | Grows a shell every other turn | A chain of 3 or more chases breaks it |
-| Lady Wildroot (Wind) | Heals every time she acts | Burn or Poison stops the healing |
-| Lord Redmoon (Dark) | Attack doubles from round 5 | Early damage, or a sturdy team |
+| Boss | What it does | What beats it | Drops |
+|---|---|---|---|
+| Limitless Frost (Light) | A barrier every other turn; from round 4 his Void hits and silences everyone | A chain of 3 or more chases breaks the barrier | Snail Shell, Chalk Snail |
+| Black Wolf (Fire) | Hits harder the less HP he has; from round 3 he is the wolf and hits everyone | Silence holds the wolf back; the sturdiest team last | Bottomless Tea Cup, Sock Bat |
+| Light Hawk (Light) | Dodges, hunts one hero; from round 5 the helm doubles his Attack | Early damage | Early Beak, Hug Cactus |
 
 - **Rewards:** 3 raids a day pay (UTC, not saved up); after that you can still help. Nothing about raids is sold.
 
-| | Normal | Hard | Extreme | Ultra |
-|---|---:|---:|---:|---:|
-| Team power | 2,200 | 3,200 | 4,000 | 8,000 |
-| Taking part: Gold / Forge Ore / Awakening Shards | 200 / 12 / 2 | 300 / 16 / 3 | 400 / 24 / 4 | 550 / 36 / 5 |
-| Boss down, on top | 150 / 8 / 1 | 200 / 14 / 2 | 300 / 16 / 3 | 400 / 24 / 4 |
-| First win of the week | 20 Gems | 30 Gems | 50 Gems | 60 Ore, 20 Shards |
-| Also | | Title "Giant Toppler" | Molten Crown frame; the first win of the day pays the boss's unique item, Epic or better, the first win of the week its pet | The same item with better odds; the first win of the week pays the boss's title |
+| | Normal | Hard | Extreme |
+|---|---:|---:|---:|
+| Team power | 2,500 | 4,500 | 8,000 |
+| Taking part: Gold / Forge Ore / Awakening Shards | 200 / 12 / 2 | 400 / 24 / 4 | 550 / 36 / 5 |
+| Boss down, on top | 150 / 8 / 1 | 300 / 16 / 3 | 400 / 24 / 4 |
+| First win of the week | 20 Gems | 30 Gems | 50 Gems, 60 Ore, 20 Shards, the boss's pet |
+| First win of the day, Hard and Extreme together | | The boss's item, Epic or better | The same with better odds |
+| Also | | Title "Giant Toppler" | Molten Crown frame and the boss's title |
 
 - **Item and pet:** each boss has one unique item ([power systems §5](./power-systems.md), with the odds) and one pet ([progression §3.4](./progression-gear-pets.md)).
 - **Shares:** the reward for taking part is paid in full from 80% of an equal part of the damage, 85% of it from 40%, and 70% for anyone who fought. The reward for the boss is the same for everyone.
 - **Nothing is lost:** a battle cut off by a crash goes on from its first turn. Someone who left is paid by a message in their save. A raid uses up a daily reward only when it pays, so if the server closes in the middle, it never happened and pays nothing. Paying is one action keyed by the raid's id.
-- **Balance:** share of a four-player boss that four month-one players (level 25 to 30, no duplicates) deal on Auto with two teams each: Normal 224 to 271%, Hard 133 to 168%, Extreme 63 to 102%. Month-three players reach 127 to 151% on Extreme. On Ultra four chapter-nine players with three teams reach 83 to 114%.
+- **Balance** (`raid_check 20`): share of a boss that four free players deal on Auto with all their teams; 100% is a win. Month one (power 3,200): Normal 146 to 152%, Hard 61 to 73%. Month three (4,000): Hard 83 to 107%, Extreme 32 to 53%. Chapter nine (8,600): Extreme 82 to 111%. Alone it is about a tenth less.
 - **Telemetry:** `raid_start` (boss, difficulty, party) and `raid_result` (difficulty, won, party).
 
 ### 3.6 Combo Trials — built

@@ -39,7 +39,8 @@ local LEFT: { Destination } = {
 local RIGHT: { Destination } = {
 	{ id = "Event", text = "Event", icon = "EVENT" },
 	{ id = "Season", text = "Season", icon = "SEASON" },
-	{ id = "Modes", text = "Modes", icon = "MODES" }, -- Waves, Trials, Hero Stories, Arena, Raids, ...
+	{ id = "Modes", text = "Modes", icon = "MODES" }, -- Waves, Trials, Hero Stories, Arena, ...
+	{ id = "Raid", text = "Raids", icon = "RAID" },
 	{ id = "Pets", text = "Pets", icon = "PETS" },
 	{ id = "Auction", text = "Auction", icon = "AUCTION" },
 }
@@ -87,7 +88,10 @@ local function isNew(screen: string): boolean
 	if not news then
 		return false
 	end
-	local tile = news.screen == "Season" or news.screen == "Event" or news.screen == "Pets" or news.screen == "Auction"
+	local tile = false
+	for _, item in RIGHT do
+		tile = tile or (item.id ~= "Modes" and item.id == news.screen)
+	end
 	return news.screen == screen or (screen == "Modes" and not tile)
 end
 

@@ -25,7 +25,6 @@ local Store = require("../../App/Store")
 
 local Protocol = require(ReplicatedStorage.Shared.Net.Protocol)
 local Teams = require(ReplicatedStorage.Shared.Meta.Domains.Teams)
-local Units = require(ReplicatedStorage.Shared.Data.Units)
 local WaveCrews = require(ReplicatedStorage.Shared.Data.WaveCrews)
 
 export type Rig = {
@@ -219,9 +218,9 @@ function Rig.load(rig: Rig, ticket: Protocol.BattleTicket, skins: { [string]: st
 		for i, unit in team do
 			units[side .. i] = unit.defId
 			art[unit.defId] = true
-			local def = Units.byId[unit.defId]
-			if def and def.form then
-				art[Manifests.formOf(unit.defId, def.form.id)] = true
+			local form = Manifests.otherForm(unit.defId)
+			if form then
+				art[form] = true
 			end
 		end
 	end

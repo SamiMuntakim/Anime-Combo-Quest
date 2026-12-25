@@ -208,6 +208,9 @@ function Chains.resolve(
 		if chaser.alive and not isBattleOver() then
 			Items.chased(state, chaser, target)
 		end
+		if not isBattleOver() then
+			Effects.allyChased(state, side)
+		end
 		local long = if target.passive then target.passive.onLongChain else nil
 		if long and chases == long.chases and target.alive then
 			Effects.runPassive(state, target, long.effects, target)

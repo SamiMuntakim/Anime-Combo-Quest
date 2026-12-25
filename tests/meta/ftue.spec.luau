@@ -191,7 +191,6 @@ return function(t)
 				Profile.upgrade(p, 0)
 				t.expect(Ftue.unlocked(p, id)).toBe(true)
 				t.expect(Ftue.teased(p, id)).toBe(false)
-				t.expect(Ftue.unlocked(p, "RAID_ULTRA")).toBe(false)
 			end
 			-- And the stages themselves.
 			local p = Fixtures.profile(Fixtures.ctx())

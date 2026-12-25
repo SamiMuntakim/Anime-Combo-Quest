@@ -1,5 +1,5 @@
 --!strict
--- Before a raid: the boss of the week, the difficulties with what they
+-- Before a raid: the chosen boss, the difficulties with what they
 -- pay, and the parties in this server that still have room.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,7 +12,6 @@ local Store = require("../../App/Store")
 local Text = require("../../App/Text")
 
 local Calendar = require(ReplicatedStorage.Shared.Meta.Calendar)
-local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
 local Protocol = require(ReplicatedStorage.Shared.Net.Protocol)
 local Raid = require(ReplicatedStorage.Shared.Meta.Domains.Raid)
 local Raids = require(ReplicatedStorage.Shared.Data.Raids)
@@ -28,16 +27,11 @@ local GAP = 8
 local CARD = Vector2.new((WIDE + GAP) // #Raids.DIFFICULTIES - GAP, 262)
 local ROW = Vector2.new(536, 42)
 
--- Ultra is for the end of the story; joining a friend's always works.
-function Hall.canOpen(difficulty: string): boolean
-	return difficulty ~= "ULTRA" or Ftue.unlocked(Store.profile, "RAID_ULTRA")
-end
-
 -- The hardest one the player's team is ready for, or else the first.
 local function suggested(power: number): string
 	local best = Raids.DIFFICULTIES[1].id
 	for _, difficulty in Raids.DIFFICULTIES do
-		if power >= difficulty.power and Hall.canOpen(difficulty.id) then
+		if power >= difficulty.power then
 			best = difficulty.id
 		end
 	end
@@ -96,21 +90,15 @@ local function card(parent: Frame, index: number, difficulty: Raids.DifficultyDe
 			fit = true,
 		})
 	end
-	local closed = not Hall.canOpen(difficulty.id)
 	Kit.button(root, {
 		Name = "Open",
 		Position = UDim2.fromOffset(10, CARD.Y - 58),
 		Size = UDim2.new(1, -20, 0, 50),
-		text = if closed then "8-5" else "OPEN",
-		icon = if closed then "LOCK" else nil,
+		text = "OPEN",
 		textSize = Theme.LABEL,
-		kind = if closed then "quiet" elseif best then "primary" else "secondary",
-		enabled = not closed,
-		onDenied = function()
-			Kit.toast(Text.error("RAID_ULTRA_LOCKED"), "info")
-		end,
+		kind = if best then "primary" else "secondary",
 		onPress = function(button)
-			Act.run(button, "Raid.create", { difficulty = difficulty.id })
+			Act.run(button, "Raid.create", { boss = boss.id, difficulty = difficulty.id })
 		end,
 	})
 end
@@ -139,15 +127,19 @@ local function lobbyRow(parent: Instance, lobby: Protocol.RaidLobby): GuiObject
 		Size = UDim2.fromOffset(220, 22),
 		fit = true,
 	})
-	Kit.heading(root, `{string.upper(difficulty.name)}   {#lobby.people} OF {Raids.SIZE} PLAYERS`, {
-		Name = "What",
-		Position = UDim2.fromOffset(170, 23),
-		Size = UDim2.fromOffset(220, 16),
-		TextSize = Theme.SMALL,
-		TextColor3 = Theme.tone(difficulty.tone).light,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		fit = true,
-	})
+	Kit.heading(
+		root,
+		`{string.upper(Raids.bosses[lobby.boss].name)}, {string.upper(difficulty.name)}   {#lobby.people} OF {Raids.SIZE}`,
+		{
+			Name = "What",
+			Position = UDim2.fromOffset(170, 23),
+			Size = UDim2.fromOffset(220, 16),
+			TextSize = Theme.SMALL,
+			TextColor3 = Theme.tone(difficulty.tone).light,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			fit = true,
+		}
+	)
 	local full = #lobby.people >= Raids.SIZE
 	Kit.button(root, {
 		Name = "Join",
@@ -240,8 +232,7 @@ local function rewardsLeft(parent: Frame, onNewDay: () -> ())
 end
 
 -- Returns what to call when the parties change.
-function Hall.new(left: Frame, right: Frame): () -> ()
-	local boss = Raids.boss(Store.now())
+function Hall.new(left: Frame, right: Frame, boss: Raids.BossDef): () -> ()
 	Boss.column(left, boss)
 	local top = Kit.group(right, { Name = "Top", Size = UDim2.fromOffset(WIDE, 314) })
 	local function draw()

@@ -24,7 +24,7 @@ local Upgrades = require(ReplicatedStorage.Shared.Meta.Upgrades)
 local Ready = {}
 
 -- What the hub's Modes button stands for, so it wears their dots.
-local MODES = { "Event", "Arena", "Raid", "Codex" }
+local MODES = { "Event", "Arena", "Codex" }
 
 local function any(tasks: { any }): boolean
 	for _, view in tasks do

@@ -123,6 +123,7 @@ return function(t)
 			old.gear.b = { defId = "charm_snail_masterwork", level = 0, secondary = "HP" }
 			old.gear.c = { defId = "charm_hp_masterwork", level = 0, secondary = "ATK" }
 			old.commerce.inbox = { { id = "m", reward = { gear = { { defId = "charm_tea_astral" } } } } }
+			old.cosmetics.title_raid_basalt = { source = "EARNED", at = 0 }
 			old.cosmetics.title_raid_brrr = { source = "EARNED", at = 0 }
 			old.equipped.TITLE = "title_raid_brrr"
 			local new = Profile.upgrade(old, 0)
@@ -132,6 +133,7 @@ return function(t)
 			t.expect(new.gear.c.defId).toBe("charm_hp_masterwork")
 			t.expect((new.commerce.inbox[1].reward :: any).gear[1].defId).toBe("charm_hp_astral")
 			t.expect(new.cosmetics.title_raid_brrr).toBe(nil)
+			t.expect(new.cosmetics.title_raid_basalt).toBe(nil)
 			t.expect((new.equipped :: any).TITLE).toBe(nil)
 		end)
 

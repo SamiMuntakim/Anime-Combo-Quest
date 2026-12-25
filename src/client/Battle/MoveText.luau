@@ -22,6 +22,7 @@ local TARGET_TEXT: { [string]: string } = {
 local SCOPE_TEXT: { [string]: string } = {
 	ENEMIES = " to ALL enemies",
 	RANDOM_ENEMY = " to a random enemy",
+	LOWEST_HP_ALLY = " on the weakest ally",
 	LOWEST_HP_ENEMY = " to the weakest enemy",
 }
 
@@ -81,7 +82,9 @@ function MoveText.describe(move: any): string
 	local parts = {}
 	local where = TARGET_TEXT[move.target or ""] or ""
 	for _, e in move.effects do
-		if e.op == "DAMAGE" then
+		if e.note then
+			table.insert(parts, e.note)
+		elseif e.op == "DAMAGE" then
 			local whom = if e.scope == "PRIMARY"
 				then ""
 				elseif e.scope == "OTHERS" then " to the others"
@@ -110,8 +113,6 @@ function MoveText.describe(move: any): string
 			table.insert(parts, `Strips {e.count or 1} buff{if (e.count or 1) > 1 then "s" else ""}`)
 		elseif e.op == "COMBO" then
 			table.insert(parts, Theme.STATE_LABEL[e.state])
-		elseif e.note then
-			table.insert(parts, e.note)
 		elseif e.op == "SKILL_CHARGE" then
 			table.insert(parts, charge("Skill", e.count))
 		elseif e.op == "ULT_CHARGE" then

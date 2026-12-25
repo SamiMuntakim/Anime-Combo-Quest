@@ -22,7 +22,7 @@ end
 local function figure(parent: Frame, boss: Raids.BossDef, x: number, feet: number): Kit.Figure
 	return Kit.figure(parent, {
 		unitId = boss.id,
-		scale = 4 / 3, -- one art pixel is two canvas pixels then
+		scale = 1.75,
 		look = 1,
 		shadow = false,
 		Position = UDim2.fromOffset(x, feet),

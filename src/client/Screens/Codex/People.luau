@@ -14,7 +14,6 @@ local Text = require("../../App/Text")
 local Codex = require(ReplicatedStorage.Shared.Meta.Domains.Codex)
 local Data = require(ReplicatedStorage.Shared.Data.Codex)
 local Query = require(ReplicatedStorage.Shared.BattleSim.Query)
-local Raids = require(ReplicatedStorage.Shared.Data.Raids)
 local StageData = require(ReplicatedStorage.Shared.Data.Stages)
 local Stages = require(ReplicatedStorage.Shared.Meta.Domains.Stages)
 
@@ -46,14 +45,7 @@ end
 function People.hint(id: string): string
 	local entry = Data.byId[id]
 	if entry.world == Data.RAIDS then
-		for weeks = 0, #Raids.ROTATION - 1 do
-			local boss = Raids.boss(Store.now(), weeks)
-			if boss.id == id then
-				return if weeks == 0
-					then "It's the raid boss of this week!"
-					else `Comes to the raids in {Text.plural(weeks, "week")}.`
-			end
-		end
+		return "A raid boss. Meet it in RAIDS, alone or with friends!"
 	end
 	if not People.worldOpen(entry.world) then
 		return `Somewhere in {People.worldName(entry.world)}. We can't get there yet.`

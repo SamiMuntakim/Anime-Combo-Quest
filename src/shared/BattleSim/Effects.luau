@@ -107,6 +107,7 @@ function Effects.checkDefeat(state: BattleState, unit: Unit)
 		unit.afflictedBy = nil
 		table.clear(unit.statuses)
 		Log.emit(state, "UNIT_DEFEATED", { unit = unit.id })
+		Statuses.cutLifelines(state, unit.side, unit.id)
 	elseif unit.lastStandPending then
 		unit.lastStandPending = nil
 		local passive = unit.passive :: Types.PassiveDef
@@ -143,6 +144,19 @@ function Effects.runPassive(state: BattleState, unit: Unit, effects: { Effect },
 	local passive = unit.passive :: Types.PassiveDef
 	Log.emit(state, "PASSIVE_TRIGGERED", { unit = unit.id, passiveId = passive.id, name = passive.name })
 	Effects.runEffects(state, unit, passive.id, passive.name, effects, other)
+end
+
+-- One of this side's chases is over: what `onAllyChase` passives do about it.
+function Effects.allyChased(state: BattleState, side: Types.Side)
+	for _, unit in Query.living(state, side) do
+		local passive = unit.passive
+		local hook = if passive then passive.onAllyChase else nil
+		local weakest = Query.lowestHp(Query.living(state, side))
+		if hook and unit.alive and unit.statuses[hook.spends] and weakest and weakest.hp < weakest.maxHp then
+			Statuses.spend(state, unit, hook.spends)
+			Effects.runPassive(state, unit, hook.effects, unit)
+		end
+	end
 end
 
 -- The same for an item it wears.
@@ -218,6 +232,18 @@ local function findGuardian(state: BattleState, target: Unit): (Unit?, number)
 	return nil, 0
 end
 
+-- Whether a Lifeline takes this hit for `target`. It doesn't wait for a last stand, but one that
+-- is already holding this turn keeps the unit up anyway, as does a phase that `holds`.
+local function rescued(state: BattleState, attacker: Unit, target: Unit, damage: number, ctx: Context): boolean
+	local shield = target.statuses.SHIELD
+	return target.statuses.LIFELINE ~= nil
+		and attacker.side ~= target.side
+		and not ctx.loose
+		and damage >= target.hp + (if shield then shield.value else 0)
+		and heldAt(target) == 0
+		and target.lastStandTurn ~= state.turnCount
+end
+
 -- Splits `total` across the move's cosmetic hits (remainder on the last hit).
 local function dealHits(
 	state: BattleState,
@@ -254,6 +280,19 @@ local function dealHits(
 			break
 		end
 		local damage = per + (if i == n then remainder else 0)
+		if rescued(state, attacker, target, damage, ctx) then
+			local by = (target.statuses.LIFELINE :: Types.StatusInstance).sourceId
+			target.statuses.LIFELINE = nil
+			Log.emit(state, "ALLY_RESCUED", {
+				target = target.id,
+				by = by,
+				attacker = attacker.id,
+				hitIndex = i,
+				totalHits = n,
+				hp = target.hp,
+			})
+			continue
+		end
 		local absorbed = applyDamage(state, target, damage)
 		Log.emit(state, "HIT_LANDED", {
 			attacker = attacker.id,
@@ -508,6 +547,7 @@ function Effects.executeMove(
 	local kills = 0
 	local struck: Unit? = nil -- the first enemy it hurt that still stands
 	local blocked = false
+	local dispelled = false
 	local inflicted: { [Types.StatusId]: boolean } = {} -- landed on enemies
 
 	-- Dodge uses itself up to avoid one whole enemy move: damage, statuses and combo state.
@@ -523,6 +563,9 @@ function Effects.executeMove(
 
 	for _, effect in move.effects do
 		local op = effect.op
+		if (effect.during and not caster.statuses[effect.during]) or (effect.onDispel and not dispelled) then
+			continue
+		end
 		local recipients: { Unit } = {}
 		for _, unit in scopeUnits(state, caster, effect, primary, targets) do
 			if not dodged[unit] then
@@ -623,7 +666,11 @@ function Effects.executeMove(
 								else effect.amount or 0,
 							sourceId = caster.id,
 							maxStacks = if passive then passive.poisonMaxStacks else nil,
+							stacks = effect.stacks,
 						})
+						if landed and status == "LIFELINE" then
+							Statuses.cutLifelines(state, target.side, caster.id, target) -- one at a time
+						end
 						if landed and target.side ~= caster.side then
 							inflicted[status] = true
 							local hook = if target.passive then target.passive.onStatusReceived else nil
@@ -664,7 +711,7 @@ function Effects.executeMove(
 		elseif op == "DISPEL" then
 			for _, target in recipients do
 				if target.alive then
-					Statuses.dispel(state, target, effect.count or 1)
+					dispelled = Statuses.dispel(state, target, effect.count or 1) > 0 or dispelled
 				end
 			end
 		elseif op == "TAUNT" then

@@ -69,7 +69,7 @@ return function(t)
 
 		t.it("a raid boss's pet says which boss, and which raid", function()
 			local page = open({ state = "rich" }, { petId = "sock_bat" })
-			t.expect(page:has("Extreme Raid: first win of the week against Lord Redmoon")).toBe(true)
+			t.expect(page:has("Extreme Raid: first win of the week against Black Wolf")).toBe(true)
 			clean(page)
 		end)
 

@@ -96,7 +96,7 @@ Built, not yet run in Studio: `Data/Pets.luau` (the pets), `Meta/Domains/Pets.lu
 | Story, first clear | 2-5 Dewdrop, 2-7 Ember Chick, 2-10 Button Mouse |
 | Hard Mode boss, first clear | 1-10 Paper Crane, 2-10 Moon Rabbit |
 | Infinite Waves, first clear | 20 Pebble Turtle, 40 Spore Cap, 70 Ink Octopus, 80 Ticket Crab, 90 Umbrella Frog, 100 Loaf Cat, 110 Spark Hedgehog, 130 Candle Fox, 150 Drum Tanuki, 170 Comma Dragon, 200 Sun Lion |
-| Raid, first Extreme win of the week | King Basalt: Chalk Snail. Lady Wildroot: Hug Cactus. Lord Redmoon: Sock Bat. |
+| Raid, first Extreme win of the week | Limitless Frost: Chalk Snail. Black Wolf: Sock Bat. Light Hawk: Hug Cactus. |
 | Achievement "Find different pets" | 6 Lantern Moth, 9 Star Whale |
 | Event shops | One in most events, listed in `Data/Events.luau` |
 | Pet Den | All of them, three a week, all within 16 weeks |

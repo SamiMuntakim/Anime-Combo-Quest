@@ -364,6 +364,47 @@ local MoveStaging: { [string]: Staging } = {
 		},
 	},
 
+	-- One long thrust. The shell only appears if the cut strips a buff during his Tide.
+	tide_surgeon_attack = {
+		dashIn = true,
+		distance = 92,
+		effects = { shell = { at = "AFFECTED", by = "SHIELD", offset = Vector2.new(0, -56) } },
+	},
+	-- Opens the dome round himself and closes the stitch over the patient.
+	tide_surgeon_skill = {
+		dim = 0.35,
+		effects = {
+			tide = { behind = true },
+			stitch = { at = "AFFECTED", by = "HEAL", offset = Vector2.new(0, -56) },
+		},
+	},
+	-- Never travels far: swaps a stone in under the target, which pops it up.
+	tide_surgeon_chase = {
+		travel = { 1, 2 },
+		distance = 92,
+		dim = 0.35,
+		effects = {
+			exchange = { at = "TARGETS", offset = Vector2.new(0, -46) },
+			rock = { at = "TARGETS", offset = Vector2.new(0, -22) },
+		},
+	},
+	-- A wave breaks over every ally, and the heart is tied to the weakest one.
+	tide_surgeon_ult = {
+		dim = 0.6,
+		effects = {
+			surge = { at = "AFFECTED", by = "HEAL", offset = Vector2.new(0, -62), scale = 0.75 },
+			lifeline = { at = "AFFECTED", by = "LIFELINE", offset = Vector2.new(0, -62) },
+		},
+	},
+	-- Not a move: his answer when a Lifeline saves somebody (Player.playRescue).
+	tide_surgeon_rescue = {
+		effects = {
+			tide = { at = "TARGETS", offset = Vector2.new(0, -74), behind = true },
+			exchange = { at = "TARGETS", offset = Vector2.new(0, -62) },
+			rock = { at = "TARGETS", offset = Vector2.new(0, -36) },
+		},
+	},
+
 	-- Upcoming units, staged for their borrowed art (Battle/Manifests): one short clip
 	-- stands in for all four moves. Restage a unit when its own clips are in.
 	-- Runs in for everything: his borrowed art has no beam yet.

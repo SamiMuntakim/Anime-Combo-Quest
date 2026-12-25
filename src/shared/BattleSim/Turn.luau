@@ -272,6 +272,7 @@ local function nextActor(state: BattleState): Unit?
 				unit.chasedThisRound, unit.chases = false, 0
 			end
 			Log.emit(state, "ROUND_START", { round = state.round, order = table.clone(state.turnOrder) })
+			Statuses.startRound(state)
 			Field.startRound(state)
 			for _, side in { state.opener, Query.other(state.opener) } do
 				local pet = (state.options.pets or {} :: any)[side]

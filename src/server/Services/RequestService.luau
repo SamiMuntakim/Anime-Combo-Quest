@@ -85,7 +85,7 @@ local HANDLERS: { [string]: (player: Player, args: any) -> Result } = {
 		return AuctionService.buy(player, args.listingId)
 	end,
 	["Raid.create"] = function(player, args)
-		return RaidService.create(player, args.difficulty)
+		return RaidService.create(player, args.boss, args.difficulty)
 	end,
 	["Raid.join"] = function(player, args)
 		return RaidService.join(player, args.raidId)

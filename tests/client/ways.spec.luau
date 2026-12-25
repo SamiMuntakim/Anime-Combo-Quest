@@ -68,6 +68,7 @@ return function(t)
 			end
 			t.expect(page:has("Opens after 2-6 The Medic Tent")).toBe(true)
 			t.expect(page:has("ARENA")).toBe(false)
+			t.expect(page:has("RAIDS")).toBe(true) -- the goal everyone may see, locked
 			page:click("HERO_STORIES") -- says when, goes nowhere
 			page:step(0.3)
 			t.expect(screen(page)).toBe("Modes")
@@ -84,7 +85,8 @@ return function(t)
 		t.it("shows a switched-off mode to nobody, not even as the next one", function()
 			local page = Page.new({ state = "live-10-10" })
 			page:open("Modes")
-			for _, id in { "ARENA", "RAIDS", "EVENTS" } do
+			t.expect(page:has("RAIDS")).toBe(true)
+			for _, id in { "ARENA", "EVENTS" } do
 				t.expect(page:has(id)).toBe(false)
 			end
 			clean(page)

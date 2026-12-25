@@ -21,12 +21,12 @@ local ODDS: { [string]: Odds } = {
 		{ quality = "MYTHIC", share = 0.02 },
 	},
 	-- Raids drop theirs for sure, but only once a day.
-	EXTREME = {
+	RAID_HARD = {
 		{ quality = "EPIC", share = 0.8 },
 		{ quality = "LEGENDARY", share = 0.18 },
 		{ quality = "MYTHIC", share = 0.02 },
 	},
-	ULTRA = {
+	RAID_EXTREME = {
 		{ quality = "EPIC", share = 0.4 },
 		{ quality = "LEGENDARY", share = 0.52 },
 		{ quality = "MYTHIC", share = 0.08 },

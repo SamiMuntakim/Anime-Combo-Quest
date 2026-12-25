@@ -112,7 +112,10 @@ with a test in `tests/battlesim/`. A new status also needs a name and color in `
 5. **Pale skin or bandages** that a recolor skin tints by mistake: add the sheet to `PALE_ON` in
    `src/client/Battle/Sprites.luau`. New art for an old hero can have another base hue, so look at all his skins again and
    correct their `RECOLOR` values.
-6. If the character had borrowed art until now, take them out of both `STAND_INS` in `src/client/Battle/Manifests.luau`
+6. **An extra clip or a lasting effect** (Tide Surgeon has both). A clip that is no move, such as his `rescue`, goes in the pack's
+   manifest with a slot of its own (`RESCUE`), and `Player.luau` plays it on its event. An `aura` in the manifest keeps one
+   effect cell behind the unit while it has the status named there. The preview tool only plays moves, so an extra clip needs a look of its own.
+7. If the character had borrowed art until now, take them out of both `STAND_INS` in `src/client/Battle/Manifests.luau`
    and `src/shared/Data/StandInArt.luau`, and out of `Icons.BORROWED` in `src/client/Battle/Icons.luau`. In
    `src/shared/Data/Units.luau`, give Cherry Blossom Medic its `plannedRarity` as `rarity` and remove the former.
 

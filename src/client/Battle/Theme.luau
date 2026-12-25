@@ -67,6 +67,8 @@ local STATUS: { [string]: StatusInfo } = {
 	TAUNT = { label = "Taunt", color = Color3.fromRGB(255, 120, 110), buff = true, order = 13 },
 	GUARD = { label = "Guard", color = Color3.fromRGB(255, 220, 100), buff = true, order = 14 },
 	BRACE = { label = "Brace", color = Color3.fromRGB(205, 214, 235), buff = true, order = 14.5 },
+	LIFELINE = { label = "Lifeline", color = Color3.fromRGB(255, 120, 125), buff = true, order = 6.5 },
+	TIDE = { label = "Operating Tide", color = Color3.fromRGB(70, 225, 225), buff = true, order = 14.7 },
 }
 
 -- Effect colours per unit: templates read these, so one template can look like
@@ -129,6 +131,11 @@ local STYLES: { [string]: Style } = {
 	light_hawk = LIGHT_HAWK,
 	awakened_hawk = LIGHT_HAWK,
 	jade_empress = JADE_EMPRESS,
+	tide_surgeon = {
+		main = Color3.fromRGB(45, 220, 225),
+		dark = Color3.fromRGB(12, 70, 92),
+		burst = { Color3.fromRGB(150, 245, 245), Color3.fromRGB(255, 110, 115), Color3.new(1, 1, 1) },
+	},
 	cherry_blossom_medic = {
 		main = Color3.fromRGB(255, 130, 170),
 		dark = Color3.fromRGB(110, 230, 160),

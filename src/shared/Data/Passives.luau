@@ -123,6 +123,16 @@ local list: { PassiveDef } = {
 		text = "Every hit on the same enemy adds 8% to his damage against it, up to 40%. If it falls, the next enemy he hits inherits the bonus.",
 		prey = { bonus = 0.08, max = 5 },
 	},
+	-- The team's combos do the healing: his Skill only hands out the thread.
+	{
+		id = "tide_surgeon_passive",
+		name = "Stitch in Time",
+		text = "During Operating Tide, every chase of your team uses one stitch to heal the weakest ally for 120% of his ATK.",
+		onAllyChase = {
+			spends = "TIDE",
+			effects = { { op = "HEAL", mult = 1.2, scope = "LOWEST_HP_ALLY" } },
+		},
+	},
 
 	-- Units still to be drawn (Units.luau, `later`).
 

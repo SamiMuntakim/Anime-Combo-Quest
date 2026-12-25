@@ -30,7 +30,8 @@ local function player(ctx: any): any
 end
 
 local function settle(p: any, ctx: any, id: string, edit: { [string]: any }?): any
-	local args: any = { raidId = id, boss = "raid_basalt", difficulty = "NORMAL", tier = "HERO", won = true, party = 4 }
+	local args: any =
+		{ raidId = id, boss = "raid_limitless_frost", difficulty = "NORMAL", tier = "HERO", won = true, party = 4 }
 	for key, value in edit or {} do
 		args[key] = value
 	end
@@ -44,7 +45,7 @@ local function begin(p: any, ctx: any, stageId: string, spent: { string }?): any
 			battleId = "b1",
 			seed = 5,
 			raidId = "r1",
-			boss = "raid_wildroot",
+			boss = "raid_black_wolf",
 			difficulty = "HARD",
 			hp = 40000,
 			max = 60000,
@@ -54,23 +55,21 @@ local function begin(p: any, ctx: any, stageId: string, spent: { string }?): any
 end
 
 return function(t)
-	t.describe("Raid bosses of the week", function()
-		t.it("take turns, one a week from Monday to Sunday", function()
-			local monday = Calendar.nextWeek(Fixtures.NOW)
+	t.describe("Raid bosses", function()
+		t.it("are three, each with three difficulties, an item and a pet of its own", function()
+			t.expect(#Raids.BOSSES).toBe(3)
+			t.expect(#Raids.DIFFICULTIES).toBe(3)
 			local seen = {}
-			for week = 0, #Raids.ROTATION - 1 do
-				local boss = Raids.boss(monday + week * Calendar.WEEK)
-				seen[boss.id] = true
-				t.expect(Raids.boss(monday + (week + 1) * Calendar.WEEK - 1)).toBe(boss)
-				t.expect(Raids.boss(monday, week)).toBe(boss)
-			end
-			for id in Raids.bosses do
-				assert(seen[id], `{id} never comes`)
+			for _, boss in Raids.BOSSES do
+				for _, thing in { boss.item, boss.pet } do
+					t.expect(seen[thing]).toBe(nil)
+					seen[thing] = true
+				end
 			end
 		end)
 
 		t.it("have more HP for more players, but less for each of them", function()
-			for _, boss in Raids.ROTATION do
+			for _, boss in Raids.BOSSES do
 				for _, difficulty in Raids.DIFFICULTIES do
 					for party = 2, Raids.SIZE do
 						local now, before = Raids.pool(boss, difficulty, party), Raids.pool(boss, difficulty, party - 1)
@@ -129,7 +128,7 @@ return function(t)
 			t.expect(#ticket.teamA).toBe(4)
 			t.expect(ticket.teamB[1].startHp).toBe(40000)
 			t.expect(ticket.teamB[1].stats.hp).toBe(60000)
-			t.expect(ticket.mode.name).toBe("Lady Wildroot")
+			t.expect(ticket.mode.name).toBe("Black Wolf")
 			local outcome: any = Replay.run(ticket, Autoplay(ticket))
 			t.expect(outcome.ok).toBe(true)
 			t.expect(outcome.rounds <= Raids.ROUNDS).toBe(true)
@@ -212,15 +211,15 @@ return function(t)
 			t.expect(Raid.rewardsLeft(p, ctx)).toBe(2) -- days off don't add up
 		end)
 
-		t.it("drop the boss's item once a day, from Extreme on", function()
+		t.it("drop the boss's item once a day, from Hard on", function()
 			local ctx = Fixtures.ctx()
 			local p = player(ctx)
-			t.expect(settle(p, ctx, "r0", { difficulty = "HARD" }).data.gear).toBe(false)
-			t.expect(settle(p, ctx, "r1", { difficulty = "EXTREME", won = false }).data.gear).toBe(false)
-			t.expect(settle(p, ctx, "r2", { difficulty = "EXTREME" }).data.gear).toBe(true)
+			t.expect(settle(p, ctx, "r0").data.gear).toBe(false)
+			t.expect(settle(p, ctx, "r1", { difficulty = "HARD", won = false }).data.gear).toBe(false)
+			t.expect(settle(p, ctx, "r2", { difficulty = "HARD" }).data.gear).toBe(true)
 			ctx.now += Calendar.DAY
-			t.expect(settle(p, ctx, "r3", { difficulty = "EXTREME" }).data.gear).toBe(true)
-			t.expect(settle(p, ctx, "r4", { difficulty = "EXTREME" }).data.gear).toBe(false)
+			t.expect(settle(p, ctx, "r3", { difficulty = "HARD" }).data.gear).toBe(true)
+			t.expect(settle(p, ctx, "r4", { difficulty = "EXTREME", boss = "raid_black_wolf" }).data.gear).toBe(false)
 			local count = 0
 			for _, item in p.gear do
 				count += 1
@@ -231,40 +230,39 @@ return function(t)
 			t.expect(count).toBe(2)
 		end)
 
-		t.it("give the boss's pet with the first Extreme win of a week, and its title for Ultra", function()
+		t.it("give the boss's pet with the first Extreme win of a week, and its title with any", function()
 			local ctx = Fixtures.ctx({ now = Calendar.nextWeek(Fixtures.NOW) })
 			local p = player(ctx)
 			local function pets(): number
 				local count = 0
 				for _, pet in p.pets.owned do
-					count += if pet.petId == Raids.bosses.raid_basalt.pet then 1 else 0
+					count += if pet.petId == Raids.bosses.raid_limitless_frost.pet then 1 else 0
 				end
 				return count
 			end
 			local before = pets()
 			settle(p, ctx, "r1", { difficulty = "HARD" })
 			t.expect(pets()).toBe(before)
+			t.expect(p.cosmetics.title_raid_limitless_frost).toBe(nil)
 			settle(p, ctx, "r2", { difficulty = "EXTREME" })
 			t.expect(pets()).toBe(before + 1)
-			settle(p, ctx, "r3", { difficulty = "EXTREME" })
+			t.expect(p.cosmetics.title_raid_limitless_frost ~= nil).toBe(true)
+			settle(p, ctx, "r3", { difficulty = "EXTREME", boss = "raid_black_wolf" })
 			t.expect(pets()).toBe(before + 1)
-			t.expect(p.cosmetics.title_raid_basalt).toBe(nil)
+			t.expect(p.cosmetics.title_raid_black_wolf ~= nil).toBe(true)
 			ctx.now += Calendar.WEEK
 			settle(p, ctx, "r4", { difficulty = "EXTREME" })
 			t.expect(pets()).toBe(before + 2) -- another one, to grow the first
-			settle(p, ctx, "r5", { difficulty = "ULTRA" })
-			t.expect(p.cosmetics.title_raid_basalt ~= nil).toBe(true)
 		end)
 
-		t.it("roll how good the item is, and Ultra pays no gems", function()
+		t.it("roll how good the item is, better on Extreme", function()
 			for roll, quality in { [0] = "EPIC", [0.5] = "LEGENDARY", [0.95] = "MYTHIC" } do
 				local ctx = Fixtures.ctx(nil, { roll })
 				local p = player(ctx)
-				t.expect(settle(p, ctx, "r1", { difficulty = "ULTRA" }).data.gear).toBe(true)
+				t.expect(settle(p, ctx, "r1", { difficulty = "EXTREME" }).data.gear).toBe(true)
 				for _, item in p.gear do
 					t.expect(Gear.byId[item.defId].quality).toBe(quality)
 				end
-				t.expect(p.wallet.FREE_GEMS).toBe(0)
 			end
 		end)
 

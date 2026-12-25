@@ -221,6 +221,28 @@ ttwwwtT...t
 ....wwWK..y
 ..wwwWK
 .wwww""",
+    "TIDE": """
+....ttttt
+..ttt.T.ttt
+.tt...T...tt
+.t..T.T.T..t
+tt..T.T.T..tt
+t..T..T..T..t
+t..T..T..T..t
+t.ttttttttt.t
+tttTTTTTTTttt
+.ttttttttttt""",
+    "LIFELINE": """
+.rrr...rrr
+rrwwr.rrrrr
+rwwrrrrrrrr
+rrrrrrrrrrr
+wwwwwrwwwww
+.rrrwwwrrr
+..rrrwrrr
+...rrrrr
+....rrr
+.....r""",
     "HIGH_FLOAT": """
 ......Y
 .....YwY
@@ -708,6 +730,8 @@ MINIS = {
     "CHARM": "..y.y.y..|..yyyyy..|.........|.mm...mm.|mwwm.mmmm|mwmmmmmmm|.mmmmmmm.|...mmm...|....m....",
     "PROVOKE": ".rr...rr.|rr.....rr|r..rrr..r|...rrr...|...rrr...|...rrr...|r..rrr..r|rr.....rr|.rr...rr.",
     "DODGE": "b...b....|.b...b...|..b...b..|...b...b.|....b...b|...b...b.|..b...b..|.b...b...|b...b....",
+    "TIDE": "..ttttt..|.tt.T.tt.|tt..T..tt|t.T.T.T.t|t.T.T.T.t|t.T.T.T.t|ttttttttt|.ttttttt.|.........",
+    "LIFELINE": ".rr...rr.|rwrr.rrrr|rrrrrrrrr|wwwwrwwww|.rrwwwrr.|..rrwrr..|...rrr...|....r....|.........",
     "BRACE": ".www.....|..wwW....|...wwW.y.|...wwWy..|...wwWyyy|...wwWy..|...wwW.y.|..wwW....|.www.....",
     "ATTACK_UP": "....g....|...ggg...|..ggggg..|.ggggggg.|ggggggggg|...ggg...|...ggg...|...ggg...|...ggg...",
     "ATTACK_DOWN": "...rrr...|...rrr...|...rrr...|...rrr...|rrrrrrrrr|.rrrrrrr.|..rrrrr..|...rrr...|....r....",
@@ -770,6 +794,10 @@ MOVES = {
         "ATTACK": ("heart", 3, None), "SKILL": ("camellia", 4, None), "ULT": ("aegis", 2, None),
         "CHASE": ("silk", 2, None), "PASSIVE": ("charm", 3, None),
     },
+    "tide_surgeon": {
+        "ATTACK": ("incision", 2, None), "SKILL": ("tide", 4, None), "ULT": ("lifeline", 2, None),
+        "CHASE": ("exchange", 2, None), "PASSIVE": ("stitch", 3, None),
+    },
 }
 # In the first idle frame, aim the card at the head rather than the full
 # silhouette (capes, swords and off-centre stances skew its bounding box).
@@ -781,6 +809,7 @@ HEADS = {
     "tidebreaker": (64, 67, 15), "jade_empress": (64, 64, 10),
     "black_wolf": (65, 66, 11), "awakened_wolf": (66, 67, 12),
     "light_hawk": (66, 67, 10), "awakened_hawk": (66, 67, 10),
+    "tide_surgeon": (66, 68, 20),
     "redwake_deckhand": (68, 69, 14), "redwake_corsair": (67, 66, 13),
     "redwake_viper": (66, 68, 15), "redwake_marksman": (66, 66, 14),
     "redwake_tempest": (66, 68, 19), "redwake_surgeon": (67, 68, 15),

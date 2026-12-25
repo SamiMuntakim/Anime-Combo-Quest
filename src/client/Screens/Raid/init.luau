@@ -1,6 +1,6 @@
 --!strict
--- Co-op raids. One screen that follows the raid the player is in: the hall with
--- the boss of the week, the party's lobby, the fight, and how it ended.
+-- Co-op raids. One screen that follows the raid the player is in: the hall where they
+-- pick a boss, the party's lobby, the fight, and how it ended. Params: boss (which one to show).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -17,15 +17,17 @@ local Rules = require("@self/Rules")
 local Screens = require("../Screens")
 local Store = require("../App/Store")
 
-local Calendar = require(ReplicatedStorage.Shared.Meta.Calendar)
 local Protocol = require(ReplicatedStorage.Shared.Net.Protocol)
 local Raids = require(ReplicatedStorage.Shared.Data.Raids)
 
-local LEFT, TOP = 12, 72
+local Theme = Kit.Theme
 
--- The plate at the top right: what this is, and the clock that matters now.
-local function plate(root: Frame, room: Protocol.RaidView?, tone: string)
-	local fighting = room ~= nil and room.phase == "FIGHT"
+local LEFT, TOP = 12, 72
+local TAB = Vector2.new(186, 48)
+
+-- The plate at the top right: which raid this is, and its clock.
+local function plate(root: Frame, room: Protocol.RaidView, tone: string)
+	local fighting = room.phase == "FIGHT"
 	local shape = Kit.plate(root, {
 		Name = "Clock",
 		AnchorPoint = Vector2.new(1, 0),
@@ -36,25 +38,54 @@ local function plate(root: Frame, room: Protocol.RaidView?, tone: string)
 		text = "",
 		ZIndex = 5,
 	})
-	local text = "BOSS OF THE WEEK"
-	if room then
-		text = `{string.upper(Raids.bosses[room.boss].name)}: {string.upper(Raids.difficulties[room.difficulty].name)}`
-	end
+	local text =
+		`{string.upper(Raids.bosses[room.boss].name)}: {string.upper(Raids.difficulties[room.difficulty].name)}`
 	Kit.heading(shape, text, {
 		Name = "Name",
-		Position = UDim2.fromOffset(30, if room and not fighting then 12 else 3),
+		Position = UDim2.fromOffset(30, if fighting then 3 else 12),
 		Size = UDim2.new(1, -60, 0, 24),
 		fit = true,
 	})
-	if fighting or not room then
+	if fighting then
 		Kit.countdown(shape, {
 			Name = "Ends",
 			Position = UDim2.fromOffset(30, 26),
 			Size = UDim2.new(1, -60, 0, 16),
-			endsAt = if room then room.endsAt else Calendar.nextWeek(Store.now()),
+			endsAt = room.endsAt,
 			now = Store.now,
-			prefix = if room then "Time to send teams: " else "Next boss in ",
-			doneText = if room then "The last battles are ending..." else nil,
+			prefix = "Time to send teams: ",
+			doneText = "The last battles are ending...",
+			fit = true,
+		})
+	end
+end
+
+-- One tab for each boss.
+local function tabs(root: Frame, chosen: string, choose: (id: string) -> ())
+	for i, boss in Raids.BOSSES do
+		local on = boss.id == chosen
+		local button = Kit.button(root, {
+			Name = "Boss" .. i,
+			Position = UDim2.fromOffset(312 + (i - 1) * (TAB.X + 6), 8),
+			Size = UDim2.fromOffset(TAB.X, TAB.Y),
+			kind = if on then "primary" else "quiet",
+			ZIndex = 5,
+			onPress = function()
+				choose(boss.id)
+			end,
+		})
+		Kit.portrait(button.face, boss.id, {
+			Position = UDim2.fromOffset(5, 3),
+			Size = UDim2.fromOffset(40, 40),
+			ZIndex = 6,
+		})
+		Kit.heading(button.face, string.upper(boss.name), {
+			Name = "Who",
+			Position = UDim2.fromOffset(50, 12),
+			Size = UDim2.new(1, -56, 0, 20),
+			TextSize = Theme.SMALL,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			ZIndex = 6,
 			fit = true,
 		})
 	end
@@ -62,8 +93,11 @@ end
 
 local function build(ctx: Screens.Ctx): Screens.Built
 	local root = Kit.group(nil :: any, { Name = "Raid", Size = UDim2.fromScale(1, 1) })
-	local boss = Raids.boss(Store.now())
-	Grounds.new(root, boss.tint, ctx.scope, "raid")
+	local chosen: string = ctx.params.boss
+	if not Raids.bosses[chosen] then
+		chosen = Raids.BOSSES[1].id
+	end
+	Grounds.new(root, Raids.bosses[chosen].tint, ctx.scope, "raid")
 	Header.new(root, { title = "RAID", tone = "red", wallet = {} }, ctx.scope, Router.back)
 	Kit.iconButton(root, "INFO", {
 		Name = "Rules",
@@ -77,9 +111,10 @@ local function build(ctx: Screens.Ctx): Screens.Built
 	local drawn = ""
 	local update: (room: Protocol.RaidView) -> ()
 
-	local function draw()
+	local draw: () -> ()
+	function draw()
 		local room = Store.raid.room
-		local key = if room then `{room.id} {room.phase}` else `hall {Calendar.week(Store.now())}`
+		local key = if room then `{room.id} {room.phase}` else `hall {chosen}`
 		if key ~= drawn then
 			drawn = key
 			if page then
@@ -87,7 +122,14 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			end
 			local fresh = Kit.group(root, { Name = "Page", Size = UDim2.fromScale(1, 1), ZIndex = 3 })
 			page = fresh
-			plate(fresh, room, Boss.tone(if room then Raids.bosses[room.boss] else Raids.boss(Store.now())))
+			if room then
+				plate(fresh, room, Boss.tone(Raids.bosses[room.boss]))
+			else
+				tabs(fresh, chosen, function(id)
+					chosen, ctx.params.boss = id, id
+					draw()
+				end)
+			end
 			if room and room.phase == "FIGHT" then
 				update = Fight.new(fresh, room)
 				return
@@ -108,7 +150,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			if room then
 				update = Lobby.new(left, right, room)
 			else
-				update = Hall.new(left, right) :: any
+				update = Hall.new(left, right, Raids.bosses[chosen]) :: any
 			end
 		elseif room then
 			update(room)

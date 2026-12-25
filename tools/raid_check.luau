@@ -52,7 +52,7 @@ local function overlap(units: { string }, used: { [string]: boolean }): boolean
 	return false
 end
 
-for _, boss in Raids.ROTATION do
+for _, boss in Raids.BOSSES do
 	if process.args[2] and boss.id ~= process.args[2] then
 		continue
 	end

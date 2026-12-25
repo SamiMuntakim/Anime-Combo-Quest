@@ -11,7 +11,6 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
 local Plaza = require(ReplicatedStorage.Shared.Data.Plaza)
 local Protocol = require(ReplicatedStorage.Shared.Net.Protocol)
 local Raid = require(ReplicatedStorage.Shared.Meta.Domains.Raid)
@@ -85,21 +84,12 @@ end
 -- Requests
 ---------------------------------------------------------------------------
 
--- Ultra is for the end of the story, unless a friend opens it.
-local function tooBig(player: Player, difficulty: string): string?
-	local session = SessionService.get(player)
-	return if difficulty == "ULTRA" and not (session and Ftue.unlocked(session.profile, "RAID_ULTRA"))
-		then "RAID_ULTRA_LOCKED"
-		else nil
-end
-
-function RaidService.create(player: Player, difficulty: string): Result
-	if not Raids.difficulties[difficulty] then
+function RaidService.create(player: Player, boss: string, difficulty: string): Result
+	if not Raids.bosses[boss] or not Raids.difficulties[difficulty] then
 		return answer("BAD_ARGS")
 	end
 	local code = closed(player)
-		or tooBig(player, difficulty)
-		or RaidRoom.create(state, HttpService:GenerateGUID(false), Raids.boss(now()).id, difficulty, who(player))
+		or RaidRoom.create(state, HttpService:GenerateGUID(false), boss, difficulty, who(player))
 	publish()
 	return answer(code)
 end

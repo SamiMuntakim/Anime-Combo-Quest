@@ -90,9 +90,9 @@ Win points: how much more often a team wins an even fight when one hero has the 
 | Shadow Kunai (weapon) | 2-10 | Chases also Poison | +4.0 |
 | Last Bell (charm) | 3-5 | A teammate falls: Attack Up and a Shield, 10% of HP | +3.2 |
 | Bell Blade (weapon) | 3-10 | 20% harder against targets below half HP | +2.3 |
-| Snail Shell (charm) | King Basalt | Starts with a Shield, 10% of HP | +0.9 |
-| Bottomless Tea Cup (charm) | Lady Wildroot | Heals are 20% bigger | +2.4 |
-| Early Beak (weapon) | Lord Redmoon | 10% harder in the first 2 rounds | +2.4 |
+| Snail Shell (charm) | Limitless Frost raid | Starts with a Shield, 10% of HP | +0.9 |
+| Bottomless Tea Cup (charm) | Black Wolf raid | Heals are 20% bigger | +2.4 |
+| Early Beak (weapon) | Light Hawk raid | 10% harder in the first 2 rounds | +2.4 |
 
 ### How they drop
 The odds are in `Data/Drops.luau`, and the stage page shows them.
@@ -103,8 +103,8 @@ The odds are in `Data/Drops.luau`, and the stage page shows them.
 | Story boss, again | 15%, and at the latest on the 12th win | 70% | 24% | 5.5% | 0.5% |
 | Hard Mode boss, first win | Always | | 100% | | |
 | Hard Mode boss, again | 15%, and at the latest on the 12th win | 40% | 42% | 16% | 2% |
-| Extreme raid | First win of the day | | 80% | 18% | 2% |
-| Ultra raid | First win of the day | | 40% | 52% | 8% |
+| Hard raid | First win of the day | | 80% | 18% | 2% |
+| Extreme raid | First win of the day | | 40% | 52% | 8% |
 
 - Only the first 50 repeat wins a day can drop one: later ones pay half or nothing.
 - Waves 70 to 200 give one at every tenth wave, once: Epic below 110, Legendary from there.
@@ -169,4 +169,4 @@ Points already come from every normal summon. Today they only buy missing heroes
 - Step 2, for each new item: `lune run tools/item_matrix 3000 30 <item>`, at most about +4 points.
 - Step 3: `economy_sim`. Day 30 totals stay within 5% of today's.
 - Prices and percentages on this page are starting points and have not been simulated.
-- Pets, raids and the Arena are switched off for live players today (`Meta/Flags.luau`), so the story items have to work without raid items.
+- Pets and the Arena are switched off for live players today (`Meta/Flags.luau`).

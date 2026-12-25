@@ -8,7 +8,9 @@ export type Element = "FIRE" | "WIND" | "WATER" | "LIGHT" | "DARK"
 -- The 16 canonical statuses, plus internal tags (TAUNT, GUARD, DODGE, BRACE, STUN_IMMUNE) that
 -- use the same duration machinery. CHARM skips one action and PROVOKE forces attacks
 -- onto whoever applied it. FREEZE and SLEEP cost turns until a hit ends them, MARK waits
--- for a chase.
+-- for a chase. TIDE is a store of stitches (its stacks) for a passive with `onAllyChase`.
+-- LIFELINE saves whoever has it from the next enemy hit that would defeat it; it counts
+-- rounds, not turns, and ends with whoever gave it. Neither can be dispelled.
 export type StatusId =
 	"BURN"
 	| "POISON"
@@ -30,6 +32,8 @@ export type StatusId =
 	| "GUARD"
 	| "DODGE"
 	| "BRACE"
+	| "TIDE"
+	| "LIFELINE"
 	| "STUN_IMMUNE"
 
 export type KitSlot = "ATTACK" | "SKILL" | "ULT" | "CHASE"
@@ -91,6 +95,9 @@ export type Effect = {
 	-- STATUS: strength of an Attack / Defense Up or Down, Regen, Mark or Freeze (the extra
 	-- damage of the hit that uses it up), if not the usual one
 	amount: number?,
+	stacks: number?, -- STATUS: how many it starts with (default 1)
+	during: StatusId?, -- happens only while the caster has this status
+	onDispel: boolean?, -- happens only if this move has just dispelled a buff
 	duration: number?, -- STATUS / TAUNT / GUARD; TRANSFORM: turns spent in the other form, after this one
 	adds: boolean?, -- SHIELD: goes on top of a shield that is already up
 	chance: number?, -- STATUS: fixed chance written on the skill (default 1)
@@ -98,7 +105,7 @@ export type Effect = {
 	sureVs: StatusId?, -- against a target with this status, DAMAGE always crits and STATUS always lands
 	missingHpBonus: number?, -- DAMAGE: extra share of damage at 0 HP, scaling with the caster's missing HP
 	ignoreDef: boolean?, -- DAMAGE: treats the target's DEF as 0
-	note: string?, -- TRANSFORM: what it means, for the player
+	note: string?, -- what it means, for the player, if the usual words don't say it (always for TRANSFORM)
 }
 
 export type MoveDef = {
@@ -159,6 +166,9 @@ export type PassiveDef = {
 	onKill: { Effect }?, -- one of its moves defeated an enemy (once per move)
 	onEachKill: { Effect }?, -- same, but runs once per enemy defeated
 	onChase: { Effect }?, -- it chased
+	-- After every chase of its side, its own included, while it has the status `spends`: uses up
+	-- one stack of it and runs these. Not while the whole side is at full HP.
+	onAllyChase: { spends: StatusId, effects: { Effect } }?,
 	-- One of its moves landed `status` on an enemy: once per move, or once per round.
 	onInflict: { status: StatusId, effects: { Effect }, oncePerRound: boolean? }?,
 	onComboBlocked: { Effect }?, -- its immunity stopped a combo state

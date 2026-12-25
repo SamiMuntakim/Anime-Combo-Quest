@@ -429,17 +429,17 @@ local pages: { [string]: Page } = {
 	),
 
 	-- Raids
-	raid_basalt = page(
-		"A mountain that stood up, had a look around and didn't sit down again.",
-		"Goats live on his back. He moves slowly so that nobody falls off."
+	raid_limitless_frost = page(
+		"The same blindfold, the same smile, and this time he isn't on your side.",
+		"He could end the fight in one second. He is enjoying the company."
 	),
-	raid_wildroot = page(
-		"A whole forest in a dress. Please keep off the grass.",
-		"She knows every tree by its first name. They are all called Greg."
+	raid_black_wolf = page(
+		"The sword is bigger than you are. So is the grudge.",
+		"The wolf only wants one thing: a day off. Nobody has asked it yet."
 	),
-	raid_redmoon = page(
-		"Very calm until the moon comes up. Bring an umbrella. And run.",
-		"He sets the moon for five more minutes. It never listens."
+	raid_light_hawk = page(
+		"He dreams of a castle, and you are standing on the building site.",
+		"The helm took nine years to polish. Please don't touch it."
 	),
 }
 

@@ -6,6 +6,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Raids = require(ReplicatedStorage.Shared.Data.Raids)
 local Units = require(ReplicatedStorage.Shared.Data.Units)
 
 local Worlds = require("./Worlds")
@@ -72,12 +73,32 @@ local FALLBACKS: { [string]: Manifest } = {
 	DARK = borrow("redwake_viper", 0, 0.25, 0.8),
 }
 
+local BOSS_SCALE = 1.65
+
 local Manifests = {}
 
 local disabled: { [string]: boolean } = {}
 
+-- A raid boss wears a hero's own art; everyone else goes by their own id.
+function Manifests.artOf(defId: string): string
+	local boss = Raids.bosses[defId]
+	return if boss then boss.art else defId
+end
+
+-- How much bigger than its sheet a fighter stands on the battlefield.
+function Manifests.scaleOf(defId: string): number
+	return if Raids.bosses[defId] then BOSS_SCALE else 1
+end
+
+-- The other form a fighter can take in battle, if it has art of its own.
+function Manifests.otherForm(defId: string): string?
+	local def: any = Units.byId[defId] or Raids.bosses[defId]
+	return if def and def.form and Manifests.hasOwnArt(defId) then def.form.id else nil
+end
+
 -- The borrowed art for a unit, or nil when it has its own.
 function Manifests.borrowed(defId: string): Manifest?
+	defId = Manifests.artOf(defId)
 	local unit = Units.byId[defId]
 	if unit and disabled[defId] then
 		return FALLBACKS[unit.element]
@@ -91,7 +112,7 @@ function Manifests.sheetOf(defId: string): string
 	if manifest then
 		return manifest.sheet
 	end
-	local unit = Units.byId[defId]
+	local unit = Units.byId[Manifests.artOf(defId)]
 	return if unit then unit.visualManifestId else defId
 end
 

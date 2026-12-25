@@ -185,10 +185,10 @@ return function(t)
 			t.expect(new:has("Modes.Pets")).toBe(false)
 			t.expect(all:has("Modes.Pets")).toBe(true)
 			local canOpen = all:module("Screens").canOpen
-			for _, id in { "Modes", "Auction", "Event", "Season" } do
+			for _, id in { "Modes", "Raid", "Auction", "Event", "Season" } do
 				t.expect(all:has("Modes." .. id)).toBe(canOpen(id))
 			end
-			for _, id in { "Trials", "HeroStories", "Arena", "Raid" } do -- one button for all of them
+			for _, id in { "Trials", "HeroStories", "Arena" } do -- one button for all of them
 				t.expect(all:has("Modes." .. id)).toBe(false)
 			end
 		end)

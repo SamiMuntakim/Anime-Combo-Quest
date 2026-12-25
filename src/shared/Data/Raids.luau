@@ -7,7 +7,6 @@
 -- only the pool does.
 
 local BattleTypes = require("../BattleSim/Types")
-local Calendar = require("../Meta/Calendar")
 local Phases = require("../BattleSim/Phases")
 local Types = require("../Meta/Types")
 
@@ -17,6 +16,7 @@ export type BossDef = {
 	title: string,
 	element: BattleTypes.Element,
 	tint: { number },
+	art: string, -- the hero whose art it wears
 	quote: string, -- what it says when you meet
 	text: string, -- what it does
 	tip: string, -- what beats it
@@ -25,6 +25,7 @@ export type BossDef = {
 	atk: number,
 	def: number,
 	kit: { ATTACK: string, SKILL: string, ULT: string? },
+	form: { id: string, name: string, kit: { [string]: string } }?, -- what its Ult turns it into
 	passive: BattleTypes.PassiveDef,
 	item: string, -- the unique item it drops (Data/Gear)
 	pet: string, -- comes along with the first Extreme win of the week
@@ -43,7 +44,7 @@ export type DifficultyDef = {
 	weekly: Types.Reward, -- on top, for the first win of the week
 	odds: string?, -- the first win of the day also drops the boss's item, this good (Data/Drops)
 	pet: boolean?, -- the first win of the week also pays the boss's pet
-	title: boolean?, -- and the title of that boss ("title_" and its id)
+	title: boolean?, -- a win also pays the title of that boss ("title_" and its id)
 }
 
 export type TierDef = {
@@ -53,24 +54,31 @@ export type TierDef = {
 	share: number, -- of the reward for taking part
 }
 
+-- For now the bosses are heroes of the game, far stronger than anyone's own. Each wears the
+-- hero's art, about one and a half times as big (Battle/Manifests).
 local BOSSES: { BossDef } = {
 	{
-		id = "raid_basalt",
-		name = "King Basalt",
-		title = "The Mountain That Walks",
-		element = "FIRE",
-		tint = { 235, 120, 50 },
-		quote = "I'm not slow. I'm scenic.",
-		text = "Grows a hard shell every other turn. The shell takes the hits for him.",
-		tip = "A chain of 3 or more chases breaks the shell and cracks his armor.",
-		hp = 0.7,
+		id = "raid_limitless_frost",
+		name = "Limitless Frost",
+		title = "The One Nobody Can Touch",
+		element = "LIGHT",
+		tint = { 90, 150, 255 },
+		art = "limitless_frost",
+		quote = "You may all attack at once. I'll wait.",
+		text = "Puts up a barrier every other turn. In round 4 his Void hits and silences everyone.",
+		tip = "A chain of 3 or more chases breaks the barrier and lowers his Defense.",
+		hp = 0.66,
 		atk = 1,
-		def = 90,
-		kit = { ATTACK = "raid_basalt_attack", SKILL = "raid_basalt_skill" },
+		def = 80,
+		kit = {
+			ATTACK = "raid_limitless_frost_attack",
+			SKILL = "raid_limitless_frost_skill",
+			ULT = "raid_limitless_frost_ult",
+		},
 		passive = {
-			id = "raid_basalt_passive",
-			name = "Brittle Shell",
-			text = "A chain of 3 or more chases breaks his shell and lowers his Defense.",
+			id = "raid_limitless_frost_passive",
+			name = "Infinity",
+			text = "A chain of 3 or more chases breaks his barrier and lowers his Defense.",
 			onLongChain = {
 				chases = 3,
 				effects = {
@@ -83,47 +91,52 @@ local BOSSES: { BossDef } = {
 		pet = "chalk_snail",
 	},
 	{
-		id = "raid_wildroot",
-		name = "Lady Wildroot",
-		title = "The Forest That Woke Up",
-		element = "WIND",
-		tint = { 110, 200, 90 },
-		quote = "Please keep off the grass. I am the grass.",
-		text = "Heals herself every time she acts.",
-		tip = "Burn or Poison stops all of her healing.",
-		hp = 1.2,
-		atk = 1,
-		def = 60,
-		kit = { ATTACK = "raid_wildroot_attack", SKILL = "raid_wildroot_skill" },
-		passive = {
-			id = "raid_wildroot_passive",
-			name = "Deep Roots",
-			text = "Heals with every move. She can't heal while she has Burn or Poison.",
-			noHealingWith = { "BURN", "POISON" },
-		},
-		item = "tea_cup",
-		pet = "hug_cactus",
-	},
-	{
-		id = "raid_redmoon",
-		name = "Lord Redmoon",
-		title = "The Night With an Axe",
-		element = "DARK",
-		tint = { 220, 60, 70 },
-		quote = "Give me five minutes. I'm not a morning person.",
-		text = "Calm at first. In round 5 the red moon rises and he hits twice as hard.",
-		tip = "Deal your damage early, or bring a team that can take a beating.",
+		id = "raid_black_wolf",
+		name = "Black Wolf",
+		title = "The Sword That Won't Stop",
+		element = "FIRE",
+		tint = { 200, 50, 50 },
+		art = "black_wolf",
+		quote = "Bring a bigger wall.",
+		text = "The less HP he has, the harder he hits. In round 3 he becomes the wolf and cuts everyone at once.",
+		tip = "Silence holds the wolf back. Keep your sturdiest team for the end.",
 		hp = 1,
 		atk = 1,
-		def = 70,
-		kit = { ATTACK = "raid_redmoon_attack", SKILL = "raid_redmoon_skill", ULT = "raid_redmoon_ult" },
+		def = 60,
+		kit = { ATTACK = "raid_black_wolf_attack", SKILL = "raid_black_wolf_skill", ULT = "raid_black_wolf_ult" },
+		form = { id = "awakened_wolf", name = "Awakened Wolf", kit = { ATTACK = "raid_awakened_wolf_attack" } },
 		passive = {
-			id = "raid_redmoon_passive",
-			name = "Moonrise",
-			text = "In round 5 the red moon rises: his Attack doubles until the battle ends.",
+			id = "raid_black_wolf_passive",
+			name = "Struggler",
+			text = "+10% damage for every 15% of HP missing, up to 60%.",
+			damagePerMissingHp = { step = 0.15, bonus = 0.1, max = 0.6 },
+		},
+		item = "tea_cup",
+		pet = "sock_bat",
+	},
+	{
+		id = "raid_light_hawk",
+		name = "Light Hawk",
+		title = "The Dream With Wings",
+		element = "LIGHT",
+		tint = { 190, 170, 255 },
+		art = "light_hawk",
+		quote = "You are standing in my castle. It isn't built yet.",
+		text = "Dodges moves and hunts one hero at a time. In round 5 he puts on the hawk helm and hits twice as hard.",
+		tip = "Deal your damage early, before the helm goes on.",
+		hp = 0.9,
+		atk = 1,
+		def = 60,
+		kit = { ATTACK = "raid_light_hawk_attack", SKILL = "raid_light_hawk_skill", ULT = "raid_light_hawk_ult" },
+		form = { id = "awakened_hawk", name = "Awakened Hawk", kit = { ATTACK = "raid_awakened_hawk_attack" } },
+		passive = {
+			id = "raid_light_hawk_passive",
+			name = "Chosen Prey",
+			text = "Every hit on the same enemy adds 10% to his damage against it, up to 50%.",
+			prey = { bonus = 0.1, max = 5 },
 		},
 		item = "early_beak",
-		pet = "sock_bat",
+		pet = "hug_cactus",
 	},
 }
 
@@ -132,9 +145,9 @@ local DIFFICULTIES: { DifficultyDef } = {
 		id = "NORMAL",
 		name = "Normal",
 		tone = "green",
-		power = 2200,
-		hp = 18000,
-		atk = 800,
+		power = 2500,
+		hp = 30000,
+		atk = 1000,
 		def = 1,
 		reward = { resources = { GOLD = 200, GEAR_ORE = 12, AWAKEN_MAT = 2 } },
 		kill = { resources = { GOLD = 150, GEAR_ORE = 8, AWAKEN_MAT = 1 } },
@@ -144,40 +157,28 @@ local DIFFICULTIES: { DifficultyDef } = {
 		id = "HARD",
 		name = "Hard",
 		tone = "gold",
-		power = 3200,
-		hp = 26000,
-		atk = 1250,
-		def = 1.15,
-		reward = { resources = { GOLD = 300, GEAR_ORE = 16, AWAKEN_MAT = 3 } },
-		kill = { resources = { GOLD = 200, GEAR_ORE = 14, AWAKEN_MAT = 2 }, cosmetics = { "title_giant_toppler" } },
+		power = 4500,
+		hp = 50000,
+		atk = 2000,
+		def = 1.3,
+		reward = { resources = { GOLD = 400, GEAR_ORE = 24, AWAKEN_MAT = 4 } },
+		kill = { resources = { GOLD = 300, GEAR_ORE = 16, AWAKEN_MAT = 3 }, cosmetics = { "title_giant_toppler" } },
 		weekly = { resources = { FREE_GEMS = 30 } },
+		odds = "RAID_HARD",
 	},
-	{
+	{ -- for the last chapters
 		id = "EXTREME",
 		name = "Extreme",
 		tone = "red",
-		power = 4000,
-		hp = 38000,
-		atk = 1800,
-		def = 1.3,
-		reward = { resources = { GOLD = 400, GEAR_ORE = 24, AWAKEN_MAT = 4 } },
-		kill = { resources = { GOLD = 300, GEAR_ORE = 16, AWAKEN_MAT = 3 }, cosmetics = { "frame_molten_crown" } },
-		weekly = { resources = { FREE_GEMS = 50 } },
-		odds = "EXTREME",
-		pet = true,
-	},
-	{ -- for the last chapters
-		id = "ULTRA",
-		name = "Ultra",
-		tone = "violet",
 		power = 8000,
-		hp = 90000,
+		hp = 88000,
 		atk = 4000,
 		def = 1.5,
 		reward = { resources = { GOLD = 550, GEAR_ORE = 36, AWAKEN_MAT = 5 } },
-		kill = { resources = { GOLD = 400, GEAR_ORE = 24, AWAKEN_MAT = 4 } },
-		weekly = { resources = { GEAR_ORE = 60, AWAKEN_MAT = 20 } },
-		odds = "ULTRA",
+		kill = { resources = { GOLD = 400, GEAR_ORE = 24, AWAKEN_MAT = 4 }, cosmetics = { "frame_molten_crown" } },
+		weekly = { resources = { FREE_GEMS = 50, GEAR_ORE = 60, AWAKEN_MAT = 20 } },
+		odds = "RAID_EXTREME",
+		pet = true,
 		title = true,
 	},
 }
@@ -211,17 +212,12 @@ local Raids = {
 	POISON_HP = 5000, -- Poison takes its share of this, not of the whole pool
 	COMBO_WORTH_CHEERING = 12, -- hits in a chain that the others hear about
 
-	ROTATION = table.freeze(BOSSES),
+	BOSSES = table.freeze(BOSSES),
 	bosses = table.freeze(bosses),
 	DIFFICULTIES = table.freeze(DIFFICULTIES),
 	difficulties = table.freeze(difficulties),
 	TIERS = table.freeze(TIERS),
 }
-
--- The boss of the week, or of a week further on.
-function Raids.boss(now: number, weeksOn: number?): BossDef
-	return BOSSES[(Calendar.week(now) + (weeksOn or 0)) % #BOSSES + 1]
-end
 
 function Raids.pool(boss: BossDef, difficulty: DifficultyDef, party: number): number
 	return math.floor(difficulty.hp * boss.hp * Raids.PARTY[party] / 100 + 0.5) * 100
@@ -243,6 +239,15 @@ function Raids.snapshot(
 	hp: number,
 	max: number
 ): BattleTypes.UnitSnapshot
+	local kit = kitOf(boss.kit, moves)
+	local form: BattleTypes.Form? = nil
+	if boss.form then
+		local formKit = table.clone(kit)
+		for slot, move in kitOf(boss.form.kit, moves) :: any do
+			(formKit :: any)[slot] = move
+		end
+		form = { id = boss.form.id, name = boss.form.name, kit = formKit }
+	end
 	return {
 		defId = boss.id,
 		name = boss.name,
@@ -254,7 +259,8 @@ function Raids.snapshot(
 			critRate = 0.05,
 			critDmg = 1.5,
 		},
-		kit = kitOf(boss.kit, moves),
+		kit = kit,
+		form = form,
 		passive = Phases.resolve(boss.passive, moves),
 		startHp = hp,
 		poisonHp = Raids.POISON_HP,

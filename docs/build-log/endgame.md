@@ -1,6 +1,6 @@
 # Endgame: Raids, Pets, Deep Waves, Gear Sets
 
-> **Changed 2026-12-25:** four raid bosses (`raid_brrr`, `raid_fairshare`, `raid_lullaby`, `raid_boomerang`) and all gear sets are gone; what this page says about them is history. Unique items took their place, and `tools/set_matrix` is now `tools/item_matrix`. See [power systems §5](../01-gameplay/power-systems.md).
+> **Changed 2026-12-25:** four raid bosses (`raid_brrr`, `raid_fairshare`, `raid_lullaby`, `raid_boomerang`) and all gear sets are gone; what this page says about them is history. The other three bosses gave way to Limitless Frost, Black Wolf and Light Hawk, always open, and Ultra is gone ([modes §3.5](../01-gameplay/modes-and-social.md)). Unique items took the place of sets, and `tools/set_matrix` is now `tools/item_matrix`. See [power systems §5](../01-gameplay/power-systems.md).
 
 > **Date:** 2026-12-22 · **State:** built headlessly, looked at in rendered pictures, never run in Studio · **Design docs:** [modes-and-social.md §3.2 and §3.5](../01-gameplay/modes-and-social.md), [progression-gear-pets.md §3.3 and §3.4](../01-gameplay/progression-gear-pets.md)
 

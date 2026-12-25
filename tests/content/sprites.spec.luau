@@ -7,10 +7,12 @@ local IconData = require("../../src/client/Battle/IconData")
 local Mobs = require("../../src/shared/Data/Mobs")
 local MoveClip = require("../../src/client/Battle/MoveClip")
 local Moves = require("../../src/shared/Data/Moves")
-local Raids = require("../../src/shared/Data/Raids")
 local Stages = require("../../src/shared/Data/Stages")
 local Units = require("../../src/shared/Data/Units")
 local Worlds = require("../../src/client/Battle/Worlds")
+
+-- Art of former raid bosses, which the giants of The Last Rampart wear in other colours.
+local GIANTS: { [string]: boolean } = { raid_basalt = true, raid_wildroot = true, raid_redmoon = true }
 
 local ROOT = "src/client/Battle/SpriteData"
 local POSES = { "IDLE", "DASH", "HURT", "AIR", "KNOCKDOWN", "KNOCKBACK", "KO" }
@@ -171,7 +173,11 @@ return function(t: any)
 				for _, pose in POSES do
 					assert(data.poses[pose], `missing {pose}`)
 				end
-				local owner: any = Units.byId[id] or forms[id] or Mobs.byId[id] or Raids.bosses[id]
+				local owner: any = Units.byId[id] or forms[id] or Mobs.byId[id]
+				if not owner then
+					assert(GIANTS[id], `nobody wears {id}`)
+					return
+				end
 				for slot, moveId in owner.kit do
 					local clip = data.moves[slot]
 					assert(clip, `missing {slot}`)
@@ -245,7 +251,7 @@ return function(t: any)
 		for _, world in Worlds do
 			for id, look in world.standIns do
 				assert(Mobs.byId[id], `{id} is no mob`)
-				local lender = Mobs.byId[look.sheet] or Raids.bosses[look.sheet] -- a raid boss lends to giants
+				local lender = Mobs.byId[look.sheet] or GIANTS[look.sheet]
 				assert(lender, `{id} borrows from {look.sheet}, which is no mob`)
 				assert(fs.isDir(`{ROOT}/{look.sheet}`), `{look.sheet} has no sprites`)
 				known[id] = true

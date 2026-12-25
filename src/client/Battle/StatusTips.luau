@@ -122,6 +122,12 @@ local DESCRIBE: { [string]: (status: StatusChips.Status, actor: Actor.Actor) -> 
 	BRACE = function()
 		return `Takes {percent(Config.BRACE_MOD)} less damage from moves.`
 	end,
+	LIFELINE = function(status)
+		return `The next enemy hit that would knock it out hits a rock instead. Lasts while {status.sourceName or "whoever tied it"} stands.`
+	end,
+	TIDE = function(status)
+		return `Every chase of the team uses 1 stitch to heal its weakest member. Stitches left: {status.stacks}.`
+	end,
 	COUNTERATTACK = function()
 		return `When attacked, strikes back with its Attack at {percent(Config.COUNTER_MULT)} damage.`
 	end,
@@ -286,12 +292,13 @@ function StatusTips.show(self: StatusTips, target: Target, status: StatusChips.S
 	self.body.Text = text
 
 	local kind = if mob then "Its trick" elseif info.buff then "Buff" else "Debuff"
+	local unit = if target.status == "LIFELINE" then "round" else "turn"
 	self.turns.Text = if target.status == "STUN"
 			or target.status == "CHARM"
 			or target.status == "FREEZE"
 			or status.turns <= 0
 		then kind
-		else `{kind}, {status.turns} {if status.turns == 1 then "turn" else "turns"} left`
+		else `{kind}, {status.turns} {unit}{if status.turns == 1 then "" else "s"} left`
 
 	local from = if status.sourceName then `From {status.sourceName}` else ""
 	if status.allyName then

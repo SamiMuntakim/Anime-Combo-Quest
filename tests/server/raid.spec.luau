@@ -101,7 +101,7 @@ end
 
 -- A party in its fight. The first player opened it.
 local function party(server: any, players: { any }, difficulty: string)
-	worked(ask(server, players[1], "Raid.create", { difficulty = difficulty }))
+	worked(ask(server, players[1], "Raid.create", { boss = "raid_black_wolf", difficulty = difficulty }))
 	for i = 2, #players do
 		local raidId = live(players[i]).lobbies[1].id
 		worked(ask(server, players[i], "Raid.join", { raidId = raidId }))
@@ -114,8 +114,8 @@ return function(t)
 	t.describe("RaidService", function()
 		t.it("lets friends take down one boss together, and pays everyone once", function()
 			local cloud = FakeServer.cloud()
-			seed(cloud, 1, 30)
-			seed(cloud, 2, 30)
+			seed(cloud, 1, 50)
+			seed(cloud, 2, 50)
 			seed(cloud, 3, 1) -- a new friend
 			local server = start(cloud)
 			local a, b, c = enter(server, 1), enter(server, 2), enter(server, 3)
@@ -223,7 +223,7 @@ return function(t)
 			local other = start(cloud)
 			a = enter(other, 1)
 			t.expect(profile(other, a).raid.done).toBe(0)
-			t.expect(ask(other, a, "Raid.create", { difficulty = "NORMAL" })).toBe(nil)
+			t.expect(ask(other, a, "Raid.create", { boss = "raid_black_wolf", difficulty = "NORMAL" })).toBe(nil)
 		end)
 
 		t.it("ends on time, but lets a battle that is going on finish", function()
@@ -261,10 +261,13 @@ return function(t)
 				people[userId] = enter(server, userId)
 			end
 			local host, second = people[1], people[2]
-			t.expect(ask(server, people[6], "Raid.create", { difficulty = "NORMAL" })).toBe("RAID_LOCKED")
-			t.expect(ask(server, host, "Raid.create", { difficulty = "IMPOSSIBLE" })).toBe("BAD_ARGS")
-			t.expect(ask(server, host, "Raid.create", { difficulty = "NORMAL" })).toBe(nil)
-			t.expect(ask(server, host, "Raid.create", { difficulty = "NORMAL" })).toBe("IN_A_RAID")
+			t.expect(ask(server, people[6], "Raid.create", { boss = "raid_black_wolf", difficulty = "NORMAL" }))
+				.toBe("RAID_LOCKED")
+			t.expect(ask(server, host, "Raid.create", { boss = "raid_black_wolf", difficulty = "IMPOSSIBLE" }))
+				.toBe("BAD_ARGS")
+			t.expect(ask(server, host, "Raid.create", { boss = "raid_black_wolf", difficulty = "NORMAL" })).toBe(nil)
+			t.expect(ask(server, host, "Raid.create", { boss = "raid_black_wolf", difficulty = "NORMAL" }))
+				.toBe("IN_A_RAID")
 			local raid = { raidId = live(second).lobbies[1].id }
 			t.expect(live(people[6]).lobbies[1]).toBe(nil) -- not open to them, so they don't hear of it
 			for i = 2, 4 do
@@ -318,25 +321,13 @@ return function(t)
 			t.expect(server.request(a, "Raid.settle", { raidId = "x" }).err).toBe("UNKNOWN_ACTION")
 		end)
 
-		t.it("lets only players far enough open Ultra, and anyone in a party join it", function()
-			local cloud = FakeServer.cloud()
-			seed(cloud, 1)
-			seed(cloud, 2, nil, function(data)
-				data.story.stars[Ftue.opensAt("RAID_ULTRA") :: string] = 1
-			end)
-			local server = start(cloud)
-			local a, b = enter(server, 1), enter(server, 2)
-			t.expect(ask(server, a, "Raid.create", { difficulty = "ULTRA" })).toBe("RAID_ULTRA_LOCKED")
-			t.expect(ask(server, b, "Raid.create", { difficulty = "ULTRA" })).toBe(nil)
-			t.expect(ask(server, a, "Raid.join", { raidId = live(a).lobbies[1].id })).toBe(nil)
-		end)
-
 		t.it("is closed when the flag is off", function()
 			local cloud = FakeServer.cloud()
 			seed(cloud, 1)
 			local server = start(cloud, true)
 			local a = enter(server, 1)
-			t.expect(ask(server, a, "Raid.create", { difficulty = "NORMAL" })).toBe("FEATURE_OFF")
+			t.expect(ask(server, a, "Raid.create", { boss = "raid_black_wolf", difficulty = "NORMAL" }))
+				.toBe("FEATURE_OFF")
 			pass(server, 3)
 			for _, message in a.messages do
 				t.expect(message.raid).toBe(nil)

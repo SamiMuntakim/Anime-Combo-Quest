@@ -136,7 +136,7 @@ local ITEMS: { [string]: Item } = {
 	RAIDS = {
 		id = "RAIDS",
 		name = "Raids",
-		text = "One giant boss, up to four players together.",
+		text = "Three brutal bosses, up to four players together.",
 		icon = "RAID",
 		tone = "red",
 		flag = "RAIDS",
@@ -159,15 +159,6 @@ local ITEMS: { [string]: Item } = {
 		tone = "teal",
 		flag = "AUCTION",
 		screen = "Auction",
-	},
-	RAID_ULTRA = {
-		id = "RAID_ULTRA",
-		name = "Ultra Raids",
-		text = "The biggest bosses, for the strongest teams.",
-		icon = "RAID",
-		tone = "violet",
-		flag = "RAIDS",
-		screen = "Raid",
 	},
 }
 for _, set in Trials.sets do

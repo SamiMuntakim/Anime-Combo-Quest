@@ -22,6 +22,7 @@ local Events = require(ReplicatedStorage.Shared.Meta.Domains.Events)
 local HeroStories = require(ReplicatedStorage.Shared.Meta.Domains.HeroStories)
 local HeroStoryData = require(ReplicatedStorage.Shared.Data.HeroStories)
 local Margins = require(ReplicatedStorage.Shared.Meta.Domains.Margins)
+local Raid = require(ReplicatedStorage.Shared.Meta.Domains.Raid)
 local Raids = require(ReplicatedStorage.Shared.Data.Raids)
 local StageData = require(ReplicatedStorage.Shared.Data.Stages)
 local Stages = require(ReplicatedStorage.Shared.Meta.Domains.Stages)
@@ -63,7 +64,7 @@ local STATUS: { [string]: () -> string } = {
 		return `{Text.plural(Arena.ticketsLeft(Store.profile, Store.ctx()), "ticket")} left today`
 	end,
 	RAIDS = function()
-		return `This week: {Raids.boss(Store.now()).name}`
+		return `{Raid.rewardsLeft(Store.profile, Store.ctx())} of {Raids.REWARDED} rewards left`
 	end,
 	MARGINS = function()
 		local run = Store.profile.margins.run
@@ -194,12 +195,14 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				table.insert(shown, { item = Unlocks.get(id) })
 			end
 		end
-		-- Only the next one, so there is one thing to look forward to.
+		-- Only the next one, so there is one thing to look forward to, and the raids: the big
+		-- goal to train for.
+		local waiting = false
 		for _, id in ORDER do
 			local opens = Unlocks.opensAt(id)
-			if opens then
+			if opens and (not waiting or id == "RAIDS") then
 				table.insert(shown, { item = Unlocks.get(id), opens = opens })
-				break
+				waiting = true
 			end
 		end
 		local rows = math.ceil(#shown / COLUMNS)

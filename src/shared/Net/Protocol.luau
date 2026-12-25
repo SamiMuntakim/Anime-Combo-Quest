@@ -183,7 +183,7 @@ local Protocol = {
 		["Auction.collect"] = { listingId = "string" }, -- -> { gold } for a sold one
 		["Auction.buy"] = { listingId = "string" }, -- -> { item, price, added? } or { pending }
 		-- Co-op raids of this server. What changes comes in Sync.raid.
-		["Raid.create"] = { difficulty = "string" },
+		["Raid.create"] = { boss = "string", difficulty = "string" },
 		["Raid.join"] = { raidId = "string" },
 		["Raid.leave"] = {}, -- also closes the results
 		["Raid.ready"] = {}, -- on and off

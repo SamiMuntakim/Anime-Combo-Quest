@@ -5,7 +5,6 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Mobs = require(ReplicatedStorage.Shared.Data.Mobs)
-local Units = require(ReplicatedStorage.Shared.Data.Units)
 
 local Clock = require("./Clock")
 local HealthBar = require("./HealthBar")
@@ -119,7 +118,7 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 	local color = Theme.ELEMENT_COLOR[info.element] or Color3.new(0.8, 0.8, 0.8)
 	local facing = if info.side == "A" then 1 else -1
 
-	local sheet = Sprites.get(info.defId, info.skin)
+	local sheet = Sprites.grown(Sprites.get(info.defId, info.skin), Manifests.scaleOf(info.defId))
 	local giant = sheet ~= nil and (sheet.bodyHeight or 0) > 1.5 * HEIGHT
 
 	-- An ellipse in whole art pixels.
@@ -263,9 +262,8 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		white = layer(silhouette, 3);
 		(white :: ImageLabel).Visible = false
 
-		local def = Units.byId[info.defId]
-		local formId = if def and def.form then Manifests.formOf(info.defId, def.form.id) else info.defId
-		local other = if formId ~= info.defId then Sprites.get(formId, info.skin) else nil
+		local formId = Manifests.otherForm(info.defId)
+		local other = if formId then Sprites.get(formId, info.skin) else nil
 		if other then -- drawn now, so the change doesn't stutter
 			Sprites.whites(other)
 		end
@@ -276,7 +274,7 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		clock = clock,
 		facing = facing,
 		look = facing,
-		style = Theme.style(info.defId, info.element),
+		style = Theme.style(Manifests.artOf(info.defId), info.element),
 		sprite = sheet,
 		whites = whites,
 		formId = nil :: string?,
@@ -347,9 +345,8 @@ function Actor.load(defId: string, skin: Sprites.Skin?, rest: () -> ())
 		return
 	end
 	Sprites.whites(sheet, rest)
-	local def = Units.byId[defId]
-	local formId = if def and def.form then Manifests.formOf(defId, def.form.id) else defId
-	local other = if formId ~= defId then Sprites.get(formId, skin) else nil
+	local formId = Manifests.otherForm(defId)
+	local other = if formId then Sprites.get(formId, skin) else nil
 	if other then
 		rest()
 		Sprites.whites(other, rest)
@@ -460,7 +457,7 @@ function Actor.playClip(self: Actor, clip: MoveClip.Clip)
 	self:updateFrame()
 end
 
--- The effect that belongs to the form it is in now, or none.
+-- The effect that belongs to the form or the status it is in now, or none.
 local function changeAura(self: Actor)
 	if self.aura then
 		self.aura:Destroy()
@@ -468,14 +465,14 @@ local function changeAura(self: Actor)
 	end
 	local sheet = self.sprite
 	local aura = if sheet then sheet.aura else nil
-	if not sheet or not aura then
+	if not sheet or not aura or (aura.status and not self.statuses[aura.status]) then
 		return
 	end
 	local label = Instance.new("ImageLabel")
 	label.Name = "Aura"
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.BackgroundTransparency = 1
-	local size = sheet.effects[aura.effect].display
+	local size = sheet.effects[aura.effect].display * (aura.scale or 1)
 	label.Size = UDim2.fromOffset(size, size)
 	label.Visible = false
 	label.ZIndex = 0
@@ -503,7 +500,7 @@ local function updateAura(self: Actor, sheet: Sprites.Sheet, lying: boolean)
 		return
 	end
 	local anim = sheet.effects[aura.effect]
-	local index = math.floor(self.clock.now * 1000 / aura.ms) % anim.count
+	local index = aura.cell or math.floor(self.clock.now * 1000 / aura.ms) % anim.count
 	local shown = (index + 1) * self.look
 	if shown ~= self.auraShown then
 		self.auraShown = shown
@@ -528,7 +525,9 @@ end
 -- on: the forms of a unit share their timing and the order of their cells.
 function Actor.setForm(self: Actor, formId: string?)
 	local artId = Manifests.formOf(self.info.defId, formId)
-	local sheet = if self.sprite then Sprites.get(artId, self.info.skin) else nil
+	local sheet = if self.sprite
+		then Sprites.grown(Sprites.get(artId, self.info.skin), Manifests.scaleOf(self.info.defId))
+		else nil
 	self.formId = formId
 	if not sheet then
 		return -- no room for the picture: it fights on as it looks now
@@ -758,13 +757,17 @@ function Actor.setStatus(self: Actor, status: string, on: boolean, details: Stat
 	self.statuses[status] = if on then details or { turns = 0, stacks = 1, value = 0 } else nil
 	self.statusFx:set(status, on)
 	self:drawStatuses()
+	local aura = if self.sprite then self.sprite.aura else nil
+	if aura and aura.status == status and on ~= (self.aura ~= nil) then
+		changeAura(self)
+	end
 	if status == "SHIELD" and not on then
 		self:setShield(0)
 	end
 end
 
--- These wait for the turns they cost instead of counting down.
-local WAITS: { [string]: boolean } = { STUN = true, CHARM = true, FREEZE = true, SLEEP = true }
+-- These wait for the turns they cost instead of counting down. A Lifeline counts rounds.
+local WAITS: { [string]: boolean } = { STUN = true, CHARM = true, FREEZE = true, SLEEP = true, LIFELINE = true }
 
 -- The sim counts durations down at the start of the unit's turn and only logs the
 -- ones that end, so keep count here.
@@ -775,6 +778,15 @@ function Actor.countDownStatuses(self: Actor)
 		end
 	end
 	self:drawStatuses()
+end
+
+-- The same for what counts rounds, as one begins.
+function Actor.countDownRounds(self: Actor)
+	local line = self.statuses.LIFELINE
+	if line then
+		line.turns = math.max(0, line.turns - 1)
+		self:drawStatuses()
+	end
 end
 
 function Actor.setComboState(self: Actor, state: string?)
@@ -800,6 +812,10 @@ function Actor.kill(self: Actor)
 	self:setComboState(nil)
 	table.clear(self.statuses)
 	self.statusFx:clear()
+	local aura = if self.sprite then self.sprite.aura else nil
+	if aura and aura.status then
+		changeAura(self)
+	end
 	self:drawStatuses()
 	self:refreshOverlay()
 	local body, head, image = self.body, self.head, self.image

@@ -106,7 +106,7 @@ end
 function Icons.setMove(label: ImageLabel, defId: string, slot: string)
 	local folder = script.Parent:FindFirstChild("MoveIcons")
 	local borrowed = if Icons.BORROWED[defId] then Icons.BORROWED[defId][slot] else nil
-	local module = if folder then folder:FindFirstChild(borrowed or `{defId}_{slot}`) else nil
+	local module = if folder then folder:FindFirstChild(borrowed or `{Manifests.artOf(defId)}_{slot}`) else nil
 	if module then
 		local icon = (require :: any)(module)
 		local content, ready = Sprites.shared(icon)

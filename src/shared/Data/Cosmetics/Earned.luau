@@ -405,15 +405,20 @@ add(
 	{ 62, 50, 66 },
 	{ 255, 140, 50 }
 )
--- One for each boss, on Ultra.
+-- One for each boss, on Extreme.
 for _, title in
 	{
-		{ "basalt", "Rock Star", "A lava-red nameplate. Basalt wants an encore.", { 235, 90, 70 } },
-		{ "wildroot", "Weed Whacker", "A leaf-green nameplate. The garden is quiet now.", { 120, 205, 100 } },
-		{ "redmoon", "Moon Light", "A moon-red nameplate. You left the light on.", { 230, 100, 130 } },
+		{
+			"limitless_frost",
+			"Touched the Sky",
+			"An ice-blue nameplate. Nobody could touch him. You did.",
+			{ 120, 190, 255 },
+		},
+		{ "black_wolf", "Wolf Tamer", "A blood-red nameplate. Good boy.", { 230, 80, 80 } },
+		{ "light_hawk", "Hawk Catcher", "A pale violet nameplate. He dropped a feather.", { 205, 185, 255 } },
 	} :: { { any } }
 do
-	add("TITLE", `title_raid_{title[1]}`, title[2], title[3], "Ultra raids", title[4])
+	add("TITLE", `title_raid_{title[1]}`, title[2], title[3], "Extreme raids", title[4])
 end
 add(
 	"TITLE",

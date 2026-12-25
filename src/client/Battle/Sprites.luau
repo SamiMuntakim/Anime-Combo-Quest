@@ -29,7 +29,16 @@ export type EffectAnim = {
 }
 
 -- An effect behind the body for as long as the unit is in this form. The centre is in the motion cell.
-export type Aura = { effect: string, x: number, y: number, ms: number }
+-- `status`: only while the unit has it. `cell`: holds this one frame.
+export type Aura = {
+	effect: string,
+	x: number,
+	y: number,
+	ms: number,
+	status: string?,
+	cell: number?,
+	scale: number?,
+}
 
 export type Sheet = {
 	sheetId: string,
@@ -191,7 +200,7 @@ local SKIN_FROM = 0.45
 local SKIN_FROM_ON: { [string]: number } = { black_wolf = 0.2, awakened_wolf = 0.2 }
 -- Light pixels in these hues are skin or bandages here, not clothes.
 local PALE_ON: { [string]: boolean } =
-	{ black_wolf = true, awakened_wolf = true, light_hawk = true, awakened_hawk = true }
+	{ black_wolf = true, awakened_wolf = true, light_hawk = true, awakened_hawk = true, tide_surgeon = true }
 
 -- Peach to brown, plus the rosy shade some units have on the dark side of a face
 -- or arm. Hair and clothes in these hues are more saturated.
@@ -1009,6 +1018,18 @@ function Sprites.get(defId: string, skin: Skin?): Sheet?
 	end
 	local sheetId = Manifests.sheetOf(defId)
 	return getSheet(sheetId, skin) or (if skin then getSheet(sheetId) else nil)
+end
+
+-- The same pictures for a fighter that is `times` as big on the battlefield.
+function Sprites.grown(sheet: Sheet?, times: number): Sheet?
+	if not sheet or times == 1 then
+		return sheet
+	end
+	local big: any = table.clone(sheet)
+	big.displaySize *= times
+	big.motionScale *= times
+	big.bodyHeight = if sheet.bodyHeight then sheet.bodyHeight * times else nil
+	return big
 end
 
 -- The same for a figure that stands, runs and attacks: a much smaller picture, with

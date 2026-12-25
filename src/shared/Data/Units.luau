@@ -225,6 +225,17 @@ local list: { UnitDef } = {
 		form = { id = "awakened_hawk", name = "Awakened Hawk", kit = { ATTACK = "awakened_hawk_attack" } },
 		visualManifestId = "light_hawk",
 	},
+	{
+		id = "tide_surgeon",
+		name = "Tide Surgeon",
+		rarity = "LEGENDARY",
+		element = "WATER",
+		role = "HEALER",
+		grades = { hp = "A", atk = "A", def = "B", crit = "D" },
+		kit = kit("tide_surgeon"),
+		passive = "tide_surgeon_passive",
+		visualManifestId = "tide_surgeon",
+	},
 }
 
 -- Units whose art is still being drawn. Their cards for the artist are in

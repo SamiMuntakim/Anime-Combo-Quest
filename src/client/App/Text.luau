@@ -114,7 +114,6 @@ local ERRORS: { [string]: string } = {
 	MARGIN_SPENT = "That fight broke off too often, so it counts as lost.",
 	-- Raids
 	RAID_LOCKED = "Beat Stage 3-8 to join raids.",
-	RAID_ULTRA_LOCKED = "You can open Ultra raids after Stage 8-5. Joining a friend's works any time!",
 	RAID_FULL = "That party is full. Join another one or start your own!",
 	RAID_GONE = "That raid isn't open anymore. Pick another one!",
 	RAID_OVER = "This raid is over. No new battles can start.",

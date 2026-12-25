@@ -72,7 +72,7 @@ return function(t)
 			for n = 1, 200 do
 				add(Stages.wave(n).firstClear)
 			end
-			for _, boss in Raids.ROTATION do
+			for _, boss in Raids.BOSSES do
 				add({ pets = { boss.pet } })
 			end
 			for _, def in Quests.achievements do

@@ -159,6 +159,8 @@ local STATUS: { [string]: string } = {
 	TAUNT = "Enemies have to aim here.",
 	GUARD = `Takes {percent(Config.GUARD_SHARE)} of the damage aimed at a friend.`,
 	BRACE = `Takes {percent(Config.BRACE_MOD)} less damage from moves.`,
+	LIFELINE = "The next enemy hit that would knock it out hits a rock instead. Lasts until the end of the next round, or until whoever tied it falls.",
+	TIDE = "Holds stitches. Every chase of the team uses one to heal its weakest member.",
 }
 Guide.STATUS = STATUS
 

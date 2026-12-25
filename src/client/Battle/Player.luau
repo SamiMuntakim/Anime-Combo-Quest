@@ -15,6 +15,7 @@ local Callouts = require("./Callouts")
 local Clock = require("./Clock")
 local Fx = require("./Fx")
 local Hud = require("./Hud")
+local Manifests = require("./Manifests")
 local MoveClip = require("./MoveClip")
 local MoveStaging = require("./MoveStaging")
 local Pet = require("./Pet")
@@ -375,6 +376,37 @@ function Player.showBroken(self: Player, beat: Beat)
 	table.clear(beat.broken)
 end
 
+-- Somebody's Lifeline takes a blow: whoever tied it swaps a rock into the patient's place. Waits
+-- until the rock stands there; the blow then cracks it, and the patient is back a moment later.
+function Player.playRescue(self: Player, e: Event)
+	local patient, by = self.actors[e.target], self.actors[e.by]
+	patient:setStatus("LIFELINE", false)
+	local sheet = if by then by.sprite else nil
+	local clip: MoveClip.Clip? = if sheet then sheet.moves.RESCUE else nil
+	local swap, back = 0.15, 0.2
+	self.sfx:play("dodge")
+	if by and sheet and clip then
+		local staging: MoveStaging.Staging = MoveStaging[`{sheet.sheetId}_rescue`] or {}
+		-- He can't gesture while he is the patient, or down.
+		if by ~= patient and by.pose == "IDLE" then
+			by:playClip(clip)
+			self.fx:attach(by, clip, { patient }, staging.effects or {}, nil, {})
+			self.clock:animate(MoveClip.duration(clip), "linear", function(a)
+				if a >= 1 and by.clip == clip then
+					by:setPose("IDLE")
+				end
+			end)
+		else
+			self.fx:once(by, "rock", patient.pos - Vector2.new(0, 36), 0.57)
+		end
+	end
+	self.clock:wait(swap)
+	self:callout(patient, "SAVED!", Theme.STATUS.LIFELINE.color, "LIFELINE")
+	self.clock:animate(back, "linear", function(a)
+		patient.root.Visible = a >= 1
+	end)
+end
+
 -- Plays every hit with this hitIndex (several targets for AoE moves). Only the
 -- heavy hit of a move freezes the screen; light hits stay quick.
 function Player.playHits(self: Player, beat: Beat, index: number, heavy: boolean?)
@@ -383,6 +415,11 @@ function Player.playHits(self: Player, beat: Beat, index: number, heavy: boolean
 	end
 	local crit, final = false, false
 	self:showBroken(beat)
+	for _, e in beat.hits do
+		if e.type == "ALLY_RESCUED" and (e.hitIndex or 1) == index then
+			self:playRescue(e)
+		end
+	end
 	for _, e in beat.hits do
 		if (e.hitIndex or 1) == index then
 			self:applyHit(beat, e)
@@ -436,6 +473,9 @@ end
 
 -- `beat` is nil for hits that aren't part of a move: a pet's.
 function Player.applyHit(self: Player, beat: Beat?, e: Event)
+	if e.type == "ALLY_RESCUED" then
+		return -- the rock took it (playRescue)
+	end
 	if e.type == "GUARD_REDIRECT" then
 		local guardian = self.actors[e.guardian]
 		guardian:setHp(e.hp)
@@ -729,6 +769,9 @@ function Player.handle(self: Player, e: Event)
 		self.hud:setField(e.field)
 	elseif t == "ROUND_START" then
 		self.hud:setRound(e.round, e.order)
+		for _, actor in self.actors do
+			actor:countDownRounds()
+		end
 		self:pause(0.2)
 	elseif t == "TURN_START" then
 		self.favored = nil
@@ -780,6 +823,8 @@ function Player.handle(self: Player, e: Event)
 		local healer = if self.favored == e.source then self.actors[e.source or ""] else nil
 		if healer and healer.sprite and healer.sprite.effects.renew then
 			self.fx:once(healer, "renew", actor.pos) -- healing from a passive has no move to show it
+		elseif healer and healer.sprite and healer.sprite.effects.stitch then
+			self.fx:once(healer, "stitch", actor.pos - Vector2.new(0, 56), 0.46)
 		end
 		if e.amount > 0 then
 			self.fx:number(actor.pos - Vector2.new(0, 90), e.amount, "heal")
@@ -815,6 +860,15 @@ function Player.handle(self: Player, e: Event)
 		actor:setStatus(e.status, false)
 		if STATUS_LOST[t] then
 			self:callout(actor, STATUS_LOST[t], Color3.fromRGB(220, 235, 255), e.status)
+		end
+	elseif t == "STATUS_SPENT" then
+		local actor = self.actors[e.target]
+		local status = actor.statuses[e.status]
+		if status and e.stacks > 0 then
+			status.stacks = e.stacks
+			actor:drawStatuses()
+		else
+			actor:setStatus(e.status, false)
 		end
 	elseif t == "PREY_MARKED" then
 		local hunter, target = self.actors[e.unit], self.actors[e.target]
@@ -1029,6 +1083,24 @@ local function hasTitle(beat: Beat): boolean
 	return false
 end
 
+-- A bigger fighter reaches farther with the same swing.
+local function reach(staging: MoveStaging.Staging, times: number): MoveStaging.Staging
+	if times == 1 then
+		return staging
+	end
+	local out: any = table.clone(staging)
+	out.distance = (staging.distance or 70) * times
+	for _, key in { "glides", "blinks" } do
+		local steps = {}
+		for i, step in out[key] or {} do
+			steps[i] = table.clone(step)
+			steps[i].distance = if step.distance then step.distance * times else nil
+		end
+		out[key] = if out[key] then steps else nil
+	end
+	return out
+end
+
 function Player.buildBeat(self: Player, start: Event, rest: { Event }): Beat
 	local casterId = start.caster or start.chaser or start.unit
 	local primaryId = start.primary or start.target
@@ -1039,7 +1111,8 @@ function Player.buildBeat(self: Player, start: Event, rest: { Event }): Beat
 	for _, e in rest do
 		hits = hits or e.type == "HIT_LANDED" or e.type == "MOVE_DODGED"
 	end
-	local staging = stagingOf(self.actors[casterId].info.defId, move, sheet, hits)
+	local casterDef = self.actors[casterId].info.defId
+	local staging = reach(stagingOf(casterDef, move, sheet, hits), Manifests.scaleOf(casterDef))
 	local beat: Beat = {
 		kind = start.type,
 		caster = self.actors[casterId],
@@ -1067,7 +1140,7 @@ function Player.buildBeat(self: Player, start: Event, rest: { Event }): Beat
 		if touched and hp then
 			beat.hp[touched] = hp
 		end
-		if (e.type == "HIT_LANDED" or e.type == "GUARD_REDIRECT") and not e.loose then
+		if (e.type == "HIT_LANDED" or e.type == "GUARD_REDIRECT" or e.type == "ALLY_RESCUED") and not e.loose then
 			table.insert(beat.hits, e)
 			local shield = shields[e.target or e.guardian]
 			if shield then

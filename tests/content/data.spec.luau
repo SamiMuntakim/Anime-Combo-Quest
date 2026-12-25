@@ -114,6 +114,8 @@ return function(t)
 					"GUARD",
 					"DODGE",
 					"BRACE",
+					"TIDE",
+					"LIFELINE",
 					"CHARM",
 					"PROVOKE",
 					"FREEZE",

@@ -181,12 +181,16 @@ function Raid.payout(
 	local parts = { own }
 	local out: Payout = { own = own, total = own }
 	if won then
-		out.kill = difficulty.kill
-		table.insert(parts, difficulty.kill)
+		local kill: Reward = table.clone(difficulty.kill)
+		if difficulty.title then
+			kill.cosmetics = table.clone(kill.cosmetics or {})
+			table.insert(kill.cosmetics :: { string }, `title_{boss.id}`)
+		end
+		out.kill = kill
+		table.insert(parts, kill)
 		if Raid.weeklyLeft(p, ctx, difficulty.id) then
 			local weekly: Reward = table.clone(difficulty.weekly)
 			weekly.pets = if difficulty.pet then { boss.pet } else nil
-			weekly.cosmetics = if difficulty.title then { `title_{boss.id}` } else nil
 			out.weekly = weekly
 			table.insert(parts, weekly)
 		end

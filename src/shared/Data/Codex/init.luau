@@ -36,7 +36,7 @@ export type Goal = {
 local RAIDS = #StageData.chapters + 1
 
 -- Wins until the numbers and the secret open. Small enemies come in every other stage,
--- a boss takes replays, and a raid boss stays for only a week.
+-- a boss takes replays, and a raid boss a whole party.
 local NEEDS = {
 	NORMAL = { facts = 2, secret = 5 },
 	ELITE = { facts = 2, secret = 3 },
@@ -95,7 +95,7 @@ for _, id in Mobs.order do
 		add(id, at.world, at.boss, at.stages, if Mobs.byId[id].tier == "ELITE" then NEEDS.ELITE else NEEDS.NORMAL)
 	end
 end
-for _, boss in Raids.ROTATION do
+for _, boss in Raids.BOSSES do
 	add(boss.id, RAIDS, true, {}, NEEDS.RAID)
 end
 
