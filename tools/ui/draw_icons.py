@@ -760,7 +760,7 @@ MOVES = {
     },
     "black_wolf": {
         "ATTACK": ("sweep", 2, None), "SKILL": ("ascent", 2, None), "ULT": ("eclipse", 2, None),
-        "CHASE": ("shrapnel", 2, None), "PASSIVE": ("maw", 2, None),
+        "CHASE": ("impact", 2, None), "PASSIVE": ("cutin", 2, None),
     },
     "light_hawk": {
         "ATTACK": ("needle", 2, None), "SKILL": ("ring", 1, None), "ULT": ("nova", 2, None),
@@ -779,7 +779,7 @@ HEADS = {
     "orange_fox_ninja": (67, 67, 17), "crimson_crow": (65, 68, 13),
     "limitless_frost": (64, 66, 13), "shrine_tyrant": (64, 66, 11),
     "tidebreaker": (64, 67, 15), "jade_empress": (64, 64, 10),
-    "black_wolf": (66, 68, 14), "awakened_wolf": (66, 69, 14),
+    "black_wolf": (65, 66, 11), "awakened_wolf": (66, 67, 12),
     "light_hawk": (66, 67, 10), "awakened_hawk": (66, 67, 10),
     "redwake_deckhand": (68, 69, 14), "redwake_corsair": (67, 66, 13),
     "redwake_viper": (66, 68, 15), "redwake_marksman": (66, 66, 14),

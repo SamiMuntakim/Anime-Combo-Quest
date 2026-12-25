@@ -36,7 +36,7 @@ Read `Move cards.md`, `abilities.json` and `manifest.json` in every form, and lo
 |---|---|
 | Files | `manifest.json`, `body/<clip>/*.png`, `fx/<effect>/*.png`; `revert/*.png` in a second form |
 | Clips | `idle dash hurt airborne knockdown knockback ko attack skill chase ult` |
-| Size | First idle frame exactly 200 px tall, 448 × 448 px cells, `pivot` [224, 344]. Another cell size works if `cell`, `pivot` and `displaySize` (0.6 × the cell) in the manifest say so: Black Wolf has 428, Light Hawk 480 |
+| Size | First idle frame exactly 200 px tall, 448 × 448 px cells, `pivot` [224, 344]. Another cell size works if `cell`, `pivot` and `displaySize` (0.6 × the cell) in the manifest say so: Black Wolf and Light Hawk have 480 |
 | Frames | The drawing stays inside its cell. The importer cuts each frame to its own size and uses as many sheets as it needs |
 | Pixels | Alpha 0 or 255 only, no empty frames, at most 24 colors for the body |
 | Manifest | `unit`, `cell`, `pivot`, `atlas`, `fxCell`, `scale`, `displaySize`, `standingHeight`, `anchors`, `slots`, `timeline`, `idleLeft` |

@@ -1,93 +1,82 @@
-# Black Wolf
+# Black Wolf • Regular
 
-Import straight RGBA with point sampling, no mipmaps. Cells are 428 px square. Upright height is 200 px. Use (214,389) as ground pivot and (214,214) as layer origin. Right and down are positive. Atlas rows start at zero. Frames start at one. Each tick lasts 50 ms. Draw in listed order. Loop idle, dash and airborne. Effects are one-shots. Eclipse holds its second stage through impact.
+Import 480 × 480 body and 428 × 428 effect RGBA cells without filtering or mipmaps. Use nearest sampling at integer scale. Pivot (240,432) marks the ground. Effect origins are (214,214) relative to the effect cell. Offset this origin from body centre (240,240). Positive x runs right and positive y runs down. File and event indices start at 1. Atlas rows start at 0.
 
-The Blender preview uses horizontal offsets and lift for floating poses. Apply target tracking, launch, gravity, collision and knockback in the engine. Follow the target height for either float entry. Compensate for the leftward stance shift on the wide attack. Hand coordinates mark the grip or active wrist, including the open muzzle. Contacts are suggested points on the attack path.
+Each tick lasts 50 ms. Composite in listed order. The body stays at zero offset. Apply preview_offsets_x once per body frame for demonstration only. The game controls movement, arcs, collision and stun. Idle, dash, airborne and aura loop. Other clips play once. The sword is already composited. Angles run clockwise from right. For back carry, grip denotes the stowed handle.
 
-Timeline at 20 fps  •  1 IDLE / 17 DASH / 21 ATTACK / 31 SKILL / 51 CHASE / 67 ULT / 109 HURT / 112 AIRBORNE / 118 KNOCKBACK / 122 KNOCKDOWN / 128 KO / 140 REVERT / end 163.
+**Struggler** saves the first lethal hit at 1 HP once per battle across both forms. Add 5% damage per complete 15% of max HP missing, capped at 30%. Black Wolf is a bruiser.
 
-## Iron Horizon • attack
+Sun Eater grants wolf form for three turns. Play the five dedicated revert poses for 900 ms, then return to Regular and start cooldown.
 
-6 frames • 500 ms • 1 hit • Standing → Standing
+### Blender preview at 20 fps
+1 IDLE · 17 DASH · 21 ATTACK · 31 SKILL · 51 CHASE · 67 ULT · 109 HURT · 112 AIRBORNE · 118 KNOCKBACK · 122 KNOCKDOWN · 128 KO · 140 REVERT · End 157
 
-Sweep right. Single target.
+## Last Measure
+attack · 6 frames · 500 ms · 1 hit · Standing → Knockdown
+Swing through the target to the right. Wolf form also deals 20% to other enemies.
+Principal effects are sweep and fracture. Each row below lists all effect centres shown during that pose. The tick list supplies exact holds.
 
-Frame | ms | Pose | Hand | Contact | Effect centre | Contact source
----|---|---|---|---|---|---
-1 | 50 | Set grip | [257, 217] | — | — | —
-2 | 50 | Coil rearward | [224, 274] | — | — | —
-3 | 100 | Raise behind | [294, 244] | — | — | —
-4 | 50 | Drive hips | [284, 237] | — | sweep [277, 304] | —
-5 | 150 | Sweep across | [194, 307] | [407, 307] | sparks [407, 307] | blade
-6 | 100 | Crash down | [171, 317] | — | — | —
+| Frame | ms | Pose | Hand | Contact | Effect centre | Contact source |
+|---|---|---|---|---|---|---|
+| 1 | 50 | Set the rear foot | [211, 360] | — | — | — |
+| 2 | 50 | Draw back | [202, 268] | — | — | — |
+| 3 | 100 | Coil overhead | [235, 235] | — | — | — |
+| 4 | 50 | Stride into the arc | [336, 286] | — | sweep (373,137) | — |
+| 5 | 150 | Cleaving swing | [283, 323] | [468, 326] | sweep (468,326), fracture (468,326) | blade |
+| 6 | 100 | Drive into the floor | [260, 390] | — | sweep (438,418) | — |
 
-## Break the Sky • skill
+## Iron Skylift
+skill · 10 frames · 1000 ms · 1 hit · Standing → High Float
+Reduce incoming damage by 20% for one turn. Launch vertically on 9.
+Principal effects are guard and ascent. Each row below lists all effect centres shown during that pose. The tick list supplies exact holds.
 
-10 frames • 1000 ms • 1 hit • Standing → High Float
+| Frame | ms | Pose | Hand | Contact | Effect centre | Contact source |
+|---|---|---|---|---|---|---|
+| 1 | 100 | Plant guard | [254, 342] | — | — | — |
+| 2 | 100 | Shield with the flat | [260, 304] | — | — | — |
+| 3 | 50 | Brace | [258, 357] | — | — | — |
+| 4 | 100 | Absorb pressure | [280, 334] | — | guard (329,198) | — |
+| 5 | 50 | Lower edge | [254, 383] | — | — | — |
+| 6 | 100 | Pull back low | [202, 361] | — | — | — |
+| 7 | 100 | Drive from knees | [234, 370] | — | — | — |
+| 8 | 100 | Start rising | [281, 322] | — | ascent (459,291) | — |
+| 9 | 200 | Launch upward | [294, 258] | [383, 130] | ascent (386,126), fracture (383,130) | blade |
+| 10 | 100 | Recover guard | [285, 296] | — | — | — |
 
-Reduce incoming damage by 20% for one turn from guard on frame 2. Launch on frame 9.
+## Iron Reprisal
+chase · 8 frames · 800 ms · 1 hit · High Float or Low Float → Knockback
+The far prosthetic fires on 5. Use the muzzle as the hand anchor. Preview collision is 50 ms later on 6. Resolve actual impact on collision and drive right. No cleave.
+Principal effects are breach and impact. Each row below lists all effect centres shown during that pose. The tick list supplies exact holds.
 
-Frame | ms | Pose | Hand | Contact | Effect centre | Contact source
----|---|---|---|---|---|---
-1 | 100 | Square up | [251, 217] | — | — | —
-2 | 100 | Guard behind flat | [221, 241] | — | ward [267, 294] | —
-3 | 50 | Brace low | [237, 264] | — | — | —
-4 | 100 | Lower blade behind | [197, 307] | — | — | —
-5 | 50 | Drag left | [211, 307] | — | — | —
-6 | 100 | Load knees | [217, 344] | — | — | —
-7 | 100 | Lever up | [221, 261] | — | — | —
-8 | 100 | Cut forward | [247, 297] | — | — | —
-9 | 200 | Launch upward | [261, 221] | [337, 134] | ascent [304, 241] | rising edge
-10 | 100 | Shoulder steel | [254, 217] | — | — | —
+| Frame | ms | Pose | Hand | Contact | Effect centre | Contact source |
+|---|---|---|---|---|---|---|
+| 1 | 50 | Lower stance | [295, 347] | — | — | — |
+| 2 | 100 | Drop to knee | [299, 332] | — | — | — |
+| 3 | 100 | Hinge metal fist down | [325, 337] | — | — | — |
+| 4 | 100 | Bite cord | [333, 340] | — | — | — |
+| 5 | 50 | Fire right | [335, 329] | — | breach (371,329) | — |
+| 6 | 200 | Kick back as shot hits | [301, 276] | [456, 329] | breach (400,329), impact (456,329) | projectile |
+| 7 | 100 | Vent smoke | [323, 370] | — | breach (349,356) | — |
+| 8 | 100 | Latch fist and rise | [306, 350] | — | — | — |
 
-## Last Argument • chase
+## Sun Eater
+ult · 14 frames · 2100 ms · 1 hit · Standing → Knockdown
+Slam downward on 12. Deal the full hit to one target and 50% to the others. The aura loops behind the transformed body.
+Principal effects are smoke and rupture. Each row below lists all effect centres shown during that pose. The tick list supplies exact holds.
 
-8 frames • 800 ms • 1 hit • High Float or Low Float → Knockback
-
-Release from the muzzle on frame 5. Preview flight takes 50 ms. Resolve on collision and push right without cleave. Hold smoke into frame 7.
-
-Frame | ms | Pose | Hand | Contact | Effect centre | Contact source
----|---|---|---|---|---|---
-1 | 50 | Advance with sword strapped | [261, 304] | — | — | —
-2 | 100 | Kneel and aim fist | [301, 271] | — | — | —
-3 | 100 | Lower wrist | [291, 307] | — | — | —
-4 | 100 | Hinge open | [291, 291] | — | — | —
-5 | 50 | Pull cord and fire | [297, 281] | — | breach [334, 281] | —
-6 | 200 | Absorb recoil | [291, 247] | [414, 281] | shrapnel [414, 281] | cannon shot
-7 | 100 | Vent smoke | [297, 281] | — | — | —
-8 | 100 | Close fist | [291, 264] | — | — | —
-
-## Sun Eater • ult
-
-14 frames • 2100 ms • 1 hit • Standing → Knockdown
-
-Full primary damage plus 50% to others. Switch to wolf at frame 4 for three turns. Begin cooldown only after Revert completes. The awakened clip preserves timing for compatibility. Disable recasting during transformation.
-
-Frame | ms | Pose | Hand | Contact | Effect centre | Contact source
----|---|---|---|---|---|---
-1 | 150 | Bow into shadow | [267, 214] | — | cutin [207, 177] | —
-2 | 150 | Rise under eclipse | [261, 211] | — | eclipse [211, 207] | —
-3 | 150 | Fold into maw | [261, 251] | — | maw [194, 254] | —
-4 | 250 | Reveal armor | [254, 224] | — | — | —
-5 | 100 | Hunch | [254, 261] | — | — | —
-6 | 100 | Sink | [247, 274] | — | — | —
-7 | 100 | Grip low | [241, 351] | — | — | —
-8 | 100 | Wrench up | [257, 224] | — | — | —
-9 | 100 | Draw back | [237, 204] | — | — | —
-10 | 100 | Lift high | [217, 201] | — | — | —
-11 | 150 | Hold above | [231, 187] | — | — | —
-12 | 300 | Slam down | [227, 367] | [407, 374] | rupture [387, 261] | ground slam
-13 | 200 | Exhale | [227, 361] | — | — | —
-14 | 150 | Rise | [231, 327] | — | — | —
-
-# Struggler (passive)
-
-The first time each battle you would take lethal damage, survive with 1 HP. This protection is shared across both forms. Deal 5% more damage for every full 15% of maximum HP missing, up to 30%.
-
-# Sun Eater
-
-After three turns in wolf form, Revert plays. The ultimate cooldown starts when Revert finishes.
-
-## Revert
-
-Play once on wolf turn three ending. Use the 24 composite cells in revert.png in row-major order, left to right, at 50 ms per cell. Each includes smoke and embers where applicable. Return to normal idle and start cooldown at 1200 ms. Standalone GIF includes extra preview holds.
+| Frame | ms | Pose | Hand | Contact | Effect centre | Contact source |
+|---|---|---|---|---|---|---|
+| 1 | 150 | Stow sword | [286, 274] | — | — | — |
+| 2 | 150 | Rise empty-handed | [192, 247] | — | eclipse (245,308) | — |
+| 3 | 150 | Face appears | [192, 236] | — | eclipse (245,308), cutin (245,123) | — |
+| 4 | 250 | Grin and close visor | [192, 226] | — | eclipse (245,308), cutin (245,123) | — |
+| 5 | 100 | Smoke bursts | [206, 239] | — | eclipse (245,308), smoke (245,322) | — |
+| 6 | 100 | Land armored | [229, 262] | — | eclipse (245,308), aura (245,327), smoke (245,322) | — |
+| 7 | 100 | Draw blade | [203, 273] | — | eclipse (242,308), aura (242,327), smoke (242,322) | — |
+| 8 | 100 | Raise hands | [283, 287] | — | aura (235,327), smoke (235,322) | — |
+| 9 | 100 | Extend | [275, 250] | — | aura (242,327) | — |
+| 10 | 100 | Arch overhead | [234, 236] | — | aura (245,327) | — |
+| 11 | 150 | Suspend | [197, 249] | — | aura (242,327) | — |
+| 12 | 300 | Slam down | [289, 415] | [474, 415] | aura (250,327), sweep (463,415), rupture (474,415) | blade |
+| 13 | 200 | Pant low | [289, 415] | — | aura (247,327), rupture (474,415) | — |
+| 14 | 150 | Recover | [274, 375] | — | aura (238,327) | — |

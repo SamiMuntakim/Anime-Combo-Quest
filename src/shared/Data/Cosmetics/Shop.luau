@@ -304,25 +304,25 @@ skin(
 )
 
 -- Black Wolf: the colors carry over to his wolf form.
-skin("black_wolf", "midnight", "Midnight Wolf", "Navy armor and a deep blue cape.", "RECOLOR", { -75, 3.12, 1.5 })
+skin("black_wolf", "midnight", "Midnight Wolf", "Navy armor and a deep blue cape.", "RECOLOR", { 1, 1.87, 1.27 })
 skin(
 	"black_wolf",
 	"winter",
 	"Winter Wolf",
 	"White armor and an ash-gray cape. Icy blue glow, pale blue finishing hits.",
 	"EDITION",
-	{ -45, 0.5, 2 },
+	{ 31, 0.3, 1.7 },
 	{ 130, 200, 255 },
 	{ 215, 240, 255 }
 )
-skin("black_wolf", "forest", "Forest Wolf", "Leaf-green armor and a pine-green cape.", "RECOLOR", { 165, 3.12, 1.5 })
+skin("black_wolf", "forest", "Forest Wolf", "Leaf-green armor and a pine-green cape.", "RECOLOR", { -119, 1.87, 1.27 })
 skin(
 	"black_wolf",
 	"ember",
 	"Ember Wolf",
 	"Dark brown armor and a deep red cape. Glows like hot coals, with orange finishing hits.",
 	"EDITION",
-	{ 45, 4.69, 1.15 },
+	{ 121, 2.81, 0.98 },
 	{ 255, 85, 40 },
 	{ 255, 170, 90 }
 )
