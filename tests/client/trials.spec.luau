@@ -23,16 +23,16 @@ return function(t)
 		t.expect(table.concat(page:problems(), "\n")).toBe("")
 	end
 
-	-- `fast` taps Skip on the way; it stays on for the battles after it.
+	-- `fast` taps Speed on the way; it stays on for the battles after it.
 	local function finish(page: Page.Page, fast: boolean?)
 		local tapped = not fast
-		for _ = 1, 80 do
+		for _ = 1, 600 do
 			if page:has("Results") then
 				page:step(3)
 				return
 			end
-			if not tapped and page:has("Skip") then
-				page:click("Skip")
+			if not tapped and page:has("Speed") then
+				page:click("Speed")
 				tapped = true
 			end
 			page:step(0.5)

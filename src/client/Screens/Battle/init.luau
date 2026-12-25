@@ -769,8 +769,8 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			bar.setAuto(false)
 			rig.hud.autoButton.hit.Visible = not (following :: Modes.Follow).alone
 		end
-		-- Not when skipping, nor each time in a repeat run: the player knows where they are.
-		if not rig.player.skip and not (run and run.wins > 0) then
+		-- Not each time in a repeat run: the player knows where they are.
+		if not (run and run.wins > 0) then
 			if stage then
 				local boss = stage.boss
 				announce(over, title, if boss then "red" else "blue", if boss then "BOSS FIGHT" else nil)

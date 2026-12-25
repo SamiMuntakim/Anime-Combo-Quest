@@ -177,7 +177,6 @@ return function(t)
 				page:run(function()
 					Rig.reset(rig, nil, nil, false)
 				end)
-				rig.player.skip = i % 2 == 0
 				local other = Data.order[#Data.order + 1 - i]
 				local state = BattleSim.new(team, team, i, {
 					manual = { A = true },

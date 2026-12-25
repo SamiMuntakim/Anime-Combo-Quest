@@ -71,7 +71,6 @@ export type Player = typeof(setmetatable(
 		finalHit: Event?, -- the hit that ends the battle
 		actors: { [string]: Actor.Actor },
 		pets: { [string]: Pet.Pet }, -- by side
-		skip: boolean,
 		combo: number,
 		lastCaster: Actor.Actor?,
 		hitting: Actor.Actor?, -- whom the move playing now is aimed at
@@ -117,7 +116,6 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 		finalHit = nil :: Event?,
 		actors = {},
 		pets = {},
-		skip = false,
 		combo = 0,
 		lastCaster = nil :: Actor.Actor?,
 		hitting = nil :: Actor.Actor?,
@@ -168,15 +166,14 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 	return self
 end
 
--- Waits that get much shorter in skip mode.
 function Player.pause(self: Player, seconds: number)
-	self.clock:wait(if self.skip then seconds * 0.25 else seconds)
+	self.clock:wait(seconds)
 end
 
 -- Keeps the followed units in shot, however far apart they are.
 function Player.aimCamera(self: Player)
 	local shot = self.shot
-	if not shot or self.skip then
+	if not shot then
 		self.stage:look()
 		return
 	end
@@ -300,7 +297,7 @@ function Player.playRevert(self: Player, actor: Actor.Actor)
 	end
 	local sheet = actor.sprite
 	local clip: MoveClip.Clip? = if sheet then sheet.moves.REVERT else nil
-	if sheet and clip and not self.skip then
+	if sheet and clip then
 		local staging = revertStaging(sheet)
 		self.sfx:play("dash")
 		actor:playClip(clip)
@@ -414,9 +411,6 @@ function Player.finalBlow(self: Player, actor: Actor.Actor)
 	self.finalHit = nil
 	self.sfx:play("ko")
 	self.stage:shake(14)
-	if self.skip then
-		return
-	end
 	-- When the enemies win, the one who did it stays in the picture.
 	self.shot = if actor.info.side == "B" then { a = actor, b = nil, zoom = 1.7 } else nil
 	self.fx:screenFlash(Color3.new(1, 1, 1), 0.35, 0.12)
@@ -597,9 +591,7 @@ function Player.finish(self: Player, beat: Beat)
 	for _, e in beat.after do
 		if e.type == "COMBO_STATE_APPLIED" then
 			local anim = self:applyComboState(self.actors[e.target], e.state, self.actors[e.by])
-			if not self.skip then
-				self.clock:await(anim)
-			end
+			self.clock:await(anim)
 		else
 			self:handle(e)
 		end
@@ -1129,12 +1121,12 @@ function Player.playBeat(self: Player, beat: Beat)
 	if beat.kind == "ACTION_CAST" then
 		if move and move.slot == "ULT" then
 			self.sfx:play("ult")
-			beat.blow = if self.skip then nil else UltSounds.byMove[move.id]
+			beat.blow = UltSounds.byMove[move.id]
 			if #beat.hits == 0 and not beat.clip then
 				self:soundBlow(beat, 0) -- a template with nothing to hit
 			end
 		end
-		if not (beat.clip and not self.skip and hasTitle(beat)) then
+		if not (beat.clip and hasTitle(beat)) then
 			self:callout(beat.caster, beat.moveName)
 		end
 	elseif beat.kind == "CHASE_TRIGGERED" then
@@ -1146,20 +1138,10 @@ function Player.playBeat(self: Player, beat: Beat)
 	end
 
 	self:frameBeat(beat)
-	if #beat.hits > 0 and not self.skip then
+	if #beat.hits > 0 then
 		self.sfx:play("dash")
 	end
 
-	if self.skip then
-		-- Fast resolve: every hit at once, states snap into place.
-		for i = 1, self:hitCount(beat) do
-			self:playHits(beat, i, false)
-		end
-		self:finish(beat)
-		self:closeTallies()
-		self.clock:wait(0.12)
-		return
-	end
 	self.hitting = if #beat.hits > 0 then beat.primary else nil
 	Templates.play(self, beat)
 	self.hitting = nil
@@ -1224,7 +1206,7 @@ function Player.prepare(self: Player, events: { Event }, i: number): number
 	while i <= #events and not BEAT_START[events[i].type] do
 		if events[i].type == "TURN_START" then
 			turn = self.actors[events[i].unit]
-		elseif events[i].type == "FORM_ENDED" and not self.skip then
+		elseif events[i].type == "FORM_ENDED" then
 			local actor = self.actors[events[i].unit]
 			local sheet = actor.sprite
 			local clip: MoveClip.Clip? = if sheet then sheet.moves.REVERT else nil
@@ -1234,9 +1216,7 @@ function Player.prepare(self: Player, events: { Event }, i: number): number
 		end
 		i += 1
 	end
-	if self.skip then
-		turn = nil -- nothing will show
-	elseif i <= #events then
+	if i <= #events then
 		local beat = self:buildBeat(events[i], table.move(events, i + 1, beatEnd(events, i) - 1, 1, {}))
 		hold(beat.caster, effectsOf(beat.clip, beat.staging))
 		for _, e in beat.dodges do

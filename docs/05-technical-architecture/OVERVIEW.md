@@ -56,7 +56,7 @@ docs/                    -- This planning tree!
 | Sub-Plan | Planning Wave | Owns | Depends On | Feeds Into | Status |
 |---|---|---|---|---|---|
 | [data-models-and-content-pipeline.md](./data-models-and-content-pipeline.md) | Wave 3A | Strict Luau schemas (`UnitDef`, `MoveDef`, `SkinDef`, `ProductDef`, `QuestDef`, `VisualManifest`), hot-swap art pipeline, static CI validators | `CONTRACTS.md`, `01-gameplay/*`, `02-visuals/*`, `03-menus-and-shop/*` | All engineering modules | `Skeleton` |
-| [battle-sim-and-playback.md](./battle-sim-and-playback.md) | Wave 3A | `BattleSim` pure architecture, manual turn-step vs. full-sim protocol, `BattleLogEvent` spec, client playback state machine (1x/2x/3x/Skip), unit test plan | `combat-system`, `fight-screen`, `move-and-vfx-design` | Implementation Phase 1 | `Skeleton` |
+| [battle-sim-and-playback.md](./battle-sim-and-playback.md) | Wave 3A | `BattleSim` pure architecture, manual turn-step vs. full-sim protocol, `BattleLogEvent` spec, client playback state machine (1x/2x/3x), unit test plan | `combat-system`, `fight-screen`, `move-and-vfx-design` | Implementation Phase 1 | `Skeleton` |
 | [persistence-and-commerce-infra.md](./persistence-and-commerce-infra.md) | Wave 3A | ProfileStore save schema & migrations, idempotent `ProcessReceipt`, live pass/trial checks, Gift Inbox, Refund webhook, PolicyService, MemoryStore Arena, `Player.Presence` | `currency-and-sinks`, `shop-catalog-and-pricing`, `social-commerce`, `auction-house-and-trading` | `compliance-and-risk`, `analytics-and-growth`, Implementation Phase 1 | `Skeleton` |
 
 ---

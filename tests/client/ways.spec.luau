@@ -46,8 +46,7 @@ local function fight(stageId: string, state: string?): any
 	page:open("Battle", { stageId = stageId })
 	page:step(1)
 	page:click("Speed")
-	page:click("Skip")
-	for _ = 1, 200 do
+	for _ = 1, 600 do
 		page:step(0.5)
 		if page:has("Results") or page:has("ChapterDone") then
 			break

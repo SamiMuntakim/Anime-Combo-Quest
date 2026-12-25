@@ -9,7 +9,7 @@
 
 ## 1. Purpose & Scope
 
-**Owns:** Everything the player sees, taps, and feels during combat—4v4 arena screen layout, turn-order bar, unit HP/shield/status overhead widgets, skill/ult buttons, target selection, chase-chain visual choreography & combo counter escalation, speed/auto/skip controls, results screen, and phone ergonomics.  
+**Owns:** Everything the player sees, taps, and feels during combat—4v4 arena screen layout, turn-order bar, unit HP/shield/status overhead widgets, skill/ult buttons, target selection, chase-chain visual choreography & combo counter escalation, speed/auto controls, results screen, and phone ergonomics.  
 **Does NOT own:** Pure combat rules ([combat-system.md](./combat-system.md)), sprite creation ([character-design-batching.md](../02-visuals-and-audio/character-design-batching.md)), or post-battle menu flows ([menu-architecture-and-flows.md](../03-menus-and-shop/menu-architecture-and-flows.md)).
 
 ---
@@ -20,7 +20,7 @@
 - **Combo states clearly animated on screen** (`High Float`, `Low Float`, `Knockdown`, `Knockback`) with chasers dashing/teleporting to the target's live position.
 - **Big escalating Combo Counter** during chains (e.g., `16 HITS!`), escalating VFX/audio intensity at **10 hits** and **20 hits**.
 - **Status icons + turn counters** displayed cleanly above each unit.
-- **Controls:** Auto toggle, Focus Target tap (during Auto), 1x / 2x speed (free!), 3x speed with a pass (PRD D-04), optional Skip Ult/Chain animation toggle (free).
+- **Controls:** Auto toggle, Focus Target tap (during Auto), 1x / 2x speed (free!), 3x speed with a pass (PRD D-04).
 - **Monetization UX rule (from `POLICY_AND_ETHICS.md`):** **NEVER** show a purchase pop-up on defeat! Results screen on victory is a clean contextual moment for Starter Pack (after first win) or Next Stage / Replay.
 - **Phone-first:** Thumb-friendly bottom action bar, readable damage/combo text at small mobile screens, safe-area margins for notches/Roblox topbar.
 
@@ -30,7 +30,7 @@
 
 ### 3.1 Screen Layout & Safe-Area Zones *(TBD)*
 Define the exact spatial map (landscape 16:9 mobile + desktop):
-- [ ] **Top Bar:** Wave/Stage indicator, Round counter, Turn Order Strip, Pause/Settings, Speed (`1x/2x/3x`), Auto toggle, Skip-Anim toggle.
+- [ ] **Top Bar:** Wave/Stage indicator, Round counter, Turn Order Strip, Pause/Settings, Speed (`1x/2x/3x`), Auto toggle.
 - [ ] **Center Stage (Battlefield):** 4 Player Units (left) vs. 4 Enemy Units (right), slot numbering (`1–4`), foreground/background depth staging, vertical airspace headroom for `HIGH_FLOAT` juggles, horizontal room for `KNOCKBACK`.
 - [ ] **Combo Counter & Chain Banner Zone:** Where the giant `16 HITS!` counter + chaser portrait cut-in banner appear without blocking HP bars.
 - [ ] **Bottom Action Dock (Manual Mode):** Active unit portrait, 3 action buttons (`Attack`, `Skill` + CD badge, `Ult` + CD badge), chase-link preview indicator ("This move starts a 4-hit chain!").
@@ -62,7 +62,7 @@ Define the exact spatial map (landscape 16:9 mobile + desktop):
 - **Consumes from `combat-system.md`:** `BattleLogEvent` stream, target validity rules, chase-chain preview calculator.
 - **Consumes from `move-and-vfx-design.md`:** Exact animation durations, hitstop ms, projectile/dash anchors, and combo-state vertical/horizontal offsets.
 - **Consumes from `ui-kit-and-audio.md`:** Pixel HUD frames, element/status/combo icons, font hierarchy, damage-number styles, SFX cues.
-- **Outputs to `battle-sim-and-playback.md`:** Client playback state machine (how `1x/2x/3x` and `Skip` fast-forward the deterministic `BattleLog` without desyncing).
+- **Outputs to `battle-sim-and-playback.md`:** Client playback state machine (how `1x/2x/3x` fast-forward the deterministic `BattleLog` without desyncing).
 
 ---
 
@@ -77,6 +77,6 @@ Define the exact spatial map (landscape 16:9 mobile + desktop):
 ## 6. Planning Definition of Done
 
 - [ ] Annotated wireframe layout completed for 16:9 mobile and desktop safe areas.
-- [ ] Manual targeting, Auto focus, Inspect, and Speed/Skip state flows fully documented.
-- [ ] Timing budget defined for 1x, 2x, (3x), and Skip modes so average stage duration hits target pacing.
+- [ ] Manual targeting, Auto focus, Inspect, and Speed state flows fully documented.
+- [ ] Timing budget defined for 1x, 2x and (3x) so average stage duration hits target pacing.
 - [ ] Results screens (Win / Loss / Endless) checked against `POLICY_AND_ETHICS.md` lines 6 & 10.

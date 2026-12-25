@@ -251,10 +251,6 @@ local function photograph(battle: Battle, device: string)
 	local opened = world.clock
 	local busy = false -- a moment is on, so nothing hurries
 
-	local function setSpeed(player: any, hurry: boolean)
-		fast = hurry
-		player.skip = hurry
-	end
 	-- While it hurries nothing waits, and every animation is over as it begins.
 	local Clock = page:module("Battle/Clock")
 	local wait, animate = Clock.wait, Clock.animate
@@ -273,7 +269,7 @@ local function photograph(battle: Battle, device: string)
 	local function watch(player: any, moment: string?, first: number, last: number, play: () -> any): any
 		if moment and left[moment] then
 			left[moment] = nil
-			setSpeed(player, false)
+			fast = false
 			busy = true
 			player.clock:wait(if world.clock - opened < 3 then 2.6 else 1) -- the stage's name goes by first
 			local at = if options.at then string.split(options.at, ",") else { tostring(first), tostring(last) }
@@ -285,7 +281,7 @@ local function photograph(battle: Battle, device: string)
 				return a.at < b.at
 			end)
 		elseif not busy and not fast then
-			setSpeed(player, true)
+			fast = true
 		end
 		return play()
 	end

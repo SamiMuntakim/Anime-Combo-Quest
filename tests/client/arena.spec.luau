@@ -36,8 +36,7 @@ return function(t)
 
 	local function finish(page: Page.Page, up: string)
 		page:click("Speed")
-		page:click("Skip")
-		for _ = 1, 200 do
+		for _ = 1, 600 do
 			page:step(0.5)
 			if page:has(up) then
 				page:step(3)

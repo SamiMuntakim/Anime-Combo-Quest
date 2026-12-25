@@ -20,7 +20,7 @@ Own the **complete non-combat UI/menu experience AND the entire monetization sto
    - **Live prices only** (fetched via Roblox API at runtime so Plus 10–20% discounts & Regional Pricing show accurately).
    - **Every item has a clear custom picture, plain name, and exact contents description**, and **Roblox's built-in Shop icon is switched ON**.
    - **Paid Random Items strictly gated** by `PolicyService` with live 100% odds AND a **Direct-Purchase / Deterministic Shelf** for restricted regions (Australia, UK <18, Brazil <18/unverified, Belgium/Netherlands).
-   - **Never sell PvP wins or invent pain to sell the cure** (1x/2x battle speed and in-battle animation skip stay free; 3x speed and summon skip are paid, PRD D-04).
+   - **Never sell PvP wins or invent pain to sell the cure** (1x/2x battle speed stays free; 3x speed and summon skip are paid, PRD D-04).
 
 ---
 

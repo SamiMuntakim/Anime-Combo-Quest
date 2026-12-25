@@ -51,11 +51,10 @@ return function(t)
 		end
 	end
 	local function fightOn(page: Page.Page)
-		if page:module("Screens/Battle/Rig").skip == false then
+		if page:module("Screens/Battle/Rig").speed == 1 then
 			page:click("Speed")
-			page:click("Skip")
 		end
-		for _ = 1, 150 do
+		for _ = 1, 600 do
 			page:step(0.5)
 			if page:has("Results") or page:has("Scene.Tap") then
 				return

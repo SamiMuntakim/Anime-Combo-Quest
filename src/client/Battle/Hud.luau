@@ -1,5 +1,5 @@
 --!strict
--- Battle HUD: round and turn order in the middle, skip / speed / auto under them,
+-- Battle HUD: round and turn order in the middle, speed / auto under them,
 -- sound, replay and the stage picker at the top right, combo counter, chain banner and result panel.
 -- The top left stays free: Roblox puts its own buttons there.
 
@@ -54,7 +54,6 @@ export type Hud = typeof(setmetatable(
 		fieldText: TextLabel,
 		fieldPeeks: number,
 		speedButton: Theme.Button,
-		skipButton: Theme.Button,
 		replayButton: Theme.Button,
 		backButton: Theme.Button, -- previous stage
 		nextButton: Theme.Button, -- next stage
@@ -78,7 +77,7 @@ export type Hud = typeof(setmetatable(
 function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 	local parent = stage.hud
 	local root = Theme.frame(parent, { Name = "HudRoot", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
-	root.ZIndex = 6 -- over the unseen boxes around the units (Controls): zoomed in, they reach SKIP
+	root.ZIndex = 6 -- over the unseen boxes around the units (Controls): zoomed in, they reach the buttons
 
 	local middle = Theme.frame(root, { Name = "Middle", Size = PLATE_SIZE, BackgroundTransparency = 1 })
 	local corner = Theme.frame(root, { Name = "Corner", Size = UDim2.fromOffset(152, 106), BackgroundTransparency = 1 })
@@ -110,17 +109,13 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 	})
 
 	-- Taller to the touch than they look: nothing sits right below them.
-	local skipButton = Theme.button(middle, "SKIP", {
-		Position = UDim2.fromOffset(14, 84),
-		Size = UDim2.fromOffset(84, 32),
-	}, Theme.SKIN.PURPLE, 16)
 	local speedButton = Theme.button(middle, "1X", {
-		Position = UDim2.fromOffset(102, 84),
-		Size = UDim2.fromOffset(84, 32),
+		Position = UDim2.fromOffset(14, 84),
+		Size = UDim2.fromOffset(128, 32),
 	}, Theme.SKIN.BLUE, 16)
 	local autoButton = Theme.button(middle, "AUTO", {
-		Position = UDim2.fromOffset(190, 84),
-		Size = UDim2.fromOffset(84, 32),
+		Position = UDim2.fromOffset(146, 84),
+		Size = UDim2.fromOffset(128, 32),
 	}, Theme.SKIN.GREEN, 16)
 
 	local function iconButton(text: string, glyph: string, x: number, skin: Theme.Skin): Theme.Button
@@ -282,7 +277,6 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		fieldText = fieldText,
 		fieldPeeks = 0,
 		speedButton = speedButton,
-		skipButton = skipButton,
 		replayButton = replayButton,
 		backButton = backButton,
 		nextButton = nextButton,
@@ -295,7 +289,6 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		resultLabel = resultLabel,
 		summary = summary,
 		skins = {
-			[skipButton] = Theme.SKIN.PURPLE,
 			[speedButton] = Theme.SKIN.BLUE,
 			[autoButton] = Theme.SKIN.GREEN,
 			[soundButton] = Theme.SKIN.ORANGE,
@@ -327,7 +320,7 @@ function Hud.floor(self: Hud, x: number, half: number, words: boolean?): number
 	elseif words and self.combo.Visible and aside < COMBO_HALF then
 		floor = top + 170
 	elseif aside < 134 then
-		floor = top + 116 -- SKIP, speed and AUTO
+		floor = top + 116 -- speed and AUTO
 	elseif aside < PLATE.X / 2 then
 		floor = top + PLATE.Y
 	end

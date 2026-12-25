@@ -100,11 +100,10 @@ return function(t)
 		t.it("come after the last words of the first win, and only then", function()
 			local page = BattleHost.page({ state = "midgame", edit = player(false) })
 			local function fight()
-				if page:module("Screens/Battle/Rig").skip == false then
+				if page:module("Screens/Battle/Rig").speed == 1 then
 					page:click("Speed")
-					page:click("Skip")
 				end
-				for _ = 1, 200 do
+				for _ = 1, 600 do
 					page:step(0.5)
 					if page:has("Results") or page:has("Scene.Tap") then
 						return

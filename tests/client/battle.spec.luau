@@ -33,8 +33,7 @@ return function(t)
 			page:click("Auto")
 		end
 		page:click("Speed")
-		page:click("Skip")
-		for _ = 1, 150 do
+		for _ = 1, 600 do
 			page:step(0.5)
 			if page:has("Results") then
 				page:step(2)
@@ -427,8 +426,7 @@ return function(t)
 				t.expect(Rig.speed).toBe(2)
 				page:click("Speed")
 				t.expect(Rig.speed).toBe(if owned then 3 else 1)
-				page:click("Skip")
-				for _ = 1, 150 do
+				for _ = 1, 1200 do
 					page:step(0.25)
 					if page:has("Results") then
 						break
@@ -480,15 +478,14 @@ return function(t)
 			t.expect(host.replays[1].ok).toBe(true)
 		end)
 
-		t.it("a unit looks like its other form until it changes back, in its skin, skipped or not", function()
-			local function check(unitId: string, formId: string, skinId: string, skip: boolean)
+		t.it("a unit looks like its other form until it changes back, in its skin", function()
+			local function check(unitId: string, formId: string, skinId: string)
 				local page = start({ state = "everything" }, "s1-05")
 				page:step(1)
 				local rig = page:module("Screens/Battle/Rig").mount(page:find("Battle"))
 				local Sprites = page:module("Battle/Sprites")
 				rig.controls:cancel()
 				rig.clock:reset()
-				rig.player.skip = skip
 				local skin = page:module("UI/Tiles").skin(skinId)
 				rig.player.skins = { A1 = skin }
 
@@ -525,17 +522,15 @@ return function(t)
 					end
 				end
 				t.expect(done).toBe(true)
-				if looks[1] == unitId then -- skipping, the Ult is over before the first look
+				if looks[1] == unitId then
 					table.remove(looks, 1)
 				end
 				t.expect(looks).toEqual({ formId, unitId })
 				t.expect(rig.player.actors.A1.root.Visible).toBe(true)
 				t.expect(page.world.errors).toEqual({})
 			end
-			for _, skip in { false, true } do
-				check("black_wolf", "awakened_wolf", "skin_black_wolf_midnight", skip)
-				check("light_hawk", "awakened_hawk", "skin_light_hawk_midnight", skip)
-			end
+			check("black_wolf", "awakened_wolf", "skin_black_wolf_midnight")
+			check("light_hawk", "awakened_hawk", "skin_light_hawk_midnight")
 		end)
 
 		t.it("remembers Auto, so the server knows when it is turned off", function()

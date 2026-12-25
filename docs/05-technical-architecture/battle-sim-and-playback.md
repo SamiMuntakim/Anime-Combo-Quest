@@ -9,7 +9,7 @@
 
 ## 1. Purpose & Scope
 
-**Owns:** The engineering design of the pure deterministic **`BattleSim` engine**, the **server-to-client execution protocol** (supporting both full-Auto/Async-PvP simulation AND interactive Manual turn choices without sacrificing server authority), the **`BattleLogEvent` wire format**, the **client playback state machine** (`1x / 2x / 3x / Skip` + hitstop), and the **automated unit/property test suite**.  
+**Owns:** The engineering design of the pure deterministic **`BattleSim` engine**, the **server-to-client execution protocol** (supporting both full-Auto/Async-PvP simulation AND interactive Manual turn choices without sacrificing server authority), the **`BattleLogEvent` wire format**, the **client playback state machine** (`1x / 2x / 3x` + hitstop), and the **automated unit/property test suite**.  
 **Does NOT own:** Game design balance numbers ([combat-system.md](../01-gameplay/combat-system.md)) or sprite drawing ([move-and-vfx-design.md](../02-visuals-and-audio/move-and-vfx-design.md)).
 
 ---
@@ -52,7 +52,6 @@ Finalize exact compact table structure for every event listed in [CONTRACTS.md](
 ### 3.3 Client Playback State Machine (`BattlePlaybackController`) *(TBD)*
 - [ ] Queue processor that consumes `BattleLogEvent`s sequentially and triggers `MoveTemplate` choreography, combo counter updates, floating numbers, and SFX.
 - [ ] **Speed Scaling (`1x / 2x / 3x`):** Single `timeScale` multiplier applied cleanly to tweens, sprite frame loops, hitstop, and inter-hit spacing without skipping state updates!
-- [ ] **Skip Animation Mode:** Fast-forwards visual choreography to crisp 0.3–0.4s summary bursts while preserving final HP/shield/status UI accuracy.
 - [ ] **Disconnect / Rejoin & Pause Rules:** Cleanly handle pausing PvE (client stops playback; server holds idle battle with sensible timeout) vs. timed future Real-Time PvP.
 
 ### 3.4 `BattleSim` Automated Test Plan *(TBD)*
@@ -85,5 +84,5 @@ Define the mandatory unit & fuzz test matrix (running headless in CI):
 
 - [ ] `BattleSim.step` / `BattleSim.run` public API signatures and `BattleState` data structure locked.
 - [ ] Complete `BattleLogEvent` wire spec finalized and matched to `fight-screen.md`.
-- [ ] Client playback speed/skip/auto-toggle state machine verified race-free.
+- [ ] Client playback speed/auto-toggle state machine verified race-free.
 - [ ] Unit + 1,000-fight fuzz test matrix locked for Phase 1 CI.

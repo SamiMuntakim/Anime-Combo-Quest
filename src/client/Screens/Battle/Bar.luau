@@ -1,5 +1,5 @@
 --!strict
--- Wires up the battle HUD's own buttons (Battle/Hud): Auto, speed and skip under
+-- Wires up the battle HUD's own buttons (Battle/Hud): Auto and speed under
 -- the turn order, pause in the corner, and beside it Settings, or the marker that a
 -- repeat run is on.
 
@@ -27,8 +27,7 @@ end
 -- `onPause`, `onStop` (end the repeat run) and `onSettings` are button presses.
 function Bar.new(rig: Rig.Rig, scope: Kit.Scope, onPause: () -> (), onStop: () -> (), onSettings: () -> ()): Bar
 	local hud = rig.hud
-	local auto, speed, skip, pause, stop =
-		hud.autoButton, hud.speedButton, hud.skipButton, hud.replayButton, hud.soundButton
+	local auto, speed, pause, stop = hud.autoButton, hud.speedButton, hud.replayButton, hud.soundButton
 
 	local function press(button: Theme.Button, fn: () -> ())
 		scope:add(button.hit.Activated:Connect(function()
@@ -40,13 +39,8 @@ function Bar.new(rig: Rig.Rig, scope: Kit.Scope, onPause: () -> (), onStop: () -
 		speed.label.Text = `{Rig.speed}X`
 		hud:light(speed, Rig.speed > 1)
 	end
-	local function drawSkip()
-		skip.label.Text = if Rig.skip then "SKIP ON" else "SKIP"
-		hud:light(skip, Rig.skip)
-	end
 
-	auto.hit.Name, speed.hit.Name, skip.hit.Name, pause.hit.Name, stop.hit.Name =
-		"Auto", "Speed", "Skip", "Pause", "Stop"
+	auto.hit.Name, speed.hit.Name, pause.hit.Name, stop.hit.Name = "Auto", "Speed", "Pause", "Stop"
 	setGlyph(pause, "PAUSE")
 	pause.label.Text = "PAUSE"
 	setGlyph(stop, "REPLAY")
@@ -63,7 +57,6 @@ function Bar.new(rig: Rig.Rig, scope: Kit.Scope, onPause: () -> (), onStop: () -
 	end)
 	local repeating = false
 	drawSpeed()
-	drawSkip()
 
 	press(pause, onPause)
 	press(stop, function()
@@ -72,11 +65,6 @@ function Bar.new(rig: Rig.Rig, scope: Kit.Scope, onPause: () -> (), onStop: () -
 		else
 			onSettings()
 		end
-	end)
-	press(skip, function()
-		Rig.skip = not Rig.skip
-		rig.player.skip = Rig.skip
-		drawSkip()
 	end)
 	press(speed, function()
 		Rig.speed = if Rig.speed >= Rig.topSpeed() then 1 else Rig.speed + 1

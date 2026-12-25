@@ -73,7 +73,7 @@ Batch-produce a compact **18–24 sprite-sheet VFX kit** that is **tinting-frien
 
 - **Consumes from `combat-system.md`:** Exact combo state list, hit-count semantics, AoE primary-target rule.
 - **Consumes from `character-design-batching.md`:** Canonical pose rows & sprite pivot/emitter anchors.
-- **Outputs to `fight-screen.md` & `battle-sim-and-playback.md`:** Total playback duration formula per move/chain so 1x / 2x / 3x / Skip stay deterministic and snappy.
+- **Outputs to `fight-screen.md` & `battle-sim-and-playback.md`:** Total playback duration formula per move/chain so 1x / 2x / 3x stay deterministic and snappy.
 - **Outputs to `ui-kit-and-audio.md`:** Exact audio cue trigger points (`onWindup`, `onDash`, `onHitTick`, `onComboState`, `onUltCutIn`).
 
 ---
@@ -81,7 +81,6 @@ Batch-produce a compact **18–24 sprite-sheet VFX kit** that is **tinting-frien
 ## 5. Open Questions
 
 - [ ] Should Ult cut-ins use the unit's high-res pixel portrait sliding across anime speed-lines (zero bespoke cutscene art needed, works for every unit & skin automatically!)? *(Strongly recommended!)*
-- [ ] When "Skip Animations" is ON, do we show a crisp 0.4s fast-resolve flash + combo counter summary, or instant HP jump? *(Fast-resolve flash keeps chains thrilling even while farming!)*
 - [ ] How do we visually distinguish the **Primary Target** during an AoE Ult so players immediately understand why chases follow *that* enemy?
 
 ---

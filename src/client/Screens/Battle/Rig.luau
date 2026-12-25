@@ -47,7 +47,6 @@ local IMPACTS = { "hit", "heavy", "crit", "launch", "slam", "blast", "ko", "ult_
 
 -- The player's choices for this visit.
 Rig.speed = 1
-Rig.skip = false
 
 -- 1x and 2x are free; 3x comes with its pass.
 function Rig.topSpeed(): number
@@ -190,7 +189,6 @@ function Rig.reset(rig: Rig, stageId: string?, tint: { number }?, ownTeam: boole
 	rig.player:clearPets()
 	Rig.speed = math.min(Rig.speed, Rig.topSpeed()) -- a trial may have ended
 	rig.clock.timeScale = Rig.speed
-	rig.player.skip = Rig.skip
 	Rig.applySettings(rig)
 	if stageId then
 		local wave = string.match(stageId, "^wave%-(%d+)$")

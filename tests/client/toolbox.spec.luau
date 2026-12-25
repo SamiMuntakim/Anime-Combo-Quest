@@ -21,14 +21,13 @@ local FIELD = {
 
 return function(t)
 	-- An open battle whose own fight is dropped, so a log of the test's can play on its stage.
-	local function stage(skip: boolean): (Page.Page, any)
+	local function stage(): (Page.Page, any)
 		local page = BattleHost.page({ state = "midgame" })
 		page:open("Battle", { stageId = "s1-01" })
 		page:step(1)
 		local rig = page:module("Screens/Battle/Rig").mount(page:find("Battle"))
 		rig.controls:cancel()
 		rig.clock:reset()
-		rig.player.skip = skip
 		return page, rig
 	end
 
@@ -66,7 +65,7 @@ return function(t)
 				Toolbox.equip(gen, out)
 				return out
 			end
-			local page, rig = stage(true)
+			local page, rig = stage()
 			for seed = 1, 4 do
 				local state = BattleSim.new(team(), team(), seed, Toolbox.options(gen))
 				local turns = 0
@@ -103,7 +102,7 @@ return function(t)
 		end)
 
 		t.it("names a phase in big words, and brings the boss's new moves", function()
-			local page, rig = stage(false)
+			local page, rig = stage()
 			local a, b = Snapshot.team({ "gale_ronin" }), Snapshot.team({ "redwake_captain" })
 			b[1].stats.hp = 100
 			b[1].passive = {
@@ -126,7 +125,7 @@ return function(t)
 		end)
 
 		t.it("shows the battlefield's rule, and locks Ults until it allows them", function()
-			local page, rig = stage(true)
+			local page, rig = stage()
 			local options: any = { field = FIELD, manual = { A = true } }
 			local state = BattleSim.new(Snapshot.team({ "gale_ronin" }), Snapshot.team({ "iron_monk" }), 1, options)
 			local log, awaiting = BattleSim.step(state)
@@ -161,8 +160,7 @@ return function(t)
 			end
 			page:open("Battle", { stageId = "s1-02" })
 			page:click("Speed")
-			page:click("Skip")
-			for _ = 1, 200 do
+			for _ = 1, 600 do
 				page:step(0.5)
 				if page:has("Results") then
 					break

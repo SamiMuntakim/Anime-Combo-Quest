@@ -617,9 +617,6 @@ function Playthrough.fight(self: Bot, options: Fight?): boolean
 			return false
 		elseif not set and at.Middle then
 			set = true
-			if self:label("HudRoot.Middle.Skip") ~= "SKIP ON" then
-				self:tap("HudRoot.Middle.Skip")
-			end
 			if self:has("HudRoot.Middle.Auto") and self:label("HudRoot.Middle.Auto") ~= "AUTO ON" then
 				self:tap("HudRoot.Middle.Auto")
 			end

@@ -8,7 +8,7 @@ A pass over the "Known problems" of all earlier entries that closed what code ca
 ## Where it lives
 | Problem | Now | Where |
 |---|---|---|
-| The stage's name covered the first move | Units appear, the name comes and goes (1.4 s; 1 s at 2x and 3x), then the opening passives and moves. No name while skipping, nor after the first win of a repeat run | `announce` in [Screens/Battle](../../src/client/Screens/Battle/init.luau) |
+| The stage's name covered the first move | Units appear, the name comes and goes (1.4 s; 1 s at 2x and 3x), then the opening passives and moves. No name after the first win of a repeat run | `announce` in [Screens/Battle](../../src/client/Screens/Battle/init.luau) |
 | Season Premium on sale before the Season opens | `Store.canBuy` answers `SEASON_LOCKED`, the shelf leaves it out, `canGift` answers `FRIEND_NO_SEASON` | `tooEarly` in [Domains/Store](../../src/shared/Meta/Domains/Store.luau) |
 | Features that moved back in the story got lost | What was visited (`ftue.seen`) stays open. Loading a save adds what it had used | `Ftue.unlocked` in [Domains/Ftue](../../src/shared/Meta/Domains/Ftue.luau), `keepOpen` in [Meta/Profile](../../src/shared/Meta/Profile.luau) |
 | A Hard Mode stage already won could lock | A won stage stays open | `Stages.unlocked` in [Domains/Stages](../../src/shared/Meta/Domains/Stages.luau) |
@@ -20,7 +20,7 @@ A pass over the "Known problems" of all earlier entries that closed what code ca
 | A battlefield rule hid the stage's text | The text shows; the "Battlefield" chip has the rule on a tap | [Stages/Detail](../../src/client/Screens/Stages/Detail.luau) |
 | "Skip tips" lay on the map | On the stage page it sits in the title row | `skipAt` in [Anchors](../../src/client/UI/Anchors.luau), [Guide](../../src/client/App/Guide.luau) |
 | A scene or a NEW tag came back if the player left within a second | Both are reported at once, and tried again up to 3 times | [App/Story](../../src/client/App/Story.luau), [App/Unlocks](../../src/client/App/Unlocks.luau) |
-| Zoomed in, the unseen box that makes a unit tappable covered SKIP | The HUD lies over those boxes, under the move cards | [Hud](../../src/client/Battle/Hud.luau) |
+| Zoomed in, the unseen box that makes a unit tappable covered the HUD's buttons | The HUD lies over those boxes, under the move cards | [Hud](../../src/client/Battle/Hud.luau) |
 | "Own units" stopped at 12 | Steps at 14, 18, 22 and 26; one shows up once that many units are out | [Data/Quests](../../src/shared/Data/Quests.luau) |
 | A trial's second hint could go stale unseen | A test compares the solution with the one the hint was read against | [TrialHints](../../tests/lib/TrialHints.luau) |
 | Previews showed scene lines whole | The renderer draws `MaxVisibleGraphemes` | [Html](../../tools/ui/preview/Html.luau) |
@@ -38,7 +38,7 @@ Already closed when we looked, only the entries were old: `stage_check waves` pr
 - **"Loses its next turn" means one that hasn't begun.** A unit's own `reviveAlly` and `onTurns` are part of its turn, so a Freeze, Stun, Charm or Sleep that answers them takes the turn after. One that lands earlier, during Burn or Poison, takes this turn. The texts for Freeze, Stun and Charm already promise the *next* turn, so no battle changed and no balance tool had to run again. Rejected: stopping the unit at once, which would cost it a turn it had already used half of. No fight can do this today: only enemies act on a beat, and no hero has an answer that stops them. The test fails if that changes.
 - **`ftue.seen` also means "stays open"**, not a new field: `Ftue.visit` is refused while a feature is locked, so whatever is in there was open once.
 - **What counts as used:** an Arena season, an open Den, a paid or won raid, Season Premium or a claimed tier, an auction item or trade of the day, a won hero episode, a solved trial (its set too), a star in Hard Mode. A pet alone doesn't count, it may come from a code or an event.
-- **The name of the stage costs about a second and a half per battle** before anything moves. That is why repeat runs and SKIP leave it out.
+- **The name of the stage costs about a second and a half per battle** before anything moves. That is why repeat runs leave it out.
 - **`Story.saw` and `Ftue.visit` were late to stay out of the way of the battle's own request.** They don't wait for anything on the server, so they can't make it busy.
 - **Rewards of the new steps:** 2,500 to 4,000 Gold and 40 to 60 Awakening Shards, no Gems. Only the step at 14 can be reached today.
 

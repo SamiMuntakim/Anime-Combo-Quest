@@ -340,7 +340,6 @@ One basic attack, 16 hits, and it reads like a fight scene: launch, spike, blast
 ### 5.11 Presentation
 
 - Battle speed 1x / 2x (free), 3x with a game pass.
-- Option to skip chain/ult animations.
 - Turn order bar always visible.
 - Each combo state needs a clear target animation (launched high, popped low, slammed down, blasted away) and chasers move to wherever the target is.
 - Big **combo counter** on screen during chains (e.g. "16 HITS!"), with escalating effects at 10 and 20 hits.
@@ -499,7 +498,7 @@ docs/
 
 ### MVP
 - [ ] `BattleSim`: turn order, kit, cooldowns, targeting, combo states & chases, status effects, elements, caps
-- [ ] Battle playback UI (sprites, turn order bar, 1x/2x, skip)
+- [ ] Battle playback UI (sprites, turn order bar, 1x/2x)
 - [ ] Auto mode + AI targeting
 - [ ] ~6–10 units
 - [ ] Summoning with odds + pity

@@ -123,11 +123,6 @@ function Demo.start()
 		hud:light(hud.speedButton, clock.timeScale > 1)
 		hud.speedButton.label.Text = `{clock.timeScale}X`
 	end)
-	hud.skipButton.hit.Activated:Connect(function()
-		player.skip = not player.skip
-		hud:light(hud.skipButton, player.skip)
-		hud.skipButton.label.Text = if player.skip then "SKIP ON" else "SKIP"
-	end)
 	hud.replayButton.hit.Activated:Connect(function()
 		start(current)
 	end)
@@ -147,7 +142,7 @@ function Demo.start()
 		hud.soundButton.label.Text = if sfx.muted then "MUTED" else "SOUND"
 	end)
 	-- After the handlers above, so unmuting is heard.
-	local buttons = { hud.autoButton, hud.speedButton, hud.skipButton, hud.replayButton, hud.againButton }
+	local buttons = { hud.autoButton, hud.speedButton, hud.replayButton, hud.againButton }
 	for _, b in { hud.soundButton, hud.backButton, hud.nextButton, table.unpack(buttons) } do
 		b.hit.Activated:Connect(function()
 			sfx:play("tap")

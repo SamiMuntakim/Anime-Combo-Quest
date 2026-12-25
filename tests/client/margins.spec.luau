@@ -50,7 +50,7 @@ return function(t)
 	end
 
 	local function fight(page: Page.Page)
-		for _ = 1, 400 do
+		for _ = 1, 1200 do
 			page:step(0.5)
 			if page:has("Results") then
 				page:step(2)
@@ -75,10 +75,9 @@ return function(t)
 					page:click("Go")
 					page:step(1)
 					if page:module("App/Router").current() == "Battle" then
-						if not page:module("Screens/Battle/Rig").skip then
+						if page:module("Screens/Battle/Rig").speed == 1 then
 							page:step(2)
 							page:click("Speed")
-							page:click("Skip")
 						end
 						fight(page)
 						clean(page, "the result")

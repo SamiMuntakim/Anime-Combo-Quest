@@ -19,7 +19,7 @@
 ### The 10 Ethics Lines We Never Cross
 1. Paid summons are allowed (PRD D-02), but always with full odds shown, and never for restricted players.
 2. No false scarcity (no restarting timers, no fake permanent sales, no pushy wording to minors).
-3. Never invent pain/waits just to sell the cure. 1x/2x speed and in-battle skips are free. *Accepted exception (PRD D-04): summon-animation skip is a paid pass, as in APL.*
+3. Never invent pain/waits just to sell the cure. 1x/2x battle speed is free. *Accepted exception (PRD D-04): summon-animation skip is a paid pass, as in APL.*
 4. Never sell ways to hurt/steal from another player.
 5. Never sell stats or wins in PvP / competitive modes. *Accepted: paid summons can give strong units sooner (PRD D-04).*
 6. No purchase pop-up on join, on loss, or before first-session fun.

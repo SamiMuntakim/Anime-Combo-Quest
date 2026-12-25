@@ -181,7 +181,7 @@ Chosen by Sami. If another doc disagrees with this section, this section wins.
   - Still to draw: the 4 Rares and the Medic. They wear recoloured enemy art until then.
   - **To confirm (Bishesh and Sami):** the build has a 13th unit, the Legendary Jade Empress, added on `main` after this was locked.
 - [x] **D-04 Red Lines — LOCKED 2026-12-22: same limits as Anime Pixel Legends.**
-  - **Free:** 1x and 2x battle speed, Auto, and skipping chain/ult animations in battle.
+  - **Free:** 1x and 2x battle speed, and Auto.
   - **Paid:** 3x battle speed and skipping summon animations.
   - **Never sold:** stats, or wins in PvP. Paid summons can still get a player strong units sooner; that is accepted.
   - **Highest price for one item:** 1,999 R.

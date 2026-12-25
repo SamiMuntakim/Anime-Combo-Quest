@@ -210,7 +210,7 @@ Client                                   Server (BattleService)
 Server rules:
 
 - Validate every `intent` against `BattleSim.legalActions` (cooldown, alive target, Taunt, Silence). Reject → resend `awaiting`.
-- **Anti-speedhack:** each event has a minimum playback duration at max legal speed (Skip mode). The server sums these and refuses to settle a battle earlier than that minus a tolerance. Skipping animations is free and legal; finishing faster than skip mode is not.
+- **Anti-speedhack:** each event has a minimum playback duration at max legal speed (3x). The server sums these and refuses to settle a battle earlier than that minus a tolerance.
 - One active battle per player; battles are in-memory and discarded on leave (PvE has no stake, so no resume in MVP).
 - Rate-limit `Advance` and all other remotes; type-check every argument (`Lib/Validate`).
 
@@ -236,8 +236,8 @@ Async Arena (Update 1) uses `BattleSim.run` upfront with both teams on AI and st
 | `Tween` (own, tiny) | Position/scale/transparency interpolation on the `Clock` with easing curves. |
 | `Templates/*` | One function per move template (`MELEE_DASH_STRIKE`, `AIR_INTERCEPT_JUGGLE`, `BEHIND_TELEPORT_KICK`, `GROUND_SLAM_SHOCKWAVE`, `PROJECTILE_VOLLEY`, `BEAM_WAVE_FINISHER`, `AOE_DOMAIN_BURST`, `SUPPORT_AURA_PULSE`). Each takes `(actor, targets, move, hitEvents)` and returns a cue list: dash here, play pose, spawn VFX, emit hit N at t=…, return home. |
 | `ComboStateMotion` | Moves a target to its state position (High Float `(0,−100)`, Low Float `(0,−42)`, Knockdown floor, Knockback `(±75,0)`) and holds it there until the chain ends. Chasers dash to the target's *current* position. |
-| `Sequencer` | Consumes the `BattleLogEvent` queue in order and awaits each template's cues. Runs in a coroutine on the `Clock`. In Skip mode it swaps templates for 0.4 s summary resolves. |
-| `Hud/*` | Turn-order strip, HP/shield bars, status icons with counters, combo counter (escalation at 10 / 20), chain cut-in banner, action dock (Attack/Skill/Ult + cooldown badges), Auto / speed / skip toggles. |
+| `Sequencer` | Consumes the `BattleLogEvent` queue in order and awaits each template's cues. Runs in a coroutine on the `Clock`. |
+| `Hud/*` | Turn-order strip, HP/shield bars, status icons with counters, combo counter (escalation at 10 / 20), chain cut-in banner, action dock (Attack/Skill/Ult + cooldown badges), Auto / speed toggles. |
 | `Input` | Manual targeting: tap move → `legalActions` highlights targets with element arrows + `previewChain` badge → tap target → `Advance` with intent. Auto mode: tap enemy = focus target. |
 | `VfxPool` / `NumberPool` | Pre-made pooled `ImageLabel`s / `TextLabel`s, capped at 6 VFX and 12 numbers on low-end devices. |
 
@@ -303,7 +303,7 @@ Rokit/Rojo/Wally/StyLua/Selene/luau-lsp configured, `default.project.json`, Lune
 **Balance harness first read** (`lune run tools/sim_matrix`, level 1, 5 example units): battles average **9.5 rounds** (target 4–6), opening turn deals 5% avg / 21% max of enemy team HP, average best combo 19 hits, formation order swings win rate from ~7% to ~84%. Experiment: HP grades at 60% → 6.2 rounds, opening turn 8% avg / 33% max. HP values not changed yet — a tuning decision.
 
 ### M2 — Combat proof on screen (1–2 weeks)
-Battle screen with placeholder sprites: canvas, `SpriteActor`, `Clock`, 4 templates (melee, air juggle, teleport kick, ground slam), combo-state motion, combo counter, HP bars, turn strip, 1×/2×/skip. Run the battle **locally on the client** from `BattleSim.run` (no networking yet) to iterate on feel fast.
+Battle screen with placeholder sprites: canvas, `SpriteActor`, `Clock`, 4 templates (melee, air juggle, teleport kick, ground slam), combo-state motion, combo counter, HP bars, turn strip, 1×/2×. Run the battle **locally on the client** from `BattleSim.run` (no networking yet) to iterate on feel fast.
 **Exit:** review's *Experiment A* — fresh testers understand the chain; it feels good on a real phone at 2×.
 
 **Status (2026-12-21): built, not yet tested on people or phones.** `src/client/Battle/`: `Clock` (time scale, hitstop, cancellable motions), `Stage` (960×540 canvas with full-screen backdrop, shake), `Actor` (placeholder Frame-built units — swapped for sprite sheets later without touching the rest), `Fx`, `Hud` (turn strip, combo counter with 10/20 escalation, chase banner, 1X/2X, SKIP, REPLAY, result panel), `Templates` (all 8 move templates; melee, air juggle, teleport kick and ground slam are the four from the plan) and `Player` (groups the event log into beats and plays them). Verified in Studio: the opening 18-hit chain reads as launch → chase → juggle → slam; 2X, Skip, KO and Victory screens and Replay work. Still open for the exit gate: Experiment A with fresh testers and a real-phone frame-rate check.

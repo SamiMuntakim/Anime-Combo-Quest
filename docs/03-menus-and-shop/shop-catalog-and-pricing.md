@@ -30,7 +30,7 @@
 - **Roblox Discovery Integration:** Every SKU has custom pixel icon + plain name + exact duration/benefit description; **Roblox Native Shop Icon** switched ON.
 - **What We Explicitly NEVER Sell:**
   - Stats or PvP wins (paid summons can still give strong units sooner, PRD D-04)
-  - 1x/2x battle speed, Auto, and skipping chain/ult animations in battle (all free)
+  - 1x/2x battle speed and Auto (both free)
   - Stacked Luck passes (`MECHANICS_CATALOG.md` #8)
   - Missed-day streak repair (`POLICY_AND_ETHICS.md` line 8)
   - Conflict/steal/nuke items (`POLICY_AND_ETHICS.md` line 4)
