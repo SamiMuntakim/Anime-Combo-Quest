@@ -29,9 +29,9 @@ local function budget(id: string, text: string, unit: string, limit: number?, ki
 end
 
 local Budgets: { Budget } = {
-	budget("download.raw", "Scripts sent to every client", "MB", 24),
-	budget("download.packed", "The same, gzipped (Roblox packs in its own way)", "MB", 8.2),
-	budget("download.sprites", "Of that, unit sheets, gzipped", "MB", 6.7),
+	budget("download.raw", "Scripts sent to every client", "MB", 150),
+	budget("download.packed", "The same, gzipped (Roblox packs in its own way)", "MB", 50),
+	budget("download.sprites", "Of that, unit sheets, gzipped", "MB", 48),
 	budget("download.arenas", "Of that, arenas, gzipped", "MB", 0.4),
 
 	budget("start.modules", "Modules run before the first turn of the prologue", "", 350),

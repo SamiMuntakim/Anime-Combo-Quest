@@ -1,16 +1,16 @@
 # Open Items
 
-> **As of:** 2026-12-23, branch `bishesh-dev` · Everything still open, in one place. Details stay in the linked pages.
+> **As of:** 2026-12-24, branch `main` · Everything still open, in one place. Details stay in the linked pages.
 > **When you close one,** remove it here and in the linked page, in the same commit. A new one goes in both.
 
 **State:** ten worlds and every mode are built. All tests and a bot that plays from the prologue to the credits pass. Nothing has run in Studio, on a phone or with real players.
 
-## 1. Decide before `bishesh-dev` goes to `main` (Sami and Bishesh)
+## 1. Decide before the playtest (Sami and Bishesh)
 
 | Question | Background |
 |---|---|
 | Keep the story that ties the worlds together? | [PRD](./PRD.md) D-01 asked for worlds without an overarching story. See the [story bible](./01-gameplay/story-bible.md). |
-| Launch with 14 units? | PRD D-03 says 12, and names Jade Empress as a 13th to confirm. See [roster](./01-gameplay/roster-and-kits.md). |
+| Launch with 15 units? | PRD D-03 says 12. Jade Empress, Black Wolf and Light Hawk came on top. See [roster](./01-gameplay/roster-and-kits.md). |
 | Is the order in which features open right? | [ux](./build-log/ux.md); the list is `UNLOCKS` in `src/shared/Meta/Domains/Ftue.luau`. |
 | Should the new modes be on for players from the start? | `TOWN`, `CODEX`, `MARGINS`, `COMBO_TRIALS` and `HERO_STORIES` are live in `src/shared/Meta/Flags.luau`. They sell nothing. Trials and Hero Stories pay some free Gems, the others none. |
 
@@ -18,15 +18,15 @@
 
 | What | Where |
 |---|---|
-| First run in Studio. Open a file made with `rojo build -o game.rbxl`: live sync doesn't set two of the project's settings. | [Studio checklist](./06-production-and-launch/studio-checklist.md) §1 |
-| Speed and memory on a cheap phone. 60 FPS is unproven. | Checklist §3, [performance](./build-log/performance.md) |
+| All of the Studio checklist. The game has run in Studio, where the log showed an image memory problem (2026-12-23), but nobody has gone through the list, and the fix is not confirmed there. Open a file made with `rojo build -o game.rbxl`: live sync doesn't set two of the project's settings. | [Studio checklist](./06-production-and-launch/studio-checklist.md) §1 |
+| Speed, memory and joining time on a cheap phone. 60 FPS is unproven. Every client downloads all unit art: 7.8 MB of packed scripts on 2026-12-24, 6.3 of it unit sheets, against a limit of 50. If joining is slow, load unit art on demand. | Checklist §3, [performance](./build-log/performance.md) |
 | Is it fun, is the text readable, do the jokes work? Only players can say. | [playthrough](./build-log/playthrough.md) lists what the bot can't see |
 
 ## 3. Needs a person, not code
 
 | What | Where |
 |---|---|
-| Sprites: four Rares, Cherry Blossom Medic | Checklist §2 |
+| Sprites: four Rares, Cherry Blossom Medic. Orange Fox Ninja is still 84 px, the other finished heroes are 200 px | Checklist §2 |
 | Sprites: 12 upcoming units, hidden until drawn | [upcoming units](./02-visuals-and-audio/upcoming-units.md) |
 | Sprites: enemies of worlds 3 to 10, new raid bosses, townsfolk. All borrow recoloured art, so some hold the wrong props. | "Art" lists in [worlds](./worlds), [endgame](./build-log/endgame.md), [plaza](./build-log/plaza.md) |
 | Listen to all music and sounds, upload them, paste the ids | Checklist, "Upload the sounds and music" |

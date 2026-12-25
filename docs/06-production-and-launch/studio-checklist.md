@@ -2,7 +2,7 @@
 
 > **Parent:** [OVERVIEW.md](./OVERVIEW.md) · **How it works:** [meta-architecture.md](../05-technical-architecture/meta-architecture.md)
 
-The menus, shop, economy, saves and live events are tested headlessly with a fake Roblox. **None of it has run in Studio or on a device yet.** Work through this list first.
+The menus, shop, economy, saves and live events are tested headlessly with a fake Roblox. **The game has run in Studio, but nobody has worked through this list, and it has not run on a phone.** Do this first.
 
 ## 1. First run in Studio
 

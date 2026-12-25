@@ -104,6 +104,7 @@ Shelves are now 48 MB for bodies, 32 MB for silhouettes and 8 MB for portraits. 
 
 ## Decisions
 
+- **The download limit is 50 MB packed** (Sami, 2026-12-24; it was 8.2), to leave room for more 200px heroes. Unit sheets went from 6.7 to 48 and unpacked scripts from 24 to 150 to match. The game was at 7.8 MB packed that day. How long a join takes on a phone is still unmeasured.
 - **Menus use small sheets.** A card needs one pose, not the unit's whole body sheet. This was most of the menus' memory.
 - **Images are destroyed, not dropped.** `Sprites.sweep` runs when a screen closes and before a battle loads. It never destroys what a label in the game still shows.
 - **Shelves:** bodies 32 MB (was 48), effects and white shapes 48 MB as before (changed twice since, above). This replaces the figures in [battlelook](./battlelook.md).
