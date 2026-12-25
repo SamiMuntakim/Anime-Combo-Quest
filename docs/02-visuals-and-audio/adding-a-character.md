@@ -165,8 +165,8 @@ lune run tools/ui/preview/moves black_wolf device=phone side=B skin=skin_black_w
 lune run tools/ui/preview/render Units everything device=all params=unitId:black_wolf,tab:kit out=C:/Temp/menus
 ```
 
-`moves` photographs the contact frame of every move in a real battle. `frames=ULT-04,SKILL-02` picks other frames. Look at
-every picture, for desktop and phone, side A and B, and both skins:
+`moves` photographs the contact frame of every move in a real battle. `frames=ULT-04,SKILL-02` picks other frames. One run
+on desktop is enough, plus one on a phone with `side=B` and a skin. After a fix, photograph only the frames it changed. Check:
 
 - [ ] Feet are on the ground, and the unit doesn't jump sideways between frames.
 - [ ] The weapon or projectile touches the target on the contact frame, also when the target is in the air.
@@ -183,8 +183,22 @@ lune run tools/sim_matrix 3000
 Aim for teams with the new unit to win about 40–60%; today's roster runs from 37% to 65%. Rounds should stay at 4–6,
 and the best combo at 10–20 hits.
 
-Then run all of `scripts/check.sh` (format, lint, types, tests, economy), with Git Bash. Give it several minutes:
-`battle.spec` alone takes over two.
+Then run the tests that cover what you changed, once, and leave the rest to GitHub, which runs all of `scripts/check.sh` on
+every push. For a new character that is:
+
+```powershell
+lune run tests/run tests/battlesim
+```
+
+```powershell
+lune run tests/run tests/content
+```
+
+```powershell
+lune run tests/run tests/client/battle.spec.luau
+```
+
+Don't run the whole suite, `perf_report` or a long `sim_matrix` over and over. See [Testing](../../CLAUDE.md#testing).
 
 - **Windows:** format only the files you changed (`stylua <files>`). `stylua src tests` rewrites the line endings of
   hundreds of others, and a checkout with Windows line endings can fail the format check on files nobody touched.

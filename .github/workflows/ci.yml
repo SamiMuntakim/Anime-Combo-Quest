@@ -23,6 +23,8 @@ jobs:
       - name: Install tools from rokit.toml
         run: |
           echo "$HOME/.rokit/bin" >> "$GITHUB_PATH"
+          # Rokit ignores GITHUB_TOKEN. Signed out, GitHub's shared rate limit answers 403 now and then.
+          "$HOME/.rokit/bin/rokit" authenticate github --token "$GITHUB_TOKEN" --skip-verify
           "$HOME/.rokit/bin/rokit" install --no-trust-check
         env:
           GITHUB_TOKEN: ${{ github.token }}
