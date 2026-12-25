@@ -2,6 +2,7 @@
 -- How battles look: borrowed art and its staging, words over the fighters, colour
 -- of the last chapter.
 
+local Instances = require("../../tools/ui/preview/Instances")
 local Page = require("../../tools/ui/preview/Page")
 local StageData = require("../../src/shared/Data/Stages")
 
@@ -9,6 +10,50 @@ return function(t: any)
 	local page = Page.new({ state = "midgame" })
 
 	t.describe("Battle look", function()
+		t.it("mob chromas change the palette and preserve shading across all frames", function()
+			local sprites = page:module("Battle/Sprites")
+			local manifests = page:module("Battle/Manifests")
+			local function pixels(id: string): buffer
+				local sheet = sprites.get(id)
+				return Instances.state(sheet.content.Object).pixels.data
+			end
+			local function luma(pixel: number): number
+				return 299 * bit32.extract(pixel, 0, 8)
+					+ 587 * bit32.extract(pixel, 8, 8)
+					+ 114 * bit32.extract(pixel, 16, 8)
+			end
+			for _, id in
+				{
+					"one_boom_wizard",
+					"copy_eye_sensei",
+					"cursebound_headmaster",
+					"cursebound_smudge",
+					"cursebound_pupil",
+					"cursebound_locker",
+				}
+			do
+				local base, variant = pixels(manifests.sheetOf(id)), pixels(id)
+				t.expect(buffer.len(variant)).toBe(buffer.len(base))
+				local palette = {}
+				local changed = false
+				for at = 0, buffer.len(base) - 4, 4 do
+					local a, b = buffer.readu32(base, at), buffer.readu32(variant, at)
+					if palette[a] == nil then
+						t.expect(bit32.rshift(b, 24)).toBe(bit32.rshift(a, 24))
+						t.expect(math.abs(luma(a) - luma(b)) <= 500).toBe(true)
+						palette[a] = b
+						changed = changed or a ~= b
+					elseif palette[a] ~= b then
+						error(`{id} changed the drawing at byte {at}`)
+					end
+				end
+				t.expect(changed).toBe(true)
+				if id == "one_boom_wizard" then
+					t.expect(palette[0xFF8DD5EF]).toBe(0xFF8DD5EF)
+				end
+			end
+		end)
+
 		t.it("borrowed art is staged like its owner's", function()
 			local Manifests = page:module("Battle/Manifests")
 			local MoveStaging = page:module("Battle/MoveStaging")
