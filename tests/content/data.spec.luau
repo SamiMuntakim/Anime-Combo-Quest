@@ -173,6 +173,21 @@ return function(t)
 			end
 		end)
 
+		t.it("released units without their own move icons borrow ones that exist", function()
+			local Page = require("../../tools/ui/preview/Page")
+			local Icons = Page.new({}):module("Battle/Icons")
+			for _, id in Units.roster do
+				local borrowed = Icons.BORROWED[id]
+				for _, slot in { "ATTACK", "SKILL", "ULT", "CHASE", "PASSIVE" } do
+					local name = if borrowed then borrowed[slot] else `{id}_{slot}`
+					local drawn = (IconData.glyphs :: { [string]: number })[name] ~= nil
+					if not drawn and not fs.isFile(`src/client/Battle/MoveIcons/{name}.luau`) then
+						error(`{id} {slot}: no icon called {name}`, 0)
+					end
+				end
+			end
+		end)
+
 		t.it("mobs have an Attack, elites also a Skill and maybe a Chase, and they build", function()
 			for _, id in Mobs.order do
 				local mob = Mobs.byId[id]

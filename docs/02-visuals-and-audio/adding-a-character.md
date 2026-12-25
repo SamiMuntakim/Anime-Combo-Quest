@@ -113,7 +113,8 @@ with a test in `tests/battlesim/`. A new status also needs a name and color in `
    `src/client/Battle/Sprites.luau`. New art for an old hero can have another base hue, so look at all his skins again and
    correct their `RECOLOR` values.
 6. If the character had borrowed art until now, take them out of both `STAND_INS` in `src/client/Battle/Manifests.luau`
-   and `src/shared/Data/StandInArt.luau`.
+   and `src/shared/Data/StandInArt.luau`, and out of `Icons.BORROWED` in `src/client/Battle/Icons.luau`. In
+   `src/shared/Data/Units.luau`, give Cherry Blossom Medic its `plannedRarity` as `rarity` and remove the former.
 
 ### Making a move flow
 

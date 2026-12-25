@@ -13,10 +13,39 @@ type Crop = { x: number, y: number, size: number }
 
 local Icons = {}
 
--- Units without their own effect art get drawn icons instead.
-local DRAWN: { [string]: { [string]: string } } = {
+-- Units without their own effect art use icons the game already has: a glyph, or
+-- another unit's move (a file in MoveIcons).
+Icons.BORROWED = {
+	iron_monk = {
+		ATTACK = "FIST",
+		SKILL = "SHIELD",
+		ULT = "WATER",
+		CHASE = "orange_fox_ninja_PASSIVE", -- the ground bursting
+		PASSIVE = "DEFENSE_UP",
+	},
+	gale_ronin = {
+		ATTACK = "lightning_avenger_ATTACK", -- a crescent slash
+		SKILL = "WIND",
+		ULT = "yellow_flash_CHASE", -- a whirl
+		CHASE = "tidebreaker_PASSIVE", -- a green rising arc
+		PASSIVE = "MARK",
+	},
+	venom_shade = {
+		ATTACK = "shrine_tyrant_ATTACK", -- a thin streak
+		SKILL = "SILENCE",
+		ULT = "DARK",
+		CHASE = "crimson_crow_ATTACK", -- a kunai
+		PASSIVE = "POISON",
+	},
+	lotus_sage = {
+		ATTACK = "PALM",
+		SKILL = "BLOOM",
+		ULT = "jade_empress_SKILL", -- a white flower in green light
+		CHASE = "yellow_flash_ULT", -- a burst of light
+		PASSIVE = "REGEN",
+	},
 	cherry_blossom_medic = { ATTACK = "FIST", SKILL = "PALM", ULT = "QUAKE", CHASE = "UPPERCUT", PASSIVE = "BLOOM" },
-}
+} :: { [string]: { [string]: string } }
 local GENERIC: { [string]: string } =
 	{ ATTACK = "SWORD", SKILL = "GEM", ULT = "BURST", CHASE = "LINK", PASSIVE = "BLOOM" }
 
@@ -76,7 +105,8 @@ end
 -- `slot` is a kit slot or "PASSIVE".
 function Icons.setMove(label: ImageLabel, defId: string, slot: string)
 	local folder = script.Parent:FindFirstChild("MoveIcons")
-	local module = if folder then folder:FindFirstChild(`{defId}_{slot}`) else nil
+	local borrowed = if Icons.BORROWED[defId] then Icons.BORROWED[defId][slot] else nil
+	local module = if folder then folder:FindFirstChild(borrowed or `{defId}_{slot}`) else nil
 	if module then
 		local icon = (require :: any)(module)
 		local content, ready = Sprites.shared(icon)
@@ -88,7 +118,8 @@ function Icons.setMove(label: ImageLabel, defId: string, slot: string)
 		end
 	end
 	label.ResampleMode = Enum.ResamplerMode.Pixelated
-	Icons.setGlyph(label, (DRAWN[defId] or GENERIC)[slot])
+	local glyphs = IconData.glyphs :: { [string]: number }
+	Icons.setGlyph(label, if borrowed and glyphs[borrowed] then borrowed else GENERIC[slot])
 end
 
 type Portrait = { x: number, y: number, size: number, faceX: number, faceY: number, faceSize: number? }
