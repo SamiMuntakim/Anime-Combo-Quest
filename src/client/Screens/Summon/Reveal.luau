@@ -180,6 +180,7 @@ end
 
 -- A unit in the middle that starts as a white shape.
 local function actor(parent: Frame, unitId: string, rarity: string, scale: number): (Kit.Figure, () -> ())
+	Sprites.ready(unitId, true, parent)
 	local figure = Kit.figure(parent, {
 		unitId = unitId,
 		scale = scale,
@@ -554,6 +555,12 @@ function Reveal.play(pulls: { Pull }, options: Options): Handle
 			thing:Destroy()
 		end
 		table.clear(shown)
+		-- Ten whole units are more than the image memory holds.
+		local gui = root:FindFirstAncestorWhichIsA("ScreenGui")
+		if gui then
+			Sprites.releaseExtras()
+			Sprites.sweep(gui)
+		end
 		local pull = pulls[index]
 		fx.color(pull.rarity)
 		local made, paint = actor(stage, pull.unitId, pull.rarity, 2)

@@ -96,6 +96,8 @@ end
 local uses = 0
 -- What left a shelf. A label may still show it, so it is destroyed later, in `sweep`.
 local dropped: { [any]: { shelf: Shelf, key: string } } = {}
+-- How many figures use a sheet (`holdSheet`).
+local holders: { [any]: number } = {}
 
 -- The images of something on a shelf.
 local function objectsOf(shelf: Shelf, value: any): { any }
@@ -109,11 +111,27 @@ local function objectsOf(shelf: Shelf, value: any): { any }
 	return out
 end
 
+-- Destroys what left its shelf.
+local function free(value: any)
+	local from = dropped[value]
+	dropped[value] = nil
+	if alive[from.shelf][from.key] == value then
+		alive[from.shelf][from.key] = nil
+	end
+	for _, object in objectsOf(from.shelf, value) do
+		object:Destroy()
+	end
+end
+
 local function drop(shelf: Shelf, key: string)
 	local entry = shelf.entries[key]
 	shelf.bytes -= entry.bytes
 	shelf.entries[key] = nil
 	dropped[entry.value] = { shelf = shelf, key = key }
+	-- Only figures use small sheets, and they hold them, so this one needn't wait for `sweep`.
+	if shelf == bodies and entry.value.small and not holders[entry.value] then
+		free(entry.value)
+	end
 end
 
 local function trim(shelf: Shelf)
@@ -184,21 +202,42 @@ local function isSkinTone(hue: number, saturation: number, value: number, from: 
 	return if saturation >= 0.25 then value >= from else pale and saturation >= 0.07 and value >= 0.7
 end
 
+-- Rotate the colour around the original grey level. Scaling HSV value directly
+-- clips several shades to the same highlight on the small mob palettes.
+local function mobColor(source: Color3, h: number, s: number, v: number, look: Manifests.Recolor): Color3
+	local function luma(c: Color3): number
+		return 0.299 * c.R + 0.587 * c.G + 0.114 * c.B
+	end
+	local hue = Color3.fromHSV((h + look.hue / 360) % 1, 1, 1)
+	local mid = luma(hue)
+	local grey = luma(source)
+	-- Fit the whole colour into RGB without clipping individual channels.
+	local span = math.min(s * v * math.min(look.saturation, 1.2), grey / mid, (1 - grey) / (1 - mid))
+	local low = grey - mid * span
+	return Color3.new(low + hue.R * span, low + hue.G * span, low + hue.B * span)
+end
+
 -- The same palette with its hue, saturation and brightness shifted.
 local function shifted(palette: { [string]: { number } }, recolor: any, sheetId: string): { [string]: { number } }
 	local from, pale = SKIN_FROM_ON[sheetId] or SKIN_FROM, PALE_ON[sheetId] == true
+	local mob = string.match(sheetId, "^duskveil_") or string.match(sheetId, "^redwake_")
 	local out = {}
 	for key, rgb in palette do
-		local h, s, v = Color3.fromRGB(rgb[1], rgb[2], rgb[3]):ToHSV()
-		if recolor.keepSkin and isSkinTone(h * 360, s, v, from, pale) then
+		local source = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+		local h, s, v = source:ToHSV()
+		-- Keep the full warm ramps of faces, leather and gold trim together.
+		local skin = if mob then h * 360 >= 8 and h * 360 <= 50 else isSkinTone(h * 360, s, v, from, pale)
+		if (recolor.keepSkin and skin) or (mob and recolor.keepSkin and (v < 0.1 or s < 0.1)) then
 			out[key] = rgb
 			continue
 		end
-		local color = Color3.fromHSV(
-			(h + recolor.hue / 360) % 1,
-			math.clamp(s * recolor.saturation, 0, 1),
-			math.clamp(v * recolor.value, 0, 1)
-		)
+		local color = if mob
+			then mobColor(source, h, s, v, recolor)
+			else Color3.fromHSV(
+				(h + recolor.hue / 360) % 1,
+				math.clamp(s * recolor.saturation, 0, 1),
+				math.clamp(v * recolor.value, 0, 1)
+			)
 		out[key] = { math.round(color.R * 255), math.round(color.G * 255), math.round(color.B * 255) }
 	end
 	return out
@@ -272,15 +311,26 @@ local function decode(data: any, white: boolean?, rows: number, rest: (() -> ())
 	return out
 end
 
+-- An empty image, or nil.
+local function create(size: Vector2): any
+	for _ = 1, 2 do
+		local ok, image = pcall(function()
+			return AssetService:CreateEditableImage({ Size = size })
+		end)
+		if ok and image then
+			return image
+		end
+		shrink() -- this may have made room
+	end
+	return nil
+end
+
 -- Nil once the device's image memory is used up: Roblox gives nothing then, or
 -- an error. That costs little, so asking again later is fine.
 local function toImage(width: number, height: number, pixels: () -> buffer): any
 	local size = Vector2.new(width, height)
-	local ok, image = pcall(function()
-		return AssetService:CreateEditableImage({ Size = size })
-	end)
-	if not ok or not image then
-		shrink()
+	local image = create(size)
+	if not image then
 		return nil
 	end
 	image:WritePixelsBuffer(Vector2.zero, size, pixels())
@@ -467,6 +517,7 @@ end
 -- its poses and about 1 MB with these.
 local SMALL_COLUMNS = 8
 local SMALL_WIDTH, SMALL_GAP = 640, 2 -- the same for painted art
+local MOST_HIGH = 1024 -- Roblox makes no taller image
 
 -- The same sheet with only a few clips in it, packed anew. A long pose keeps a place of
 -- its own among the cells and has its two halves after them, as in the big sheet.
@@ -512,43 +563,61 @@ local function loadSmall(sheetId: string, module: Instance, skin: Skin?): (Sheet
 		table.insert(sources, half.from + 1)
 	end
 
-	local width, height, content = 0, 0, nil :: any
+	local bytes, contents = 0, {} :: { any }
 	local rects: { [number]: { number } }? = nil
 	if data.rects then
-		-- Frames of any size, in rows.
+		-- Frames of any size, in rows, on as many pictures as they need.
 		local packed: { { number } } = {}
+		local heights = { 0 }
 		local x, y, high = 0, 0, 0
-		width = SMALL_WIDTH
 		for i, from in sources do
 			local rect = table.clone(data.rects[from + 1])
-			if x + rect[4] > width then
+			if x + rect[4] > SMALL_WIDTH then
 				x, y, high = 0, y + high + SMALL_GAP, 0
 			end
-			rect[1], rect[2], rect[3] = 1, x, y
+			if y + rect[5] > MOST_HIGH then
+				x, y, high = 0, 0, 0
+				table.insert(heights, 0)
+			end
+			rect[1], rect[2], rect[3] = #heights, x, y
 			packed[i] = rect
 			x += rect[4] + SMALL_GAP
 			high = math.max(high, rect[5])
+			heights[#heights] = math.max(heights[#heights], y + high)
 		end
-		rects, height = packed, y + high
-		content = toImage(width, height, function()
-			local out = buffer.create(width * height * 4)
-			local pages: { [number]: buffer } = {}
-			for i, from in sources do
-				local rect, to = data.rects[from + 1], packed[i]
-				local page = pageOf(body, rect[1])
-				local all = pages[rect[1]] or decode(page, false, page.height)
-				pages[rect[1]] = all
-				copy(all, page.width, rect[2], rect[3], out, width, to[2], to[3], rect[4], rect[5])
+		rects = packed
+		local decoded: { [number]: buffer } = {}
+		for number, height in heights do
+			local content = toImage(SMALL_WIDTH, height, function()
+				local out = buffer.create(SMALL_WIDTH * height * 4)
+				for i, from in sources do
+					local rect, to = data.rects[from + 1], packed[i]
+					if to[1] ~= number then
+						continue
+					end
+					local page = pageOf(body, rect[1])
+					local all = decoded[rect[1]] or decode(page, false, page.height)
+					decoded[rect[1]] = all
+					copy(all, page.width, rect[2], rect[3], out, SMALL_WIDTH, to[2], to[3], rect[4], rect[5])
+				end
+				return out
+			end)
+			if not content then
+				for _, made in contents do
+					made.Object:Destroy()
+				end
+				return nil, 0
 			end
-			return out
-		end)
+			contents[number] = content
+			bytes += SMALL_WIDTH * height * 4
+		end
 	else
 		local columns = body.width // cell
-		width, height = SMALL_COLUMNS * cell, math.ceil(#sources / SMALL_COLUMNS) * cell
+		local width, height = SMALL_COLUMNS * cell, math.ceil(#sources / SMALL_COLUMNS) * cell
 		if width * height >= body.width * body.height then
 			return nil, 0 -- nothing to gain
 		end
-		content = toImage(width, height, function()
+		contents[1] = toImage(width, height, function()
 			local all, out = decode(body, false, body.height), buffer.create(width * height * 4)
 			for i, from in sources do
 				if from >= 0 then
@@ -558,13 +627,14 @@ local function loadSmall(sheetId: string, module: Instance, skin: Skin?): (Sheet
 			end
 			return out
 		end)
-	end
-	if not content then
-		return nil, 0
+		if not contents[1] then
+			return nil, 0
+		end
+		bytes = width * height * 4
 	end
 	return {
 		sheetId = sheetId,
-		content = content,
+		content = contents[1],
 		cell = cell,
 		columns = SMALL_COLUMNS,
 		feetY = data.feetY,
@@ -580,12 +650,12 @@ local function loadSmall(sheetId: string, module: Instance, skin: Skin?): (Sheet
 		anchors = anchors,
 		wide = if next(wide) then wide else nil,
 		rects = rects,
-		pages = if rects then { content } else nil,
+		pages = if rects then contents else nil,
 		smooth = data.smooth,
 		skin = skin,
 		small = true,
 	},
-		width * height * 4
+		bytes
 end
 
 local function getSheet(sheetId: string, skin: Skin?): Sheet?
@@ -767,12 +837,9 @@ local function drawEffects(entry: EffectPage)
 		end
 	end
 	local size = Vector2.new(data.width, rows)
-	local ok, image = pcall(function()
-		return AssetService:CreateEditableImage({ Size = size })
-	end)
-	if not ok or not image then
+	local image = create(size)
+	if not image then
 		entry.failed = true
-		shrink()
 		return
 	end
 	entry.image = image
@@ -882,8 +949,26 @@ function Sprites.releaseExtras(keep: { [string]: boolean }?)
 	end
 end
 
--- Destroys the images that left the shelves, unless something in `root` shows them.
--- For the moments between two screens or battles, when nobody holds a sheet to show later.
+-- Keeps a sheet's images until the function it returns is called. Every figure in a menu
+-- does this, so what left the shelf can go as soon as the last figure has.
+function Sprites.holdSheet(sheet: Sheet): () -> ()
+	holders[sheet] = (holders[sheet] or 0) + 1
+	local held = true
+	return function()
+		if not held then
+			return
+		end
+		held = false
+		local left = holders[sheet] - 1
+		holders[sheet] = if left > 0 then left else nil
+		if left == 0 and sheet.small and dropped[sheet] then
+			free(sheet)
+		end
+	end
+end
+
+-- Destroys the images that left the shelves, unless a figure holds them or something in
+-- `root` shows them. For the moments between two screens or battles, when nobody holds a sheet to show later.
 -- Waiting for Luau to collect them could take minutes: to it an image is a few bytes.
 function Sprites.sweep(root: Instance)
 	if next(dropped) == nil then
@@ -899,19 +984,12 @@ function Sprites.sweep(root: Instance)
 		end
 	end
 	for value, from in table.clone(dropped) do
-		local objects = objectsOf(from.shelf, value)
-		local seen = false
-		for _, object in objects do
+		local seen = holders[value] ~= nil
+		for _, object in objectsOf(from.shelf, value) do
 			seen = seen or shown[object] == true
 		end
 		if not seen then
-			dropped[value] = nil
-			if alive[from.shelf][from.key] == value then
-				alive[from.shelf][from.key] = nil
-			end
-			for _, object in objects do
-				object:Destroy()
-			end
+			free(value)
 		end
 	end
 end
@@ -942,6 +1020,17 @@ function Sprites.small(defId: string, skin: Skin?): Sheet?
 	end
 	local sheetId = Manifests.sheetOf(defId)
 	return getSmall(sheetId, skin) or (if skin then getSmall(sheetId) else nil)
+end
+
+-- Whether there is a picture for a figure (`whole` as in UI/Figure). If there is no memory,
+-- it makes room with `sweep` and tries again, so call it only where `sweep` may be called.
+function Sprites.ready(defId: string, whole: boolean, from: Instance): boolean
+	local find = if whole then Sprites.get else Sprites.small
+	if find(defId) then
+		return true
+	end
+	Sprites.sweep(from:FindFirstAncestorWhichIsA("ScreenGui") or from)
+	return find(defId) ~= nil
 end
 
 local function getHead(sheetId: string, crop: Crop, skin: Skin?): Head?

@@ -37,6 +37,7 @@ export type Figure = typeof(setmetatable(
 		time: number,
 		cell: number,
 		onDone: (() -> ())?,
+		letGo: (() -> ())?, -- of the sheet
 	},
 	Figure
 ))
@@ -113,7 +114,13 @@ function Figure.new(parent: Instance, props: Props.Props): Figure
 		time = 0,
 		cell = -1,
 		onDone = nil :: (() -> ())?,
+		letGo = if sheet then BattleSprites.holdSheet(sheet) else nil,
 	}, Figure)
+	root.Destroying:Once(function()
+		if self.letGo then
+			self.letGo()
+		end
+	end)
 	root.Parent = parent
 
 	if not sheet then
@@ -183,6 +190,10 @@ local function needAll(self: Figure)
 	if all and image then
 		self.sheet, self.clip, self.cell = all, nil, -1
 		BattleSprites.changeSheet(image, all)
+		if self.letGo then
+			self.letGo()
+		end
+		self.letGo = BattleSprites.holdSheet(all)
 		self:draw(self.time)
 	end
 end

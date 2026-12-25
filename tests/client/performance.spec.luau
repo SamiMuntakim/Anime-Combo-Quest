@@ -61,6 +61,63 @@ return function(t: any)
 		end)
 	end)
 
+	t.describe("The summon screen", function()
+		t.it("shows every hero, however long it is open, with 60 MB of image memory", function()
+			-- As in Roblox: no image over 1024 px or once it is full; destroying one makes room.
+			local images: { [any]: number } = {}
+			local page = Page.new({
+				state = "everything",
+				world = function(world: any)
+					local assets = world.services.AssetService
+					local create = assets.CreateEditableImage
+					assets.CreateEditableImage = function(self: any, options: any): any
+						local bytes = options.Size.X * options.Size.Y * 4
+						local used = bytes
+						for image, size in images do
+							if Instances.state(image).destroyed then
+								images[image] = nil
+							else
+								used += size
+							end
+						end
+						if used > 60e6 or math.max(options.Size.X, options.Size.Y) > 1024 then
+							return nil
+						end
+						local image = create(self, options)
+						images[image] = bytes
+						return image
+					end
+				end,
+			})
+			local function look()
+				local figures = 0
+				for _, node in page.world.gui:GetDescendants() do
+					if node.Name == "Figure" then
+						figures += 1
+						local sprite = node:FindFirstChild("Sprite")
+						local object = sprite and sprite.ImageContent.Object
+						t.expect(object ~= nil and not Instances.state(object).destroyed).toBe(true)
+					end
+				end
+				t.expect(figures > 0).toBe(true)
+			end
+			page:open("Summon")
+			for _ = 1, 8 do
+				page:step(6)
+				look()
+			end
+			page:click("Pull10")
+			for _ = 1, 80 do
+				page:step(0.5)
+				look()
+			end
+			page:click("Done")
+			page:step(7)
+			look()
+			t.expect(page.world.errors).toEqual({})
+		end)
+	end)
+
 	t.describe("Effects", function()
 		t.it("all show in a fight with 100 MB of image memory", function()
 			-- As in Roblox: no image once it is full, and destroying one makes room.

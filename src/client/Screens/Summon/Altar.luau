@@ -214,6 +214,8 @@ function Altar.new(parent: Instance, banner: Banners.Banner, position: UDim2): F
 	local function show(moving: boolean)
 		if group then
 			group:Destroy()
+			-- People stay on this screen for long, so it can't wait for the next one.
+			BattleSprites.sweep(root:FindFirstAncestorWhichIsA("ScreenGui") or root)
 		end
 		local fresh = Kit.group(root, { Name = "Cast", Size = UDim2.fromScale(1, 1), ZIndex = 3 })
 		group = fresh
@@ -222,6 +224,7 @@ function Altar.new(parent: Instance, banner: Banners.Banner, position: UDim2): F
 				break
 			end
 			local unitId = units[(first + i - 1) % #units + 1]
+			BattleSprites.ready(unitId, false, root)
 			Kit.figure(fresh, {
 				unitId = unitId,
 				scale = spot.scale,

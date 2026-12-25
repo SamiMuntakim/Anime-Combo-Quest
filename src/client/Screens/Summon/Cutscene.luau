@@ -175,7 +175,7 @@ end
 -- Plays it on top of everything in `parent`, then calls `done` once.
 -- Goes straight to `done` when there is no image memory for the unit.
 function Cutscene.play(parent: Frame, unitId: string, done: () -> ())
-	if not BattleSprites.get(unitId) then
+	if not BattleSprites.ready(unitId, true, parent) then
 		task.defer(done)
 		return
 	end
