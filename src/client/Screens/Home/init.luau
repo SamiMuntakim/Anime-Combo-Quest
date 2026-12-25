@@ -24,6 +24,16 @@ local Quests = require(ReplicatedStorage.Shared.Meta.Domains.Quests)
 
 local Theme = Kit.Theme
 
+-- A copy of the canvas that sits at the left (-1) or right (1) edge of the screen, so
+-- that what is in its corner is in the corner of any screen.
+local function edge(root: Frame, scope: Kit.Scope, name: string, toward: number): Frame
+	local group = Kit.group(root, { Name = name, Size = UDim2.fromScale(1, 1), ZIndex = 6 })
+	scope:add(Screen.watchSide(function(side)
+		group.Position = UDim2.fromOffset(side * toward, 0)
+	end))
+	return group
+end
+
 local function playerPlate(root: Frame, scope: Kit.Scope)
 	local plate = Kit.group(root, { Name = "Player", Size = UDim2.fromOffset(280, 64), ZIndex = 5 })
 	scope:add(Screen.watchCorner(function(corner)
@@ -222,10 +232,12 @@ return {
 
 		local view = View.new(root, ctx.scope)
 		playerPlate(root, ctx.scope)
-		currencies(root, ctx.scope)
-		celebration(root, view.sky, ctx.scope)
-		objective(root, ctx.scope)
-		Hud.build(root, ctx.scope, view.emote)
+		local left = edge(root, ctx.scope, "LeftEdge", -1)
+		local right = edge(root, ctx.scope, "RightEdge", 1)
+		currencies(right, ctx.scope)
+		celebration(right, view.sky, ctx.scope)
+		objective(left, ctx.scope)
+		Hud.build(left, right, ctx.scope, view.emote)
 		return {
 			root = root,
 			destroy = function()

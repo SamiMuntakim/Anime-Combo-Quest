@@ -32,7 +32,7 @@ local Walker = require("./Walker")
 local PlazaData = require(ReplicatedStorage.Shared.Data.Plaza)
 
 local HALF = 480 -- half the canvas
-local SIGHT = 720 -- from the middle of the screen to where nobody is seen
+local SIGHT = 240 -- from the edge of the screen to where nobody is seen
 local FOLLOW = 5 -- how quickly the camera catches up, per second
 local REACH = 90 -- this close to a station counts as being there
 local TALK = 70 -- and this close to somebody; tapped from further away, we walk up to them
@@ -73,6 +73,10 @@ local KEYS: { [Enum.KeyCode]: Vector2 } = {
 }
 local USE = { [Enum.KeyCode.E] = true, [Enum.KeyCode.Return] = true, [Enum.KeyCode.ButtonA] = true }
 
+local function sight(): number
+	return HALF + Screen.side() + SIGHT
+end
+
 local function petals(root: Frame)
 	local list = {}
 	for i = 1, 16 do
@@ -86,8 +90,9 @@ local function petals(root: Frame)
 		list[i] = petal
 	end
 	Kit.Motion.loop(root, function(t)
+		local side = Screen.side()
 		for i, petal in list do
-			local x = (i * 211 - t * (18 + i * 5 % 14) + math.sin(t * 1.1 + i) * 26) % 1300 - 170
+			local x = (i * 211 - t * (18 + i * 5 % 14) + math.sin(t * 1.1 + i) * 26) % (1300 + side * 2) - 170 - side
 			local y = (i * 97 + t * (22 + i * 7 % 16)) % 560 - 60
 			petal.Position = UDim2.fromOffset(math.floor(x / 2) * 2, math.floor(y / 2) * 2)
 			petal.BackgroundTransparency = math.clamp((y - 400) / 90, 0, 1)
@@ -115,7 +120,7 @@ function View.new(parent: Frame, scope: Kit.Scope): View
 	ground.BackgroundTransparency = 1
 	ground.Position = UDim2.fromScale(0.5, 0.5)
 	ground.Selectable = false
-	ground.Size = UDim2.fromOffset(1280, 720)
+	ground.Size = UDim2.fromOffset(HALF * 6, 720)
 	ground.Text = ""
 	ground.ZIndex = 4
 	ground.Parent = root
@@ -518,7 +523,7 @@ function View.new(parent: Frame, scope: Kit.Scope): View
 		for _, place in places do
 			local id = place.person
 			local one = folk[id]
-			local seen = present[id] and math.abs((if one then one.x else place.x) - camera) < SIGHT
+			local seen = present[id] and math.abs((if one then one.x else place.x) - camera) < sight()
 			if one and not seen then
 				one:destroy()
 				folk[id] = nil
@@ -546,7 +551,7 @@ function View.new(parent: Frame, scope: Kit.Scope): View
 		table.clear(namedAt)
 		namedAt[1] = me.x
 		for person, walker in walkers do
-			local seen = person == me or math.abs(person.x - camera) < SIGHT
+			local seen = person == me or math.abs(person.x - camera) < sight()
 			walker:setSeen(seen)
 			if seen and person ~= me then
 				table.insert(near, walker)

@@ -79,9 +79,9 @@ A banner owns its currency, price, odds, pity and allowed counts (`Data/Banners.
 - [x] **Point exchange:** every summon with Gems gives 1 Summon Point. Points buy a unit the player doesn't have: Rare 20, Epic 60, Legendary 150, Mythic 300.
 
 ### 3.4 Summon Presentation & Social Hype *(TBD)*
-- [x] A single reveal takes 1.3 seconds, ten take under 3. Tapping hurries one along and SKIP ends it, free for everyone.
+- [x] A single reveal takes 2 seconds, ten take under 5. Tapping hurries one along and SKIP ends it, free for everyone.
 - [x] The setting that always goes straight to the result needs the Quick Summons pass (`PASS_SKIP_SUMMON`).
-- [x] A Mythic always gets its cutscene, about 4 seconds: a close-up, the unit's own Ult, its name. A tap ends it. With less motion it is one still picture.
+- [x] A Mythic always gets its cutscene, about 5 seconds: a close-up, the unit's own Ult, its name. A tap ends it. With less motion it is one still picture.
 - [x] A grade up shows the stats rising and the new gem dropping into place.
 - [x] The odds window lists every unit with its usual chance and the chance of the next pull, pity included.
 - [ ] Server-wide Hub announcement banner + Summon Altar VFX burst when any player pulls a `LEGENDARY` or `MYTHIC` (huge social proof!).

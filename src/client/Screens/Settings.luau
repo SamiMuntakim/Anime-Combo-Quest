@@ -1,6 +1,7 @@
 --!strict
 -- Settings: sound, motion and play. Everything works at once and is saved as
 -- soon as you let go. Music has a slider once a song is uploaded (UI/SongIds).
+-- A battle opens it as a window (`inBattle`; `onClosed` runs when it closes).
 -- The profile also keeps `vfxQuality`, for when effects can be turned down.
 
 local Act = require("../App/Act")
@@ -11,8 +12,7 @@ local Store = require("../App/Store")
 
 local Theme = Kit.Theme
 
-local LEFT = { x = 24, w = 448 }
-local RIGHT = { x = 488, w = 448 }
+local GAP = 16 -- between the two panels
 
 type Row = { key: string, text: string, note: string, icon: string }
 
@@ -79,6 +79,9 @@ return {
 	build = function(ctx: Screens.Ctx): Screens.Built
 		local root = Kit.group(nil :: any, { Name = "Settings", Size = UDim2.fromScale(1, 1) })
 		local settings = Store.profile.settings
+		local inBattle = ctx.params.inBattle == true
+		local margin = if inBattle then 0 else 24
+		local width = (ctx.size.X - margin * 2 - GAP) // 2
 		-- Puts a control back to what is saved: after an error, or when the
 		-- server says something else.
 		local restore: { [string]: () -> () } = {}
@@ -94,8 +97,8 @@ return {
 		local sound = Kit.panel(root, {
 			Name = "Sound",
 			title = "SOUND AND MOTION",
-			Position = UDim2.fromOffset(LEFT.x, 8),
-			Size = UDim2.fromOffset(LEFT.w, 368),
+			Position = UDim2.fromOffset(margin, 8),
+			Size = UDim2.fromOffset(width, 368),
 		})
 		local sliders = {}
 		for _, row in SOUND do
@@ -104,7 +107,7 @@ return {
 			end
 		end
 		for i, row in sliders do
-			local line = rowOf(sound, row, rowY(i, #sliders + 1), 168)
+			local line = rowOf(sound, row, rowY(i, #sliders + 1), width - 280)
 			local percent: TextLabel
 			local function show(value: number)
 				percent.Text = if value == 0 then "OFF" else `{math.round(value * 100)}`
@@ -152,7 +155,7 @@ return {
 		end
 
 		local function switch(parent: Frame, row: Row, y: number)
-			local line = rowOf(parent, row, y, 264)
+			local line = rowOf(parent, row, y, width - 184)
 			local toggle = Kit.toggle(line, {
 				Name = "Switch",
 				AnchorPoint = Vector2.new(1, 0.5),
@@ -177,6 +180,7 @@ return {
 
 		local shown = {}
 		local has = {
+			autoBattle = not inBattle, -- the battle has its own button for that
 			refuseGifts = Store.flag("GIFTS"),
 			skipSummonReveal = Store.session.passes.PASS_SKIP_SUMMON == true,
 		}
@@ -188,18 +192,18 @@ return {
 		local play = Kit.panel(root, {
 			Name = "Play",
 			title = "PLAY",
-			Position = UDim2.fromOffset(RIGHT.x, 8),
-			Size = UDim2.fromOffset(RIGHT.w, 368),
+			Position = UDim2.fromOffset(margin + width + GAP, 8),
+			Size = UDim2.fromOffset(width, 368),
 		})
 		for i, row in shown do
 			switch(play, row, rowY(i, #shown))
 		end
 
-		if Screens.canOpen("Codes") then
+		if not inBattle and Screens.canOpen("Codes") then
 			local codes = Kit.button(root, {
 				Name = "Codes",
-				Position = UDim2.fromOffset(LEFT.x, 390),
-				Size = UDim2.fromOffset(RIGHT.x + RIGHT.w - LEFT.x, 70),
+				Position = UDim2.fromOffset(margin, 390),
+				Size = UDim2.fromOffset(width * 2 + GAP, 70),
 				kind = "primary",
 				onPress = function()
 					Router.open("Codes")
@@ -235,6 +239,10 @@ return {
 			onClose = function()
 				hear("sfx", Store.profile.settings.sfx)
 				hear("music", Store.profile.settings.music)
+				local onClosed = ctx.params.onClosed :: (() -> ())?
+				if onClosed then
+					onClosed()
+				end
 			end,
 			destroy = function()
 				root:Destroy()

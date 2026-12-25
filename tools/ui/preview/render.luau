@@ -5,7 +5,7 @@
 --
 -- state   new, midgame (default), buyer, rich, everything, first, or how far the
 --         story is won: at-2-5 with Studio's features, live-2-5 with the public ones
--- device  desktop (960x540), phone (852x393 with a notch), tablet, or all.
+-- device  desktop (960x540), phone (852x393 with a notch), tablet, ultrawide, or all.
 --         Default: desktop and phone.
 -- click   what to tap first, in order: click=Daily,Claim All
 -- params  what to open the screen with: params=tab:weekly,unit:crimson_crow
@@ -52,7 +52,7 @@ if not fs.isDir(out) then
 	fs.writeDir(out)
 end
 local devices = if options.device == "all"
-	then { "desktop", "phone", "tablet" }
+	then { "desktop", "phone", "tablet", "ultrawide" }
 	elseif options.device then { options.device }
 	else { "desktop", "phone" }
 

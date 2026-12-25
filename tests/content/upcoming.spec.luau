@@ -131,6 +131,15 @@ return function(t)
 			t.expect(string.find(table.concat(page:texts(), "\n"), `/{#Units.roster}`, 1, true) ~= nil).toBe(true)
 		end)
 
+		t.it("count as Rare for as long as they look like an enemy", function()
+			for _, id in Units.upcoming do
+				t.expect(Units.byId[id].rarity).toBe("RARE")
+			end
+			for _, id in StandInArt do
+				t.expect(Units.byId[id].rarity).toBe("RARE")
+			end
+		end)
+
 		t.it("can be tried in Studio, in borrowed art", function()
 			local ctx = Fixtures.ctx({ previewUnits = true })
 			local p = Fixtures.profile(ctx, { SUMMON_POINTS = 1e6 })
@@ -242,7 +251,8 @@ return function(t)
 					continue
 				end
 				armored += 1
-				t.expect(unit.rarity == "LEGENDARY" or unit.rarity == "MYTHIC").toBe(true)
+				local rarity = unit.plannedRarity or unit.rarity
+				t.expect(rarity == "LEGENDARY" or rarity == "MYTHIC").toBe(true)
 				local lists: { any } = { passive.lastStand or {}, passive.onBattleStart or {} }
 				for _, slot in SLOTS do
 					table.insert(lists, Moves[(unit.kit :: any)[slot]].effects)

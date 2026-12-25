@@ -43,6 +43,9 @@ function Header.new(parent: Frame, screen: any, scope: Kit.Scope, onBack: () -> 
 			resources = resources,
 			onPlus = EarnGuide.open,
 		})
+		scope:add(Screen.watchSide(function(side)
+			strip.root.Position = UDim2.new(1, side - 12, 0, 10)
+		end))
 		scope:add(Store.watch({ "wallet" }, function()
 			strip.set(Store.profile.wallet)
 		end))

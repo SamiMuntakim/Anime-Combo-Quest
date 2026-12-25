@@ -28,6 +28,9 @@ export type UnitDef = {
 	-- Finished in the game but not drawn yet. Players never see it anywhere; Studio previews
 	-- it in borrowed art. To release it, replace this line with `joined = <the next number>`.
 	upcoming: boolean?,
+	-- For a unit in borrowed enemy art, which counts as Rare: what it will be with its own.
+	-- Its stats are already those, so the fights tuned with it don't change.
+	plannedRarity: Rarity?,
 	joined: number?, -- place in the roster of a unit that used to be upcoming: 1, 2, 3...
 	visualManifestId: string,
 }
@@ -189,7 +192,8 @@ local list: { UnitDef } = {
 	{
 		id = "cherry_blossom_medic",
 		name = "Cherry Blossom Medic",
-		rarity = "EPIC",
+		rarity = "RARE", -- until it has its own art
+		plannedRarity = "EPIC",
 		element = "LIGHT",
 		role = "HEALER",
 		grades = { hp = "A", atk = "B", def = "A", crit = "D" },
@@ -225,7 +229,8 @@ local list: { UnitDef } = {
 
 -- Units whose art is still being drawn. Their cards for the artist are in
 -- docs/02-visuals-and-audio/upcoming-units.md. Each has `upcoming` or, once it is out, `joined`:
--- the roster lists them in the order they joined, whatever their order here.
+-- the roster lists them in the order they joined, whatever their order here. The rarity
+-- here is the one they get with their art; in borrowed enemy art they count as Rare.
 local later: { UnitDef } = {
 	{
 		id = "spiky_gold_warrior",
@@ -391,6 +396,9 @@ for _, unit in list do
 end
 local joined: { UnitDef } = {}
 for _, unit in later do
+	if unit.upcoming then
+		unit.plannedRarity, unit.rarity = unit.rarity, "RARE"
+	end
 	add(unit)
 	if unit.upcoming then
 		assert(not unit.joined, `{unit.id}: upcoming and joined at once`)

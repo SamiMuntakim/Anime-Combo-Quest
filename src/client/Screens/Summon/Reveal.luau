@@ -45,10 +45,12 @@ export type Options = {
 export type Handle = { close: () -> () }
 
 local CENTER = Vector2.new(480, 262)
-local BURST = 0.5 -- seconds: when the light breaks
-local ONE_COLOR, ONE_DONE = 0.78, 1.25 -- one unit: colours in, all words up
-local CUT = 0.2 -- ten units: seconds each
-local TEN_DONE = BURST + CUT * 10 + 0.15
+local BURST = 0.8 -- seconds: when the light breaks
+local ONE_COLOR, ONE_DONE = 1.3, 2 -- one unit: colours in, all words up
+local CUT = 0.36 -- ten units: seconds each
+local CUT_COLOR = 0.12 -- of which it is a white shape
+local LAND = 0.22 -- one unit: from above to the ground
+local TEN_DONE = BURST + CUT * 10 + 0.25
 
 local RANK: { [string]: number } = { RARE = 1, EPIC = 2, LEGENDARY = 3, MYTHIC = 4 }
 
@@ -620,7 +622,7 @@ function Reveal.play(pulls: { Pull }, options: Options): Handle
 			local made = figure
 			if made and at < ONE_COLOR then
 				-- Lands from above, too big at first.
-				local land = math.clamp((at - BURST) / 0.14, 0, 1)
+				local land = math.clamp((at - BURST) / LAND, 0, 1)
 				made.root.Position = UDim2.fromOffset(CENTER.X, CENTER.Y + 124 - math.floor((1 - land) ^ 2 * 45) * 2)
 			end
 			if at >= ONE_COLOR and #shown == 0 then
@@ -647,7 +649,7 @@ function Reveal.play(pulls: { Pull }, options: Options): Handle
 		elseif index ~= current then
 			current = index
 			cut(index)
-		elseif colorIn and (at - BURST) % CUT > 0.06 then
+		elseif colorIn and (at - BURST) % CUT > CUT_COLOR then
 			colorIn()
 			colorIn = nil
 		end

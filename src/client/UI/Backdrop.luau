@@ -1,6 +1,6 @@
 --!strict
 -- Painted scenes behind the menus, 1280×720 canvas pixels, so wide phones and
--- square tablets never see an edge. "PLAZA" is the town at dusk with a floor to
+-- square tablets never see an edge; ultrawide screens see it mirrored at both sides. "PLAZA" is the town at dusk with a floor to
 -- stand on, "DUSK" only its sky (the hub puts its own town in front); the others
 -- share one bold look (slashed colour, manga dots, speed lines, a skyline) in the
 -- colours of their screen, dark enough to read on.
@@ -305,6 +305,16 @@ function Backdrop.new(parent: Instance, name: string): Frame
 		image.ImageContent = picture.content
 	end
 	image.Parent = root
+	if picture.content then
+		for side = -1, 1, 2 do
+			local mirror = image:Clone()
+			mirror.Name = "Mirror"
+			mirror.ImageRectOffset = Vector2.new(W, 0)
+			mirror.ImageRectSize = Vector2.new(-W, H)
+			mirror.Position = UDim2.fromScale(side, 0)
+			mirror.Parent = root
+		end
+	end
 
 	-- Sparks drift up across every scene.
 	local sparks = {}

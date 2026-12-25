@@ -34,8 +34,8 @@
 
 | Rarity | Count | Units | Notes |
 |---|---:|---|---|
-| `RARE` | 4 | Iron Monk (Tank, Water), Gale Ronin (DPS, Wind), Venom Shade (Support, Dark), Lotus Sage (Healer, Fire) | Free starter team |
-| `EPIC` | 4 | Orange Fox Ninja (DPS, Wind), Crimson Crow (Support, Dark), Tidebreaker (DPS, Water), Cherry Blossom Medic (Healer, Light) | |
+| `RARE` | 5 | Iron Monk (Tank, Water), Gale Ronin (DPS, Wind), Venom Shade (Support, Dark), Lotus Sage (Healer, Fire), Cherry Blossom Medic (Healer, Light) | The first four are the free starter team. The Medic is Rare until it has its own art, with the stats of the Epic it is planned as |
+| `EPIC` | 3 | Orange Fox Ninja (DPS, Wind), Crimson Crow (Support, Dark), Tidebreaker (DPS, Water) | |
 | `LEGENDARY` | 3 | Yellow Flash (DPS, Light), Shrine Tyrant (DPS, Fire), Lightning Avenger (DPS, Dark) | |
 | `MYTHIC` | 1 | Limitless Frost (DPS, Light) | |
 
@@ -123,7 +123,7 @@ Two crews, in `Data/Mobs.luau` and `Data/MobMoves.luau`. They have an Attack onl
 
 Twelve units that are complete in the game: kit, passive, awakening, balance, stand-in art, skins. What each looks like and how it moves is in [upcoming-units.md](../02-visuals-and-audio/upcoming-units.md).
 
-**How it works.** They have `upcoming = true` in `Data/Units.luau`. `Units.roster` leaves them out, and everything a player can see or get is built from it: summons, odds, the featured rotation, exchange, check-in choices, shop, skins, auction, the collection and its counter. `Ledger.addUnit` refuses them as a last resort. `Units.order` and `Units.upcoming` contain them, so tests check their data and the tools simulate them. In Studio (`previewUnits`) they can be summoned and played in borrowed art. `tests/content/upcoming` guards all of this.
+**How it works.** They have `upcoming = true` in `Data/Units.luau`. `Units.roster` leaves them out, and everything a player can see or get is built from it: summons, odds, the featured rotation, exchange, check-in choices, shop, skins, auction, the collection and its counter. `Ledger.addUnit` refuses them as a last resort. `Units.order` and `Units.upcoming` contain them, so tests check their data and the tools simulate them. In Studio (`previewUnits`) they can be summoned and played in borrowed art, all as Rares: whoever looks like an enemy is Rare. The rarities below are the ones they get on release (`plannedRarity`). `tests/content/upcoming` guards all of this.
 
 **Releasing one:** import its sprites, then replace its `upcoming = true` with `joined = <next number>`. The number is its place at the end of the roster, so turns of the featured banner that already passed don't change. Its stand-in switches off and its two skins (`Data/Cosmetics/Upcoming.luau`) go on sale by themselves.
 

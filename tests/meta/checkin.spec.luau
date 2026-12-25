@@ -53,7 +53,7 @@ return function(t)
 				return Meta.run(p, ctx, "CheckIn.choose", { milestone = milestone, unitId = unitId }, true)
 			end
 			claimDays(p, ctx, 1)
-			t.expect(choose("day2", "cherry_blossom_medic").err).toBe("NOT_REACHED")
+			t.expect(choose("day2", "tidebreaker").err).toBe("NOT_REACHED")
 			t.expect(claim(p, ctx).data.choose).toBe("day2")
 			-- The ones still missing come first.
 			local missing, owned = {}, {}
@@ -68,8 +68,8 @@ return function(t)
 			t.expect(choose("day2", nil).err).toBe("BAD_ARGS")
 			t.expect(choose("day2", "limitless_frost").err).toBe("NOT_OFFERED")
 			t.expect(choose("day2", "flame_fist").err).toBe("NOT_OFFERED") -- an engine-test unit
-			t.expect(choose("day2", "cherry_blossom_medic").ok).toBe(true)
-			t.expect(choose("day2", "cherry_blossom_medic").err).toBe("ALREADY_CLAIMED")
+			t.expect(choose("day2", "tidebreaker").ok).toBe(true)
+			t.expect(choose("day2", "tidebreaker").err).toBe("ALREADY_CLAIMED")
 			t.expect(choose("day99", "limitless_frost").err).toBe("UNKNOWN_MILESTONE")
 			ctx.now += Calendar.DAY
 			claimDays(p, ctx, 5)

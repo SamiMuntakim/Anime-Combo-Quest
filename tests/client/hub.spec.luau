@@ -40,6 +40,23 @@ end
 
 return function(t)
 	t.describe("Hub", function()
+		t.it("keeps its buttons in the corners of a phone and an ultrawide screen", function()
+			for _, device in { "phone", "ultrawide" } do
+				local page = Page.new({ device = device })
+				local canvas, safe = page:find("App.Canvas"), page.world.gui:FindFirstChild("AppSafeArea")
+				local gap = 12 * canvas.AbsoluteSize.X / 960
+				local say, play = page:find("Say"), page:find("RightEdge.Main.Play")
+				local left = say.AbsolutePosition.X - safe.AbsolutePosition.X
+				local right = safe.AbsolutePosition.X
+					+ safe.AbsoluteSize.X
+					- play.AbsolutePosition.X
+					- play.AbsoluteSize.X
+				t.expect(math.abs(left - gap) < 2).toBe(true)
+				t.expect(right >= 0 and right < gap).toBe(true)
+				t.expect(clean(page)).toBe("")
+			end
+		end)
+
 		t.it("walks with the keys, tells the server where to, and stops", function()
 			local page = Page.new()
 			local me = page:module("App/Plaza").me

@@ -187,18 +187,6 @@ return function(t)
 			t.expect(#asked(page, "Shop.prompt")).toBe(1)
 		end)
 
-		t.it("stops kindly at the spending limit", function()
-			local page = shop({ params = { skuId = "PRODUCT_XP_5" } })
-			page.server.prompt = function()
-				return { ok = false, err = "SPEND_LIMIT" }
-			end
-			page:click("Buy")
-			t.expect(page:has("TIME FOR A BREAK")).toBe(true)
-			clean(page)
-			page:click("Okay")
-			t.expect(page:has("TIME FOR A BREAK")).toBe(false)
-		end)
-
 		t.it("gives a gift after saying who gets what", function()
 			local page = shop({ state = "rich", params = { skuId = LANTERN } })
 			page:click("Gift")

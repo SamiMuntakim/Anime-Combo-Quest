@@ -232,12 +232,13 @@ local function emotes(root: Frame, scope: Kit.Scope, say: (string) -> ())
 	end))
 end
 
-function Hud.build(root: Frame, scope: Kit.Scope, say: (string) -> ())
-	tiles(root, scope, "Small", LEFT, 12, 146)
-	tiles(root, scope, "Modes", RIGHT, 960 - 12 - TILE.X, 122)
-	mainButtons(root, scope)
+-- `left` and `right` are as big as the canvas, each at its edge of the screen.
+function Hud.build(left: Frame, right: Frame, scope: Kit.Scope, say: (string) -> ())
+	tiles(left, scope, "Small", LEFT, 12, 146)
+	tiles(right, scope, "Modes", RIGHT, 960 - 12 - TILE.X, 122)
+	mainButtons(right, scope)
 	if Store.flag("HUB") then
-		emotes(root, scope, say)
+		emotes(left, scope, say)
 	end
 end
 

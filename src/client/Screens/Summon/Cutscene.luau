@@ -1,5 +1,5 @@
 --!strict
--- The moment a Mythic arrives, about four seconds: its face flies past, it
+-- The moment a Mythic arrives, about five seconds: its face flies past, it
 -- shows its own Ult, and its name lands. A tap moves on. With reduced motion it
 -- is one still picture.
 
@@ -24,9 +24,9 @@ local Theme = Kit.Theme
 local Cutscene = {}
 
 local CANVAS = Theme.CANVAS
-local FACE = 0.8 -- seconds: the face flies past
-local PULL_BACK = 0.25 -- from close up to the whole stage
-local NAME = 1 -- how long the name stays
+local FACE = 1.2 -- seconds: the face flies past
+local PULL_BACK = 0.35 -- from close up to the whole stage
+local NAME = 1.6 -- how long the name stays
 local STILL = 2.6 -- the reduced-motion picture
 local TAP_AFTER = 0.4 -- so the tap that sped things up doesn't skip this too
 

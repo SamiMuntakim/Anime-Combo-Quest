@@ -45,7 +45,7 @@ function Snapshot.stats(unitId: string, level: number?, opts: UnitOptions?): Typ
 	local options: UnitOptions = opts or {}
 	local gear: { [MetaTypes.StatId]: number } = options.gear or {}
 	local v = StatGrades.VALUES
-	local rarity = StatGrades.RARITY_MULT[def.rarity]
+	local rarity = StatGrades.RARITY_MULT[def.plannedRarity or def.rarity]
 	local awakening = options.awakening or 0
 	if awakening >= 3 then
 		growth *= 1 + Economy.AWAKEN_STATS + (if awakening >= 5 then Economy.AWAKEN_TOP_STATS else 0)

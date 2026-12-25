@@ -71,7 +71,6 @@ local Store = {}
 
 Store.CELEBRATION_QUEUE_MAX = 45 * 60 -- seconds, counting the one running
 Store.SPEND_CONFIRM = 799 -- Robux in one session before asking "are you sure?"
-Store.SPEND_STOP = 2999 -- Robux in one session before we stop offering
 
 local function fail(err: string): Result
 	return { ok = false, err = err }
@@ -498,13 +497,11 @@ local function tooEarly(p: Profile, product: ProductDef): boolean
 	return product.grants.season ~= nil and not Ftue.unlocked(p, "SEASON")
 end
 
--- Guards against spending a lot in one sitting. `spent` is this session's
+-- Asks once more before each purchase when somebody spends a lot in one sitting. `spent` is this session's
 -- total, kept by the server. The first purchase is never held up.
 function Store.spendCheck(spent: number, price: number, confirmed: boolean): string?
 	if spent <= 0 then
 		return nil
-	elseif spent + price > Store.SPEND_STOP then
-		return "SPEND_LIMIT"
 	elseif spent + price >= Store.SPEND_CONFIRM and not confirmed then
 		return "CONFIRM_SPEND"
 	end

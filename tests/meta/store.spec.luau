@@ -585,8 +585,8 @@ return function(t)
 			t.expect(Store.spendCheck(300, 499, false)).toBe("CONFIRM_SPEND")
 			t.expect(Store.spendCheck(300, 499, true)).toBe(nil)
 			t.expect(Store.spendCheck(1000, 1999, true)).toBe(nil)
-			t.expect(Store.spendCheck(1001, 1999, true)).toBe("SPEND_LIMIT")
-			t.expect(Store.spendCheck(2999, 29, true)).toBe("SPEND_LIMIT")
+			t.expect(Store.spendCheck(9000, 1999, false)).toBe("CONFIRM_SPEND") -- it asks, and never forbids
+			t.expect(Store.spendCheck(9000, 1999, true)).toBe(nil)
 		end)
 	end)
 

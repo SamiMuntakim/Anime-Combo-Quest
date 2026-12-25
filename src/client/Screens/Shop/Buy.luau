@@ -1,6 +1,6 @@
 --!strict
--- Asks the server to open Roblox's purchase prompt, and handles the two times it
--- says "wait": one friendly question, and one friendly stop.
+-- Asks the server to open Roblox's purchase prompt, and passes on the friendly
+-- question it has for somebody who already bought a lot.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -14,25 +14,6 @@ local Products = require(ReplicatedStorage.Shared.Data.Products)
 local Buy = {}
 
 local CONFIRM_WAIT = 0.8 -- the server ignores a second tap that comes faster
-
-local function stop()
-	local window = Kit.window({ title = "TIME FOR A BREAK", tone = "violet", size = Vector2.new(500, 260) })
-	Kit.icon(window.body, "SHOP", { Position = UDim2.fromOffset(0, 14), Size = UDim2.fromOffset(64, 64) })
-	Kit.body(window.body, `{Text.error("SPEND_LIMIT")} Everything you got is saved.`, {
-		Position = UDim2.fromOffset(82, 0),
-		Size = UDim2.fromOffset(window.size.X - 82, 96),
-		TextSize = 20,
-	})
-	Kit.focus(Kit.button(window.body, {
-		Name = "Okay",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 1),
-		Size = UDim2.fromOffset(220, 52),
-		text = "OKAY!",
-		kind = "primary",
-		onPress = window.close,
-	}).root)
-end
 
 -- Yields until the prompt is open. Errors have been shown by then.
 local function ask(
@@ -64,11 +45,7 @@ local function ask(
 		return true
 	end
 	Bought.forget(skuId)
-	if result.err == "SPEND_LIMIT" then
-		stop()
-	else
-		Kit.toast(Text.error(result.err), "bad")
-	end
+	Kit.toast(Text.error(result.err), "bad")
 	return false
 end
 

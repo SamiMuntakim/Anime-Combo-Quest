@@ -124,7 +124,7 @@ return function(t)
 			t.expect(p.roster.limitless_frost.level).toBe(1)
 			t.expect(p.wallet.SUMMON_POINTS).toBe(60)
 			fails(p, ctx, "Roster.exchange", { unitId = "jade_empress" }, "NOT_ENOUGH_SUMMON_POINTS")
-			t.expect((Meta.run(p, ctx, "Roster.exchange", { unitId = "cherry_blossom_medic" }, true)).ok).toBe(true)
+			t.expect((Meta.run(p, ctx, "Roster.exchange", { unitId = "tidebreaker" }, true)).ok).toBe(true)
 			t.expect(p.wallet.SUMMON_POINTS).toBe(0)
 		end)
 

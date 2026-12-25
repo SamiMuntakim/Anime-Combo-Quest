@@ -41,16 +41,16 @@ return function(t)
 
 		t.it("lets the player pick a unit on day 2, after seeing the gift", function()
 			local page = open(1, function(state)
-				state.profile.roster.cherry_blossom_medic = nil
+				state.profile.roster.tidebreaker = nil
 			end)
 			page:click("ClaimGift")
 			page:click("Ok")
 			t.expect(table.concat(page:problems(), "\n")).toBe("")
-			page:click("Unit_cherry_blossom_medic")
+			page:click("Unit_tidebreaker")
 			t.expect(page:find("Gives").Text).toBe("New for you!")
 			page:click("Choose")
 			local p = page.server.state.profile
-			t.expect(p.roster.cherry_blossom_medic ~= nil).toBe(true)
+			t.expect(p.roster.tidebreaker ~= nil).toBe(true)
 			t.expect(p.checkIn.claimed.day2).toBe(true)
 		end)
 
@@ -68,7 +68,7 @@ return function(t)
 
 		t.it("keeps the choice for later when the window is closed", function()
 			local page = open(1, function(state)
-				state.profile.roster.cherry_blossom_medic = nil
+				state.profile.roster.tidebreaker = nil
 			end)
 			page:click("ClaimGift")
 			page:click("Ok")

@@ -123,7 +123,7 @@ Fill exact SKU tables across each fair category:
   - Verify bigger packs ALWAYS give *better* value per Robux (never *Blade Ball*'s inverted bulk math!).
 
 ### 3.4 Safeguards
-- **Spending guard, per session:** from `799 R` on the server asks once more before each purchase; at `2,999 R` it stops offering. It can't see purchases on Roblox's own pages.
+- **Spending guard, per session:** from `799 R` on the server asks once more before each purchase. There is no upper limit. It can't see purchases on Roblox's own pages.
 - **Prices:** none until Roblox answers, and then no buy button either, only "try again".
 - **Listing:** passes and plain helpers are listed on Roblox's own shop page. Everything with a condition (one per account, needs a unit, a gift, contains gems) must be **unlisted** there; `listed` in the catalogue says which.
 - **Taking something off sale:** `disabledProducts` in the live config, without a release.

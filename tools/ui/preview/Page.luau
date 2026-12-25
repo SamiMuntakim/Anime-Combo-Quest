@@ -31,6 +31,13 @@ Page.DEVICES = {
 		inset = { left = 59, top = 0, right = 59, bottom = 21 },
 		topbar = { x = 67, y = 8, w = 40, h = 40 },
 	},
+	-- A window as wide as on an ultrawide monitor.
+	ultrawide = {
+		w = 1508,
+		h = 540,
+		inset = { left = 0, top = 0, right = 0, bottom = 0 },
+		topbar = { x = 8, y = 8, w = 68, h = 28 },
+	},
 	tablet = {
 		w = 1024,
 		h = 768,
@@ -322,7 +329,8 @@ function Page.problems(self: Page): { string }
 	end
 	local at, size = canvas.AbsolutePosition, canvas.AbsoluteSize
 	local scale = size.X / 960
-	-- The battle hangs its HUD from the edges of the screen instead of the canvas.
+	-- The battle hangs its HUD from the edges of the screen instead of the canvas, and so do
+	-- the hub and the bar at the top of the other screens.
 	local safe = self.world.gui:FindFirstChild("AppSafeArea")
 	local safeAt = (safe.AbsolutePosition - at) / scale
 	local safeEnd = safeAt + safe.AbsoluteSize / scale
@@ -362,6 +370,14 @@ function Page.problems(self: Page): { string }
 			if node:FindFirstAncestor("Hud") then
 				-- Its art pixels are rounded, which can cost a pixel or two.
 				left, top, right, bottom = safeAt.X - 2, safeAt.Y - 2, safeEnd.X + 2, safeEnd.Y + 2
+			elseif
+				node:FindFirstAncestor("LeftEdge")
+				or node:FindFirstAncestor("RightEdge")
+				or node:FindFirstAncestor("Header")
+				or node:FindFirstAncestor("Player")
+				or node:FindFirstAncestor("GuideLayer") -- beside what it points at
+			then
+				left, right = safeAt.X, safeEnd.X
 			end
 			local wide = x < left - 0.5 or x + w > right + 0.5
 			-- Tap areas on the fighters follow them, partly off the screen at times.

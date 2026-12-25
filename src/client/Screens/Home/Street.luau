@@ -27,7 +27,7 @@ Street.KERB = 368
 Street.BASE = 392
 Street.FLOOR = 400
 
-local EDGE = 160 -- what wide screens show past the canvas, on each side
+local EDGE = 160 -- what wide phones show past the canvas, on each side
 
 type Prop = { art: string, x: number, base: number?, z: number? }
 
@@ -88,11 +88,12 @@ local function picture(parent: Instance, content: Paint.Picture, props: { [strin
 	return label
 end
 
--- `length` canvas pixels of a strip, ending at height `bottom`.
+-- `length` canvas pixels of a strip, ending at height `bottom`, and one more picture at
+-- each end for ultrawide screens.
 function Street.strip(parent: Instance, strip: TownArt.Strip, bottom: number, length: number, z: number): Frame
 	local root = Kit.group(parent, { Name = strip.key, Size = UDim2.fromOffset(2, 2), ZIndex = z })
 	local wide = TownArt.WIDTH * 2
-	for i = 0, math.ceil(length / wide) - 1 do
+	for i = -1, math.ceil(length / wide) do
 		picture(root, TownArt.picture(strip), {
 			Name = "Part" .. i,
 			AnchorPoint = Vector2.new(0, 1),

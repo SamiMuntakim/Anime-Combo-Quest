@@ -150,7 +150,6 @@ local ERRORS: { [string]: string } = {
 	NO_VOUCHER = "You don't have a voucher for that.",
 	CELEBRATION_FULL = "Lots of parties are already lined up! Try again later.",
 	CONFIRM_SPEND = "You've bought a few things already. Tap again if you're sure.",
-	SPEND_LIMIT = "That's a lot of shopping for one visit! Take a break and come back later.",
 	FRIEND_NOT_HERE = "Your friend has to be in this server.",
 	FRIEND_NEEDS_UNIT = "Your friend doesn't have that unit yet.",
 	FRIEND_OWNS_IT = "Your friend already has that, or part of it.",

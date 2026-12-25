@@ -1,6 +1,7 @@
 --!strict
 -- Wires up the battle HUD's own buttons (Battle/Hud): Auto, speed and skip under
--- the turn order, pause in the corner, and the marker that a repeat run is on.
+-- the turn order, pause in the corner, and beside it Settings, or the marker that a
+-- repeat run is on.
 
 local Icons = require("../../Battle/Icons")
 local Kit = require("../../UI")
@@ -14,7 +15,7 @@ local Bar = {}
 export type Bar = {
 	root: Frame,
 	setAuto: (on: boolean) -> (),
-	setRepeat: (wins: number?) -> (), -- nil: not repeating
+	setRepeat: (wins: number?, settings: boolean?) -> (), -- nil: not repeating; `settings`: then show that button
 }
 
 local AUTO_SAVE_AFTER = 1.5 -- seconds without another tap
@@ -23,8 +24,8 @@ local function setGlyph(button: Theme.Button, name: string)
 	Icons.setGlyph(button.plaque.root:FindFirstChildWhichIsA("ImageLabel") :: ImageLabel, name)
 end
 
--- `onPause` and `onStop` (end the repeat run) are button presses.
-function Bar.new(rig: Rig.Rig, scope: Kit.Scope, onPause: () -> (), onStop: () -> ()): Bar
+-- `onPause`, `onStop` (end the repeat run) and `onSettings` are button presses.
+function Bar.new(rig: Rig.Rig, scope: Kit.Scope, onPause: () -> (), onStop: () -> (), onSettings: () -> ()): Bar
 	local hud = rig.hud
 	local auto, speed, skip, pause, stop =
 		hud.autoButton, hud.speedButton, hud.skipButton, hud.replayButton, hud.soundButton
@@ -49,13 +50,29 @@ function Bar.new(rig: Rig.Rig, scope: Kit.Scope, onPause: () -> (), onStop: () -
 	setGlyph(pause, "PAUSE")
 	pause.label.Text = "PAUSE"
 	setGlyph(stop, "REPLAY")
-	Theme.paint(stop.plaque, Theme.SKIN.GREEN)
 	stop.hit.Visible = false
+	local glyph = stop.plaque.root:FindFirstChildWhichIsA("ImageLabel") :: ImageLabel
+	local gear = Kit.icon(stop.plaque.root, "SETTINGS", {
+		Name = "Gear",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, -2),
+		Size = UDim2.fromOffset(48, 48),
+	})
+	scope:add(function()
+		gear:Destroy() -- the HUD stays for the next battle
+	end)
+	local repeating = false
 	drawSpeed()
 	drawSkip()
 
 	press(pause, onPause)
-	press(stop, onStop)
+	press(stop, function()
+		if repeating then
+			onStop()
+		else
+			onSettings()
+		end
+	end)
 	press(skip, function()
 		Rig.skip = not Rig.skip
 		rig.player.skip = Rig.skip
@@ -79,11 +96,13 @@ function Bar.new(rig: Rig.Rig, scope: Kit.Scope, onPause: () -> (), onStop: () -
 			auto.label.Text = if on then "AUTO ON" else "AUTO"
 			hud:light(auto, on)
 		end,
-		setRepeat = function(wins: number?)
-			stop.hit.Visible = wins ~= nil
-			if wins then
-				stop.label.Text = if wins == 0 then "STOP" else `{wins} WON`
-			end
+		setRepeat = function(wins: number?, settings: boolean?)
+			repeating = wins ~= nil
+			stop.hit.Name = if repeating then "Stop" else "Settings"
+			stop.hit.Visible = repeating or settings == true
+			glyph.Visible, gear.Visible = repeating, not repeating
+			Theme.paint(stop.plaque, if repeating then Theme.SKIN.GREEN else Theme.SKIN.PURPLE)
+			stop.label.Text = if not wins then "" elseif wins == 0 then "STOP" else `{wins} WON`
 		end,
 	}
 	press(auto, function()

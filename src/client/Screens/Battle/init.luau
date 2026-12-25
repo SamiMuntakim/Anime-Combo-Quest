@@ -183,7 +183,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			stopCountdown = nil
 		end
 		run = nil
-		bar.setRepeat(nil)
+		bar.setRepeat(nil, mode == nil)
 	end
 
 	---------------------------------------------------------------------------
@@ -224,6 +224,24 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		end
 	end
 
+	-- Settings over the waiting battle; `after` runs once it is closed.
+	local function settings(after: () -> ())
+		if not open or not live or results then
+			return
+		end
+		rig.clock.timeScale = 0
+		setGuard(false)
+		Router.modal("Settings", {
+			inBattle = true,
+			onClosed = function()
+				if open then
+					Rig.applySettings(rig)
+				end
+				task.defer(after)
+			end,
+		}, Vector2.new(920, 480))
+	end
+
 	function pauseMenu()
 		if not open or not live or results then
 			return
@@ -241,7 +259,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		local chosen: (() -> ())? = nil
 		local window = Kit.window({
 			title = "PAUSED",
-			size = Vector2.new(380, if first or wave or (special and not special.restart) then 290 else 362),
+			size = Vector2.new(380, if first or wave or (special and not special.restart) then 360 else 432),
 			onClose = function()
 				task.defer(chosen or resume)
 			end,
@@ -266,6 +284,12 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				Guide.window(nil, function()
 					task.defer(pauseMenu)
 				end)
+			end
+			window.close()
+		end)
+		add("Settings", "SETTINGS", "secondary", function()
+			chosen = function()
+				settings(pauseMenu)
 			end
 			window.close()
 		end)
@@ -697,7 +721,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		end
 		bar.root.Visible = true
 		rig.hud.root.Visible = true
-		bar.setRepeat(if run then run.wins else nil)
+		bar.setRepeat(if run then run.wins else nil, special == nil)
 		setGuard(true)
 
 		local title = if stage then Info.title(stage) else (special :: Modes.Mode).title(answer.data)
@@ -855,7 +879,9 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		payOut(battle, stage, startedAt, mine, sent)
 	end
 
-	bar = Bar.new(rig, ctx.scope, pauseMenu, endRun)
+	bar = Bar.new(rig, ctx.scope, pauseMenu, endRun, function()
+		settings(resume)
+	end)
 	return {
 		root = root,
 		onOpen = function()

@@ -1,6 +1,6 @@
 --!strict
--- The picture behind a banner: a portal, stone steps, and the banner's units
--- taking turns in the middle.
+-- The picture behind a banner: a portal, stone steps, and the banner's Legendary
+-- and Mythic units taking turns in the middle.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -148,15 +148,17 @@ local SPOTS = {
 	{ x = 226, y = 34, scale = 1, z = 5 },
 }
 
--- Best first, featured before everything; only units with finished art.
+-- Best first, featured before everything; only Legendary and Mythic units with
+-- finished art.
 local function cast(banner: Banners.Banner): { string }
 	local out = {}
 	for _, id in banner.units do
-		if BattleSprites.has(id) then
+		local rarity = Units.byId[id].rarity
+		if (rarity == "LEGENDARY" or rarity == "MYTHIC") and BattleSprites.has(id) then
 			table.insert(out, id)
 		end
 	end
-	local rank: { [string]: number } = { MYTHIC = 1, LEGENDARY = 2, EPIC = 3, RARE = 4 }
+	local rank: { [string]: number } = { MYTHIC = 1, LEGENDARY = 2 }
 	local order = table.clone(out)
 	table.sort(out, function(a: string, b: string)
 		if (a == banner.featured) ~= (b == banner.featured) then

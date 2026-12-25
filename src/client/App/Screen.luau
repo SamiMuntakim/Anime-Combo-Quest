@@ -15,6 +15,8 @@ local CORNER_GAP = 8
 
 local corner = 0
 local cornerChanged = Signal.new()
+local side = 0
+local sideChanged = Signal.new()
 
 export type Mounted = {
 	gui: ScreenGui,
@@ -27,11 +29,24 @@ export type Mounted = {
 -- The one on screen, for anything that needs the device's real size.
 Screen.current = nil :: Mounted?
 
--- Canvas pixels on the left of the top row that Roblox's own menu button
--- covers. Runs fn now and whenever it changes; returns a function that stops it.
+-- Where the top row starts, from the canvas' left edge: past Roblox's own menu
+-- button, or below zero on screens wider than the canvas. Runs fn now and
+-- whenever it changes; returns a function that stops it.
 function Screen.watchCorner(fn: (number) -> ()): () -> ()
 	fn(corner)
 	return cornerChanged:connect(fn)
+end
+
+-- Canvas pixels between the canvas and the edge of the screen, on each side: 0 at
+-- 16:9, more on wide phones and ultrawide monitors.
+function Screen.side(): number
+	return side
+end
+
+-- Like watchCorner, for `side`. What belongs in a corner of the screen moves with it.
+function Screen.watchSide(fn: (number) -> ()): () -> ()
+	fn(side)
+	return sideChanged:connect(fn)
 end
 
 local function makeGui(name: string, insets: Enum.ScreenInsets, order: number): ScreenGui
@@ -84,9 +99,14 @@ function Screen.mount(): Mounted
 		-- Where Roblox's buttons end, if the canvas reaches up to them.
 		local left, top = center.X - Theme.CANVAS.X / 2 * scale, center.Y - Theme.CANVAS.Y / 2 * scale
 		local free = GuiService.TopbarInset
-		local reach = 0
+		local beyond = math.max(0, math.floor((room.X / scale - Theme.CANVAS.X) / 2))
+		if beyond ~= side then
+			side = beyond
+			sideChanged:fire(side)
+		end
+		local reach = -beyond
 		if top < free.Max.Y then
-			reach = math.max(0, (free.Min.X - left) / scale + CORNER_GAP - 12)
+			reach = math.max(reach, (free.Min.X - left) / scale + CORNER_GAP - 12)
 		end
 		if reach ~= corner then
 			corner = reach

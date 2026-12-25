@@ -167,10 +167,20 @@ function Rig.mount(parent: Frame): Rig
 	return rig
 end
 
+-- What the player chose on Settings, also in the middle of a battle.
+function Rig.applySettings(rig: Rig)
+	local settings = Store.profile.settings
+	rig.stage.calm = settings.reducedMotion
+	for _, cue in IMPACTS do
+		for _, voice in Kit.Sound.sfx().banks[cue].voices do
+			voice.Volume = SoundIds[cue].volume * settings.impact
+		end
+	end
+end
+
 -- Clears the last battle and gets ready for one with the player's own team, or
 -- a fixed one. Call the result once the units stand on the stage.
 function Rig.reset(rig: Rig, stageId: string?, tint: { number }?, ownTeam: boolean): () -> ()
-	local settings = Store.profile.settings
 	rig.clock:reset() -- abandons any battle still playing
 	rig.controls:cancel()
 	rig.hud:reset()
@@ -181,7 +191,7 @@ function Rig.reset(rig: Rig, stageId: string?, tint: { number }?, ownTeam: boole
 	Rig.speed = math.min(Rig.speed, Rig.topSpeed()) -- a trial may have ended
 	rig.clock.timeScale = Rig.speed
 	rig.player.skip = Rig.skip
-	rig.stage.calm = settings.reducedMotion
+	Rig.applySettings(rig)
 	if stageId then
 		local wave = string.match(stageId, "^wave%-(%d+)$")
 		rig.stage:setArena(
@@ -193,11 +203,6 @@ function Rig.reset(rig: Rig, stageId: string?, tint: { number }?, ownTeam: boole
 	end
 	-- Half way to white: the tint sets a mood, it doesn't repaint the place.
 	rig.stage:setTint(if tint then Kit.Theme.toColor(tint):Lerp(Color3.new(1, 1, 1), 0.25) else Color3.new(1, 1, 1))
-	for _, cue in IMPACTS do
-		for _, voice in Kit.Sound.sfx().banks[cue].voices do
-			voice.Volume = SoundIds[cue].volume * settings.impact
-		end
-	end
 	if ownTeam then
 		return Rig.wear(rig, ownSkins())
 	end
