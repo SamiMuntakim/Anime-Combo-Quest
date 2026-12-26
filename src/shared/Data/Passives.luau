@@ -71,15 +71,16 @@ local list: { PassiveDef } = {
 		immuneComboStates = { "HIGH_FLOAT", "LOW_FLOAT", "KNOCKDOWN", "KNOCKBACK" },
 		onComboBlocked = { { op = "SKILL_CHARGE", count = 1 } },
 	},
-	-- Gets back up once, angrier. His Ult hits harder the lower he is.
+	-- The one they beat was a clone. The Dodge buys him the turn he needs: his Ult is ready,
+	-- and it hits harder the lower he is.
 	{
 		id = "orange_fox_ninja_passive",
 		name = "Never Stay Down",
-		text = "Once per battle: survives a lethal turn at 1 HP, sheds debuffs, gains Regen and Attack Up.",
+		text = "Once per battle: survives a lethal turn at 1 HP, sheds debuffs, readies his Ult and dodges the next move.",
 		lastStand = {
 			{ op = "CLEANSE", count = 99, scope = "SELF" },
-			{ op = "STATUS", status = "REGEN", scope = "SELF" },
-			{ op = "STATUS", status = "ATTACK_UP", scope = "SELF" },
+			{ op = "STATUS", status = "DODGE", scope = "SELF" },
+			{ op = "ULT_CHARGE", count = 99 },
 		},
 	},
 	-- An executioner: weak enemies fall faster, and every one that falls feeds him.
@@ -108,13 +109,19 @@ local list: { PassiveDef } = {
 			oncePerRound = true,
 		},
 	},
-	-- The closer to death, the harder he swings. Counts for both of his forms.
+	-- The closer to death, the harder he swings, in both of his forms. What should have killed
+	-- him wakes the wolf, and the wolf feeds on whoever falls.
 	{
 		id = "black_wolf_passive",
 		name = "Struggler",
-		text = "Once per battle: survives a lethal turn at 1 HP. +5% damage for every 15% of max HP missing, up to 30%.",
+		text = "Once per battle: survives a lethal turn, becomes the wolf and heals 25% of max HP. Heals 20% for each enemy he defeats. +5% damage for every 15% of max HP missing, up to 30%.",
 		damagePerMissingHp = { step = 0.15, bonus = 0.05, max = 0.3 },
-		lastStand = {},
+		onEachKill = { { op = "HEAL", scale = "MAX_HP", mult = 0.2, scope = "SELF" } },
+		lastStand = {
+			-- On an enemy's turn, so 2 more turns after his next one: 3 as a wolf, like his Ult.
+			{ op = "TRANSFORM", duration = 2, note = "Becomes the wolf for 3 turns" },
+			{ op = "HEAL", scale = "MAX_HP", mult = 0.25, scope = "SELF" },
+		},
 	},
 	-- Picks one enemy and doesn't let go. Counts for both of his forms.
 	{

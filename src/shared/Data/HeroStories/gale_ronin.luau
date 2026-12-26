@@ -92,8 +92,8 @@ local story: Types.Draft = {
 				},
 				"duskveil_trainee",
 			},
-			hp = 1.223,
-			atk = 1.775,
+			hp = 1.15,
+			atk = 1.899,
 			before = {
 				{ who = "duskveil_trainee", text = "Halt! Are you lost?" },
 				{ who = "gale_ronin", text = "Never! Well. Maybe. A little. Which way is the harbor?" },

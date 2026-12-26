@@ -90,7 +90,7 @@ local story: Types.Draft = {
 				},
 				"duskveil_thorn",
 			},
-			hp = 0.946,
+			hp = 0.984,
 			atk = 1.406,
 			before = {
 				{ who = "duskveil_smoke", text = "The big one can hardly stand. He hasn't slept for three nights!" },

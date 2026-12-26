@@ -15,7 +15,7 @@ local SKILL = 1 + Economy.AWAKEN_SKILL
 local SKILL_SHIELD = 0.1
 
 -- Passives with no number to raise get a small extra instead, so that no unit
--- pays shards for nothing.
+-- pays shards for nothing. Whatever numbers they do have stay as their text says.
 local EXTRA: { [string]: { text: string, add: any } } = {
 	venom_shade_passive = {
 		text = "+10% damage to Poisoned enemies.",
@@ -108,7 +108,8 @@ function Awakening.passive(def: PassiveDef): PassiveDef
 	if out.prey then
 		out.prey.bonus *= PASSIVE
 	end
-	for _, key in TRIGGERS do
+	local extra = EXTRA[def.id]
+	for _, key in if extra then {} else TRIGGERS do
 		strengthen(out[key] or {}, PASSIVE)
 	end
 	if out.onAllyChase then
@@ -118,7 +119,6 @@ function Awakening.passive(def: PassiveDef): PassiveDef
 		strengthen(out.onInflict.effects, PASSIVE)
 	end
 
-	local extra = EXTRA[def.id]
 	if extra then
 		if extra.add.damageVsStatus then
 			out.damageVsStatus = Table.clone(extra.add.damageVsStatus)

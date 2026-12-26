@@ -97,7 +97,7 @@ return function(t)
 			t.expect(state.units.A1.kit.ATTACK.id).toBe("black_wolf_attack")
 		end)
 
-		t.it("his Attack hits one enemy, and as a wolf the others for 20%", function()
+		t.it("his Attack hits one enemy, and as a wolf the others for 35%, through DEF", function()
 			local state = start({ wolf() }, F.dummies(3))
 			local a1 = state.units.A1
 			local events = BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
@@ -108,10 +108,11 @@ return function(t)
 			events = act(state, "ULT")
 			t.expect(damageTo(events, "B1")).toBe(2 * damageTo(events, "B3"))
 			a1.hp = a1.maxHp
+			state.units.B1.stats.def, state.units.B2.stats.def = 500, 500
 			events = BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
 			t.expect(damageTo(events, "B1")).toBe(1000)
-			t.expect(damageTo(events, "B2")).toBe(200)
-			t.expect(damageTo(events, "B3")).toBe(200)
+			t.expect(damageTo(events, "B2")).toBe(350)
+			t.expect(damageTo(events, "B3")).toBe(350)
 		end)
 
 		t.it("an awakened Ult is stronger but not longer", function()
@@ -164,12 +165,44 @@ return function(t)
 			local state = start({ wolf() }, { killer })
 			state.units.A1.cooldowns.ULT = 0
 			local events = act(state, "ULT")
-			t.expect(state.units.A1.hp).toBe(1)
+			t.expect(state.units.A1.hp).toBe(1 + 25000)
 			t.expect(F.ofType(events, "PASSIVE_TRIGGERED")[1].passiveId).toBe(Passives.black_wolf_passive.id)
 			BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
 			BattleSim.step(state)
 			t.expect(state.units.A1.alive).toBe(false)
 			t.expect(state.units.A1.formId).toBe("awakened_wolf")
+		end)
+
+		t.it("Struggler: a blow that should kill him makes him the wolf for three turns", function()
+			local killer = F.unit({ stats = { atk = 1e6 } })
+			local state = start({ wolf() }, { killer })
+			local a1 = state.units.A1
+			act(state, "ATTACK")
+			t.expect(a1.formId).toBe("awakened_wolf")
+			killer = state.units.B1
+			killer.stats.atk, killer.hp, killer.maxHp = 1, 1e9, 1e9
+			for turn = 1, 3 do
+				t.expect(a1.formId).toBe("awakened_wolf")
+				local ended = #F.ofType(act(state, "ATTACK"), "FORM_ENDED")
+				t.expect(ended).toBe(if turn == 3 then 1 else 0)
+			end
+			t.expect(a1.formId).toBe(nil)
+		end)
+
+		t.it("Struggler: heals 20% of max HP for each enemy he defeats", function()
+			local state = start({ wolf() }, F.dummies(3))
+			local a1 = state.units.A1
+			a1.cooldowns.ULT, a1.hp = 0, 10000
+			state.units.B1.hp, state.units.B2.hp = 1, 1
+			BattleSim.step(state, { slot = "ULT", targetId = "B1" })
+			t.expect(a1.hp).toBe(10000 + 2 * 20000)
+		end)
+
+		t.it("Struggler: awakening adds a Shield and leaves the heals as the text says", function()
+			local passive = Snapshot.unit("black_wolf", { awakening = 1 }).passive :: any
+			t.expect(passive.onEachKill[1].mult).toBe(0.2)
+			t.expect(passive.lastStand[2].mult).toBe(0.25)
+			t.expect(passive.lastStand[3].op).toBe("SHIELD")
 		end)
 	end)
 end

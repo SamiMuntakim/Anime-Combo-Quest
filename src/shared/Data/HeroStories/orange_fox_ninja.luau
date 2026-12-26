@@ -15,8 +15,8 @@ local story: Types.Draft = {
 			place = "VILLAGE",
 			team = { "orange_fox_ninja", "gale_ronin", "lightning_avenger", "lotus_sage" },
 			enemies = { "duskveil_trainee", "duskveil_trainee", "duskveil_trainee", "duskveil_smoke" },
-			hp = 1.24,
-			atk = 2.38,
+			hp = 1.405,
+			atk = 1.8,
 			field = {
 				id = "tale_crowd",
 				name = "Clones All Over",
@@ -85,8 +85,8 @@ local story: Types.Draft = {
 				"duskveil_twin",
 				"duskveil_thorn",
 			},
-			hp = 2.119,
-			atk = 0.743,
+			hp = 1.992,
+			atk = 0.802,
 			before = {
 				{
 					who = "orange_fox_ninja",

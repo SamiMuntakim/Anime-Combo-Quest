@@ -21,7 +21,7 @@ local story: Types.Draft = {
 			team = { "lightning_avenger", "orange_fox_ninja", "crimson_crow", "cherry_blossom_medic" },
 			enemies = { "redwake_deckhand", "redwake_guard", "redwake_deckhand", "redwake_deckhand" },
 			hp = 1.597,
-			atk = 1.412,
+			atk = 1.341,
 			before = {
 				{ who = "lightning_avenger", text = "You there. You're on my list." },
 				{ who = "redwake_deckhand", text = "THE list? Me? Crew! HELP!", mood = "SHAKE" },
@@ -41,7 +41,7 @@ local story: Types.Draft = {
 			team = { "yellow_flash", "lightning_avenger", "orange_fox_ninja", "lotus_sage" },
 			enemies = { "redwake_tempest", "redwake_brute", "redwake_tempest", "redwake_viper" },
 			hp = 2.49,
-			atk = 1.059,
+			atk = 1.142,
 			field = {
 				id = "tale_thunder",
 				name = "Thunderstorm",
@@ -98,8 +98,8 @@ local story: Types.Draft = {
 				"duskveil_twin",
 				"duskveil_trainee",
 			},
-			hp = 1.721,
-			atk = 1.048,
+			hp = 1.635,
+			atk = 1.184,
 			before = {
 				{ who = "orange_fox_ninja", text = "Only one name left! Let me see. It's all smudged." },
 				{ who = "lightning_avenger", text = "Give that BACK!", mood = "SHOUT" },

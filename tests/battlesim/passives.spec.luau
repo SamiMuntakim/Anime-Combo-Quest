@@ -63,7 +63,7 @@ return function(t)
 			t.expect(state.units.A1.preyId).toBe("B3")
 		end)
 
-		t.it("Never Stay Down: survives a lethal turn once at 1 HP, cleansed and fired up", function()
+		t.it("Never Stay Down: survives a lethal turn once at 1 HP, cleansed, with a Dodge and his Ult", function()
 			local fox = F.unit({ stats = { hp = 100 }, passive = Passives.orange_fox_ninja_passive })
 			local killer = F.unit({
 				stats = { atk = 1000 },
@@ -71,17 +71,21 @@ return function(t)
 			})
 			local state = start({ killer }, { fox, F.unit() })
 			give(state, "B1", "BURN", 50)
-			local events = BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
 			local b1 = state.units.B1
+			b1.cooldowns.ULT = 5
+			local events = BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
 			t.expect(b1.alive).toBe(true)
 			t.expect(b1.hp).toBe(1)
 			t.expect(#F.ofType(events, "HIT_LANDED")).toBe(5) -- the rest of the move can't finish him
 			t.expect(#F.ofType(events, "PASSIVE_TRIGGERED")).toBe(1)
 			t.expect(b1.statuses.BURN).toBe(nil)
-			t.expect(b1.statuses.REGEN ~= nil and b1.statuses.ATTACK_UP ~= nil).toBeTruthy()
+			t.expect(b1.cooldowns.ULT).toBe(0)
 
-			F.stepUntilAwaiting(state, "B1")
-			t.expect(b1.hp).toBe(11) -- Regen
+			-- The next move only hits a clone, the one after that is for real.
+			F.stepUntilAwaiting(state, "A1")
+			events = BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+			t.expect(#F.ofType(events, "MOVE_DODGED")).toBe(1)
+			t.expect(b1.hp).toBe(1)
 			F.stepUntilAwaiting(state, "A1")
 			BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
 			t.expect(b1.alive).toBe(false)

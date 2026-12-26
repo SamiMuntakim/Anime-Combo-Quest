@@ -452,8 +452,9 @@ local list: { MoveDef } = {
 		target = "SINGLE_ENEMY",
 		hits = 10,
 		template = "ORB_RUSH",
+		-- A comeback move: weak at full HP, twice as strong at the brink.
 		effects = {
-			{ op = "DAMAGE", mult = 2.6, missingHpBonus = 0.5 },
+			{ op = "DAMAGE", mult = 1.2, missingHpBonus = 1, ignoreDef = true },
 			{ op = "COMBO", state = "KNOCKBACK" },
 		},
 	},
@@ -743,7 +744,7 @@ local list: { MoveDef } = {
 			{ op = "DAMAGE", mult = 1.0 },
 		},
 	},
-	-- The same swing in wolf form goes through the whole enemy team.
+	-- The same swing in wolf form goes through the whole enemy team, armor and all.
 	{
 		id = "awakened_wolf_attack",
 		name = "Iron Horizon",
@@ -752,8 +753,8 @@ local list: { MoveDef } = {
 		hits = 1,
 		template = "SWORD_SLASHES",
 		effects = {
-			{ op = "DAMAGE", mult = 1.0, scope = "PRIMARY" },
-			{ op = "DAMAGE", mult = 0.2, scope = "OTHERS" },
+			{ op = "DAMAGE", mult = 1.0, scope = "PRIMARY", ignoreDef = true },
+			{ op = "DAMAGE", mult = 0.35, scope = "OTHERS", ignoreDef = true },
 		},
 	},
 	{
