@@ -236,6 +236,22 @@ local list: { UnitDef } = {
 		passive = "tide_surgeon_passive",
 		visualManifestId = "tide_surgeon",
 	},
+	{
+		id = "oath_keeper",
+		name = "Oath Keeper",
+		rarity = "MYTHIC",
+		element = "DARK",
+		role = "DPS",
+		grades = { hp = "A", atk = "A", def = "C", crit = "C" },
+		kit = kit("oath_keeper"),
+		passive = "oath_keeper_passive",
+		form = {
+			id = "oathbound_keeper",
+			name = "Oathbound",
+			kit = { ATTACK = "oathbound_keeper_attack", SKILL = "oathbound_keeper_skill" },
+		},
+		visualManifestId = "oath_keeper",
+	},
 }
 
 -- Units whose art is still being drawn. Their cards for the artist are in

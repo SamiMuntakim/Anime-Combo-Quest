@@ -364,6 +364,60 @@ local MoveStaging: { [string]: Staging } = {
 		},
 	},
 
+	oath_keeper_attack = { dashIn = true, distance = 84 },
+	-- The Bride slams the ground under the enemy as his second cut lands.
+	oathbound_keeper_attack = { dashIn = true, distance = 84, effects = { bride_slam = { behind = true } } },
+	-- Walks up while he raises the horn; the last call lifts everyone it reaches.
+	oath_keeper_skill = {
+		travel = { 3, 4 },
+		distance = 118,
+		dim = 0.35,
+		effects = { lift = { at = "TARGETS", offset = Vector2.new(0, -62) } },
+	},
+	oathbound_keeper_skill = {
+		travel = { 3, 4 },
+		distance = 96,
+		dim = 0.35,
+		effects = {
+			lift = { at = "TARGETS", offset = Vector2.new(0, -62) },
+			bride = { behind = true },
+			bride_uppercut = { behind = true },
+		},
+	},
+	-- Cuts his way through the floating target and only then clicks the sword shut: the marks burst.
+	oath_keeper_chase = {
+		dim = 0.35,
+		sink = { frame = 1, height = 60 },
+		glides = {
+			{ first = 1, last = 2, distance = 84, height = 40, easing = "outQuad" },
+			{ first = 3, last = 4, distance = 46, height = 56 },
+			{ first = 5, last = 5, distance = -92, height = 24 },
+			{ first = 6, last = 6, distance = -100, height = 0, easing = "outQuad" },
+		},
+		effects = {
+			lines = { at = "TARGETS", offset = Vector2.new(0, -50), air = true, scale = 1.3 },
+			burst = { at = "TARGETS", offset = Vector2.new(0, -50), air = true, scale = 1.5 },
+		},
+	},
+	-- Kisses the ring, the Bride tears her way in behind him, and both cut through the whole team.
+	oath_keeper_ult = {
+		dim = 0.7,
+		glides = { { first = 16, last = 18, distance = 100, height = 0, easing = "inQuad" } },
+		effects = {
+			aura = { behind = true },
+			tear = { behind = true },
+			bride_emerge = { behind = true },
+			bride_ult = { behind = true },
+			closeup = { at = "SCREEN", offset = Vector2.new(426, 204), scale = 1.6 },
+			mark = { at = "TARGETS", offset = Vector2.new(0, -56) },
+			shatter = { at = "TARGETS", offset = Vector2.new(0, -56), scale = 1.4 },
+		},
+	},
+	-- Farewell: she folds up and drifts off, and the sword clicks shut.
+	oathbound_keeper_revert = {
+		effects = { bride_exit = { behind = true }, wisps = { behind = true } },
+	},
+
 	-- One long thrust. The shell only appears if the cut strips a buff during his Tide.
 	tide_surgeon_attack = {
 		dashIn = true,

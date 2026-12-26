@@ -89,6 +89,11 @@ local LIGHT_HAWK: Style = {
 	dark = Color3.fromRGB(38, 78, 190),
 	burst = { Color3.fromRGB(255, 240, 170), Color3.fromRGB(110, 165, 255), Color3.new(1, 1, 1) },
 }
+local OATH_KEEPER: Style = {
+	main = Color3.fromRGB(176, 132, 255),
+	dark = Color3.fromRGB(34, 24, 58),
+	burst = { Color3.fromRGB(214, 190, 255), Color3.fromRGB(150, 90, 235), Color3.new(1, 1, 1) },
+}
 local JADE_EMPRESS: Style = {
 	main = Color3.fromRGB(241, 71, 112),
 	dark = Color3.fromRGB(86, 9, 29),
@@ -130,6 +135,8 @@ local STYLES: { [string]: Style } = {
 	awakened_wolf = BLACK_WOLF,
 	light_hawk = LIGHT_HAWK,
 	awakened_hawk = LIGHT_HAWK,
+	oath_keeper = OATH_KEEPER,
+	oathbound_keeper = OATH_KEEPER,
 	jade_empress = JADE_EMPRESS,
 	tide_surgeon = {
 		main = Color3.fromRGB(45, 220, 225),

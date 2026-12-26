@@ -715,6 +715,26 @@ def same_effects(entry, pictures):
     return other["unit"]
 
 
+def same_body(entry, images):
+    """The unit whose body a second form shares, if every frame is the same: something beside it changes instead."""
+    first = entry["folder"].parent / "Normal"
+    if entry["folder"] == first or not (first / "manifest.json").exists():
+        return None
+    other = json.loads((first / "manifest.json").read_text(encoding="utf-8-sig"))
+    theirs = other["timeline"]["body"]
+    if [(k, c["start"]) for k, c in theirs.items()] != [(k, c["start"]) for k, c in entry["timeline"]["body"].items()]:
+        return None
+    if (other["cell"], other["pivot"]) != (entry["cell"], entry["pivot"]):
+        return None
+    for name, frames in images.items():
+        if len(theirs[name]["frames"]) != len(frames):
+            return None
+        own = load(first / "body" / name, len(frames), entry["cell"][0])
+        if any(a.tobytes() != b.tobytes() for a, b in zip(frames, own)):
+            return None
+    return other["unit"]
+
+
 def native(unit, entry):
     """Keep the original battle timeline and canvas scale independent of texture density."""
     timeline, folder = entry["timeline"], entry["folder"]
@@ -737,7 +757,13 @@ def native(unit, entry):
     preview_sheet(entry, "fx", pictures, small)
     out = ROOT / "src/client/Battle/SpriteData" / unit
     out.mkdir(parents=True, exist_ok=True)
-    write_packed(out, "Body", sheets, reduced_to=SHADES)
+    twin = same_body(entry, images)
+    if twin:
+        for old in out.glob("Body*.luau"):
+            old.unlink()
+        write(out / "Body.luau", f'return require("../{twin}/Body")\n')
+    else:
+        write_packed(out, "Body", sheets, reduced_to=SHADES)
     shared = same_effects(entry, pictures)
     if shared:
         for old in out.glob("Effects*.luau"):

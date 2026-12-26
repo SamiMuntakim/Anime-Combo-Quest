@@ -145,6 +145,9 @@ Skip this for a character with one form.
   `body/revert/` and a `revert` entry in its `timeline`, with effects like any other move. Stage it as `<form id>_revert`.
 - Something that stays on the body in that form, such as Light Hawk's wings, is `aura` in its manifest. It hides while a move
   draws its own, and while the unit lies on the ground.
+- **A partner who fights beside him** (Oath Keeper's Bride) is a second form too. Both forms have the same body frames, `revert`
+  included, so the importer stores them once. The partner is drawn as effects: her idle is the form's `aura` (`bride`), and an
+  effect whose name starts with it (`bride_slam`) hides it while it plays. Stage them all with `behind = true`.
 - `STYLES`, `HEADS` and `MoveStaging` need entries for the second form too. Move icons don't.
 
 One form for each unit is supported, started by a move. Anything else, such as a third form, is new engine work.

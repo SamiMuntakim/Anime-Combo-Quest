@@ -9,6 +9,7 @@ local KINDS: { [string]: { string } } = {
 	ult_slash = {
 		"gale_ronin_ult",
 		"light_hawk_ult",
+		"oath_keeper_ult",
 		"venom_shade_ult",
 		"yellow_flash_ult",
 		"shrine_tyrant_ult",

@@ -1,0 +1,54 @@
+[
+  {
+    "clip": "skill",
+    "effect": "charm",
+    "start_ms": 600,
+    "cell_ms": [
+      100,
+      100,
+      100,
+      100
+    ],
+    "anchor": "primary",
+    "scale": 0.5
+  },
+  {
+    "clip": "ult",
+    "effect": "gaze",
+    "start_ms": 250,
+    "cell_ms": [
+      100,
+      100,
+      200,
+      100
+    ],
+    "anchor": "above caster",
+    "scale": 0.84
+  },
+  {
+    "clip": "ult",
+    "effect": "king",
+    "start_ms": 800,
+    "cell_ms": [
+      550,
+      100,
+      150,
+      150
+    ],
+    "anchor": "target square",
+    "scale": 0.66
+  },
+  {
+    "clip": "ult",
+    "effect": "charm",
+    "start_ms": 1650,
+    "cell_ms": [
+      100,
+      100,
+      100,
+      100
+    ],
+    "anchor": "current version primary only",
+    "scale": 0.42
+  }
+]

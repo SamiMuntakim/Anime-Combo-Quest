@@ -13,6 +13,7 @@
 --   6. ACTION_CAST, run effects
 --   7. a combo state landed on the primary target → chase chain
 --   8. the combo is over → the primary target's combo state clears (back to neutral)
+--      a passive with `echo` adds a free Attack after every Nth action
 --   9. Counterattacks (once per defender per enemy turn, never combo states)
 -- After 1, 4, 8 and 9: reactions to what happened, boss phases among them (Reactions)
 -- A round begins with the battlefield's pulses (Field).
@@ -392,6 +393,36 @@ local function runCounterattacks(state: BattleState, actingSide: Side, ctx: Effe
 	end
 end
 
+-- A passive with `echo`: every so many actions, one more Attack for free.
+local function echo(state: BattleState, unit: Unit, primary: Unit, ctx: Effects.Context)
+	local every = if unit.passive then unit.passive.echo else nil
+	if not every or not unit.alive then
+		return
+	end
+	local count = (unit.echoes or 0) + 1
+	unit.echoes = count % every
+	if count < every then
+		return
+	end
+	local target = if primary.side ~= unit.side and primary.alive
+		then primary
+		else Query.lowestHp(Query.enemies(state, unit))
+	if not target then
+		return
+	end
+	local passive = unit.passive :: Types.PassiveDef
+	Log.emit(state, "ECHO_TRIGGERED", {
+		unit = unit.id,
+		target = target.id,
+		moveId = unit.kit.ATTACK.id,
+		name = passive.name,
+	})
+	local free = Effects.newContext()
+	free.hitBy = ctx.hitBy -- one Counterattack answers the whole turn
+	free.skipCombo = true
+	Effects.executeMove(state, unit, unit.kit.ATTACK, target, free)
+end
+
 -- Returns an error string if the input is illegal.
 local function validate(state: BattleState, unit: Unit, input: Types.TurnInput): string?
 	for _, action in Targeting.legalActions(state, unit) do
@@ -466,6 +497,9 @@ local function performAction(state: BattleState, unit: Unit, input: Types.TurnIn
 		Triggers.run(state, unit.side, "CHAIN", last, target, { n = chases })
 	end
 	Triggers.run(state, unit.side, "ACTION", unit, nil, { slot = input.slot })
+	if not checkEnd(state) then
+		echo(state, unit, primary, ctx)
+	end
 	Triggers.falls(state, unit)
 	Reactions.settle(state)
 

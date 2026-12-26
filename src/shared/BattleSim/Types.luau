@@ -174,6 +174,11 @@ export type PassiveDef = {
 	onComboBlocked: { Effect }?, -- its immunity stopped a combo state
 	-- Raid bosses: enemies landed this many chases on it in one chain (once per chain).
 	onLongChain: { chases: number, effects: { Effect } }?,
+	-- After every `echo`th action of its own (Attack, Skill or Ult) it uses its Attack once more for
+	-- free: on the same enemy, or the weakest one if that fell. Free Attacks and chases don't count.
+	echo: number?,
+	-- Each time it has lost this share of its max HP, its Ult is ready 1 turn sooner. Not in its other form.
+	ultPerHpLost: number?,
 	noHealingWith: { StatusId }?, -- while it has one of these, nothing heals it
 	-- Once per battle: survives a lethal blow at 1 HP, can't drop lower that turn, then runs these.
 	lastStand: { Effect }?,
@@ -388,6 +393,8 @@ export type Unit = {
 	inflictRound: number?, -- round in which a once-per-round `onInflict` last ran
 	preyId: string?, -- the enemy it hunts, for a passive with `prey`
 	preyStacks: number?,
+	echoes: number?, -- actions since the last free one, for a passive with `echo`
+	hurt: number?, -- HP lost that hasn't counted yet, for a passive with `ultPerHpLost`
 	lastStandTurn: number?, -- state.turnCount when `lastStand` was used up
 	lastStandPending: boolean?, -- used, but its effects haven't run yet
 	phase: number, -- phases begun

@@ -1,0 +1,152 @@
+{
+  "unit": "midnight_regent",
+  "cell": [
+    448,
+    448
+  ],
+  "pivot": [
+    224,
+    344
+  ],
+  "fxCell": 428,
+  "atlas": {
+    "passive": [
+      "body",
+      0,
+      4
+    ],
+    "gaze": [
+      "fx",
+      0,
+      4
+    ],
+    "king": [
+      "fx",
+      1,
+      4
+    ],
+    "charm": [
+      "fx",
+      2,
+      4
+    ],
+    "clock": [
+      "fx",
+      3,
+      4
+    ]
+  },
+  "timeline": {
+    "cell": 128,
+    "feet": [
+      64,
+      116
+    ],
+    "body": {
+      "passive": {
+        "start": 0,
+        "loop": false,
+        "frames": [
+          {
+            "ms": 100,
+            "hand": [
+              72.1,
+              89.6
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              70.6,
+              76.7
+            ]
+          },
+          {
+            "ms": 100,
+            "hand": [
+              71.5,
+              69.8
+            ]
+          },
+          {
+            "ms": 200,
+            "hand": [
+              81.1,
+              76.1
+            ],
+            "hit": true
+          }
+        ],
+        "clones": [],
+        "events": [
+          {
+            "effect": "clock",
+            "first": 3,
+            "last": 4,
+            "pin": [
+              88.0,
+              74.3
+            ],
+            "angle": 0,
+            "track": [
+              {
+                "cell": 0,
+                "ms": 50,
+                "x": 88.0,
+                "y": 74.3,
+                "scale": 0.49
+              },
+              {
+                "cell": 1,
+                "ms": 100,
+                "x": 88.0,
+                "y": 74.3,
+                "scale": 0.49
+              },
+              {
+                "cell": 2,
+                "ms": 100,
+                "x": 88.0,
+                "y": 74.3,
+                "scale": 0.49
+              },
+              {
+                "cell": 3,
+                "ms": 50,
+                "x": 88.0,
+                "y": 74.3,
+                "scale": 0.49
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "effects": {
+      "gaze": {
+        "start": 0,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "king": {
+        "start": 4,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "charm": {
+        "start": 8,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      },
+      "clock": {
+        "start": 12,
+        "count": 4,
+        "ms": 50,
+        "loop": false
+      }
+    }
+  }
+}

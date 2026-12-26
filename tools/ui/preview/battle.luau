@@ -38,7 +38,7 @@ local SEEDS = 40 -- tried at each strength
 local STRENGTHS = { 1, 1.2, 0.85, 1.45, 0.7 } -- times `power`
 local FRAME = 1 / 30
 local AT_ONCE = 4 -- pictures being taken at the same time
-local STARTED = { ACTION_CAST = true, CHASE_TRIGGERED = true, COUNTERATTACK_TRIGGERED = true }
+local STARTED = { ACTION_CAST = true, CHASE_TRIGGERED = true, COUNTERATTACK_TRIGGERED = true, ECHO_TRIGGERED = true }
 
 local options: { [string]: string } = {}
 local words: { string } = {}

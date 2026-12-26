@@ -199,8 +199,15 @@ end
 local SKIN_FROM = 0.45
 local SKIN_FROM_ON: { [string]: number } = { black_wolf = 0.2, awakened_wolf = 0.2 }
 -- Light pixels in these hues are skin or bandages here, not clothes.
-local PALE_ON: { [string]: boolean } =
-	{ black_wolf = true, awakened_wolf = true, light_hawk = true, awakened_hawk = true, tide_surgeon = true }
+local PALE_ON: { [string]: boolean } = {
+	black_wolf = true,
+	awakened_wolf = true,
+	light_hawk = true,
+	awakened_hawk = true,
+	tide_surgeon = true,
+	oath_keeper = true,
+	oathbound_keeper = true,
+}
 
 -- Peach to brown, plus the rosy shade some units have on the dark side of a face
 -- or arm. Hair and clothes in these hues are more saturated.

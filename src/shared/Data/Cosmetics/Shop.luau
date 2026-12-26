@@ -367,6 +367,26 @@ skin(
 	{ 215, 255, 250 }
 )
 
+-- Oath Keeper
+skin(
+	"oath_keeper",
+	"crimson_oath",
+	"Crimson Oath",
+	"A red-shaded coat with teal buttons.",
+	"RECOLOR",
+	{ 130, 3.2, 0.92 }
+)
+skin(
+	"oath_keeper",
+	"midnight_vow",
+	"Midnight Vow",
+	"A dark navy coat with old gold buttons. Violet glow, golden finishing hits.",
+	"EDITION",
+	{ 0, 2.4, 0.5 },
+	{ 165, 110, 255 },
+	{ 255, 214, 92 }
+)
+
 -- Units that were released since. Their skins wait in Upcoming.luau until then.
 for _, looks in Upcoming do
 	if not Units.byId[looks.unit].upcoming then

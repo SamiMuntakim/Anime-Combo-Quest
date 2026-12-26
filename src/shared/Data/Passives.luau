@@ -140,6 +140,14 @@ local list: { PassiveDef } = {
 			effects = { { op = "HEAL", mult = 1.2, scope = "LOWEST_HP_ALLY" } },
 		},
 	},
+	-- His blade answers itself, and every wound calls the Bride a little sooner.
+	{
+		id = "oath_keeper_passive",
+		name = "Echo Bell",
+		text = "Every 3rd action adds a free Attack. Every 20% of max HP lost readies his Ult 1 turn sooner, unless the Bride is out.",
+		echo = 3,
+		ultPerHpLost = 0.2,
+	},
 
 	-- Units still to be drawn (Units.luau, `later`).
 

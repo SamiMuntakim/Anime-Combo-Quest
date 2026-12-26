@@ -160,6 +160,7 @@ Pure ordered stream emitted by `BattleSim.run(teamA, teamB, seed, options)`:
 - `PET_TRIGGERED` (side, petId, name — once per pet as the battle starts; its effects follow as normal events, with `petA` or `petB` as their source)
 - `FORM_STARTED` (unit, form, name, turns), `FORM_ENDED` (unit, form — just before its `TURN_END`): a unit takes another form and changes back. Stats, HP, statuses and cooldowns carry over; only moves change
 - `PREY_MARKED` (target, unit, stacks, bonus): a hit from a unit whose passive has `prey` (Light Hawk) counted. `bonus` is what its next hit on that enemy adds. The screen shows it as a chip; it is not a status and can't be removed
+- `ECHO_TRIGGERED` (unit, target, moveId, name): a passive with `echo` (Oath Keeper) uses its Attack once more for free, after its action and chain and before any Counterattack; the hits follow as normal events
 - `UNIT_DEFEATED`
 - `TURN_END`, `BATTLE_END` (winner, summaryStats)
 

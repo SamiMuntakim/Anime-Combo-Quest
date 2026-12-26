@@ -94,6 +94,14 @@ local function applyDamage(state: BattleState, unit: Unit, amount: number): numb
 			hp = 1
 		end
 	end
+	local share = if passive then passive.ultPerHpLost else nil
+	if share and not unit.formId then
+		local ready, step = unit.cooldowns.ULT, unit.maxHp * share
+		local hurt = (unit.hurt or 0) + unit.hp - hp
+		local turns = math.min(ready, math.floor(hurt / step))
+		unit.cooldowns.ULT = ready - turns
+		unit.hurt = if ready == turns then 0 else hurt - turns * step -- nothing is saved up for the next Ult
+	end
 	unit.hp = hp
 	return absorbed
 end

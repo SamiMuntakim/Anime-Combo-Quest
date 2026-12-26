@@ -867,6 +867,91 @@ local list: { MoveDef } = {
 		},
 	},
 
+	---------------------------------------------------------------- Oath Keeper
+	-- While the Bride is beside him (`oathbound_...`) she adds half of his damage to every blow.
+	{
+		id = "oath_keeper_attack",
+		name = "Spirit Slash",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 2,
+		template = "SWORD_SLASHES",
+		effects = {
+			{ op = "DAMAGE", mult = 1.1 },
+		},
+	},
+	{
+		id = "oathbound_keeper_attack",
+		name = "Spirit Slash",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 3, -- his two cuts and her slam
+		template = "SWORD_SLASHES",
+		effects = {
+			{ op = "DAMAGE", mult = 1.65 },
+		},
+	},
+	{
+		id = "oath_keeper_skill",
+		name = "Spirit Echo",
+		slot = "SKILL",
+		target = "AOE_ENEMY",
+		hits = 1,
+		cooldown = 4,
+		template = "AOE_DOMAIN_BURST",
+		effects = {
+			{ op = "DAMAGE", mult = 0.8 },
+			{ op = "COMBO", state = "LOW_FLOAT" },
+		},
+	},
+	-- Her uppercut throws the main target higher.
+	{
+		id = "oathbound_keeper_skill",
+		name = "Spirit Echo",
+		slot = "SKILL",
+		target = "AOE_ENEMY",
+		hits = 1,
+		cooldown = 4,
+		template = "AOE_DOMAIN_BURST",
+		effects = {
+			{ op = "DAMAGE", mult = 1.35, scope = "PRIMARY" },
+			{ op = "DAMAGE", mult = 0.8, scope = "OTHERS" },
+			{ op = "COMBO", state = "HIGH_FLOAT" },
+		},
+	},
+	{
+		id = "oath_keeper_ult",
+		name = "Oathbound",
+		slot = "ULT",
+		target = "AOE_ENEMY",
+		hits = 1,
+		cooldown = 7, -- this turn and 2 more with the Bride, then the usual 5; losing HP makes it shorter
+		template = "SWORD_SLASHES",
+		effects = {
+			{
+				op = "TRANSFORM",
+				duration = 2,
+				note = "Calls the Bride for 3 turns",
+			},
+			{ op = "DAMAGE", mult = 3, scope = "PRIMARY" },
+			{ op = "DAMAGE", mult = 0.6, scope = "OTHERS" },
+			{ op = "SHIELD", scale = "CASTER_MAX_HP", mult = 0.2, duration = 3, scope = "SELF" },
+			{ op = "STATUS", status = "DEFENSE_UP", amount = 0.2, duration = 3, scope = "SELF" },
+		},
+	},
+	{
+		id = "oath_keeper_chase",
+		name = "Thousand Vows",
+		slot = "CHASE",
+		hits = 1,
+		triggers = { "HIGH_FLOAT" },
+		template = "MELEE_DASH_STRIKE",
+		effects = {
+			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "COMBO", state = "KNOCKDOWN" },
+		},
+	},
+
 	---------------------------------------------------------------- Tide Surgeon
 	{
 		id = "tide_surgeon_attack",

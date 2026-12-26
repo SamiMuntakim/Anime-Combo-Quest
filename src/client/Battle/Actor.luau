@@ -490,7 +490,8 @@ local function updateAura(self: Actor, sheet: Sprites.Sheet, lying: boolean)
 	local visible = self.alive and self.seen and not lying and self.pose ~= "KNOCKBACK"
 	if visible and self.clip then
 		for _, event in self.clip.events do
-			visible = visible and event.effect ~= aura.effect
+			-- "bride_slam" is the "bride" doing something
+			visible = visible and string.sub(event.effect, 1, #aura.effect) ~= aura.effect
 		end
 	end
 	if label.Visible ~= visible then

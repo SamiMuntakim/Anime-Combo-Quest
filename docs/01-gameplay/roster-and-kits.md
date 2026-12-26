@@ -49,6 +49,8 @@ Light Hawk (Mythic DPS, Light) is the 15th, also with a second form. His rarity,
 
 Tide Surgeon (Legendary Healer, Water) is the 16th. His rarity, element, stat grades and percentages are starting values; what his moves do comes from his move cards.
 
+Oath Keeper (Mythic DPS, Dark) is the 17th, with a second form in which the Veiled Bride fights beside him. His rarity, element, stat grades and the percentages of his moves are starting values; the Bride's half damage, her 3 turns, the 20% bonuses, the 20% cleave and the Skill's 4 turns come from his move cards. Different from the cards: his Ult has a normal cooldown that lost HP shortens, instead of charging only from damage taken; the +20% max HP is a Shield of that size; the Bride's blows are part of his own moves; and the free action after an Ult is an Attack, not a second cut through the whole team.
+
 Element balance check (`FIRE`, `WIND`, `WATER`, `LIGHT`, `DARK`):
 - [x] Launch 12: Fire 2, Wind 2, Water 2, Light 3, Dark 3.
 - [x] With the twelve upcoming units (§3.7): Fire 5, Wind 6, Water 5, Light 5, Dark 5, and 4 Tanks, 6 Supports, 5 Healers, 11 DPS.
@@ -57,8 +59,8 @@ Element balance check (`FIRE`, `WIND`, `WATER`, `LIGHT`, `DARK`):
 
 | State | Who starts it | Who chases it, and what comes next |
 |---|---|---|
-| **High Float** | Gale Ronin, Yellow Flash, Limitless Frost, Shrine Tyrant, Cherry Blossom Medic, Black Wolf | Yellow Flash and Crimson Crow → Knockdown · Limitless Frost, Shrine Tyrant and Black Wolf → Knockback · Tidebreaker → High Float again |
-| **Low Float** | Orange Fox Ninja, Limitless Frost, Tidebreaker | Gale Ronin and Cherry Blossom Medic → High Float · Crimson Crow → Knockdown · Black Wolf → Knockback |
+| **High Float** | Gale Ronin, Yellow Flash, Limitless Frost, Shrine Tyrant, Cherry Blossom Medic, Black Wolf, Oath Keeper (with the Bride) | Yellow Flash, Crimson Crow and Oath Keeper → Knockdown · Limitless Frost, Shrine Tyrant and Black Wolf → Knockback · Tidebreaker → High Float again |
+| **Low Float** | Orange Fox Ninja, Limitless Frost, Tidebreaker, Oath Keeper | Gale Ronin and Cherry Blossom Medic → High Float · Crimson Crow → Knockdown · Black Wolf → Knockback |
 | **Knockdown** | Light Hawk, Yellow Flash, Lightning Avenger, Limitless Frost, Shrine Tyrant, Cherry Blossom Medic, Black Wolf | Iron Monk, Lightning Avenger and Shrine Tyrant → Knockback · Lotus Sage → ends it with a heal |
 | **Knockback** | Gale Ronin, Lightning Avenger, Orange Fox Ninja, Tidebreaker | Venom Shade, Orange Fox Ninja, Jade Empress and Tide Surgeon → Low Float · Light Hawk → Knockdown |
 
@@ -96,6 +98,7 @@ Source of truth: `src/shared/Data/Moves.luau` and `Passives.luau`. Percentages a
 | **Black Wolf** | 100%; as a wolf it ignores DEF and also hits the others for 35% | Brace on self until his next turn (20% less damage from moves), 180%, High Float | Becomes the wolf for 3 turns, 220%, 110% to the others, Knockdown. Recharges only after he changes back | High or Low Float → 45%, Knockback | **Struggler:** once per battle survives a lethal turn, becomes the wolf for 3 turns and heals 25% of max HP; heals 20% of max HP for each enemy his moves defeat; +5% damage for every 15% of max HP missing, up to 30% |
 | **Light Hawk** | 145%; under the helm also 50% chance to ready a Dodge | Dodge the next enemy move, Attack Up on self | Puts on the helm for 3 turns, 330%, 66% to the others. Recharges only after he changes back | Knockback → 45%, Knockdown | **Chosen Prey:** every hit on the same enemy adds 8% to his damage against it, up to 40%; if it falls, the next enemy he hits inherits the bonus |
 | **Tide Surgeon** | 100%; during Operating Tide also strips 1 buff and turns it into a 60% Shield for the lowest-HP ally | Removes 1 debuff from an ally, heals it 190%, and gives himself 2 stitches for 3 turns (Operating Tide) | Lifeline on the lowest-HP ally until the end of the next round, then heals all allies 150% | Knockback → 80%, Low Float | **Stitch in Time:** during Operating Tide, every chase of the team uses one stitch to heal the lowest-HP ally 120% |
+| **Oath Keeper** | 110%; with the Bride 165% | 80% to all, Low Float; with the Bride 135% to the main target and High Float | Calls the Bride for 3 turns, 300%, 60% to the others, Shield of 20% of his max HP, Defense Up (20%). Doesn't recharge faster while she is out | High Float → 45%, Knockdown | **Echo Bell:** every 3rd Attack, Skill or Ult is followed by a free Attack; every 20% of max HP lost readies his Ult 1 turn sooner, unless the Bride is out |
 
 ### 3.4 Duplicate Unit & Awakening Design
 - [x] Duplicates (PRD D-05): grade +1 each up to +5 for a small stat bonus, then a tradable copy (Legendary/Mythic) or Gold (Rare/Epic). See [CONTRACTS.md](../CONTRACTS.md) §2.1.

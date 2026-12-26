@@ -73,6 +73,8 @@ function BattleStats.add(self: BattleStats, e: any)
 		self.acting, self.starter, self.with = e.caster, e.caster, e.slot
 	elseif t == "CHASE_TRIGGERED" then
 		self.acting, self.with = e.chaser, "CHASE"
+	elseif t == "ECHO_TRIGGERED" then
+		self.acting, self.with = e.unit, "ATTACK"
 	elseif t == "COUNTERATTACK_TRIGGERED" then
 		self.acting, self.with = e.unit, "COUNTER"
 	elseif t == "HIT_LANDED" then

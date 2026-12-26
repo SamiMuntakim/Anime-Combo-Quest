@@ -1,0 +1,6 @@
+[INFO] Loading definitions file: @roblox - globalTypes.None.d.luau
+[WARN] client does not allow didChangeWatchedFiles registration - automatic updating on sourcemap changes disabled
+[INFO] Loading Luau configuration from c:\Users\Sami\Documents\GitHub\Anime-Combo-Quest\.luaurc
+[INFO] Loading Luau configuration from c:\Users\Sami\Documents\GitHub\Anime-Combo-Quest\src\server\Vendor\.luaurc
+RegentWork/FinalArt/RegentRules.luau(38,11): TypeError: Types 'unknown' and 'unknown' cannot be compared with relational operator <
+RegentWork/FinalArt/RegentRules.luau(40,10): TypeError: Types 'unknown' and 'unknown' cannot be compared with relational operator >

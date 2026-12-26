@@ -47,6 +47,10 @@ EXTRA.black_wolf_passive = {
 	text = "Surviving also gives a Shield of 15% of max HP.",
 	add = { lastStand = { { op = "SHIELD", scale = "MAX_HP", mult = 0.15, scope = "SELF" } } },
 }
+EXTRA.oath_keeper_passive = {
+	text = "Starts with a Shield of 10% of max HP.",
+	add = { onBattleStart = { { op = "SHIELD", scale = "MAX_HP", mult = 0.1, scope = "SELF" } } },
+}
 EXTRA.spiky_gold_warrior_passive = {
 	text = "Every chase also takes a turn off his Skill cooldown.",
 	add = { onChase = { { op = "SKILL_CHARGE", count = 1 } } },
@@ -125,6 +129,7 @@ function Awakening.passive(def: PassiveDef): PassiveDef
 		end
 		for _, key in TRIGGERS do
 			for _, effect in extra.add[key] or {} do
+				out[key] = out[key] or {}
 				table.insert(out[key], Table.clone(effect))
 			end
 		end

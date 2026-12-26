@@ -36,6 +36,7 @@ export type Beat = {
 	primary: Actor.Actor,
 	targets: { Actor.Actor },
 	moveName: string,
+	title: string?, -- said instead of the move's name
 	template: string,
 	moveId: string?,
 	clip: MoveClip.Clip?, -- the caster's own animation for this move, if it has one
@@ -93,7 +94,7 @@ export type Player = typeof(setmetatable(
 	Player
 ))
 
-local BEAT_START = { ACTION_CAST = true, CHASE_TRIGGERED = true, COUNTERATTACK_TRIGGERED = true }
+local BEAT_START = { ACTION_CAST = true, CHASE_TRIGGERED = true, COUNTERATTACK_TRIGGERED = true, ECHO_TRIGGERED = true }
 local BEAT_END = {
 	TURN_START = true,
 	TURN_END = true,
@@ -1119,6 +1120,7 @@ function Player.buildBeat(self: Player, start: Event, rest: { Event }): Beat
 		primary = self.actors[primaryId],
 		targets = {},
 		moveName = name,
+		title = if start.type == "ECHO_TRIGGERED" then Theme.shout(start.name) else nil,
 		template = staging.template or template,
 		moveId = start.moveId,
 		clip = clipOf(move, sheet, staging),
@@ -1208,6 +1210,16 @@ function Player.playBeat(self: Player, beat: Beat)
 		self.links += 1
 		self.sfx:play("chase", Sfx.link(self.links))
 		self.hud:setBanner(`{string.upper(beat.caster.info.name)}  >>  {Theme.shout(beat.moveName)}`)
+	elseif beat.kind == "ECHO_TRIGGERED" then
+		local echoer = beat.caster
+		self:callout(echoer, beat.title or beat.moveName, Theme.GOLD)
+		if echoer.sprite and echoer.sprite.effects.bell then
+			self.fx:once(echoer, "bell", echoer.pos - Vector2.new(0, 56), 2)
+		end
+		if self.onPassive then
+			self.onPassive(echoer.info.id)
+		end
+		self:pause(0.25)
 	elseif beat.kind == "COUNTERATTACK_TRIGGERED" then
 		self:callout(beat.caster, "COUNTER!", Theme.STATUS.COUNTERATTACK.color, "COUNTERATTACK")
 	end
