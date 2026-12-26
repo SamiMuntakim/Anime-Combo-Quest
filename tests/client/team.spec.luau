@@ -19,7 +19,18 @@ return function(t)
 
 	t.describe("Team", function()
 		t.it("swaps with place then unit, unit then place, and place then place", function()
-			local page = open({ state = "rich" })
+			-- Only a few units, so that all of them are on screen however many the game has.
+			local page = open({
+				state = "rich",
+				edit = function(state)
+					local p = state.profile
+					local keep = { limitless_frost = p.roster.limitless_frost }
+					for _, unitId in p.teams.presets[1].slots do
+						keep[unitId] = p.roster[unitId]
+					end
+					p.roster = keep
+				end,
+			})
 			local a, b, c, d = table.unpack(saved(page))
 			page:click("Place1")
 			page:click("Unit_limitless_frost")
@@ -61,7 +72,12 @@ return function(t)
 		end)
 
 		t.it("BUILD A CHAIN makes it longer and can be undone", function()
-			local page = open({ state = "rich" })
+			local page = open({
+				state = "rich",
+				edit = function(state) -- two units, a short chain
+					state.profile.teams.presets[1].slots = { "yellow_flash", "lightning_avenger", "", "" }
+				end,
+			})
 			local before = table.clone(saved(page))
 			local hits = tonumber(page:find("Hits").Text) :: number
 			page:click("BuildChain")

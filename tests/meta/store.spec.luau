@@ -223,7 +223,7 @@ return function(t)
 			local p, run, _, ctx = setup({ passes = { PASS_GEAR_BAG = true } })
 			local gear = {}
 			for i = 1, 160 do
-				gear[i] = { defId = "x" }
+				gear[i] = { defId = "weapon_common" }
 			end
 			p.commerce.inbox[1] = { id = "g", kind = "SYSTEM", title = "", body = "", reward = { gear = gear }, at = 0 }
 			t.expect(run("claimInbox", { id = "g" }, true).ok).toBe(true)
@@ -419,7 +419,7 @@ return function(t)
 			local p, run = setup()
 			for i = 1, 150 do
 				p.gear[`g{i}`] = {
-					defId = "x",
+					defId = "weapon_common",
 					level = 0,
 					secondary = "HP",
 					origin = "test",
@@ -429,8 +429,14 @@ return function(t)
 					createdAt = 0,
 				}
 			end
-			p.commerce.inbox[1] =
-				{ id = "a", kind = "SYSTEM", title = "", body = "", reward = { gear = { { defId = "x" } } }, at = 0 }
+			p.commerce.inbox[1] = {
+				id = "a",
+				kind = "SYSTEM",
+				title = "",
+				body = "",
+				reward = { gear = { { defId = "weapon_common" } } },
+				at = 0,
+			}
 			t.expect(run("claimInbox", { id = "a" }, true).err).toBe("GEAR_BAG_FULL")
 			t.expect(#p.commerce.inbox).toBe(1)
 			p.gear.g1 = nil
