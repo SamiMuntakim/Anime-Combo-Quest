@@ -408,6 +408,21 @@ function Player.playRescue(self: Player, e: Event)
 	end)
 end
 
+-- A clip of its own that some units have for the moment their passive answers.
+function Player.playReaction(self: Player, actor: Actor.Actor)
+	local clip: MoveClip.Clip? = if actor.sprite then actor.sprite.moves.REACT else nil
+	if not clip or not actor.alive or actor.pose ~= "IDLE" then
+		return
+	end
+	actor:playClip(clip)
+	self.fx:attach(actor, clip, { actor }, {}, nil, {})
+	self.clock:animate(MoveClip.duration(clip), "linear", function(a)
+		if a >= 1 and actor.clip == clip then
+			actor:setPose("IDLE")
+		end
+	end)
+end
+
 -- Plays every hit with this hitIndex (several targets for AoE moves). Only the
 -- heavy hit of a move freezes the screen; light hits stay quick.
 function Player.playHits(self: Player, beat: Beat, index: number, heavy: boolean?)
@@ -943,6 +958,7 @@ function Player.handle(self: Player, e: Event)
 	elseif t == "PASSIVE_TRIGGERED" then
 		self.favored = e.unit
 		self:callout(self.actors[e.unit], Theme.shout(e.name), Theme.GOLD)
+		self:playReaction(self.actors[e.unit])
 		if self.onPassive then
 			self.onPassive(e.unit)
 		end

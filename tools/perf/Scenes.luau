@@ -58,9 +58,9 @@ local function strong(stageId: string, units: { string }): any
 	return team
 end
 
--- Our strong team with the first dice.
-function Scenes.fight(stageId: string): Fight
-	return { seed = 1, team = strong(stageId, Scenes.TEAM) }
+-- Our strong team, or another, with the first dice.
+function Scenes.fight(stageId: string, team: { string }?): Fight
+	return { seed = 1, team = strong(stageId, team or Scenes.TEAM) }
 end
 
 -- A client that can fight; `fights` says with which team and dice.

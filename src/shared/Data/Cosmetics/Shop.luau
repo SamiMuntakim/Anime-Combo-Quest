@@ -387,6 +387,26 @@ skin(
 	{ 255, 214, 92 }
 )
 
+-- Midnight Regent
+skin(
+	"midnight_regent",
+	"sapphire",
+	"Sapphire Regent",
+	"A deep blue suit with gold trim and a violet-lined cape.",
+	"RECOLOR",
+	{ -60, 1.35, 1.15 }
+)
+skin(
+	"midnight_regent",
+	"scarlet",
+	"Scarlet Regent",
+	"A dark red suit and a gold-lined cape. Crimson glow, golden finishing hits.",
+	"EDITION",
+	{ 65, 1.5, 1.2 },
+	{ 255, 60, 80 },
+	{ 255, 214, 92 }
+)
+
 -- Units that were released since. Their skins wait in Upcoming.luau until then.
 for _, looks in Upcoming do
 	if not Units.byId[looks.unit].upcoming then

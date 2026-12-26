@@ -104,6 +104,7 @@ export type Actor = typeof(setmetatable(
 		outlines: { ImageLabel }, -- a one-pixel edge round the sprite
 		aura: ImageLabel?, -- what its form keeps behind it
 		auraShown: number, -- the picture it has now, negative when mirrored; 0 for none yet
+		takeOff: (boolean?) -> (), -- see Sprites.wear
 		active: boolean,
 	},
 	Actor
@@ -266,6 +267,7 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		local other = if formId then Sprites.get(formId, info.skin) else nil
 		if other then -- drawn now, so the change doesn't stutter
 			Sprites.whites(other)
+			Sprites.spare(other)
 		end
 	end
 
@@ -326,12 +328,16 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		outlines = outlines,
 		aura = nil :: ImageLabel?,
 		auraShown = 0,
+		takeOff = if sheet then Sprites.wear(sheet) else function(_: boolean?) end,
 		active = false,
 	}, Actor)
 	self:setPose("IDLE")
 	self:setPos(home)
 	self:setHp(info.hp)
 	self:showTrick()
+	root.Destroying:Once(function()
+		self.takeOff()
+	end)
 	return self
 end
 
@@ -511,7 +517,11 @@ local function updateAura(self: Actor, sheet: Sprites.Sheet, lying: boolean)
 			1,
 			(aura.y - sheet.motionFeet) * sheet.motionScale
 		)
-		Sprites.showEffect(label, anim, index, self.look, sheet)
+		local size = anim.display * (aura.scale or 1)
+		Sprites.showEffect(label, anim, index, self.look, sheet, Vector2.new(size, size))
+		if not label:GetAttribute("FxPage") then
+			self.auraShown = 0 -- no memory: again with the next frame
+		end
 	end
 	local image = self.image :: ImageLabel
 	if label.ImageColor3 ~= image.ImageColor3 then
@@ -533,6 +543,9 @@ function Actor.setForm(self: Actor, formId: string?)
 	if not sheet then
 		return -- no room for the picture: it fights on as it looks now
 	end
+	local takeOff = self.takeOff
+	self.takeOff = Sprites.wear(sheet)
+	takeOff(true)
 	self.sprite = sheet
 	self.whites = Sprites.whites(sheet)
 	self.shownPage = 1

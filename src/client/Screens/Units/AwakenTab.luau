@@ -40,7 +40,7 @@ local function tiers(unitId: string): { { title: string, text: string } }
 		},
 		{
 			title = "BIGGER ULT",
-			text = `{Moves[def.kit.ULT].name} is {Text.percent(Economy.AWAKEN_ULT)} stronger.`,
+			text = Awakening.ultGain(Moves[def.kit.ULT]),
 		},
 		{ title = "MORE POWER", text = `+{Text.percent(Economy.AWAKEN_STATS)} HP, ATK and DEF.` },
 		{

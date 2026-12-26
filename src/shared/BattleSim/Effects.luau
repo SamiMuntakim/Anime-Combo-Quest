@@ -113,6 +113,7 @@ function Effects.checkDefeat(state: BattleState, unit: Unit)
 		unit.comboState = nil
 		unit.fell = true
 		unit.afflictedBy = nil
+		unit.undone = nil
 		table.clear(unit.statuses)
 		Log.emit(state, "UNIT_DEFEATED", { unit = unit.id })
 		Statuses.cutLifelines(state, unit.side, unit.id)
@@ -539,6 +540,31 @@ end
 -- Execute
 ---------------------------------------------------------------------------
 
+-- `target` just lost some of the statuses it `had` to a cleanse by `side`: tells whoever gave
+-- them, for passives with `onCleansed`. Reactions runs those.
+local function cleansed(
+	state: BattleState,
+	side: Types.Side,
+	target: Unit,
+	had: { [Types.StatusId]: Types.StatusInstance }
+)
+	for id, status in had do
+		local giver = if status.sourceId then state.units[status.sourceId] else nil
+		local hook = if giver and giver.passive then giver.passive.onCleansed else nil
+		if
+			giver
+			and hook
+			and not target.statuses[id]
+			and giver.alive
+			and giver.side ~= side
+			and giver.undoneRound ~= state.round
+			and table.find(hook.statuses, id)
+		then
+			giver.undone, giver.undoneRound = true, state.round
+		end
+	end
+end
+
 -- Runs every effect of `move`. Returns the combo state it applied to the
 -- primary target, if any (that's what starts or continues a chain).
 function Effects.executeMove(
@@ -713,7 +739,10 @@ function Effects.executeMove(
 		elseif op == "CLEANSE" then
 			for _, target in recipients do
 				if target.alive then
-					Statuses.cleanse(state, target, effect.count or 1)
+					local had = table.clone(target.statuses)
+					if Statuses.cleanse(state, target, effect.count or 1) > 0 then
+						cleansed(state, caster.side, target, had)
+					end
 				end
 			end
 		elseif op == "DISPEL" then

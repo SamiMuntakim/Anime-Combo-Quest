@@ -138,6 +138,11 @@ local STYLES: { [string]: Style } = {
 	oath_keeper = OATH_KEEPER,
 	oathbound_keeper = OATH_KEEPER,
 	jade_empress = JADE_EMPRESS,
+	midnight_regent = {
+		main = Color3.fromRGB(226, 38, 84),
+		dark = Color3.fromRGB(46, 22, 62),
+		burst = { Color3.fromRGB(245, 198, 80), Color3.fromRGB(150, 70, 200), Color3.fromRGB(255, 110, 140) },
+	},
 	tide_surgeon = {
 		main = Color3.fromRGB(45, 220, 225),
 		dark = Color3.fromRGB(12, 70, 92),

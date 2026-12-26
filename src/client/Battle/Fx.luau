@@ -259,7 +259,8 @@ end
 local BEAM_LEFT, BEAM_WIDTH = 12 / 128, 103 / 128 -- where the beam art sits in its cell
 local BEAM_OVERSHOOT = 70
 
-local function placeBeam(label: ImageLabel, actor: any, hand: Vector2, targets: { any }, height: number)
+-- Returns the size of the whole cell.
+local function placeBeam(label: ImageLabel, actor: any, hand: Vector2, targets: { any }, height: number): Vector2
 	local reach = 0
 	local goal = hand
 	for _, target in targets do
@@ -272,8 +273,8 @@ local function placeBeam(label: ImageLabel, actor: any, hand: Vector2, targets: 
 	local direction = if goal == hand then Vector2.new(actor.look, 0) else (goal - hand).Unit
 	local middle = hand + direction * (length * (0.5 - BEAM_LEFT) / BEAM_WIDTH)
 	label.Position = UDim2.fromOffset(middle.X, middle.Y)
-	label.Size = UDim2.fromOffset(length / BEAM_WIDTH, height)
 	label.Rotation = math.deg(math.atan2(direction.Y, math.abs(direction.X))) * actor.look
+	return Vector2.new(length / BEAM_WIDTH, height)
 end
 
 -- Plays a clip's effect sprites, attached to the unit. Looping effects follow
@@ -333,10 +334,12 @@ function Fx.attach(
 			label.ZIndex = if onScreen then 2 else 5
 			label.Parent = if held or onScreen or placement.behind then actor.root.Parent else self.layer
 			if placement.titled then
-				-- The strip at the bottom left of the panel.
+				-- The strip at the bottom left of the panel, in parts of the whole cell.
+				local rect = anim.rects[1]
+				local w, h = (rect[4] or anim.pixels) / anim.pixels, (rect[5] or anim.pixels) / anim.pixels
 				Theme.label(label, {
-					Position = UDim2.fromScale(0.055, 0.635),
-					Size = UDim2.fromScale(0.42, 0.085),
+					Position = UDim2.fromScale(0.5 + (0.055 - 0.5) / w, 0.5 + (0.635 - 0.5) / h),
+					Size = UDim2.fromScale(0.42 / w, 0.085 / h),
 					Text = string.upper(title or ""),
 					TextXAlignment = Enum.TextXAlignment.Left,
 				})
@@ -424,23 +427,21 @@ function Fx.attach(
 					if placement.behind then
 						label.ZIndex = (unit or actor).root.ZIndex - 1
 					end
+					local whole = Vector2.new(anim.display, anim.display)
 					if held then
-						local size = anim.display * (frame.orbScale or 1)
-						label.Size = UDim2.fromOffset(size, size)
+						whole *= frame.orbScale or 1
 						label.ZIndex = if onScreen then 2 else actor.root.ZIndex + (if placement.front then 1 else -1)
 					elseif stages then
-						local size = anim.display * stages[index + 1].scale * grow
-						label.Size = UDim2.fromOffset(size, size)
+						whole *= stages[index + 1].scale * grow
 					elseif step then
-						local size = anim.display * step.scale * grow
-						label.Size = UDim2.fromOffset(size, anim.display * (step.tall or step.scale) * grow)
+						whole *= Vector2.new(step.scale, step.tall or step.scale) * grow
 						if onScreen then
 							label.ZIndex = 2
 						elseif placement.at == "BEAM" then
-							placeBeam(label, actor, pos, targets, size)
+							whole = placeBeam(label, actor, pos, targets, anim.display * step.scale * grow)
 						end
 					end
-					Sprites.showEffect(label, anim, if step then step.cell else index, look, sheet)
+					Sprites.showEffect(label, anim, if step then step.cell else index, look, sheet, whole)
 				end
 				if a >= 1 then
 					label:Destroy()
@@ -484,7 +485,7 @@ function Fx.throw(self: Fx, actor: any, clip: MoveClip.Clip, event: MoveClip.Eff
 			label.Position = UDim2.fromOffset(pos.X, pos.Y)
 			label.Rotation = math.deg(math.atan2(goal.Y - start.Y, math.abs(goal.X - start.X))) * actor.look
 			local index = math.floor((now - from) * 1000 / anim.ms) % anim.count
-			Sprites.showEffect(label, anim, index, actor.look, sheet)
+			Sprites.showEffect(label, anim, index, actor.look, sheet, Vector2.new(size, size))
 		end
 		if a >= 1 then
 			label:Destroy()
@@ -509,7 +510,7 @@ function Fx.once(self: Fx, actor: any, effect: string, pos: Vector2, scale: numb
 	label.Parent = self.layer
 	self.clock:animate(anim.count * anim.ms / 1000, "linear", function(a)
 		local index = math.min(math.floor(a * anim.count), anim.count - 1)
-		Sprites.showEffect(label, anim, index, 1, sheet)
+		Sprites.showEffect(label, anim, index, 1, sheet, Vector2.new(size, size))
 		if a >= 1 then
 			label:Destroy()
 		end

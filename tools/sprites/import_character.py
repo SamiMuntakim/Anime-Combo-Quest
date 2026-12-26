@@ -670,32 +670,47 @@ def write_packed(out, name, sheets, single=False, reduced_to=None):
     write(out / f"{name}.luau", "\n".join(lines + ["}", ""]))
 
 
+def shelves(boxes, width):
+    """Puts boxes [(w, h)] in rows on pictures `width` wide. Returns [(picture, x, y)] and the pictures' sizes."""
+    spots, sizes, x, y, row = [None] * len(boxes), [[0, 0]], 0, 0, 0
+    for i in sorted(range(len(boxes)), key=lambda i: -boxes[i][1]):
+        w, h = boxes[i]
+        if x + w > width:
+            x, y, row = 0, y + row, 0
+        if y + h > SHEET:
+            sizes.append([0, 0])
+            x = y = row = 0
+        spots[i] = (len(sizes) - 1, x, y)
+        x, row = x + w, max(row, h)
+        sizes[-1] = [max(sizes[-1][0], x), max(sizes[-1][1], y + row)]
+    return spots, sizes
+
+
 def effect_pages(pictures, art, side, display):
-    """Pack centered effect cells. Each frame records its one-based texture page."""
-    groups = []
-    for name, frames in pictures.items():
-        extent = max(abs(p - side // 2) for frame in frames for p in frame.getbbox())
-        size = 2 * extent + 2
-        groups.append((side if size >= side * 0.72 else size, name))
+    """Every effect on pictures of its own, so a move loads nothing it doesn't show. Frames lose their
+    empty border, the same on opposite sides: the middle stays the middle, also when it is turned.
+    A frame is [x, y, page, width, height]."""
     pages, places = [], {}
-    x = y = row = width = 0
-    page = Image.new("RGBA", (SHEET, SHEET))
-    for size, name in sorted(groups, reverse=True):
-        positions = []
-        pad = (side - size) // 2
-        for frame in pictures[name]:
-            if x + size > SHEET:
-                x, y, row = 0, y + row, 0
-            if y + size > SHEET:
-                pages.append(page.crop((0, 0, width, y)))
-                page = Image.new("RGBA", (SHEET, SHEET))
-                x = y = row = width = 0
-            page.paste(frame.crop((pad, pad, side - pad, side - pad)), (x, y))
-            positions.append([x, y, len(pages) + 1])
-            x += size
-            width, row = max(width, x), max(row, size)
-        places[art[name]["start"]] = dict(rects=positions, pixels=size, display=round(display * size / side, 5))
-    pages.append(page.crop((0, 0, width, y + row)))
+    for name, frames in pictures.items():
+        cells = []
+        for frame in frames:
+            box, middle = frame.getbbox(), side // 2
+            across = min(middle, max(middle - box[0], box[2] - middle) + 1)  # one clear pixel around it
+            down = min(middle, max(middle - box[1], box[3] - middle) + 1)
+            cells.append(frame.crop((middle - across, middle - down, middle + across, middle + down)))
+        unique = list({(cell.size, cell.tobytes()): cell for cell in cells}.values())
+        sizes = [cell.size for cell in unique]
+        widest, total = max(w for w, _ in sizes), sum(w for w, _ in sizes)
+        spots, sheets = min((shelves(sizes, width) for width in range(widest, max(widest, min(SHEET, total)) + 1)),
+                            key=lambda packed: (sum(w * h for w, h in packed[1]), len(packed[1])))
+        first = len(pages) + 1
+        pages += [Image.new("RGBA", tuple(size)) for size in sheets]
+        where = {}
+        for cell, (page, x, y) in zip(unique, spots):
+            pages[first - 1 + page].paste(cell, (x, y))
+            where[cell.size, cell.tobytes()] = [x, y, first + page, *cell.size]
+        places[art[name]["start"]] = dict(rects=[where[cell.size, cell.tobytes()] for cell in cells],
+                                          pixels=side, display=round(display, 5))
     return pages, places
 
 

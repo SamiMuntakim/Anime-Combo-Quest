@@ -56,6 +56,7 @@ local KINDS: { [string]: { string } } = {
 		"iron_monk_ult",
 		"lotus_sage_ult",
 		"jade_empress_ult",
+		"midnight_regent_ult",
 		"tide_surgeon_ult",
 		"gentle_tin_giant_ult",
 		"hairpin_healer_ult",

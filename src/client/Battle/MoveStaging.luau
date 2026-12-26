@@ -418,6 +418,40 @@ local MoveStaging: { [string]: Staging } = {
 		effects = { bride_exit = { behind = true }, wisps = { behind = true } },
 	},
 
+	-- Flicks a pawn from home; it breaks on whoever it hits.
+	midnight_regent_attack = {
+		effects = { breakpiece = { at = "TARGETS", offset = Vector2.new(0, -52), air = true } },
+	},
+	-- The fork opens under the one he Charms, and a lock closes on each neighbor he Silences.
+	midnight_regent_skill = {
+		dim = 0.35,
+		reveal = { frame = 9, status = "CHARM" },
+		effects = {
+			fork = { at = "AFFECTED", by = "CHARM", offset = Vector2.new(0, -60) },
+			charm = { at = "AFFECTED", by = "CHARM", offset = Vector2.new(0, -94) },
+			lock = { at = "AFFECTED", by = "SILENCE", offset = Vector2.new(0, -62) },
+		},
+	},
+	-- Walks up and brings a knight down on the square the target floats over.
+	midnight_regent_chase = {
+		travel = { 1, 3 },
+		distance = 100,
+		dim = 0.3,
+		sink = { frame = 4, height = 24 },
+		clear = { 4, 7 },
+		effects = { tile = { at = "TARGETS", offset = Vector2.new(0, -4), behind = true } },
+	},
+	-- The eye fills the arena, a board spreads under the target, and its king falls.
+	midnight_regent_ult = {
+		dim = 0.7,
+		effects = {
+			gaze = { at = "SCREEN", offset = Vector2.new(426, 204), scale = 1.9 },
+			board = { at = "TARGETS", offset = Vector2.new(0, -12), behind = true },
+			king = { at = "TARGETS", offset = Vector2.new(0, -49) },
+			charm = { at = "AFFECTED", by = "CHARM", offset = Vector2.new(0, -94) },
+		},
+	},
+
 	-- One long thrust. The shell only appears if the cut strips a buff during his Tide.
 	tide_surgeon_attack = {
 		dashIn = true,

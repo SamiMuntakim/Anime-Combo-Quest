@@ -148,6 +148,16 @@ local list: { PassiveDef } = {
 		echo = 3,
 		ultPerHpLost = 0.2,
 	},
+	-- He planned for that, too.
+	{
+		id = "midnight_regent_passive",
+		name = "Contingency",
+		text = "Once per round, when an enemy removes his Charm or Silence with a cleanse, his Ult is ready 1 turn sooner.",
+		onCleansed = {
+			statuses = { "CHARM", "SILENCE" },
+			effects = { { op = "ULT_CHARGE", count = 1, scope = "SELF" } },
+		},
+	},
 
 	-- Units still to be drawn (Units.luau, `later`).
 

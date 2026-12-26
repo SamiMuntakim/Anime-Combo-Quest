@@ -22,9 +22,9 @@ export type EffectAnim = {
 	count: number,
 	ms: number,
 	loop: boolean,
-	rects: { { number } },
-	pixels: number,
-	display: number,
+	rects: { { number } }, -- x, y, page, and the size if the empty border was cut off
+	pixels: number, -- a whole cell in the art
+	display: number, -- and on the canvas
 	smooth: boolean?,
 }
 
@@ -194,6 +194,51 @@ local function shrink()
 	end
 end
 
+-- Art of the other form of a fighter, drawn ahead so a change doesn't stutter: the first thing to
+-- go when there is no memory. By sheet id, as are the sheets that fighters wear now.
+local spares: { [string]: boolean } = {}
+local worn: { [string]: number } = {}
+
+-- `other`: the sheet it may change into.
+function Sprites.spare(other: Sheet)
+	spares[other.sheetId] = true
+end
+
+-- A fighter looks like this until the function it returns is called, with `true` if it only
+-- changed and may want this look again.
+function Sprites.wear(sheet: Sheet): (boolean?) -> ()
+	local id = sheet.sheetId
+	worn[id] = (worn[id] or 0) + 1
+	local on = true
+	return function(changed: boolean?)
+		if on then
+			on = false
+			worn[id] -= 1
+			if changed then
+				spares[id] = true
+			end
+		end
+	end
+end
+
+-- Destroys the forms nobody is in. They are drawn again when somebody changes.
+local function freeSpares()
+	for _, shelf in { bodies, extras } do
+		for key, entry in table.clone(shelf.entries) do
+			local id = string.match(key, "^[^/#~]+") :: string
+			if spares[id] and (worn[id] or 0) == 0 and not holders[entry.value] then
+				drop(shelf, key)
+			end
+		end
+	end
+	for value, from in table.clone(dropped) do
+		local id = string.match(from.key, "^[^/#~]+") :: string
+		if spares[id] and (worn[id] or 0) == 0 and not holders[value] then
+			free(value)
+		end
+	end
+end
+
 -- Brighter than this is skin. On these sheets the outlines of skin and leather are darker
 -- still; recoloured, they became green, blue and red specks.
 local SKIN_FROM = 0.45
@@ -208,6 +253,9 @@ local PALE_ON: { [string]: boolean } = {
 	oath_keeper = true,
 	oathbound_keeper = true,
 }
+
+-- Gold trim on these sheets keeps its color along with the skin.
+local GOLD_ON: { [string]: boolean } = { midnight_regent = true }
 
 -- Peach to brown, plus the rosy shade some units have on the dark side of a face
 -- or arm. Hair and clothes in these hues are more saturated.
@@ -236,6 +284,7 @@ end
 -- The same palette with its hue, saturation and brightness shifted.
 local function shifted(palette: { [string]: { number } }, recolor: any, sheetId: string): { [string]: { number } }
 	local from, pale = SKIN_FROM_ON[sheetId] or SKIN_FROM, PALE_ON[sheetId] == true
+	local gold = GOLD_ON[sheetId] == true
 	local mob = string.match(sheetId, "^duskveil_") or string.match(sheetId, "^redwake_")
 	local out = {}
 	for key, rgb in palette do
@@ -243,6 +292,9 @@ local function shifted(palette: { [string]: { number } }, recolor: any, sheetId:
 		local h, s, v = source:ToHSV()
 		-- Keep the full warm ramps of faces, leather and gold trim together.
 		local skin = if mob then h * 360 >= 8 and h * 360 <= 50 else isSkinTone(h * 360, s, v, from, pale)
+		if gold and h * 360 >= 20 and h * 360 <= 50 then
+			skin = true
+		end
 		if (recolor.keepSkin and skin) or (mob and recolor.keepSkin and (v < 0.1 or s < 0.1)) then
 			out[key] = rgb
 			continue
@@ -337,6 +389,7 @@ local function create(size: Vector2): any
 			return image
 		end
 		shrink() -- this may have made room
+		freeSpares()
 	end
 	return nil
 end
@@ -821,12 +874,14 @@ type EffectPage = {
 	users: number,
 	image: any, -- made, but perhaps not painted yet
 	content: any, -- once it is painted
-	failed: boolean, -- there was no memory; the next to hold it tries again
+	failed: boolean, -- there was no memory; whoever holds or shows it next tries again
+	triedAt: number,
 	painter: thread?, -- half way through the pixels
 }
 local effectPages: { [string]: EffectPage } = {}
 local queue: { EffectPage } = {}
 local working = false
+local RETRY = 0.1 -- seconds between tries to paint what there was no memory for
 local SLICE = 0.006 -- seconds of a frame that painting ahead may take
 
 local function freeEffects(entry: EffectPage)
@@ -848,14 +903,14 @@ local function drawEffects(entry: EffectPage)
 	for _, anim in sheet.effects do
 		for _, rect in anim.rects do
 			if (rect[3] or 1) == entry.page then
-				rows = math.max(rows, math.min(rect[2] + anim.pixels, data.height))
+				rows = math.max(rows, math.min(rect[2] + (rect[5] or anim.pixels), data.height))
 			end
 		end
 	end
 	local size = Vector2.new(data.width, rows)
 	local image = create(size)
 	if not image then
-		entry.failed = true
+		entry.failed, entry.triedAt = true, os.clock()
 		return
 	end
 	entry.image = image
@@ -871,7 +926,7 @@ local function paintEffects(entry: EffectPage, stop: number?)
 		local ok, problem = coroutine.resume(painter, entry)
 		if not ok then
 			warn(`effects of {entry.key} failed to load: {problem}`)
-			entry.failed = true
+			entry.failed, entry.triedAt = true, os.clock()
 		end
 	until coroutine.status(painter) == "dead" or (stop and os.clock() > stop)
 	if coroutine.status(painter) == "dead" then
@@ -918,6 +973,7 @@ function Sprites.holdEffects(sheet: Sheet, names: { string }): () -> ()
 					image = nil :: any,
 					content = nil :: any,
 					failed = true, -- to be queued below
+					triedAt = 0,
 					painter = nil :: thread?,
 				}
 				effectPages[key] = entry
@@ -946,8 +1002,10 @@ end
 
 -- When a battle or the summon screen has closed, or before the next battle in a row:
 -- nothing shows silhouettes or effects then. Destroying them frees their memory at once.
--- `keep` names the units whose extras are needed again right away.
+-- `keep` names the units of the next battle: their extras stay, and the whole bodies of all
+-- others leave the shelf, or what the menus showed takes the room of the effects.
 function Sprites.releaseExtras(keep: { [string]: boolean }?)
+	table.clear(spares)
 	for _, entry in table.clone(effectPages) do
 		freeEffects(entry)
 	end
@@ -961,6 +1019,13 @@ function Sprites.releaseExtras(keep: { [string]: boolean }?)
 			extras.entries[key] = nil
 			alive[extras][key] = nil
 			entry.value.Object:Destroy()
+		end
+	end
+	if keep then
+		for key, entry in table.clone(bodies.entries) do
+			if not entry.value.small and not sheets[entry.value.sheetId] then
+				drop(bodies, key)
+			end
 		end
 	end
 end
@@ -1202,22 +1267,38 @@ function Sprites.changeSheet(label: ImageLabel, sheet: Sheet)
 	label:SetAttribute("Page", nil)
 end
 
--- FX are packed independently of body cells, with a square viewport per clip. The label must
--- hold them (`holdEffects`). If they aren't painted yet, they are now.
-function Sprites.showEffect(label: ImageLabel, anim: EffectAnim, index: number, look: number, sheet: Sheet)
+-- FX are packed independently of body cells. `size` is that of a whole cell on the canvas: the
+-- label gets the part of it the frame has pixels in, around the same middle. The label must hold
+-- the effect (`holdEffects`). If it isn't painted yet, it is now; if there was no memory, it is
+-- tried again while the effect lasts.
+function Sprites.showEffect(
+	label: ImageLabel,
+	anim: EffectAnim,
+	index: number,
+	look: number,
+	sheet: Sheet,
+	size: Vector2?
+)
 	local xy = anim.rects[index + 1]
 	local page = xy[3] or 1
 	if label:GetAttribute("FxPage") ~= page then
-		label:SetAttribute("FxPage", page)
 		local entry = effectPages[`{sheet.sheetId}/{page}`]
+		if entry and entry.failed and os.clock() - entry.triedAt > RETRY then
+			entry.failed = false
+		end
 		if entry and not entry.content and not entry.failed then
 			paintEffects(entry)
 		end
-		label.ImageContent = if entry and entry.content then entry.content else Content.none
+		local content = if entry then entry.content else nil
+		label:SetAttribute("FxPage", if content then page else nil)
+		label.ImageContent = content or Content.none
 		resample(label, anim.smooth)
 	end
-	label.ImageRectOffset = Vector2.new(if look > 0 then xy[1] else xy[1] + anim.pixels, xy[2])
-	label.ImageRectSize = Vector2.new(anim.pixels * look, anim.pixels)
+	local w, h = xy[4] or anim.pixels, xy[5] or anim.pixels
+	label.ImageRectOffset = Vector2.new(if look > 0 then xy[1] else xy[1] + w, xy[2])
+	label.ImageRectSize = Vector2.new(w * look, h)
+	local whole = size or Vector2.new(anim.display, anim.display)
+	label.Size = UDim2.fromOffset(whole.X * w / anim.pixels, whole.Y * h / anim.pixels)
 end
 
 return Sprites

@@ -79,6 +79,14 @@ function Reactions.settle(state: BattleState)
 						again = true
 					end
 				end
+				if unit.undone then
+					unit.undone = nil
+					local hook = (unit.passive :: Types.PassiveDef).onCleansed
+					if unit.alive and hook then
+						Effects.runPassive(state, unit, hook.effects, unit)
+						again = true
+					end
+				end
 				if Items.hurt(state, unit) then
 					again = true
 				end

@@ -37,9 +37,13 @@ return {
 		[66] = { 18, 16, 22 },
 	},
 	pages = {
-		{ width = 900, height = 898, packed = { require("./Effects1") } },
-		{ width = 870, height = 866, packed = { require("./Effects2") } },
-		{ width = 802, height = 788, packed = { require("./Effects3") } },
-		{ width = 1002, height = 506, packed = { require("./Effects4") } },
+		{ width = 258, height = 826, packed = { require("./Effects1") } },
+		{ width = 916, height = 214, packed = { require("./Effects2") } },
+		{ width = 258, height = 750, packed = { require("./Effects3") } },
+		{ width = 700, height = 256, packed = { require("./Effects4") } },
+		{ width = 574, height = 472, packed = { require("./Effects5") } },
+		{ width = 530, height = 452, packed = { require("./Effects6") } },
+		{ width = 300, height = 970, packed = { require("./Effects7") } },
+		{ width = 562, height = 348, packed = { require("./Effects8") } },
 	},
 }

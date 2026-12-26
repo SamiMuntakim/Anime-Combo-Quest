@@ -12,7 +12,7 @@ type PassiveDef = Types.PassiveDef
 local PASSIVE = 1 + Economy.AWAKEN_PASSIVE
 local ULT = 1 + Economy.AWAKEN_ULT
 local SKILL = 1 + Economy.AWAKEN_SKILL
-local SKILL_SHIELD = 0.1
+local PLAIN_SHIELD = 0.1 -- for a Skill or Ult without numbers
 
 -- Passives with no number to raise get a small extra instead, so that no unit
 -- pays shards for nothing. Whatever numbers they do have stay as their text says.
@@ -50,6 +50,10 @@ EXTRA.black_wolf_passive = {
 EXTRA.oath_keeper_passive = {
 	text = "Starts with a Shield of 10% of max HP.",
 	add = { onBattleStart = { { op = "SHIELD", scale = "MAX_HP", mult = 0.1, scope = "SELF" } } },
+}
+EXTRA.midnight_regent_passive = {
+	text = "+15% damage to Charmed and Silenced enemies.",
+	add = { damageVsStatus = { CHARM = 0.15, SILENCE = 0.15 } },
 }
 EXTRA.spiky_gold_warrior_passive = {
 	text = "Every chase also takes a turn off his Skill cooldown.",
@@ -144,11 +148,7 @@ local function stronger(move: Types.MoveDef, by: number): Types.MoveDef
 	return out
 end
 
-function Awakening.ult(move: Types.MoveDef): Types.MoveDef
-	return stronger(move, ULT)
-end
-
--- A Skill with no number to raise gets a small Shield instead.
+-- A Skill or Ult with no number to raise gets a small Shield instead.
 local function hasNumbers(move: Types.MoveDef): boolean
 	for _, effect in move.effects do
 		if effect.mult then
@@ -158,20 +158,36 @@ local function hasNumbers(move: Types.MoveDef): boolean
 	return false
 end
 
-function Awakening.skill(move: Types.MoveDef): Types.MoveDef
-	local out = stronger(move, SKILL)
+local function raised(move: Types.MoveDef, by: number): Types.MoveDef
+	local out = stronger(move, by)
 	if not hasNumbers(move) then
-		local shield: Types.Effect = { op = "SHIELD", scale = "MAX_HP", mult = SKILL_SHIELD, scope = "SELF" }
+		local shield: Types.Effect = { op = "SHIELD", scale = "MAX_HP", mult = PLAIN_SHIELD, scope = "SELF" }
 		table.insert(out.effects, shield)
 	end
 	return out
 end
 
--- What tier 4 brings, for the player.
-function Awakening.skillGain(move: Types.MoveDef): string
+function Awakening.ult(move: Types.MoveDef): Types.MoveDef
+	return raised(move, ULT)
+end
+
+function Awakening.skill(move: Types.MoveDef): Types.MoveDef
+	return raised(move, SKILL)
+end
+
+local function gainOf(move: Types.MoveDef, share: number): string
 	return if hasNumbers(move)
-		then `{move.name} is {percent(Economy.AWAKEN_SKILL)} stronger.`
-		else `{move.name} also gives a Shield of {percent(SKILL_SHIELD)} of max HP.`
+		then `{move.name} is {percent(share)} stronger.`
+		else `{move.name} also gives a Shield of {percent(PLAIN_SHIELD)} of max HP.`
+end
+
+-- What tiers 2 and 4 bring, for the player.
+function Awakening.ultGain(move: Types.MoveDef): string
+	return gainOf(move, Economy.AWAKEN_ULT)
+end
+
+function Awakening.skillGain(move: Types.MoveDef): string
+	return gainOf(move, Economy.AWAKEN_SKILL)
 end
 
 return table.freeze(Awakening)

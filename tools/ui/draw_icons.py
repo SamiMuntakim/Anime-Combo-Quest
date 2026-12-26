@@ -798,6 +798,10 @@ MOVES = {
         "ATTACK": ("trail", 2, None), "SKILL": ("wave", 3, None), "ULT": ("bride", 1, None),
         "CHASE": ("lines", 4, None), "PASSIVE": ("bell", 3, None),
     },
+    "midnight_regent": {
+        "ATTACK": ("pawn", 4, None), "SKILL": ("lock", 3, None), "ULT": ("king", 1, None),
+        "CHASE": ("knight", 1, None), "PASSIVE": ("clock", 1, None),
+    },
     "tide_surgeon": {
         "ATTACK": ("incision", 2, None), "SKILL": ("tide", 4, None), "ULT": ("lifeline", 2, None),
         "CHASE": ("exchange", 2, None), "PASSIVE": ("stitch", 3, None),
@@ -815,6 +819,7 @@ HEADS = {
     "light_hawk": (66, 67, 10), "awakened_hawk": (66, 67, 10),
     "tide_surgeon": (66, 68, 20),
     "oath_keeper": (66, 69, 11), "oathbound_keeper": (66, 69, 11),
+    "midnight_regent": (63, 64, 13),
     "redwake_deckhand": (68, 69, 14), "redwake_corsair": (67, 66, 13),
     "redwake_viper": (66, 68, 15), "redwake_marksman": (66, 66, 14),
     "redwake_tempest": (66, 68, 19), "redwake_surgeon": (67, 68, 15),

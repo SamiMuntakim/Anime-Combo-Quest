@@ -952,6 +952,65 @@ local list: { MoveDef } = {
 		},
 	},
 
+	---------------------------------------------------------------- Midnight Regent
+	-- He controls and his team does the damage. The Skill and Ult never hurt anybody.
+	{
+		id = "midnight_regent_attack",
+		name = "Opening Move",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 1,
+		template = "PROJECTILE_VOLLEY",
+		effects = {
+			{ op = "DAMAGE", mult = 0.7 },
+			{ op = "STATUS", status = "ATTACK_DOWN", duration = 2 },
+		},
+	},
+	{
+		id = "midnight_regent_skill",
+		name = "Royal Fork",
+		slot = "SKILL",
+		target = "SPLASH_ENEMY",
+		hits = 0,
+		cooldown = 4,
+		template = "SUPPORT_AURA_PULSE",
+		effects = {
+			{ op = "STATUS", status = "CHARM", scope = "PRIMARY" },
+			{
+				op = "STATUS",
+				status = "SILENCE",
+				duration = 2,
+				scope = "OTHERS",
+				note = "Silences the enemies next to it for their next turn",
+			},
+		},
+	},
+	{
+		id = "midnight_regent_ult",
+		name = "Checkmate",
+		slot = "ULT",
+		target = "SINGLE_ENEMY",
+		hits = 0,
+		template = "SUPPORT_AURA_PULSE",
+		effects = {
+			{ op = "STATUS", status = "CHARM" },
+			{ op = "SKILL_CHARGE", count = 1, scope = "ALLIES", note = "Your team's Skills are ready 1 turn sooner" },
+		},
+	},
+	{
+		id = "midnight_regent_chase",
+		name = "Pin",
+		slot = "CHASE",
+		hits = 1,
+		triggers = { "LOW_FLOAT" },
+		template = "MELEE_DASH_STRIKE",
+		effects = {
+			{ op = "DISPEL", count = 1 },
+			{ op = "DAMAGE", mult = 0.5 },
+			{ op = "COMBO", state = "KNOCKDOWN" },
+		},
+	},
+
 	---------------------------------------------------------------- Tide Surgeon
 	{
 		id = "tide_surgeon_attack",

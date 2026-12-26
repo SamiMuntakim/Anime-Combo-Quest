@@ -171,6 +171,9 @@ export type PassiveDef = {
 	onAllyChase: { spends: StatusId, effects: { Effect } }?,
 	-- One of its moves landed `status` on an enemy: once per move, or once per round.
 	onInflict: { status: StatusId, effects: { Effect }, oncePerRound: boolean? }?,
+	-- An enemy cleansed one of these that this unit had put there. Once per round, when the move and
+	-- its chain are over. Wearing off, or costing its turn, doesn't count.
+	onCleansed: { statuses: { StatusId }, effects: { Effect } }?,
 	onComboBlocked: { Effect }?, -- its immunity stopped a combo state
 	-- Raid bosses: enemies landed this many chases on it in one chain (once per chain).
 	onLongChain: { chases: number, effects: { Effect } }?,
@@ -402,6 +405,8 @@ export type Unit = {
 	fell: boolean?, -- defeated, and its allies haven't reacted yet
 	afflictedBy: string?, -- set off `onStatusReceived`, which hasn't run yet
 	afflictedRound: number?, -- round in which that last ran
+	undone: boolean?, -- set off `onCleansed`, which hasn't run yet
+	undoneRound: number?, -- round in which that was last set off
 	revived: boolean?, -- `reviveAlly` is used up
 }
 

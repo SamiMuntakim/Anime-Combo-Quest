@@ -127,8 +127,8 @@ return function(t: any)
 					assert(#effect.rects == effect.count and effect.pixels > 0 and effect.display > 0, name)
 					for _, xy in effect.rects do
 						local page = if fx.pages then fx.pages[xy[3]] else fx
-						assert(xy[1] >= 0 and xy[1] + effect.pixels <= page.width, name)
-						assert(xy[2] >= 0 and xy[2] + effect.pixels <= page.height, name)
+						assert(xy[1] >= 0 and xy[1] + (xy[4] or effect.pixels) <= page.width, name)
+						assert(xy[2] >= 0 and xy[2] + (xy[5] or effect.pixels) <= page.height, name)
 					end
 				end
 			end)

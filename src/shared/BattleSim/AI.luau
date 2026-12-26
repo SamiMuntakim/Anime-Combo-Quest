@@ -19,13 +19,20 @@ local AI = {}
 local PRIORITY: { Types.ActionSlot } = { "ULT", "SKILL", "ATTACK" }
 
 -- How well a target fits the move's `aim`; higher is better.
-local function aimScore(move: Types.MoveDef, target: Unit): number
+local function aimScore(state: BattleState, move: Types.MoveDef, target: Unit): number
 	if move.aim == "LOWEST_HP" then
 		return -target.hp
 	elseif move.aim == "MARKED" then
 		return if target.statuses.MARK then 1 else 0
 	elseif move.aim then
 		return if Query.isBackRow(target) == (move.aim == "BACK") then 1 else 0
+	elseif move.target == "SPLASH_ENEMY" and move.hits == 0 then
+		-- Only debuffs: reach as many as possible.
+		local beside = 0
+		for _, unit in Query.living(state, target.side) do
+			beside += if math.abs(unit.slot - target.slot) == 1 then 1 else 0
+		end
+		return beside
 	end
 	return 0
 end
@@ -41,6 +48,12 @@ local function timing(state: BattleState, move: Types.MoveDef, target: Unit, cha
 		-- Don't spend a Freeze or Sleep where it can't land, or on someone who is out already.
 		if effect.op == "STATUS" and (effect.status == "FREEZE" or effect.status == "SLEEP") then
 			if target.statuses.STUN_IMMUNE or Query.isHelpless(target) then
+				return -1
+			end
+		end
+		-- The same for a Charm that is all the move does to its target.
+		if effect.op == "STATUS" and effect.status == "CHARM" and move.hits == 0 then
+			if target.statuses.STUN_IMMUNE or target.statuses.CHARM or Query.isHelpless(target) then
 				return -1
 			end
 		end
@@ -68,7 +81,7 @@ local function pickEnemyTarget(state: BattleState, unit: Unit, action: Types.Leg
 		local move = unit.kit[action.slot]
 		local key = {
 			timing(state, move, target, chain),
-			aimScore(move, target),
+			aimScore(state, move, target),
 			chain,
 			if unit.preyId == id then 1 else 0, -- a hunter stays on its prey
 			advantage,

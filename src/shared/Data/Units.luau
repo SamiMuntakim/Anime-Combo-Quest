@@ -252,6 +252,17 @@ local list: { UnitDef } = {
 		},
 		visualManifestId = "oath_keeper",
 	},
+	{
+		id = "midnight_regent",
+		name = "Midnight Regent",
+		rarity = "LEGENDARY",
+		element = "DARK",
+		role = "SUPPORT",
+		grades = { hp = "A", atk = "C", def = "A", crit = "C" },
+		kit = kit("midnight_regent"),
+		passive = "midnight_regent_passive",
+		visualManifestId = "midnight_regent",
+	},
 }
 
 -- Units whose art is still being drawn. Their cards for the artist are in

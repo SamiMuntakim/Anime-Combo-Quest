@@ -119,12 +119,13 @@ return function(t: any)
 	end)
 
 	t.describe("Effects", function()
-		t.it("all show in a fight with 100 MB of image memory", function()
+		-- The second team has the biggest art, two of them with another form: more than fits.
+		local function plays(team: { string }, full: boolean): { [string]: boolean }
 			-- As in Roblox: no image once it is full, and destroying one makes room.
 			local images: { [any]: number } = {}
 			local most, refused = 0, 0
 			local meter = Scenes.fighter(function()
-				return Scenes.fight(Scenes.BATTLE)
+				return Scenes.fight(Scenes.BATTLE, team)
 			end, function(world)
 				local assets = world.services.AssetService
 				local create = assets.CreateEditableImage
@@ -168,9 +169,18 @@ return function(t: any)
 			end)
 			t.expect(page.world.errors).toEqual({})
 			t.expect(empty).toEqual({})
-			t.expect(refused).toBe(0)
-			t.expect(shown.beam and shown.infinity and shown.nova).toBe(true) -- the Ult of limitless_frost
+			t.expect(refused > 0).toBe(full)
 			t.expect(most > 50e6).toBe(true) -- or the limit proves nothing
+			return shown
+		end
+
+		t.it("all show in a fight with 100 MB of image memory", function()
+			local shown = plays(Scenes.TEAM, false)
+			t.expect(shown.beam and shown.infinity and shown.nova).toBe(true) -- the Ult of limitless_frost
+		end)
+
+		t.it("all show when the art of the team doesn't fit", function()
+			plays({ "oath_keeper", "black_wolf", "light_hawk", "midnight_regent" }, true)
 		end)
 
 		t.it("are there while somebody holds them, and freed after the last", function()

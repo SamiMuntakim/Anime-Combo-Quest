@@ -102,6 +102,17 @@ With the 200px art, Studio's log said "Failed to create empty EditableImage ... 
 
 Shelves are now 48 MB for bodies, 32 MB for silhouettes and 8 MB for portraits. Not checked in Studio or on a phone yet.
 
+## Every effect has pictures of its own
+
+On 2026-12-26 effects were missing again: Studio's log of one session had 4,890 "Failed to create empty EditableImage" warnings. The heroes added since then share big, mostly empty effect sheets, and a move loaded every sheet it touched: 37 MB for Oath Keeper's Ult.
+
+- **The importer cuts the empty border off every frame** and gives each effect its own picture (`effect_pages`), so a move loads only what it shows. That Ult is now about 12 MB, Light Hawk's 8 (was 21), Midnight Regent's 4 (was 15). The border goes equally on opposite sides, so placing and turning didn't change.
+- **Without memory, the art of forms nobody is in goes first** (`Sprites.spare`, `Sprites.wear`). It is painted again when a unit changes, which is a short hitch.
+- **An effect that failed is tried again while it lasts** (`RETRY`). Before, one failure left it blank for the whole move.
+- **Whole bodies that only menus showed leave the shelf** before a battle loads.
+
+The heaviest team there is (Oath Keeper, Black Wolf, Light Hawk, Midnight Regent in `s10-10`) peaked at 146 MB and now at 119, or less if the device has less. 103 MB of that are bodies and silhouettes. A test plays it with 100 MB and expects no empty effect. Roblox names no limit, so check Studio's log for that warning after adding heroes.
+
 ## Decisions
 
 - **The download limit is 50 MB packed** (Sami, 2026-12-24; it was 8.2), to leave room for more 200px heroes. Unit sheets went from 6.7 to 48 and unpacked scripts from 24 to 150 to match. The game was at 7.8 MB packed that day. How long a join takes on a phone is still unmeasured.
