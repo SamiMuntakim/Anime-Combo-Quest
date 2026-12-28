@@ -407,6 +407,26 @@ skin(
 	{ 255, 214, 92 }
 )
 
+-- Blazing Fist: the flames change with the coat.
+skin(
+	"blazing_fist",
+	"blue_flame",
+	"Blue Flame Fist",
+	"A coat trimmed in blue, and fire to match.",
+	"RECOLOR",
+	{ 216, 1, 1.15 }
+)
+skin(
+	"blazing_fist",
+	"violet_flame",
+	"Violet Flame Fist",
+	"A coat trimmed in violet and burning with it. Violet glow, golden finishing hits.",
+	"EDITION",
+	{ 275, 0.95, 1.1 },
+	{ 190, 90, 255 },
+	{ 255, 214, 92 }
+)
+
 -- Units that were released since. Their skins wait in Upcoming.luau until then.
 for _, looks in Upcoming do
 	if not Units.byId[looks.unit].upcoming then

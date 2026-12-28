@@ -93,9 +93,11 @@ export type Effect = {
 	state: ComboState?, -- COMBO
 	status: StatusId?, -- STATUS
 	-- STATUS: strength of an Attack / Defense Up or Down, Regen, Mark or Freeze (the extra
-	-- damage of the hit that uses it up), if not the usual one
+	-- damage of the hit that uses it up), or the share of ATK a Burn does, if not the usual one
 	amount: number?,
 	stacks: number?, -- STATUS: how many it starts with (default 1)
+	perHit: boolean?, -- STATUS: `chance` is rolled for every hit of the move, and each success applies it
+	extends: boolean?, -- STATUS: on a target that has it already, one more turn instead of a fresh start
 	during: StatusId?, -- happens only while the caster has this status
 	onDispel: boolean?, -- happens only if this move has just dispelled a buff
 	duration: number?, -- STATUS / TAUNT / GUARD; TRANSFORM: turns spent in the other form, after this one
@@ -161,6 +163,7 @@ export type PassiveDef = {
 	-- Also chases on these states, any number of times a round, if the target has `status`
 	-- and nobody else can take the link. Never list a state the unit's own chase applies.
 	chaseVsStatus: { status: StatusId, triggers: { ComboState } }?,
+	evade: number?, -- chance to avoid an enemy move the way a Dodge does, without using one up
 	onBattleStart: { Effect }?,
 	onDodge: { Effect }?, -- avoided an enemy move
 	onKill: { Effect }?, -- one of its moves defeated an enemy (once per move)

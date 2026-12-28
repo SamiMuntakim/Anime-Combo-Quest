@@ -263,6 +263,17 @@ local list: { UnitDef } = {
 		passive = "midnight_regent_passive",
 		visualManifestId = "midnight_regent",
 	},
+	{
+		id = "blazing_fist",
+		name = "Blazing Fist",
+		rarity = "MYTHIC",
+		element = "FIRE",
+		role = "DPS",
+		grades = { hp = "B", atk = "A", def = "C", crit = "B" },
+		kit = kit("blazing_fist"),
+		passive = "blazing_fist_passive",
+		visualManifestId = "blazing_fist",
+	},
 }
 
 -- Units whose art is still being drawn. Their cards for the artist are in

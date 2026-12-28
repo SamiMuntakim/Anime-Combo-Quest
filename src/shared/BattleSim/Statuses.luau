@@ -91,6 +91,7 @@ export type ApplyOptions = {
 	maxStacks: number?,
 	stacks: number?,
 	adds: boolean?,
+	extends: boolean?,
 }
 
 -- Applies (or refreshes) a status. Returns false if it didn't land.
@@ -119,6 +120,10 @@ function Statuses.apply(state: BattleState, target: Unit, id: StatusId, opts: Ap
 		return false -- can't be stacked or extended
 	end
 
+	if existing and opts.extends then
+		duration = existing.duration + 1
+		value = math.max(value, existing.value)
+	end
 	if id == "SHIELD" and existing and opts.adds then
 		value += existing.value
 	end

@@ -547,6 +547,11 @@ local function authored(d: any, beat: any, clip: MoveClip.Clip)
 	local focus = Vector2.new(t.pos.X, ground) -- what glides are measured from
 	for _, spot in staging.blinks or {} do
 		atFrame(spot.frame, function()
+			if spot.home then
+				c.look = c.facing
+				blink(d, c, c.home, c.style.main)
+				return
+			end
 			local target = if spot.target then beat.targets[(spot.target - 1) % #beat.targets + 1] else t
 			local at = target.pos
 			ground = target.home.Y

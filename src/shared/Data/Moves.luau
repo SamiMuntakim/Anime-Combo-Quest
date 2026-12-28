@@ -1011,6 +1011,57 @@ local list: { MoveDef } = {
 		},
 	},
 
+	---------------------------------------------------------------- Blazing Fist
+	-- His Burn is weaker than the usual one, but every new one adds a turn to it.
+	{
+		id = "blazing_fist_attack",
+		name = "Cinder Tap",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 3,
+		template = "PROJECTILE_VOLLEY",
+		effects = {
+			{ op = "DAMAGE", mult = 1.05 },
+		},
+	},
+	{
+		id = "blazing_fist_skill",
+		name = "Fireflies",
+		slot = "SKILL",
+		target = "AOE_ENEMY",
+		hits = 1,
+		template = "PROJECTILE_VOLLEY",
+		effects = {
+			{ op = "DAMAGE", mult = 0.95 },
+			{ op = "STATUS", status = "BURN", amount = 0.12, extends = true },
+		},
+	},
+	{
+		id = "blazing_fist_ult",
+		name = "Afterburn",
+		slot = "ULT",
+		target = "AOE_ENEMY",
+		hits = 6,
+		template = "PROJECTILE_VOLLEY",
+		effects = {
+			{ op = "DAMAGE", mult = 2.0 },
+			{ op = "STATUS", status = "BURN", amount = 0.12, chance = 0.3, perHit = true, extends = true },
+		},
+	},
+	{
+		id = "blazing_fist_chase",
+		name = "Downpour",
+		slot = "CHASE",
+		hits = 3,
+		triggers = { "KNOCKDOWN" },
+		template = "PROJECTILE_VOLLEY",
+		effects = {
+			{ op = "DAMAGE", mult = 1.2 },
+			{ op = "STATUS", status = "BURN", amount = 0.12, chance = 0.25, perHit = true, extends = true },
+			{ op = "COMBO", state = "LOW_FLOAT" },
+		},
+	},
+
 	---------------------------------------------------------------- Tide Surgeon
 	{
 		id = "tide_surgeon_attack",

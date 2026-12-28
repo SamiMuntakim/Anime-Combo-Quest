@@ -53,6 +53,8 @@ Oath Keeper (Mythic DPS, Dark) is the 17th, with a second form in which the Veil
 
 Midnight Regent (Legendary Support, Dark) is the 18th. His rarity and stat grades are starting values; what his moves do and their numbers come from his kit card. The card also describes a Checkmate that steals from an enemy's turn bar. The game has no turn bars, so he has the card's other version: Charm, and every ally's Skill 1 turn sooner. If turn bars ever come, replace it, and never use both.
 
+Blazing Fist (Mythic DPS, Fire) is the 19th. His rarity and stat grades are starting values; what his moves do and their numbers come from his move cards. Different from the cards: his Ult does 200% in all instead of 260%, which won too often, and Fire Body lets a whole enemy move pass, not one hit of it, because hits only split a move's damage. His Burn (12% of his ATK) is weaker than the usual 30%, but every new one adds a turn, and it never weakens a stronger Burn that is already there.
+
 Element balance check (`FIRE`, `WIND`, `WATER`, `LIGHT`, `DARK`):
 - [x] Launch 12: Fire 2, Wind 2, Water 2, Light 3, Dark 3.
 - [x] With the twelve upcoming units (§3.7): Fire 5, Wind 6, Water 5, Light 5, Dark 5, and 4 Tanks, 6 Supports, 5 Healers, 11 DPS.
@@ -62,8 +64,8 @@ Element balance check (`FIRE`, `WIND`, `WATER`, `LIGHT`, `DARK`):
 | State | Who starts it | Who chases it, and what comes next |
 |---|---|---|
 | **High Float** | Gale Ronin, Yellow Flash, Limitless Frost, Shrine Tyrant, Cherry Blossom Medic, Black Wolf, Oath Keeper (with the Bride) | Yellow Flash, Crimson Crow and Oath Keeper → Knockdown · Limitless Frost, Shrine Tyrant and Black Wolf → Knockback · Tidebreaker → High Float again |
-| **Low Float** | Orange Fox Ninja, Limitless Frost, Tidebreaker, Oath Keeper | Gale Ronin and Cherry Blossom Medic → High Float · Crimson Crow and Midnight Regent → Knockdown · Black Wolf → Knockback |
-| **Knockdown** | Light Hawk, Yellow Flash, Lightning Avenger, Limitless Frost, Shrine Tyrant, Cherry Blossom Medic, Black Wolf, Midnight Regent | Iron Monk, Lightning Avenger and Shrine Tyrant → Knockback · Lotus Sage → ends it with a heal |
+| **Low Float** | Orange Fox Ninja, Limitless Frost, Tidebreaker, Oath Keeper, Blazing Fist | Gale Ronin and Cherry Blossom Medic → High Float · Crimson Crow and Midnight Regent → Knockdown · Black Wolf → Knockback |
+| **Knockdown** | Light Hawk, Yellow Flash, Lightning Avenger, Limitless Frost, Shrine Tyrant, Cherry Blossom Medic, Black Wolf, Midnight Regent | Iron Monk, Lightning Avenger and Shrine Tyrant → Knockback · Blazing Fist → Low Float · Lotus Sage → ends it with a heal |
 | **Knockback** | Gale Ronin, Lightning Avenger, Orange Fox Ninja, Tidebreaker | Venom Shade, Orange Fox Ninja, Jade Empress and Tide Surgeon → Low Float · Light Hawk → Knockdown |
 
 **The free starter chain is 9 hits:** Gale Ronin's Crosswind (4, Knockback) → Venom Shade (2, Low Float) → Gale Ronin (3, High Float). Nobody on the starter team can knock down, so Iron Monk and Lotus Sage only join in once a summoned unit does. That is on purpose: the first new unit makes the chain visibly longer.
@@ -102,6 +104,7 @@ Source of truth: `src/shared/Data/Moves.luau` and `Passives.luau`. Percentages a
 | **Tide Surgeon** | 100%; during Operating Tide also strips 1 buff and turns it into a 60% Shield for the lowest-HP ally | Removes 1 debuff from an ally, heals it 190%, and gives himself 2 stitches for 3 turns (Operating Tide) | Lifeline on the lowest-HP ally until the end of the next round, then heals all allies 150% | Knockback → 80%, Low Float | **Stitch in Time:** during Operating Tide, every chase of the team uses one stitch to heal the lowest-HP ally 120% |
 | **Oath Keeper** | 110%; with the Bride 165% | 80% to all, Low Float; with the Bride 135% to the main target and High Float | Calls the Bride for 3 turns, 300%, 60% to the others, Shield of 20% of his max HP, Defense Up (20%). Doesn't recharge faster while she is out | High Float → 45%, Knockdown | **Echo Bell:** every 3rd Attack, Skill or Ult is followed by a free Attack; every 20% of max HP lost readies his Ult 1 turn sooner, unless the Bride is out |
 | **Midnight Regent** | 70%, Attack Down for 2 turns | Charm on one enemy, Silence for the next turn on the enemies beside it; no damage | Charm on one enemy, every ally's Skill 1 turn sooner; no damage | Low Float → strips 1 buff, 50%, Knockdown | **Contingency:** once per round, when an enemy cleanses his Charm or Silence, his Ult is ready 1 turn sooner |
+| **Blazing Fist** | 105% | 95% to all, Burn (12%) on all | 200% to all, 30% Burn (12%) on each of 6 hits | Knockdown → 120%, 25% Burn (12%) on each of 3 hits, Low Float | **Fire Body:** 20% chance to let an enemy move pass right through him |
 
 ### 3.4 Duplicate Unit & Awakening Design
 - [x] Duplicates (PRD D-05): grade +1 each up to +5 for a small stat bonus, then a tradable copy (Legendary/Mythic) or Gold (Rare/Epic). See [CONTRACTS.md](../CONTRACTS.md) §2.1.

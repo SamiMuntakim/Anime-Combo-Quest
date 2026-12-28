@@ -21,6 +21,7 @@ local KINDS: { [string]: { string } } = {
 	-- Energy, fire and explosions
 	ult_blast = {
 		"flame_fist_ult",
+		"blazing_fist_ult",
 		"lightning_avenger_ult",
 		"orange_fox_ninja_ult",
 		"crimson_crow_ult",

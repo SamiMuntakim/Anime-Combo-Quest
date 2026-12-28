@@ -158,6 +158,13 @@ local list: { PassiveDef } = {
 			effects = { { op = "ULT_CHARGE", count = 1, scope = "SELF" } },
 		},
 	},
+	-- There is nobody there to hit, only fire.
+	{
+		id = "blazing_fist_passive",
+		name = "Fire Body",
+		text = "20% chance to turn to flame and let an enemy move pass right through him.",
+		evade = 0.2,
+	},
 
 	-- Units still to be drawn (Units.luau, `later`).
 

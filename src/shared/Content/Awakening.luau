@@ -68,7 +68,7 @@ EXTRA.one_boom_wizard_passive = {
 	add = { onKill = { { op = "STATUS", status = "ATTACK_UP", scope = "SELF" } } },
 }
 
-local NUMBERS = { "maxHpPct", "critRateVsComboState", "healingPct", "overhealShield" }
+local NUMBERS = { "maxHpPct", "critRateVsComboState", "healingPct", "overhealShield", "evade" }
 local TRIGGERS = { "onBattleStart", "onDodge", "onKill", "onEachKill", "onChase", "onComboBlocked", "lastStand" }
 
 local Awakening = {}

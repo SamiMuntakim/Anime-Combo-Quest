@@ -49,7 +49,7 @@ local function statusText(e: any, target: string?): string
 		return `{text}, but only vs {statusName(e.sureVs)}`
 	end
 	if e.chance and e.chance < 1 then
-		text = `{math.floor(e.chance * 100)}% {text}`
+		text = `{math.floor(e.chance * 100 + 0.5)}% {text}{if e.perHit then " per hit" else ""}`
 	end
 	if e.sureVs then
 		text ..= ` (always vs {statusName(e.sureVs)})`
@@ -62,6 +62,9 @@ local function statusText(e: any, target: string?): string
 		text ..= SCOPE_TEXT[e.scope]
 	elseif not e.scope and target == "AOE_ENEMY" and e.chance and e.chance < 1 then
 		text ..= " on each enemy"
+	end
+	if e.extends then
+		text ..= ", +1 turn if they have it"
 	end
 	return text
 end

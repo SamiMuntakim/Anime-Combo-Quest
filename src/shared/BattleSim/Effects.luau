@@ -585,9 +585,14 @@ function Effects.executeMove(
 	local inflicted: { [Types.StatusId]: boolean } = {} -- landed on enemies
 
 	-- Dodge uses itself up to avoid one whole enemy move: damage, statuses and combo state.
+	-- A passive with `evade` may do the same at any time.
 	local dodged: { [Unit]: boolean } = {}
 	for _, target in targets do
-		if target.alive and target.side ~= caster.side and target.statuses.DODGE and not ctx.isPassive then
+		if not target.alive or target.side == caster.side or ctx.isPassive then
+			continue
+		end
+		local evade = if target.passive then target.passive.evade else nil
+		if target.statuses.DODGE or (evade and Rng.chance(state.rng, evade)) then
 			target.statuses.DODGE = nil
 			dodged[target] = true
 			Log.emit(state, "MOVE_DODGED", { target = target.id, attacker = caster.id })
@@ -692,15 +697,19 @@ function Effects.executeMove(
 				elseif target.alive then
 					local chance = effect.chance or 1
 					local sure = effect.sureVs ~= nil and target.statuses[effect.sureVs] ~= nil
-					if sure or chance >= 1 or Rng.chance(state.rng, chance) then
+					for _ = 1, if effect.perHit then math.max(1, move.hits) else 1 do
+						if not (sure or chance >= 1 or Rng.chance(state.rng, chance)) then
+							continue
+						end
 						local landed = Statuses.apply(state, target, status, {
 							duration = effect.duration,
 							value = if status == "BURN"
-								then math.floor(Query.effectiveAtk(caster) * Config.BURN_ATK_MULT)
+								then math.floor(Query.effectiveAtk(caster) * (effect.amount or Config.BURN_ATK_MULT))
 								else effect.amount or 0,
 							sourceId = caster.id,
 							maxStacks = if passive then passive.poisonMaxStacks else nil,
 							stacks = effect.stacks,
+							extends = effect.extends,
 						})
 						if landed and status == "LIFELINE" then
 							Statuses.cutLifelines(state, target.side, caster.id, target) -- one at a time

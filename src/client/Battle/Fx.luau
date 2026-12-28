@@ -293,6 +293,7 @@ function Fx.attach(
 	local sheet: Sprites.Sheet = actor.sprite
 	local scale = sheet.motionScale
 	local start = actor.pos
+	local thrown = 0
 	for _, event in clip.events do
 		local anim = sheet.effects[event.effect]
 		local placement: MoveStaging.EffectPlacement = placements[event.effect] or {}
@@ -314,7 +315,8 @@ function Fx.attach(
 		local from = MoveClip.frameStart(clip, event.first)
 		local to = MoveClip.frameStart(clip, event.last + 1)
 		if event.flight then
-			self:throw(actor, clip, event, targets[1])
+			self:throw(actor, clip, event, targets[if placement.each then thrown % #targets + 1 else 1])
+			thrown += 1
 			continue
 		end
 		from += (event.delay or 0) / 1000
@@ -458,7 +460,7 @@ function Fx.throw(self: Fx, actor: any, clip: MoveClip.Clip, event: MoveClip.Eff
 	local anim = sheet.effects[event.effect]
 	local pin = event.pin :: MoveClip.Point
 	local flight = (event.flight :: number) / 1000
-	local from = MoveClip.frameStart(clip, event.first)
+	local from = MoveClip.frameStart(clip, event.first) + (event.delay or 0) / 1000
 	local label = Instance.new("ImageLabel")
 	label.Name = event.effect
 	hold(label, sheet, event.effect)

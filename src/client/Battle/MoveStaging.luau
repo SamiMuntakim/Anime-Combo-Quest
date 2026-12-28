@@ -19,6 +19,7 @@ export type EffectPlacement = {
 	fill: boolean?, -- grow with screens wider than the canvas (a panel as wide as the canvas)
 	front: boolean?, -- draw a held effect in front of the body instead of behind it
 	behind: boolean?, -- draw it behind the target (TARGETS) or behind the caster
+	each: boolean?, -- thrown effects: one after the other to every target, not all to the main one
 	air: boolean?, -- TARGETS: at the height of the target, and where it was when the effect began
 	spread: { center: Vector2, amount: number }?, -- TARGETS: scatter by where the art puts it, around `center` (in the cell)
 	hidden: boolean?, -- leave it out: borrowed art may bring one that says the wrong thing
@@ -30,6 +31,7 @@ export type Blink = {
 	frame: number,
 	target: number?, -- which target to appear at (wraps round); the main target if unset
 	center: boolean?, -- appear at the middle of all targets instead
+	home: boolean?, -- or back at its own place, facing the enemy
 	distance: number?, -- gap to the target, in canvas pixels
 	behind: boolean?, -- appear on the far side, facing back
 	height: number?, -- canvas pixels above the target
@@ -449,6 +451,53 @@ local MoveStaging: { [string]: Staging } = {
 			board = { at = "TARGETS", offset = Vector2.new(0, -12), behind = true },
 			king = { at = "TARGETS", offset = Vector2.new(0, -49) },
 			charm = { at = "AFFECTED", by = "CHARM", offset = Vector2.new(0, -94) },
+		},
+	},
+
+	-- Three rounds from the fingertips, from home.
+	blazing_fist_attack = {
+		effects = { glint = { at = "TARGETS", offset = Vector2.new(0, -52), air = true } },
+	},
+	-- Motes drift from his palm and circle every enemy; he hides under his hat and snaps his fingers.
+	-- When a hit passes through his body of fire, the flames whirl and he takes shape again.
+	blazing_fist_skill = {
+		dim = 0.4,
+		effects = {
+			firefly = {
+				at = "TARGETS",
+				offset = Vector2.new(0, -52),
+				spread = { center = Vector2.new(100, 80), amount = 1 },
+			},
+			ignition = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.4 },
+			reform = { at = "DODGE" },
+		},
+	},
+	-- Springs up beside the downed target and fires down at it with both hands.
+	blazing_fist_chase = {
+		dim = 0.3,
+		glides = {
+			{ first = 1, last = 3, distance = 112, height = 36, easing = "outQuad" },
+			{ first = 4, last = 6, distance = 120, height = 42 },
+			{ first = 7, last = 7, distance = 126, height = 0, easing = "inQuad" },
+		},
+		clear = { 2, 7 },
+		effects = { upburst = { at = "TARGETS", offset = Vector2.new(0, -20) } },
+	},
+	-- Turns to flame, rushes through the whole team, takes shape behind it and empties both hands
+	-- into their backs.
+	blazing_fist_ult = {
+		dim = 0.65,
+		glides = {
+			{ first = 5, last = 6, distance = 170, height = 28, easing = "inQuad" },
+			{ first = 7, last = 8, distance = -190, height = 36 },
+		},
+		blinks = { { frame = 9, center = true, behind = true, distance = 140 }, { frame = 14, home = true } },
+		ghosts = { { 5, 8 } },
+		effects = {
+			closeup = { at = "SCREEN", offset = Vector2.new(426, 190), scale = 1.6 },
+			flare = { each = true },
+			ignition = { at = "TARGETS", offset = Vector2.new(0, -52) },
+			supernova = { at = "TARGETS", offset = Vector2.new(0, -52), scale = 1.5 },
 		},
 	},
 
