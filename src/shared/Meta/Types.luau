@@ -199,7 +199,7 @@ export type Ctx = {
 	restricted: boolean, -- Roblox bars this player from paid random items
 	policyPending: boolean?, -- Roblox hasn't said yet, so `restricted` is only a safe guess
 	canTrade: boolean, -- Roblox lets this player trade items that Robux paid for
-	previewUnits: boolean, -- Studio only: also use units marked isFixture
+	previewUnits: boolean, -- Isolated tests may include fixtures and upcoming units
 	serverXpMult: number, -- 1, or more during a server celebration
 	findCode: (code: string) -> any, -- CodeDef? from server-private data
 	log: { LogEntry }, -- filled while an action runs

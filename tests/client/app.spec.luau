@@ -137,7 +137,7 @@ return function(t)
 			local page = Page.new({ state = "new", stubs = true })
 			t.expect(page:open("Nowhere")).toBe(false)
 			t.expect(page:open("Quests")).toBe(false) -- opens after Stage 1-1
-			t.expect(page:has("Small.Quests")).toBe(false)
+			t.expect(page:has("Small.Quests")).toBe(true)
 			local off = Page.new({
 				stubs = true,
 				edit = function(state)

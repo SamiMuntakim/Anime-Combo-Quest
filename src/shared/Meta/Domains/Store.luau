@@ -31,7 +31,7 @@ export type ShopCtx = {
 	trials: { [string]: boolean }?, -- passes active only through a free trial
 	restricted: boolean, -- as in Types.Ctx
 	policyPending: boolean?,
-	isStudio: boolean, -- products without a Roblox id can be test-bought
+	testPurchases: boolean, -- products without a Roblox id can be test-bought
 	disabled: { [string]: boolean }?, -- SKUs taken off sale by live config
 	disabledArt: { [string]: boolean }?, -- units whose art was taken down
 	celebration: { fromName: string, endsAt: number }?, -- endsAt covers the whole queue
@@ -423,7 +423,7 @@ local function available(product: ProductDef, ctx: ShopCtx): boolean
 	if
 		not open
 		or disabled[product.skuId]
-		or (product.robloxId == 0 and not ctx.isStudio)
+		or (product.robloxId == 0 and not ctx.testPurchases)
 		or (product.isPaidRandomItem and ctx.restricted)
 		or usesArtOf(product, ctx.disabledArt or {})
 	then

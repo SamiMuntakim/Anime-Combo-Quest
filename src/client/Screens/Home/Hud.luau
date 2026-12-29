@@ -2,8 +2,6 @@
 -- The buttons around the plaza. Below: say something, the three big menus and
 -- PLAY. On the left what is waiting for the player, on the right what else there is
 -- to do. PLAY opens Story and the other modes.
--- Buttons exist only for screens the player can open, so a new screen shows up
--- by itself once it is in one of the lists.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -73,7 +71,7 @@ local Hud = {}
 local function openList(list: { Destination }): { Destination }
 	local open = {}
 	for _, item in list do
-		if Screens.canOpen(if item.id == "Heroes" then Router.heroTab() else item.id) then
+		if Screens.visible(if item.id == "Heroes" then Router.heroTab() else item.id) then
 			table.insert(open, item)
 		end
 	end
@@ -177,13 +175,18 @@ local function tiles(root: Frame, scope: Kit.Scope, name: string, list: { Destin
 	local function draw()
 		panel:ClearAllChildren()
 		for i, item in openList(list) do
+			local unlocked = Screens.canOpen(item.id)
 			local column, row = (i - 1) // ROWS, (i - 1) % ROWS
 			local button = Kit.button(panel, {
 				Name = item.id,
 				Position = UDim2.fromOffset(x + column * inwards * (TILE.X + 4), y + row * (TILE.Y + 3)),
 				Size = UDim2.fromOffset(TILE.X, TILE.Y),
 				kind = "quiet",
-				ready = Ready.check(item.id),
+				enabled = unlocked,
+				onDenied = function()
+					Kit.toast(Screens.lockHint(item.id), "info")
+				end,
+				ready = unlocked and Ready.check(item.id),
 				onPress = function()
 					Router.open(item.id)
 				end,
@@ -200,7 +203,13 @@ local function tiles(root: Frame, scope: Kit.Scope, name: string, list: { Destin
 				TextXAlignment = Enum.TextXAlignment.Center,
 				fit = true,
 			})
-			if isNew(item.id) then
+			if not unlocked then
+				Kit.icon(
+					button.root,
+					"LOCK",
+					{ Size = UDim2.fromOffset(23, 23), Position = UDim2.new(1, -24, 0, 1), ZIndex = 9 }
+				)
+			elseif isNew(item.id) then
 				Kit.pill(button.root, {
 					Name = "New",
 					tone = "pink",

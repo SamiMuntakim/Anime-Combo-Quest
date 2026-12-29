@@ -23,7 +23,7 @@ export type Session = {
 	passes: { [string]: boolean }, -- skuId -> active, gifted ones included
 	trials: { [string]: boolean }, -- skuId -> active only as a free trial, so still for sale
 	previewUnits: boolean,
-	isStudio: boolean, -- products without an asset id can be test-bought
+	testPurchases: boolean, -- products without an asset id can be test-bought
 	serverXpMult: number,
 	disabledArt: { [string]: boolean }, -- unit ids whose art was taken down: show the stand-in
 	disabledProducts: { [string]: boolean }, -- SKUs taken off sale

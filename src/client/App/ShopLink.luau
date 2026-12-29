@@ -22,7 +22,7 @@ function ShopLink.ctx(): Shop.ShopCtx
 		trials = session.trials,
 		restricted = session.policy.paidRandomRestricted,
 		policyPending = not session.policy.ready,
-		isStudio = session.isStudio,
+		testPurchases = session.testPurchases,
 		disabled = session.disabledProducts,
 		disabledArt = session.disabledArt,
 		celebration = session.celebration,

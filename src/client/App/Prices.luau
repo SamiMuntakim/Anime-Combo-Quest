@@ -1,8 +1,7 @@
 --!strict
 -- What things cost this player, in Robux. Prices differ by region and with
 -- Roblox Plus, and only the player's own device can ask Roblox for theirs, so
--- the shop shows these and never the server's. In Studio, products without a
--- Roblox id cost what the server's test purchase says, and count as TEST.
+-- the shop shows these and never the server's. Only the UI preview supplies test prices.
 
 local MarketplaceService = game:GetService("MarketplaceService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -45,7 +44,7 @@ function Prices.all(): { [string]: number }
 	return out
 end
 
--- Bought with a test purchase in Studio instead of Robux.
+-- Only the isolated preview can offer unregistered products.
 function Prices.isTest(skuId: string): boolean
 	return Products.byId[skuId].robloxId == 0
 end

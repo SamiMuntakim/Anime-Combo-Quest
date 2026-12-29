@@ -1,7 +1,6 @@
 --!strict
 -- Finds screens. A screen is a module in this folder, named by its id. One that
--- doesn't exist, isn't switched on or isn't unlocked can't be opened, and the
--- hub doesn't show a button for it.
+-- doesn't exist, isn't switched on or isn't unlocked can't be opened.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -10,6 +9,7 @@ local Store = require("./App/Store")
 
 local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
 local LiveOps = require(ReplicatedStorage.Shared.Meta.LiveOps)
+local StageData = require(ReplicatedStorage.Shared.Data.Stages)
 
 export type Ctx = {
 	id: string,
@@ -124,6 +124,39 @@ local Screens = {}
 function Screens.exists(id: string): boolean
 	local module = script:FindFirstChild(id)
 	return module ~= nil and module:IsA("ModuleScript")
+end
+
+-- Keep scheduled shortcuts in place between events and seasons.
+function Screens.visible(id: string): boolean
+	if not Screens.exists(id) then
+		return false
+	end
+	if id == "Event" then
+		return Store.flag("EVENTS")
+	end
+	if id == "Season" then
+		return Store.flag("SEASON_PASS")
+	end
+	local gate = GATES[id]
+	return not gate or not gate.open or gate.open()
+end
+
+function Screens.lockHint(id: string): string
+	local gate = GATES[id]
+	if gate and gate.feature and not Ftue.unlocked(Store.profile, gate.feature) then
+		local stageId = Ftue.opensAt(gate.feature)
+		local stage = stageId and StageData.get(stageId)
+		if stage then
+			return `Win Stage {stage.chapter}-{stage.index} to open it.`
+		end
+	end
+	if id == "Event" then
+		return "No event is running right now."
+	end
+	if id == "Season" then
+		return "There is no active season right now."
+	end
+	return "Unavailable right now."
 end
 
 -- True if the player may go there now.

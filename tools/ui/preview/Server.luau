@@ -75,7 +75,7 @@ local function session(self: Server, now: number): Protocol.Session
 		passes = passes(self),
 		trials = self.state.trials or {},
 		previewUnits = false,
-		isStudio = true,
+		testPurchases = true,
 		serverXpMult = self.ctx.serverXpMult,
 		celebration = self.state.celebration,
 		disabledArt = {},
@@ -91,7 +91,7 @@ local function shopCtx(self: Server, now: number): Store.ShopCtx
 		passes = passes(self),
 		trials = self.state.trials,
 		restricted = self.ctx.restricted,
-		isStudio = true,
+		testPurchases = true,
 		disabled = self.state.disabledProducts,
 		celebration = self.state.celebration,
 	}

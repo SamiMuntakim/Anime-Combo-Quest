@@ -52,6 +52,10 @@ end
 
 function Lineup.matches(unitId: string, filter: Filter): boolean
 	local def = Units.byId[unitId]
+	-- Old Studio saves may still own preview units. Leave their saved data intact.
+	if not Store.session.previewUnits and (def.isFixture or def.upcoming) then
+		return false
+	end
 	return (not filter.element or def.element == filter.element)
 		and (not filter.rarity or def.rarity == filter.rarity)
 		and (not filter.grade or Lineup.bestGrade(unitId) == filter.grade)

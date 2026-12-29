@@ -107,7 +107,13 @@ return function(t)
 		end)
 
 		t.it("without gifts and events, nothing speaks of them", function()
-			local page = Page.new({ state = "live-2-5" })
+			local page = Page.new({
+				state = "live-2-5",
+				edit = function(state)
+					state.flags.GIFTS = false
+					state.flags.EVENTS = false
+				end,
+			})
 			page:open("Inbox")
 			t.expect(string.find(table.concat(page:texts(), "\n"), "Gifts from friends") == nil).toBe(true)
 			page:open("Team")

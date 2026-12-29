@@ -59,7 +59,6 @@ local confirming: { [Player]: { skuId: string, at: number } } = {}
 -- The gift prompt each player has open, by "buyer:product".
 local prompts: { [Player]: { [string]: Prompt } } = {}
 local placements: { [Player]: { [string]: string } } = {} -- SKU -> where its last prompt was opened
-local testPasses: { [Player]: { [string]: boolean } } = {} -- Studio
 local working: { [string]: boolean } = {} -- purchase ids being handled right now
 
 local function err(code: string): Result
@@ -278,8 +277,7 @@ local function checkPasses(player: Player)
 	for _, skuId in Products.passes do
 		local product = Products.byId[skuId]
 		if product.robloxId == 0 then
-			local owned = testPasses[player] ~= nil and testPasses[player][skuId] == true
-			found[skuId] = { active = owned, trial = false }
+			found[skuId] = { active = false, trial = false }
 			continue
 		end
 		local ok, info = attempt(function()
@@ -559,7 +557,6 @@ local function loadPrices()
 	for _, skuId in Products.order do
 		local product = Products.byId[skuId]
 		if product.robloxId == 0 then
-			prices[skuId] = if IS_STUDIO then product.basePrice else nil
 			continue
 		end
 		local ok, info = attempt(function()
@@ -588,7 +585,7 @@ local function shopContext(ctx: Types.Ctx): Store.ShopCtx
 		trials = ctx.trials,
 		restricted = ctx.restricted,
 		policyPending = ctx.policyPending,
-		isStudio = IS_STUDIO,
+		testPurchases = false,
 		disabled = LiveConfig.disabledProducts(),
 		disabledArt = LiveConfig.disabledArt(),
 		celebration = celebrationNow(),
@@ -611,24 +608,9 @@ local function checkSpending(player: Player, product: ProductDef): string?
 	return refused
 end
 
--- Studio only: products that don't exist on Roblox yet are given straight away,
--- through the same steps as a real purchase.
-local function testPurchase(player: Player, product: ProductDef)
-	if product.kind == "PASS" then
-		testPasses[player] = testPasses[player] or {}
-		testPasses[player][product.skuId] = true
-		checkPasses(player)
-	else
-		settle(player, product, `test-{HttpService:GenerateGUID(false)}`, product.basePrice)
-	end
-end
-
 local function openPrompt(player: Player, product: ProductDef): Result
 	if product.robloxId == 0 then
-		if not IS_STUDIO then
-			return err("NOT_AVAILABLE")
-		end
-		task.spawn(testPurchase, player, product)
+		return err("NOT_AVAILABLE")
 	else
 		local ok = pcall(function()
 			if product.kind == "PASS" then
@@ -684,7 +666,7 @@ local function regionsAllow(buyer: Player, friend: Player): string?
 		return MarketplaceService:GetUsersPriceLevelsAsync({ buyer.UserId, friend.UserId })
 	end)
 	if not ok or type(levels) ~= "table" then
-		return if IS_STUDIO then nil else "TRY_AGAIN"
+		return "TRY_AGAIN"
 	end
 	local byUser: { [number]: number } = {}
 	for _, entry in levels do
@@ -811,7 +793,6 @@ function CommerceService.start()
 		confirming[player] = nil
 		placements[player] = nil
 		prompts[player] = nil
-		testPasses[player] = nil
 	end)
 	game:BindToClose(saveCredits)
 

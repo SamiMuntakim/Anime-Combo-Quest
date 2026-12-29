@@ -124,7 +124,7 @@ return function(t)
 			t.expect(#page.server.state.profile.codex.fresh).toBe(0)
 		end)
 
-		t.it("has a row below the modes, but only once it is open", function()
+		t.it("keeps its row below the modes before and after unlocking", function()
 			for _, device in { "phone", "tablet", "desktop" } do
 				local page = Page.new({ state = "at-10-10", device = device })
 				page:open("Modes")
@@ -135,7 +135,7 @@ return function(t)
 			end
 			local early = Page.new({ state = "at-2-5" })
 			early:open("Modes")
-			t.expect(early:has("Modes.CODEX")).toBe(false)
+			t.expect(early:has("Modes.CODEX")).toBe(true)
 		end)
 
 		t.it("explains fights from a unit card and from a paused battle", function()

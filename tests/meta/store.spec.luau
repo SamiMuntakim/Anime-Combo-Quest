@@ -34,7 +34,7 @@ return function(t)
 			flags = Fixtures.ctx().flags,
 			passes = {},
 			restricted = false,
-			isStudio = true,
+			testPurchases = true,
 		}
 		for key, value in overrides or {} do
 			ctx[key] = value
@@ -482,7 +482,7 @@ return function(t)
 			t.expect(err(p, shop({ flags = { SHOP_CORE = true } }), "PASS_VIP")).toBe("NOT_AVAILABLE")
 			t.expect(err(p, shop({ flags = { SHOP_CORE = true } }), "PASS_COMBO_SOUND")).toBe(nil)
 			if Products.byId.PASS_VIP.robloxId == 0 then
-				t.expect(err(p, shop({ isStudio = false }), "PASS_VIP")).toBe("NOT_AVAILABLE")
+				t.expect(err(p, shop({ testPurchases = false }), "PASS_VIP")).toBe("NOT_AVAILABLE")
 			end
 			t.expect(err(p, shop({ passes = { PASS_VIP = true } }), "PASS_VIP")).toBe("ALREADY_OWNED")
 			t.expect(err(p, shop(), `GIFT_{EDITION}`)).toBe("GIFT_NEEDS_FRIEND")
@@ -609,9 +609,9 @@ return function(t)
 			t.expect(seen).toEqual({ "BUNDLE_STARTER", "PASS_COMBO_SOUND", "PRODUCT_XP_5" })
 		end)
 
-		t.it("hides products that don't exist on Roblox outside Studio", function()
+		t.it("hides unregistered products outside preview tests", function()
 			local p = setup()
-			for _, section in Store.shelf(p, shop({ isStudio = false }), listPrices()) do
+			for _, section in Store.shelf(p, shop({ testPurchases = false }), listPrices()) do
 				for _, card in section.cards do
 					t.expect(Products.byId[card.skuId].robloxId ~= 0).toBe(true)
 				end

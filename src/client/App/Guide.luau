@@ -57,11 +57,18 @@ local function point(target: GuiObject, skipSpot: Vector2?)
 		Position = UDim2.fromScale(0.5, 0.5),
 	})
 
-	local beside = at.Y < 400
+	-- In the Play grid, pointing from the side covers the next mode. Use
+	-- Story's illustration instead, leaving its name and progress readable.
+	local insideStory = target.Name == "STORY" and Router.current() == "Modes"
+	local beside = not insideStory and at.Y < 400
 	local left = at.X > 320 -- the tip is on the left of the button
 	local onLeft = beside and not left -- its arrow is on the left
-	local tipAt = if beside
-		then Vector2.new(if left then at.X - TIP.X - 20 else at.X + size.X + 20, at.Y + size.Y / 2 - TIP.Y / 2)
+	local tipAt = if insideStory
+		then at + Vector2.new((size.X - TIP.X) / 2, 28)
+		elseif beside then Vector2.new(
+			if left then at.X - TIP.X - 20 else at.X + size.X + 20,
+			at.Y + size.Y / 2 - TIP.Y / 2
+		)
 		else Vector2.new(at.X, at.Y - TIP.Y - 20)
 	local skipAt = if skipSpot
 		then skipSpot

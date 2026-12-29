@@ -212,12 +212,25 @@ function Bag.open(options: Options)
 					end
 				end,
 			})
+		elseif not canUpgrade then
+			Kit.button(detail, {
+				Name = "Upgrade",
+				Position = UDim2.fromOffset(0, y + 8),
+				Size = UDim2.new(1, 0, 0, 56),
+				enabled = false,
+				icon = "LOCK",
+				text = "UPGRADE",
+				note = "Win Stage 1-8",
+				onDenied = function()
+					Kit.toast("Win Stage 1-8 to upgrade gear.", "info")
+				end,
+			})
 		else
-			Kit.body(detail, if canUpgrade then "Fully upgraded!" else "Win Stage 1-8 to upgrade gear.", {
+			Kit.body(detail, "Fully upgraded!", {
 				Name = "UpgradeNote",
 				Position = UDim2.fromOffset(0, y + 8),
 				Size = UDim2.new(1, 0, 0, 40),
-				TextColor3 = if canUpgrade then Theme.GOOD else Theme.MUTED,
+				TextColor3 = Theme.GOOD,
 				TextYAlignment = Enum.TextYAlignment.Top,
 			})
 		end

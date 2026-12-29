@@ -3,6 +3,7 @@
 -- all modes, the list of worlds, the end of a chapter, and filters.
 
 local BattleHost = require("../lib/BattleHost")
+local Events = require("../../src/shared/Data/Events")
 local Ftue = require("../../src/shared/Meta/Domains/Ftue")
 local Page = require("../../tools/ui/preview/Page")
 local StageData = require("../../src/shared/Data/Stages")
@@ -58,6 +59,33 @@ end
 
 return function(t)
 	t.describe("Finding the way", function()
+		t.it("explains locked shortcuts and hero tabs before the first win", function()
+			local page = Page.new({ state = "new", edit = before("s1-01") })
+			local function hint(stage: string)
+				page:step(0.4)
+				local labels = table.concat(page:texts(), " ")
+				assert(string.find(labels, "Win Stage " .. stage, 1, true), labels)
+			end
+			for _, id in { "Small.Quests", "Modes.Event", "Modes.Season", "Modes.Pets", "Modes.Raid", "Modes.Auction" } do
+				t.expect(page:has(id)).toBe(true)
+			end
+			page:click("Modes.Pets")
+			hint("2-8")
+			t.expect(screen(page)).toBe("Home")
+			page:open("Units")
+			page:step(0.5)
+			page:click("awaken")
+			hint("1-8")
+			page:click("Bag")
+			hint("1-6")
+			page:open("Modes")
+			page:step(0.5)
+			page:click("Modes.CODEX")
+			hint("3-1")
+			t.expect(screen(page)).toBe("Modes")
+			clean(page)
+		end)
+
 		t.it("guides new players through Play and Story before Waves unlocks", function()
 			local page = Page.new({
 				state = "new",
@@ -74,7 +102,7 @@ return function(t)
 			page:step(0.5)
 			t.expect(screen(page)).toBe("Stages")
 			t.expect(page:has("Detail.Fight")).toBe(true)
-			t.expect(page:has("Place.Hard")).toBe(false)
+			t.expect(page:has("Place.Hard")).toBe(true)
 			clean(page)
 		end)
 
@@ -95,18 +123,40 @@ return function(t)
 			clean(page)
 		end)
 
-		t.it("one button on the hub leads to every mode, with only the next one still locked", function()
+		t.it("keeps the Story guide inside its card and clear of locked modes", function()
+			local page = Page.new({ state = "at-1-1" })
+			page:click("Main.Play")
+			local story = page:find("Modes.STORY")
+			local tip = page:find("Guide.Tip")
+			t.expect(tip.AbsolutePosition.X + tip.AbsoluteSize.X <= story.AbsolutePosition.X + story.AbsoluteSize.X)
+				.toBe(true)
+			t.expect(tip.AbsolutePosition.Y + tip.AbsoluteSize.Y <= page:find("STORY.ModeName").AbsolutePosition.Y)
+				.toBe(true)
+			clean(page)
+		end)
+
+		t.it("shows every later mode locked from the start, including a live event", function()
+			local page = Page.new({ state = "at-1-1", now = Events.list[1].startsAt + 60 })
+			page:click("Main.Play")
+			for _, id in { "EVENTS", "WAVES", "TRIALS", "HERO_STORIES", "ARENA", "RAIDS", "MARGINS" } do
+				local stage = StageData.get(Ftue.opensAt(id) :: string) :: StageData.StageDef
+				t.expect(page:find(id .. ".Status").Text).toBe(`Opens after {stage.chapter}-{stage.index} {stage.name}`)
+			end
+			page:click("MARGINS")
+			t.expect(screen(page)).toBe("Modes")
+			clean(page)
+		end)
+
+		t.it("shows locked cards alongside playable modes", function()
 			local page = Page.new({ state = "at-2-5" })
 			page:click("Main.Play")
 			page:step(0.6)
 			t.expect(screen(page)).toBe("Modes")
 			t.expect(page:has("HARD_MODE")).toBe(false)
-			for _, id in { "STORY", "WAVES", "TRIALS", "HERO_STORIES" } do
+			for _, id in { "STORY", "WAVES", "TRIALS", "HERO_STORIES", "ARENA", "RAIDS", "MARGINS" } do
 				t.expect(page:has(id)).toBe(true)
 			end
 			t.expect(page:has("Opens after 2-6 The Medic Tent")).toBe(true)
-			t.expect(page:has("ARENA")).toBe(false)
-			t.expect(page:has("RAIDS")).toBe(true) -- the goal everyone may see, locked
 			page:click("HERO_STORIES") -- says when, goes nowhere
 			page:step(0.3)
 			t.expect(screen(page)).toBe("Modes")
@@ -121,7 +171,13 @@ return function(t)
 		end)
 
 		t.it("shows a switched-off mode to nobody, not even as the next one", function()
-			local page = Page.new({ state = "live-10-10" })
+			local page = Page.new({
+				state = "live-10-10",
+				edit = function(state)
+					state.flags.ARENA = false
+					state.flags.EVENTS = false
+				end,
+			})
 			page:open("Modes")
 			t.expect(page:has("RAIDS")).toBe(true)
 			for _, id in { "ARENA", "EVENTS" } do

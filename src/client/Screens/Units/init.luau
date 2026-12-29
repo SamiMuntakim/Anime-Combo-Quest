@@ -318,16 +318,13 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		local current = if owned or params.tab == "kit" then params.tab else "get"
 		local list = {}
 		for _, tab: any in if owned then OWNED else MISSING do
-			-- What opens much later stays out of the way.
-			local p = Store.profile
-			local near = not tab.feature or Ftue.unlocked(p, tab.feature) or Ftue.teased(p, tab.feature)
-			if near or tab.id == current then
-				table.insert(list, {
-					id = tab.id,
-					text = tab.text,
-					ready = tab.id == "awaken" and canAwaken(chosen),
-				})
-			end
+			local locked = tab.feature and not Ftue.unlocked(Store.profile, tab.feature)
+			table.insert(list, {
+				icon = if locked then "LOCK" else nil,
+				id = tab.id,
+				text = tab.text,
+				ready = tab.id == "awaken" and canAwaken(chosen),
+			})
 		end
 		Kit.tabs(tabRow, {
 			tabs = list,
@@ -355,23 +352,26 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		Position = UDim2.fromOffset(0, 414),
 		Size = UDim2.fromOffset(364, 54),
 	})
-	local function drawBag(): boolean
+	local function drawBag()
 		bagRow:ClearAllChildren()
-		if not Ftue.unlocked(Store.profile, "GEAR") then
-			return false
-		end
+		local unlocked = Ftue.unlocked(Store.profile, "GEAR")
 		Kit.button(bagRow, {
 			Name = "Bag",
 			Size = UDim2.fromScale(1, 1),
 			kind = "secondary",
-			icon = "WEAPON",
-			text = `GEAR BAG {Ledger.gearCount(Store.profile)}/{Ledger.gearCapacity(Store.ctx())}`,
+			enabled = unlocked,
+			onDenied = function()
+				Kit.toast("Win Stage 1-6 to open the gear bag.", "info")
+			end,
+			icon = if unlocked then "WEAPON" else "LOCK",
+			text = if not unlocked
+				then "GEAR BAG  •  WIN STAGE 1-6"
+				else `GEAR BAG {Ledger.gearCount(Store.profile)}/{Ledger.gearCapacity(Store.ctx())}`,
 			textSize = Theme.SMALL,
 			onPress = function()
 				Bag.open({})
 			end,
 		})
-		return true
 	end
 
 	local function choose(unitId: string)
@@ -424,7 +424,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 	end)
 	grid = Kit.grid(left, {
 		Position = UDim2.fromOffset(0, 50),
-		Size = UDim2.new(1, 0, 1, if drawBag() then -108 else -50),
+		Size = UDim2.new(1, 0, 1, -108),
 		cell = Kit.UNIT_SIZE,
 		gap = 6,
 		columns = 3,
@@ -457,7 +457,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 
 	local first = units()
 	local wanted = params.unitId
-	chosen = if wanted and Units.byId[wanted]
+	chosen = if wanted and Banners.obtainable(wanted, Store.session.previewUnits)
 		then wanted
 		else first[1] or Lineup.owned({}, "POWER")[1] or missing({})[1]
 	params.unitId = chosen

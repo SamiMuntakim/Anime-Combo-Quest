@@ -30,7 +30,7 @@ Banners.FEATURED_SHARE = 0.5
 Banners.FEATURED_SECONDS = 4 * Calendar.WEEK
 Banners.FEATURED_EPOCH = Calendar.utc(2027, 1, 4) -- a Monday
 
--- Units a player can get. `previewUnits` (Studio only) adds the engine-test unit.
+-- Units a player can get. `previewUnits` adds fixtures and upcoming units for isolated tests.
 function Banners.pool(previewUnits: boolean): { string }
 	return if previewUnits then Units.order else Units.roster
 end

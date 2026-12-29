@@ -303,17 +303,24 @@ local function header(parent: Frame, chapter: StageData.Chapter, onChoose: (stag
 			end,
 		})
 	end
-	if not Store.flag("HARD_MODE") or not (Ftue.unlocked(p, "HARD_MODE") or Ftue.teased(p, "HARD_MODE")) then
+	if not Store.flag("HARD_MODE") then
 		return
 	end
 	local news = Unlocks.news()
 	for i, mode in { StageData.chapters, StageData.hard } do
 		local there = mode[chapter.id]
+		local locked = there.hard and not Ftue.unlocked(p, "HARD_MODE")
 		local on = there.hard == chapter.hard
 		Kit.button(parent, {
 			Name = if there.hard then "Hard" else "Normal",
 			Position = UDim2.fromOffset(262 + (i - 1) * 94, 102),
 			Size = UDim2.fromOffset(90, 44),
+			enabled = not locked,
+			icon = if locked then "LOCK" else nil,
+			iconSize = 18,
+			onDenied = function()
+				Kit.toast("Win Stage 2-4 to unlock Hard Mode.", "info")
+			end,
 			text = if there.hard then "HARD" else "NORMAL",
 			textSize = Theme.SMALL,
 			tone = if not on then "quiet" elseif there.hard then "red" else "violet",

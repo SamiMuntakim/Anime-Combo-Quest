@@ -17,8 +17,10 @@ local Arena = require(ReplicatedStorage.Shared.Meta.Domains.Arena)
 local Codex = require(ReplicatedStorage.Shared.Meta.Domains.Codex)
 local CodexData = require(ReplicatedStorage.Shared.Data.Codex)
 local Events = require(ReplicatedStorage.Shared.Meta.Domains.Events)
+local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
 local HeroStories = require(ReplicatedStorage.Shared.Meta.Domains.HeroStories)
 local HeroStoryData = require(ReplicatedStorage.Shared.Data.HeroStories)
+local LiveOps = require(ReplicatedStorage.Shared.Meta.LiveOps)
 local Margins = require(ReplicatedStorage.Shared.Meta.Domains.Margins)
 local Raid = require(ReplicatedStorage.Shared.Meta.Domains.Raid)
 local Raids = require(ReplicatedStorage.Shared.Data.Raids)
@@ -172,18 +174,28 @@ end
 -- A book isn't a mode, so it gets a slim row and no card.
 local function codex(parent: Frame, y: number, width: number)
 	local item = Unlocks.get("CODEX")
+	local opens = Unlocks.opensAt("CODEX")
 	local button = Kit.button(parent, {
 		Name = "CODEX",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, y),
 		Size = UDim2.fromOffset(math.min(width, 456), STRIP),
-		text = `CODEX  {Codex.found(Store.profile)} OF {CodexData.total} PAGES`,
-		icon = item.icon,
+		enabled = not opens,
+		onDenied = function()
+			Kit.toast(Screens.lockHint("Codex"), "info")
+		end,
+		text = if opens
+			then `CODEX  •  WIN STAGE {opens.chapter}-{opens.index}`
+			else `CODEX  {Codex.found(Store.profile)} OF {CodexData.total} PAGES`,
+		icon = if opens then "LOCK" else item.icon,
 		kind = "secondary",
 		onPress = function()
 			Unlocks.open(item)
 		end,
 	})
+	if opens then
+		return
+	end
 	local news = Unlocks.news()
 	if news and news.id == item.id then
 		Kit.pill(button.root, {
@@ -203,23 +215,23 @@ local function build(ctx: Screens.Ctx): Screens.Built
 	local function draw()
 		root:ClearAllChildren()
 		local shown: { { item: Unlocks.Item, opens: StageData.StageDef? } } = { { item = story() } }
-		for _, id in ORDER do
-			if Unlocks.isOpen(id) then
-				table.insert(shown, { item = Unlocks.get(id) })
-			end
-		end
-		-- Only the next one, so there is one thing to look forward to, and the raids: the big
-		-- goal to train for.
-		local waiting = false
+		-- Keep each mode in the same place when it unlocks. Disabled modes and
+		-- events outside their schedule have no card.
 		for _, id in ORDER do
 			local opens = Unlocks.opensAt(id)
-			if opens and (not waiting or id == "RAIDS") then
+			if
+				id == "EVENTS"
+				and not Ftue.unlocked(Store.profile, id)
+				and LiveOps.event(Store.now(), Store.session.flags)
+			then
+				opens = StageData.get(Ftue.opensAt(id) :: string)
+			end
+			if opens or Unlocks.isOpen(id) then
 				table.insert(shown, { item = Unlocks.get(id), opens = opens })
-				waiting = true
 			end
 		end
 		local rows = math.ceil(#shown / COLUMNS)
-		local book = Unlocks.isOpen("CODEX")
+		local book = Unlocks.isOpen("CODEX") or Unlocks.opensAt("CODEX") ~= nil
 		local height = rows * (CARD.Y + GAP) - GAP + (if book then GAP + STRIP else 0)
 		local top = math.max(6, (ctx.size.Y - height) / 2 - 6)
 		for i, it in shown do
@@ -232,7 +244,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				math.floor(top) + row * (CARD.Y + GAP)
 			)
 			if it.item.id == "STORY" then
-				Kit.anchor("Home.Stages", tile)
+				Kit.anchor("Home.Stages", tile, Vector2.new(400, 12))
 				Kit.focus(tile)
 			end
 		end

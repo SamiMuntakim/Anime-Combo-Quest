@@ -91,7 +91,7 @@ return function(t)
 			t.expect(first.full).toBe(true)
 			t.expect(first.sections.wallet.GOLD).toBe(0)
 			t.expect(first.sections.schemaVersion).toBe(Profile.SCHEMA_VERSION)
-			t.expect(first.session.isStudio).toBe(false)
+			t.expect(first.session.testPurchases).toBe(false)
 			t.expect(first.session.policy.paidRandomRestricted).toBe(true)
 
 			t.expect(server.request(player, "Loadout.setSetting", setMusic(0.2)).ok).toBe(true)
@@ -194,11 +194,34 @@ return function(t)
 			t.expect(savedData(cloud, 1).settings.music).toBe(0.6)
 		end)
 
+		t.it("shares all gameplay defaults and the released roster across server types", function()
+			local defaults = nil
+			for _, studio in { false, true } do
+				local server = start(FakeServer.cloud(), { studio = studio })
+				local player = enter(server, 1)
+				server.request(player, "Session.hello")
+				local session = player.messages[1].session
+				for _, enabled in session.flags do
+					t.expect(enabled).toBe(true)
+				end
+				t.expect(session.flags.PETS).toBe(true)
+				t.expect(session.previewUnits).toBe(false)
+				t.expect(server.sessions.ctx(player).previewUnits).toBe(false)
+				t.expect(session.testPurchases).toBe(false)
+				if defaults then
+					t.expect(session.flags).toEqual(defaults)
+				end
+				defaults = session.flags
+				server.close()
+			end
+		end)
+
 		t.it("plays in Studio without DataStore access, and keeps Studio saves apart", function()
 			local offline = start(FakeServer.cloud(), { studio = true, apiAccess = false })
 			local player = enter(offline, 1)
 			offline.request(player, "Session.hello")
-			t.expect(player.messages[1].session.isStudio).toBe(true)
+			t.expect(player.messages[1].session.testPurchases).toBe(false)
+			t.expect(player.messages[1].session.previewUnits).toBe(false)
 			offline.request(player, "Loadout.setSetting", setMusic(0.4))
 			offline.leave(player)
 			t.expect(offline.sessions.get(enter(offline, 1)).profile.settings.music).toBe(0.4)
@@ -564,7 +587,7 @@ return function(t)
 	end)
 
 	t.describe("Boot", function()
-		t.it("starts every real service and sells a test product in Studio", function()
+		t.it("starts every real service and rejects an unregistered product in Studio", function()
 			local cloud = FakeServer.cloud()
 			local server = start(cloud, { studio = true, modules = {} })
 			local player = enter(server, 1)
@@ -573,11 +596,7 @@ return function(t)
 				return player.messages[#player.messages].session.policy.ready
 			end)
 			local bought = server.request(player, "Shop.prompt", { skuId = "PRODUCT_XP_5", placement = "shop" })
-			t.expect(bought.err).toBe(nil)
-			server.waitFor("the helper to be saved", function()
-				local data = savedData(cloud, 1, "StudioProfiles")
-				return data.commerce and #data.commerce.xpHelper == 1
-			end)
+			t.expect(bought.err).toBe("NOT_AVAILABLE")
 			t.expect(#server.warnings).toBe(0)
 			server.close()
 		end)

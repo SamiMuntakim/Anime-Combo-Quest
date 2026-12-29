@@ -24,8 +24,8 @@ export type UnitDef = {
 	kit: { ATTACK: string, SKILL: string, ULT: string, CHASE: string },
 	passive: string,
 	form: FormDef?,
-	isFixture: boolean?, -- test unit: only in Studio, never shown to players
-	-- Finished in the game but not drawn yet. Players never see it anywhere; Studio previews
+	isFixture: boolean?, -- test unit: only in test fixtures, never shown to players
+	-- Finished in the game but not drawn yet. Players never see it anywhere; tests preview
 	-- it in borrowed art. To release it, replace this line with `joined = <the next number>`.
 	upcoming: boolean?,
 	-- For a unit in borrowed enemy art, which counts as Rare: what it will be with its own.

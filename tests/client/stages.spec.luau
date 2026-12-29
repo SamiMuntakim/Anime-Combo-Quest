@@ -51,10 +51,12 @@ return function(t)
 	end
 
 	t.describe("Stages", function()
-		t.it("PLAY then FIGHT starts the next useful stage", function()
+		t.it("PLAY then STORY then FIGHT starts the next useful stage", function()
 			for _, case in { { 0, "s1-01" }, { 4, "s1-05" }, { 10, "s2-01" } } do
 				local page, host = BattleHost.page({ state = "midgame", edit = player(case[1] :: number) })
-				page:click("Play")
+				page:click("Main.Play")
+				page:step(0.5)
+				page:click("Modes.STORY")
 				page:step(1)
 				page:click("Fight")
 				page:step(1)
@@ -95,10 +97,10 @@ return function(t)
 			t.expect(#host.tickets).toBe(0)
 		end)
 
-		t.it("Hard Mode shows up in chapter 2, with stars and chests of its own", function()
+		t.it("Hard Mode unlocks in chapter 2, with stars and chests of its own", function()
 			local page = BattleHost.page({ state = "midgame", edit = player(5) })
 			page:open("Stages")
-			t.expect(page:has("Hard")).toBe(false)
+			t.expect(page:has("Hard")).toBe(true)
 			local host
 			page, host = BattleHost.page({ state = "midgame", edit = player(14) })
 			page:open("Stages", { stageId = "s1-01" })

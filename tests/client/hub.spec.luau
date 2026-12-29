@@ -182,7 +182,7 @@ return function(t)
 				})
 			end
 			local new, all = hub("new"), hub("everything")
-			t.expect(new:has("Modes.Pets")).toBe(false)
+			t.expect(new:has("Modes.Pets")).toBe(true)
 			t.expect(all:has("Modes.Pets")).toBe(true)
 			local canOpen = all:module("Screens").canOpen
 			t.expect(all:has("Modes.Modes")).toBe(false)
