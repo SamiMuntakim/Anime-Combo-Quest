@@ -63,6 +63,8 @@ local STATUS: { [string]: StatusInfo } = {
 	COUNTERATTACK = { label = "Counterattack", color = Color3.fromRGB(255, 170, 80), buff = true, order = 9 },
 	ATTACK_UP = { label = "Attack Up", color = Color3.fromRGB(120, 235, 130), buff = true, order = 10 },
 	DEFENSE_UP = { label = "Defense Up", color = Color3.fromRGB(120, 235, 130), buff = true, order = 11 },
+	SPEED_UP = { label = "Speed Up", color = Color3.fromRGB(120, 235, 130), buff = true, order = 11.5 },
+	SPEED_DOWN = { label = "Slow", color = Color3.fromRGB(255, 110, 100), buff = false, order = 6.2 },
 	REGEN = { label = "Regen", color = Color3.fromRGB(255, 150, 190), buff = true, order = 12 },
 	TAUNT = { label = "Taunt", color = Color3.fromRGB(255, 120, 110), buff = true, order = 13 },
 	GUARD = { label = "Guard", color = Color3.fromRGB(255, 220, 100), buff = true, order = 14 },
@@ -257,6 +259,8 @@ Theme.HP_MID = rgb(240, 180, 60)
 Theme.HP_LOW = rgb(255, 80, 70)
 Theme.SHIELD = rgb(86, 182, 255)
 Theme.EMPTY = rgb(58, 20, 40)
+Theme.TURN = rgb(240, 180, 70) -- turn bars, and a full one
+Theme.TURN_FULL = rgb(255, 246, 170)
 Theme.PANEL = rgb(47, 39, 88)
 Theme.PANEL_LOW = rgb(37, 30, 72)
 Theme.EDGE = rgb(138, 98, 216)

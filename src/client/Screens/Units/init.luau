@@ -37,7 +37,7 @@ local Upgrades = require(ReplicatedStorage.Shared.Meta.Upgrades)
 local Theme = Kit.Theme
 
 local STAND = Vector2.new(214, 412)
-local GRADES = { { "hp", "HP" }, { "atk", "ATK" }, { "def", "DEF" }, { "crit", "CRIT" } }
+local GRADES = { { "hp", "HP" }, { "atk", "ATK" }, { "def", "DEF" }, { "crit", "CRIT" }, { "spd", "SPD" } }
 local OWNED = {
 	{ id = "level", text = "LEVEL", feature = "LEVELING" },
 	{ id = "awaken", text = "AWAKEN", feature = "AWAKEN" },
@@ -239,19 +239,19 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			})
 		end
 		for i, stat in GRADES do
-			local x = 12 + (i - 1) % 2 * 98
-			local y = 332 + (i - 1) // 2 * 27
+			local x = 10 + (i - 1) % 3 * 67
+			local y = 332 + (i - 1) // 3 * 27
 			Kit.heading(card, stat[2], {
 				Position = UDim2.fromOffset(x, y),
-				Size = UDim2.fromOffset(50, 28),
+				Size = UDim2.fromOffset(36, 28),
 				TextSize = Theme.SMALL,
 				TextColor3 = Theme.MUTED,
 				TextXAlignment = Enum.TextXAlignment.Left,
 			})
 			Kit.grade(card, (def.grades :: any)[stat[1]], {
 				Name = "Grade_" .. stat[1],
-				Position = UDim2.fromOffset(x + 54, y),
-				Size = UDim2.fromOffset(28, 28),
+				Position = UDim2.fromOffset(x + 36, y + 1),
+				Size = UDim2.fromOffset(26, 26),
 			})
 		end
 		Kit.heading(

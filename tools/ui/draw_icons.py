@@ -243,6 +243,8 @@ wwwwwrwwwww
 ...rrrrr
 ....rrr
 .....r""",
+    "SPEED_UP": "....gg...|.....gg..|ww.w..gg.|ggggggggg|ggggggggg|ww.w..gg.|.....gg..|....gg...|.........",
+    "SPEED_DOWN": "wwwwwwwww|.wrrrrrw.|.wwrrrww.|..wwrww..|...wrw...|..ww.ww..|.ww.r.ww.|.wrrrrrw.|wwwwwwwww",
     "HIGH_FLOAT": """
 ......Y
 .....YwY
@@ -499,6 +501,30 @@ wbBBBwwBBBbw
 ........roYor
 .........ror
 ..........r""",
+    "SPEED_UP": """
+......ggg
+.......glg
+ww.www..glg
+.........glg
+gggggggggglwg
+glllllllllwwwg
+gggggggggglwg
+.........glg
+ww.www..glg
+.......glg
+......ggg""",
+    "SPEED_DOWN": """
+wwwwwwwww
+.WrrrrrW
+.WyyyyyW
+.WryyyrW
+..WryrW
+...WyW
+..WryrW
+.Wr.y.rW
+.W..y..W
+.WyyyyyW
+wwwwwwwww""",
     "SWORD": """
 .........www
 ........wwbW

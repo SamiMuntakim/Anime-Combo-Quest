@@ -97,6 +97,7 @@ function ProfileModule.new(now: number): Profile
 			skipSummonReveal = false,
 			refuseGifts = false,
 			storyScenes = true,
+			teamCutscene = true,
 		},
 		ftue = { step = "PROLOGUE", skipped = false, seen = {} },
 	}

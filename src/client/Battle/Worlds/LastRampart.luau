@@ -38,7 +38,7 @@ return {
 		["s6-05"] = "A chain of 2 chases costs Doorstep his next turn.",
 		["s6-06"] = "Sleep ends at the first hit. Cleanse works, too.",
 		["s6-07"] = "Peeka goes after whoever ends your chains. Make it a tough one!",
-		["s6-08"] = "Everyone chases twice a round here. Four walls, long chains!",
+		["s6-08"] = "Everyone chases twice in one chain here. Four walls, long chains!",
 		["s6-09"] = "The big foot only hits the front rows. Heal before round 2, 4 and 6.",
 		["s6-10"] = "Hitting his friends hurts Holdfast, too. He gets up once: keep a chain.",
 	},

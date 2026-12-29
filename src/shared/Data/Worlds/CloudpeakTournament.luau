@@ -247,7 +247,7 @@ local moves: { Types.MoveDef } = {
 		slot = "CHASE",
 		hits = 2,
 		triggers = { "KNOCKBACK" },
-		effects = { { op = "DAMAGE", mult = 0.55 } },
+		effects = { { op = "DAMAGE", mult = 0.33 } },
 	},
 
 	-- Master Zenith: three warm-ups, three blasts, each truly bigger than the last.

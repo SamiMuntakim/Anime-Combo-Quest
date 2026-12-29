@@ -20,7 +20,7 @@ local story: Types.Draft = {
 			team = { "iron_monk", "yellow_flash", "crimson_crow", "lotus_sage" },
 			enemies = { "redwake_brute", "redwake_deckhand", "redwake_corsair" },
 			hp = 1.69,
-			atk = 1.437,
+			atk = 1.3,
 			before = {
 				{
 					who = "redwake_deckhand",
@@ -47,7 +47,7 @@ local story: Types.Draft = {
 			team = { "iron_monk", "shrine_tyrant", "venom_shade", "lotus_sage" },
 			enemies = { "redwake_marksman", "redwake_brute", "redwake_marksman", "redwake_guard" },
 			hp = 1.14,
-			atk = 1.636,
+			atk = 1.825,
 			field = {
 				id = "tale_soup",
 				name = "Hot Soup",
@@ -102,8 +102,8 @@ local story: Types.Draft = {
 				"duskveil_thorn",
 				"duskveil_medic",
 			},
-			hp = 0.7,
-			atk = 2.265,
+			hp = 0.84,
+			atk = 1.825,
 			before = {
 				{ who = "duskveil_boulder", text = "I promised that nobody gets through this gate." },
 				{ who = "iron_monk", text = "I promised to bring this letter through this gate." },

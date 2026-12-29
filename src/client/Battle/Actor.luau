@@ -94,6 +94,9 @@ export type Actor = typeof(setmetatable(
 		shadow: Frame,
 		overlay: Frame,
 		bar: HealthBar.HealthBar,
+		turnFill: Frame, -- of the thin turn bar under it
+		turnShare: number,
+		turnMotion: Clock.Anim?,
 		chips: Frame,
 		chipsHeight: number,
 		close: boolean, -- it stands in front of the one it hits
@@ -112,7 +115,8 @@ export type Actor = typeof(setmetatable(
 
 local WIDTH, HEIGHT = 64, 104
 local BAR_WIDTH = 118 -- element icon and health bar; units in a row stand 128 apart
-local BAR_HEIGHT = 32
+local BAR_HEIGHT = 34
+local TURN_SECONDS = 0.25 -- a turn bar takes to fill up to where it is
 local CHIPS_PER_ROW = 3
 
 function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info, home: Vector2): Actor
@@ -195,7 +199,7 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 	})
 	outlined(arm)
 
-	-- Overhead, from the bottom up: health bar with the element, status chips.
+	-- Overhead, from the bottom up: turn bar, health bar with the element, status chips.
 	local overlay = Theme.frame(overlays, {
 		Name = info.id .. "_Overlay",
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -206,6 +210,23 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		Name = "Hp",
 		Position = UDim2.fromOffset(26, 6),
 		Size = UDim2.fromOffset(BAR_WIDTH - 26, 22),
+	})
+	-- Shares its upper edge with the health bar.
+	local turnBar = Theme.frame(overlay, {
+		Name = "TurnBar",
+		Position = UDim2.fromOffset(26, 26),
+		Size = UDim2.fromOffset(BAR_WIDTH - 26, 8),
+		BackgroundColor3 = Theme.OUTLINE,
+	})
+	local turnInside = Theme.frame(turnBar, {
+		Position = UDim2.fromOffset(2, 2),
+		Size = UDim2.new(1, -4, 1, -4),
+		BackgroundColor3 = Theme.EMPTY,
+	})
+	local turnFill = Theme.frame(turnInside, {
+		Name = "Fill",
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = Theme.TURN,
 	})
 	Icons.glyph(overlay, info.element, { Name = "Element", Size = Icons.GLYPH, ZIndex = 5 })
 	local chips = Theme.frame(overlay, {
@@ -318,6 +339,9 @@ function Actor.new(clock: Clock.Clock, world: Frame, overlays: Frame, info: Info
 		shadow = shadow,
 		overlay = overlay,
 		bar = bar,
+		turnFill = turnFill,
+		turnShare = 0,
+		turnMotion = nil :: Clock.Anim?,
 		chips = chips,
 		chipsHeight = 0,
 		close = false,
@@ -758,6 +782,27 @@ function Actor.setShield(self: Actor, value: number)
 	self.bar:set(self.hp, value, self.maxHp)
 end
 
+-- How full the turn bar is, 0 to 1. A turn that was taken empties it at once.
+function Actor.setTurn(self: Actor, share: number)
+	local from = self.turnShare
+	self.turnShare = share
+	if self.turnMotion then
+		self.turnMotion.cancelled = true
+		self.turnMotion = nil
+	end
+	local function show(value: number)
+		self.turnFill.Size = UDim2.new(0, math.floor(value * (BAR_WIDTH - 30) / 2 + 0.5) * 2, 1, 0)
+		self.turnFill.BackgroundColor3 = if value >= 1 then Theme.TURN_FULL else Theme.TURN
+	end
+	if share <= from then
+		show(share)
+		return
+	end
+	self.turnMotion = self.clock:animate(TURN_SECONDS, "linear", function(a)
+		show(from + (share - from) * a)
+	end)
+end
+
 function Actor.drawStatuses(self: Actor)
 	self.statusVersion += 1
 	self.chipsHeight = StatusChips.draw(self.chips, self.statuses, CHIPS_PER_ROW, true)
@@ -857,6 +902,7 @@ function Actor.revive(self: Actor, hp: number)
 	self:setPose("IDLE")
 	self:teleport(self.home)
 	self:setShield(0)
+	self:setTurn(0)
 	self:setHp(hp)
 	self:showTrick()
 	self:refreshOverlay()

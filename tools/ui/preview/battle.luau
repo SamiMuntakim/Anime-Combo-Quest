@@ -300,7 +300,8 @@ local function photograph(battle: Battle, device: string)
 			end
 			first = ms / 1000 + 0.18
 		end
-		return watch(self, `move:{beat.moveId}`, first, first + 0.4, function()
+		local moment = if beat.kind == "TEAM_FINISH" then "event:TEAM_FINISH" else `move:{beat.moveId}`
+		return watch(self, moment, first, first + 0.4, function()
 			return playBeat(self, beat)
 		end)
 	end

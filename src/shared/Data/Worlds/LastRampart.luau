@@ -58,8 +58,8 @@ local mobs: { Crew.MobDef } = {
 	giant("breaker", "Doorstep", "Elite Giant Visitor", "WATER", 4200, 420, 80, { "SKILL" }, {
 		id = "rampart_breaker_passive",
 		name = "Wobbly Knees",
-		text = "Two chases in a chain cost him a turn. No hit takes over 8% of his HP. Poison-proof.",
-		onChained = { chases = 2, effects = { { op = "STATUS", status = "STUN", scope = "SELF" } } },
+		text = "Three chases in a chain cost him a turn. No hit takes over 8% of his HP. Poison-proof.",
+		onChained = { chases = 3, effects = { { op = "STATUS", status = "STUN", scope = "SELF" } } },
 		damageCap = 0.08,
 		immuneStatuses = { "POISON" },
 		phases = {

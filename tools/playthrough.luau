@@ -102,8 +102,7 @@ end
 local function leaks()
 	for _, button in
 		{
-			"Main.Team",
-			"Main.Units",
+			"Main.Heroes",
 			"Main.Summon",
 			"Main.Shop",
 			"Main.Play",
@@ -114,7 +113,6 @@ local function leaks()
 			"Small.Settings",
 			"Modes.Event",
 			"Modes.Season",
-			"Modes.Modes",
 			"Modes.Pets",
 			"Modes.Auction",
 			"Player.OpenProfile",

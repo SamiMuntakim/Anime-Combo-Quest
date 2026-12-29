@@ -124,6 +124,7 @@ export type Settings = {
 	skipSummonReveal: boolean,
 	refuseGifts: boolean,
 	storyScenes: boolean,
+	teamCutscene: boolean,
 }
 
 export type Profile = {

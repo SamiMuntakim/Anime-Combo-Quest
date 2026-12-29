@@ -1,6 +1,7 @@
 --!strict
 local BattleSim = require("../../src/shared/BattleSim")
 local Fixtures = require("../lib/Fixtures")
+local Query = require("../../src/shared/BattleSim/Query")
 
 local F = Fixtures
 
@@ -125,6 +126,103 @@ return function(t)
 			t.expect(err).toBe("ILLEGAL_TARGET")
 			t.expect(awaiting and awaiting.unitId).toBe("A1")
 			t.expect(state.phase).toBe("AWAIT_ACTION")
+		end)
+	end)
+
+	-- A battle in which everybody waits for orders, stopped at A1's turn.
+	local function waiting(teamA: any, teamB: any, options: any?): any
+		local all = table.clone(options or {})
+		all.manual = { A = true, B = true }
+		return BattleSim.new(teamA, teamB, 1, all)
+	end
+
+	local function mover(effect: any, spd: number?): any
+		return F.unit({ stats = { spd = spd }, kit = { ATTACK = F.move("ATTACK", { hits = 0, effects = { effect } }) } })
+	end
+
+	local function near(a: number, b: number): boolean
+		return math.abs(a - b) < 1e-6
+	end
+
+	t.describe("Turn bars", function()
+		t.it("a unit of speed 200 acts twice as often as one of 100", function()
+			local state = BattleSim.new({ F.unit({ stats = { spd = 200 } }) }, F.dummies(1), 1, { maxRounds = 20 })
+			local turns = { A1 = 0, B1 = 0 }
+			while state.phase ~= "ENDED" do
+				for _, e in F.ofType(BattleSim.step(state), "TURN_START") do
+					turns[e.unit] += 1
+				end
+			end
+			t.expect(math.abs(turns.A1 - 2 * turns.B1) <= 2).toBe(true)
+		end)
+
+		t.it("without the head start everybody begins at zero, and the faster side opens", function()
+			local slow, fast = F.unit(), F.unit({ stats = { spd = 120 } })
+			local state = BattleSim.new({ slow, slow }, { slow, fast }, 1, { headStart = false })
+			for _, unit in state.units do
+				t.expect(unit.bar).toBe(0)
+			end
+			t.expect(string.sub(turnOrder(runRound(state)), 1, 2)).toBe("B2")
+		end)
+
+		t.it("the list of who comes next is what then happens", function()
+			local state = BattleSim.new(
+				{ F.unit({ stats = { spd = 130 } }), F.unit() },
+				{ F.unit({ stats = { spd = 80 } }), F.unit({ stats = { spd = 110 } }) },
+				1
+			)
+			local seen: { string } = {}
+			local promised: { string }? = nil
+			while #seen < 9 do
+				for _, e in BattleSim.step(state) :: { any } do
+					if e.type == "TURN_START" then
+						promised = promised or e.order
+						table.insert(seen, e.unit)
+					elseif e.type == "ROUND_START" and promised then
+						table.insert(seen, "ROUND")
+					end
+				end
+			end
+			t.expect(table.concat(seen, ",", 1, 9)).toBe(table.concat(promised :: any, ","))
+		end)
+
+		t.it("a push empties an enemy's bar, a boost fills an ally's, and bosses resist half", function()
+			for _, resist in { 0, 0.5 } do
+				local push = mover({ op = "BAR", amount = -0.2, scope = "TARGETS" })
+				local state = waiting({ push }, F.dummies(1))
+				state.units.B1.barResist = resist
+				F.stepUntilAwaiting(state, "A1")
+				state.units.B1.bar = 0.6
+				local events = BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+				t.expect(near(F.ofType(events, "BAR_CHANGED")[1].bar, 0.6 - 0.2 * (1 - resist))).toBe(true)
+			end
+			local state = waiting({ mover({ op = "BAR", amount = 0.3, scope = "ALLIES" }), F.unit() }, F.dummies(1))
+			F.stepUntilAwaiting(state, "A1")
+			state.units.A2.bar = 0.9
+			for _, e in F.ofType(BattleSim.step(state, { slot = "ATTACK", targetId = "B1" }), "BAR_CHANGED") do
+				t.expect(near(e.bar, if e.target == "A2" then 1 else 0.3)).toBe(true)
+			end
+		end)
+
+		t.it("a steal never takes more than the bar holds", function()
+			local state = waiting({ mover({ op = "BAR_STEAL", amount = 0.5 }), F.unit() }, F.dummies(1))
+			F.stepUntilAwaiting(state, "A1")
+			state.units.B1.bar, state.units.A2.bar = 0.2, 0.1
+			local bars = {}
+			for _, e in F.ofType(BattleSim.step(state, { slot = "ATTACK", targetId = "B1" }), "BAR_CHANGED") do
+				bars[e.target] = math.round(e.bar * 100)
+			end
+			t.expect(bars).toEqual({ B1 = 0, A2 = 30 })
+		end)
+
+		t.it("Speed Up and Slow change how fast a bar fills by a fifth", function()
+			local state = waiting(F.dummies(1), F.dummies(1))
+			local a1 = state.units.A1
+			local base = Query.effectiveSpd(a1)
+			for status, share in { SPEED_UP = 1.2, SPEED_DOWN = 0.8 } do
+				a1.statuses = { [status] = { id = status, duration = 2, stacks = 1, value = 0 } }
+				t.expect(near(Query.effectiveSpd(a1), base * share)).toBe(true)
+			end
 		end)
 	end)
 end

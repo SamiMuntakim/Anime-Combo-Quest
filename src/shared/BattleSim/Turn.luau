@@ -1,6 +1,7 @@
 --!strict
 -- Battle setup and the one-turn state machine (implementation-plan.md §3.2).
 --
+-- Whoever fills its turn bar first is next (Bars).
 -- TURN_START(unit)
 --   1. Burn / Poison / Regen ticks           (may kill)
 --   2. cooldowns −1
@@ -11,7 +12,8 @@
 --   5. manual side → wait for TurnInput (phase AWAIT_ACTION); else AI picks
 -- ACTION
 --   6. ACTION_CAST, run effects
---   7. a combo state landed on the primary target → chase chain
+--   7. a combo state landed on the primary target → chase chain, and a finishing hit if
+--      enough heroes were in it
 --   8. the combo is over → the primary target's combo state clears (back to neutral)
 --      a passive with `echo` adds a free Attack after every Nth action
 --   9. Counterattacks (once per defender per enemy turn, never combo states)
@@ -20,6 +22,7 @@
 -- TURN_END → a unit in another form counts that turn off, and changes back after the last → win check
 
 local AI = require("./AI")
+local Bars = require("./Bars")
 local Boons = require("./Boons")
 local Chains = require("./Chains")
 local Config = require("./Config")
@@ -99,8 +102,10 @@ local function makeUnit(
 		items = snapshot.items,
 		poisonHp = snapshot.poisonHp,
 		comboState = nil,
-		chasedThisRound = false,
+		chased = false,
 		chases = 0,
+		bar = 0,
+		barResist = snapshot.barResist,
 		phase = 0,
 		turnsActed = 0,
 	}
@@ -159,7 +164,7 @@ function Turn.new(
 		round = 0,
 		turnCount = 0,
 		turnOrder = {},
-		cursor = 0,
+		clock = 0,
 		activeId = nil,
 		phase = "TURN_START",
 		rng = Rng.new(seed),
@@ -175,8 +180,10 @@ function Turn.new(
 			local unit = makeUnit(snapshot, side, slot, pets[side], field, Boons.of(state, side))
 			state.units[unit.id] = unit
 			state.sides[side][slot] = unit.id
+			unit.bar = Bars.start(state, slot)
 		end
 	end
+	state.turnOrder = Bars.order(state)
 
 	local roster = {}
 	for _, side in { "A", "B" } :: { Side } do
@@ -214,7 +221,7 @@ function Turn.new(
 	end
 	local shield = opts.secondSideShield or 0
 	if shield > 0 then
-		for _, id in state.sides[Query.other(state.opener)] do
+		for _, id in state.sides[Bars.laterSide(state)] do
 			local unit = state.units[id]
 			Statuses.apply(state, unit, "SHIELD", { value = math.floor(unit.maxHp * shield) })
 		end
@@ -242,56 +249,36 @@ end
 -- Turn order
 ---------------------------------------------------------------------------
 
--- Opener slot 1 → other slot 1 → opener slot 2 → ... → slot 4.
-local function buildOrder(state: BattleState): { string }
-	local order = {}
-	local first, second = state.opener, Query.other(state.opener)
-	for slot = 1, 4 do
-		for _, side in { first, second } do
-			local id = state.sides[side][slot]
-			if id then
-				table.insert(order, id)
-			end
+-- Counts a new round and runs what comes with it. Returns false if that ends the battle.
+local function startRound(state: BattleState): boolean
+	if state.round >= (state.options.maxRounds or Config.MAX_ROUNDS) then
+		endBattle(state, nil, "ROUND_LIMIT")
+		return false
+	end
+	state.round += 1
+	Log.emit(state, "ROUND_START", { round = state.round })
+	Statuses.startRound(state)
+	Field.startRound(state)
+	for _, side in { state.opener, Query.other(state.opener) } do
+		local pet = (state.options.pets or {} :: any)[side]
+		if pet and pet.start.round == state.round and #Query.living(state, side) > 0 then
+			Pets.act(state, side, pet)
 		end
 	end
-	return order
+	for _, side in { state.opener, Query.other(state.opener) } do
+		Triggers.run(state, side, "ROUND", nil, nil, { n = state.round })
+	end
+	Reactions.settle(state)
+	return not checkEnd(state)
 end
 
 local function nextActor(state: BattleState): Unit?
-	local maxRounds = state.options.maxRounds or Config.MAX_ROUNDS
 	while true do
-		state.cursor += 1
-		if state.cursor > #state.turnOrder then
-			if state.round >= maxRounds then
-				endBattle(state, nil, "ROUND_LIMIT")
-				return nil
-			end
-			state.round += 1
-			state.turnOrder = buildOrder(state)
-			state.cursor = 1
-			for _, unit in state.units do
-				unit.chasedThisRound, unit.chases = false, 0
-			end
-			Log.emit(state, "ROUND_START", { round = state.round, order = table.clone(state.turnOrder) })
-			Statuses.startRound(state)
-			Field.startRound(state)
-			for _, side in { state.opener, Query.other(state.opener) } do
-				local pet = (state.options.pets or {} :: any)[side]
-				if pet and pet.start.round == state.round and #Query.living(state, side) > 0 then
-					Pets.act(state, side, pet)
-				end
-			end
-			for _, side in { state.opener, Query.other(state.opener) } do
-				Triggers.run(state, side, "ROUND", nil, nil, { n = state.round })
-			end
-			Reactions.settle(state)
-			if checkEnd(state) then
-				return nil
-			end
-		end
-		local unit = state.units[state.turnOrder[state.cursor]]
-		if unit.alive then
+		local unit = Bars.advance(state)
+		if unit then
 			return unit
+		elseif not startRound(state) then
+			return nil
 		end
 	end
 end
@@ -304,7 +291,13 @@ end
 local function startTurn(state: BattleState, unit: Unit): boolean
 	state.activeId = unit.id
 	state.turnCount += 1
-	Log.emit(state, "TURN_START", { unit = unit.id, round = state.round })
+	Log.emit(state, "TURN_START", {
+		unit = unit.id,
+		round = state.round,
+		clock = state.clock,
+		bars = Bars.all(state),
+		order = Bars.upcoming(state),
+	})
 
 	for _, tick in Statuses.startOfTurnTicks(unit) do
 		if tick.isHeal then
@@ -358,7 +351,7 @@ local function endTurn(state: BattleState, unit: Unit)
 	if state.phase ~= "ENDED" then
 		Effects.countDownForm(state, unit)
 	end
-	Log.emit(state, "TURN_END", { unit = unit.id })
+	Log.emit(state, "TURN_END", { unit = unit.id, bar = unit.bar })
 	if state.phase ~= "ENDED" then
 		state.phase = "TURN_START"
 	end
@@ -479,6 +472,7 @@ local function performAction(state: BattleState, unit: Unit, input: Types.TurnIn
 			return checkEnd(state)
 		end)
 		target = on[#on]
+		Chains.finish(state, unit, target, last, ctx)
 		if chases > 0 then
 			Log.emit(state, "CHAIN_END", { target = target.id, chases = chases, comboCount = ctx.combo })
 		end

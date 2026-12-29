@@ -144,7 +144,7 @@ boon(
 	"Me First",
 	"INK",
 	"CHAIN",
-	"The hero in place 1 may chase {3} more every round, and all chases hit {2}% harder.",
+	"The hero in place 1 may chase {3} more in every chain, and all chases hit {2}% harder.",
 	{ { 1, 12, "once" }, { 2, 20, "twice" } },
 	function(a, b)
 		return { rule = { chases = { slot = 1, more = a }, hits = { { slot = "CHASE", bonus = b / 100 } } } }
@@ -155,7 +155,7 @@ boon(
 	"Everybody Again",
 	"GOLD",
 	"CHAIN",
-	"Everyone may chase twice a round, and chases hit {1}% harder.",
+	"Everyone may chase twice in one chain, and chases hit {1}% harder.",
 	{ { 5 }, { 20 } },
 	function(a)
 		return { rule = { chases = { more = 1 }, hits = { { slot = "CHASE", bonus = a / 100 } } } }

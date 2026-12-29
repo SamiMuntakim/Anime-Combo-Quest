@@ -88,6 +88,7 @@ local function steady(unit: BattleSim.UnitSnapshot): BattleSim.UnitSnapshot
 	end
 	unit.stats = table.clone(unit.stats)
 	unit.stats.critRate = -1 -- below every bonus there is
+	unit.stats.spd = nil -- everybody is as fast, so the order of the turns is plain to see
 	return unit
 end
 
@@ -241,6 +242,8 @@ local function read(judge: Judge, e: Event)
 		if goal.without == "CHASE" then
 			judge.status = "MISSED"
 		end
+	elseif e.type == "TEAM_FINISH" and chain and isOurs(e.unit) then
+		chain.hits = e.comboCount
 	elseif e.type == "COMBO_STATE_APPLIED" and chain and not isOurs(e.target) then
 		chain.states[e.state] = true
 	elseif e.type == "HIT_LANDED" and not isOurs(e.target) then

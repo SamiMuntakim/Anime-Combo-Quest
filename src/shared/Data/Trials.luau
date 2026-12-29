@@ -174,7 +174,7 @@ local FIRST_LINKS: { Draft } = {
 		team = { "lightning_avenger", "iron_monk", "shrine_tyrant" },
 		enemies = { dummy("redwake_guard") },
 		rounds = 1,
-		goal = { text = "Land an 11-hit chain", combo = 11 },
+		goal = { text = "Land a 15-hit chain", combo = 15 },
 		hints = {
 			"Shrine Tyrant can chase after his own Skill, and nobody has more hits.",
 			"Put Shrine Tyrant left of the other two, so nobody takes his link.",
@@ -212,8 +212,8 @@ local MIND_THE_ORDER: { Draft } = {
 		rounds = 1,
 		goal = { text = "Land a 16-hit chain", combo = 16 },
 		hints = {
-			"Tidebreaker opens loudly, but too few friends can follow. Who else can start?",
-			"Put Gale Ronin first. The other three can stand anywhere.",
+			"Yellow Flash jumps in at almost anything, and that can end the chain early.",
+			"Put Gale Ronin left of Yellow Flash. The other two can stand anywhere.",
 		},
 	},
 	{
@@ -231,13 +231,13 @@ local MIND_THE_ORDER: { Draft } = {
 	{
 		name = "Full Circle",
 		pick = "ORDER",
-		team = { "tidebreaker", "limitless_frost", "gale_ronin", "yellow_flash" },
+		team = { "crimson_crow", "tidebreaker", "orange_fox_ninja", "cherry_blossom_medic" },
 		enemies = { dummy("duskveil_twin") },
 		rounds = 1,
 		goal = { text = "Show all 4 combo states in one chain", states = 4 },
 		hints = {
-			"Three of them want the same High Float. The one furthest left gets it.",
-			"Yellow Flash left of Limitless Frost, Frost left of Tidebreaker. Gale Ronin fits anywhere.",
+			"The Crow jumps at both kinds of Float. Whoever stands left of it gets them first.",
+			"The Fox first, then the Medic, Tidebreaker and the Crow.",
 		},
 	},
 	{
@@ -261,7 +261,10 @@ local MIND_THE_ORDER: { Draft } = {
 		name = "Crack and Finish",
 		pick = "ORDER",
 		team = { "lotus_sage", "gale_ronin", "shrine_tyrant", "venom_shade" },
-		enemies = { { id = "redwake_corsair", hp = 0.8, atk = 0.5 }, { id = "redwake_marksman", hp = 0.8, atk = 0.5 } },
+		enemies = {
+			{ id = "redwake_corsair", hp = 0.75, atk = 0.5 },
+			{ id = "redwake_marksman", hp = 0.75, atk = 0.5 },
+		},
 		shield = 0.2,
 		rounds = 1,
 		goal = { text = "Break a Shield and beat that enemy in the same chain", shatter = true },
@@ -285,13 +288,13 @@ local MIND_THE_ORDER: { Draft } = {
 	{
 		name = "Count to Twenty-Four",
 		pick = "ORDER",
-		team = { "limitless_frost", "orange_fox_ninja", "gale_ronin", "shrine_tyrant" },
+		team = { "orange_fox_ninja", "crimson_crow", "lightning_avenger", "shrine_tyrant" },
 		enemies = { dummy("redwake_guard") },
 		rounds = 1,
 		goal = { text = "Land a 24-hit chain", combo = 24 },
 		hints = {
-			"The Fox alone brings 8 hits. And Shrine Tyrant's chase is 8 more, if nobody takes it.",
-			"The Fox first, and Shrine Tyrant left of Limitless Frost.",
+			"Shrine Tyrant's chase brings the most hits, and nobody should take it from him.",
+			"Shrine Tyrant, then Lightning Avenger, then the Fox. The Crow fits anywhere.",
 		},
 	},
 	{
@@ -316,13 +319,13 @@ local PICK_YOUR_MOMENT: { Draft } = {
 	{
 		name = "Not Yet!",
 		pick = "MOVES",
-		team = { "yellow_flash", "orange_fox_ninja", "tidebreaker" },
+		team = { "yellow_flash", "gale_ronin", "cherry_blossom_medic" },
 		enemies = { dummy("redwake_brute") },
 		rounds = 1,
-		goal = { text = "Land a 10-hit chain", combo = 10 },
+		goal = { text = "Land an 8-hit chain", combo = 8 },
 		hints = {
 			"Yellow Flash can chase a target he has marked, off almost any launch.",
-			"Yellow Flash: Attack, not Skill. Then the Fox uses his Skill.",
+			"Yellow Flash: Attack, not Skill. Then Gale Ronin uses his Skill.",
 		},
 	},
 	{
@@ -331,7 +334,7 @@ local PICK_YOUR_MOMENT: { Draft } = {
 		team = { "yellow_flash", "lightning_avenger", "crimson_crow" },
 		enemies = { dummy("redwake_guard") },
 		rounds = 1,
-		goal = { text = "Land a 14-hit chain", combo = 14 },
+		goal = { text = "Land a 12-hit chain", combo = 12 },
 		hints = {
 			"A marked target gets chased by Yellow Flash again and again.",
 			"Mark with Yellow Flash's Attack, then Lightning Avenger's Skill.",
@@ -383,7 +386,7 @@ local PICK_YOUR_MOMENT: { Draft } = {
 		goal = { text = "Win in 2 rounds without an Ult", win = true, without = "ULT" },
 		hints = {
 			"One big hit is nice. A launch that brings two friends along is nicer.",
-			"Infinity Barrage on Bramble, both other Skills on Salve. Azure Collapse ends it in round 2.",
+			"Infinity Barrage and the Fox's Skill on Bramble. After that, everyone Attacks Salve.",
 		},
 	},
 	{
@@ -404,9 +407,9 @@ local PICK_YOUR_MOMENT: { Draft } = {
 		team = { "yellow_flash", "lightning_avenger", "iron_monk" },
 		enemies = { dummy("redwake_captain") },
 		rounds = 1,
-		goal = { text = "Chase 5 times in one chain", links = 5 },
+		goal = { text = "Chase 4 times in one chain", links = 4 },
 		hints = {
-			"Three heroes, five chases: one of them has to come back twice.",
+			"Three heroes, four chases: one of them has to come back.",
 			"Mark with Yellow Flash's Attack, then let Lightning Avenger's Skill start it.",
 		},
 	},
@@ -420,13 +423,13 @@ local TRICKY_COMPANY: { Draft } = {
 	{
 		name = "Only Crows",
 		pick = "BOTH",
-		team = { "gale_ronin", "yellow_flash", "orange_fox_ninja" },
+		team = { "yellow_flash", "gale_ronin", "orange_fox_ninja" },
 		enemies = { { id = "crimson_crow", hp = 6, atk = 0.2 } },
 		rounds = 1,
-		goal = { text = "Land a 16-hit chain on Crimson Crow", combo = 16 },
+		goal = { text = "Land a 15-hit chain on Crimson Crow", combo = 15 },
 		hints = {
 			"The first hit only finds feathers. Don't waste your best move on it.",
-			"Yellow Flash and the Fox both Attack. Then Gale Ronin opens with Crosswind.",
+			"Gale Ronin first, then Yellow Flash, and both Attack. The Fox starts the chain with his Skill.",
 		},
 	},
 	{
@@ -445,13 +448,13 @@ local TRICKY_COMPANY: { Draft } = {
 	{
 		name = "The One Who Won't Fly",
 		pick = "BOTH",
-		team = { "tidebreaker", "yellow_flash", "lightning_avenger" },
+		team = { "tidebreaker", "lightning_avenger", "orange_fox_ninja" },
 		enemies = { { id = "limitless_frost", hp = 5, atk = 0.3 }, { id = "redwake_guard", hp = 5, atk = 0.3 } },
 		rounds = 1,
 		goal = { text = "Get all 3 units into one chain", members = 3 },
 		hints = {
 			"Limitless Frost can't be launched. The one next to him can.",
-			"Yellow Flash first, Tidebreaker second. Both Attack Dredge.",
+			"Tidebreaker Attacks Dredge instead of using his Skill. That launch suits the other two.",
 		},
 	},
 	{
@@ -471,7 +474,7 @@ local TRICKY_COMPANY: { Draft } = {
 		name = "Bandage Trouble",
 		pick = "MOVES",
 		team = { "lightning_avenger", "venom_shade", "gale_ronin" },
-		enemies = { { id = "duskveil_boulder", hp = 0.78 }, { id = "duskveil_medic", hp = 1.3 } },
+		enemies = { { id = "duskveil_boulder", hp = 0.82 }, { id = "duskveil_medic", hp = 1.37 } },
 		rounds = 2,
 		goal = { text = "Win in 2 rounds", win = true },
 		hints = {
@@ -525,13 +528,13 @@ local MASTER_LINKS: { Draft } = {
 	{
 		name = "One in Twenty-Four",
 		pick = "ORDER",
-		team = { "gale_ronin", "limitless_frost", "orange_fox_ninja", "yellow_flash" },
+		team = { "lightning_avenger", "orange_fox_ninja", "shrine_tyrant", "tide_surgeon" },
 		enemies = { dummy("redwake_brute") },
 		rounds = 1,
-		goal = { text = "Land a 21-hit chain", combo = 21 },
+		goal = { text = "Land a 20-hit chain", combo = 20 },
 		hints = {
-			"Everyone wants a turn, and only one line-up gives it to them. The Fox's Skill starts the long one.",
-			"From left to right: Yellow Flash, Limitless Frost, the Fox, Gale Ronin.",
+			"Everyone wants a turn, and only one line-up gives it to them. The biggest chase needs room to land.",
+			"From left to right: Shrine Tyrant, Lightning Avenger, the Fox, Tide Surgeon.",
 		},
 	},
 	{
@@ -540,7 +543,7 @@ local MASTER_LINKS: { Draft } = {
 		team = { "lightning_avenger", "yellow_flash", "shrine_tyrant" },
 		enemies = { dummy("redwake_captain") },
 		rounds = 1,
-		goal = { text = "Land a 28-hit chain", combo = 28 },
+		goal = { text = "Land a 24-hit chain", combo = 24 },
 		hints = {
 			"The first one marks. The second one starts. The third one waits, even if it hurts.",
 			"Yellow Flash first with his Attack. Then Lightning Avenger's Skill.",
@@ -552,10 +555,10 @@ local MASTER_LINKS: { Draft } = {
 		team = { "lightning_avenger", "shrine_tyrant", "iron_monk", "yellow_flash" },
 		enemies = { dummy("duskveil_umbra") },
 		rounds = 1,
-		goal = { text = "Land a 34-hit chain", combo = 34 },
+		goal = { text = "Land a 32-hit chain", combo = 32 },
 		hints = {
 			"The Skill that starts it all comes last. Everyone else keeps quiet until then.",
-			"Yellow Flash, Shrine Tyrant, then Lightning Avenger. Attack, Attack, Skill.",
+			"Shrine Tyrant, Iron Monk, Yellow Flash, Lightning Avenger. Three Attacks, then the Skill.",
 		},
 	},
 	{
@@ -604,7 +607,7 @@ local MASTER_LINKS: { Draft } = {
 		name = "Two Captains",
 		pick = "BOTH",
 		team = { "black_wolf", "lotus_sage", "yellow_flash" },
-		enemies = { { id = "redwake_headsman", hp = 0.65 }, { id = "redwake_captain", hp = 0.65 } },
+		enemies = { { id = "redwake_headsman", hp = 0.72 }, { id = "redwake_captain", hp = 0.72 } },
 		rounds = 3,
 		goal = { text = "Win and lose nobody", win = true, safe = true },
 		hints = {
@@ -618,7 +621,7 @@ local MASTER_LINKS: { Draft } = {
 		team = { "lightning_avenger", "orange_fox_ninja", "shrine_tyrant", "yellow_flash" },
 		enemies = { { id = "duskveil_umbra", hp = 0.75, atk = 0.6 } },
 		rounds = 1,
-		goal = { text = "Win in one round with a 30-hit chain", win = true, combo = 30 },
+		goal = { text = "Win in one round with a 34-hit chain", win = true, combo = 34 },
 		hints = {
 			"You know all of this already: mark, wait, and let the best starter start.",
 			"Yellow Flash, Lightning Avenger, the Fox, Shrine Tyrant. Attack, Attack, then two Skills.",

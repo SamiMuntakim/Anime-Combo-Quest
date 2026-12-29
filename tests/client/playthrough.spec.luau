@@ -72,7 +72,7 @@ return function(t)
 
 		t.it("a public server shows nothing that is switched off, whatever is tapped", function()
 			local bot = resume("live-5-5", false)
-			for _, start in { "", "Modes.Modes", "Main.Team", "Small.Settings", "Small.Inbox" } do
+			for _, start in { "", "Main.Play", "Main.Heroes", "Small.Settings", "Small.Inbox" } do
 				bot:crawl(function()
 					bot:home()
 					if start ~= "" then
@@ -85,7 +85,7 @@ return function(t)
 
 		t.it("screens opened again and again leave nothing behind", function()
 			local bot = resume("at-5-5", true)
-			for _, button in { "Main.Units", "Main.Play", "Modes.Modes", "Small.Quests" } do
+			for _, button in { "Main.Heroes", "Main.Play", "Small.Quests" } do
 				bot:revisit(button, 5)
 			end
 			clean(t, bot)

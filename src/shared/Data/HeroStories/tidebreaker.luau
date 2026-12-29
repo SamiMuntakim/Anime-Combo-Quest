@@ -15,8 +15,8 @@ local story: Types.Draft = {
 			place = "HARBOR",
 			team = { "tidebreaker", "yellow_flash", "gale_ronin", "venom_shade" },
 			enemies = { "redwake_guard", "redwake_deckhand", "redwake_marksman" },
-			hp = 3.77,
-			atk = 1.08,
+			hp = 2.639,
+			atk = 1.409,
 			before = {
 				{ who = "tidebreaker", text = "Boat nineteen! Nobody touch her. Not even me!" },
 				{ who = "yellow_flash", text = "You're holding a hammer." },
@@ -79,8 +79,8 @@ local story: Types.Draft = {
 				},
 				"redwake_corsair",
 			},
-			hp = 1.3,
-			atk = 1.52,
+			hp = 0.91,
+			atk = 1.863,
 			field = {
 				id = "tale_wave",
 				name = "High Tide",

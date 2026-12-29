@@ -1,6 +1,6 @@
 --!strict
--- Midnight Regent: Charm for one enemy with Silence for its neighbors, an Ult that brings the
--- team's Skills closer, and an Ult that comes sooner when somebody cleanses his work.
+-- Midnight Regent: Charm for one enemy with Silence for its neighbors, an Ult that steals a
+-- turn bar, and an Ult that comes sooner when somebody cleanses his work.
 
 local BattleSim = require("../../src/shared/BattleSim")
 local F = require("../lib/Fixtures")
@@ -66,16 +66,17 @@ return function(t)
 			t.expect(units.B1.statuses.SILENCE).toBe(nil)
 		end)
 
-		t.it("Checkmate Charms one enemy and takes a turn off every ally's Skill", function()
+		t.it("Checkmate takes half a turn bar and gives it to the ally who acts soonest", function()
 			local state = start({ regent(), F.unit() }, F.dummies(2))
 			state.units.A1.cooldowns.ULT = 0
-			state.units.A1.cooldowns.SKILL = 3
-			state.units.A2.cooldowns.SKILL = 2
-			act(state, "ULT", "B1")
-			t.expect(state.units.B1.statuses.CHARM ~= nil).toBe(true)
-			t.expect(state.units.B2.statuses.CHARM).toBe(nil)
-			t.expect(state.units.A1.cooldowns.SKILL).toBe(2)
-			t.expect(state.units.A2.cooldowns.SKILL).toBe(1)
+			state.units.B1.bar, state.units.A2.bar = 0.9, 0.3
+			local events = act(state, "ULT", "B1")
+			local bars = {}
+			for _, e in F.ofType(events :: any, "BAR_CHANGED") do
+				bars[e.target] = math.round(e.bar * 100)
+			end
+			t.expect(bars).toEqual({ B1 = 40, A2 = 80 })
+			t.expect(state.units.B1.statuses.CHARM).toBe(nil)
 		end)
 
 		t.it("Contingency: one enemy cleanse a round readies his Ult 1 turn sooner", function()

@@ -81,7 +81,7 @@ Built, not yet run in Studio: `Data/Pets.luau` (the pets), `Meta/Domains/Pets.lu
 | Umbrella Frog | Epic | HP +3%, healing +4% | **Rain Check:** cleanse 1 and a team shield, 3% of HP | +6.0 |
 | Moon Rabbit | Legendary | HP +4%, healing +6% | **Midnight Snack:** team shield, 5% of HP | +7.3 |
 | Ink Octopus | Legendary | ATK +3%, CRIT +3% | **Ink Splash:** Defense Down 15% on the front row, 1 turn | +6.8 |
-| Candle Fox | Legendary | ATK +4%, CRIT +2% | **Spooky Lights:** 40% Mark on every enemy, 2 turns | +6.6 |
+| Candle Fox | Legendary | ATK +4%, CRIT +2% | **Spooky Lights:** 30% Mark on every enemy, 2 turns | +6.6 |
 | Drum Tanuki | Legendary | HP +3% | **Drum Roll:** in round 3, the team's Ults and Skills are ready a turn sooner | +7.4 |
 | Popsicle Penguin | Legendary | HP +2%, DEF +2% | **Brain Freeze:** 35% chance to freeze the first enemy | +5.7 |
 | Star Whale | Mythic | HP +5%, DEF +3% | **Falling Stars:** 20% ATK hit on every enemy | +7.3 |

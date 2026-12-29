@@ -75,7 +75,7 @@ return function(t)
 			local page = open({
 				state = "rich",
 				edit = function(state) -- two units, a short chain
-					state.profile.teams.presets[1].slots = { "yellow_flash", "lightning_avenger", "", "" }
+					state.profile.teams.presets[1].slots = { "yellow_flash", "crimson_crow", "", "" }
 				end,
 			})
 			local before = table.clone(saved(page))
@@ -143,7 +143,7 @@ return function(t)
 			page:click("chases_LOW_FLOAT")
 			page:click("Done")
 			t.expect(page:has("Unit_gale_ronin")).toBe(true)
-			t.expect(page:has("Unit_yellow_flash")).toBe(false)
+			t.expect(page:has("Unit_iron_monk")).toBe(false)
 			page:click("Filter")
 			page:click("element_WATER")
 			page:click("Done")

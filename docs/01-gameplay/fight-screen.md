@@ -16,7 +16,8 @@
 
 ## 2. Locked Foundations
 
-- **Turn order bar always visible** (slots 1–4 alternating both sides; highlights active unit & upcoming order).
+- **The chain as it grows**: once somebody chases, a small strip over the move cards shows who started, each launch and who jumped in on it; it turns gold for a team combo.
+- **Turn track always visible** (a track: every face stands where its turn bar is, your team over the line and the enemy under it; whoever acts stands big at the end; a small bar under the round number shows how much of the round is over), and a thin gold turn bar under every HP bar.
 - **Combo states clearly animated on screen** (`High Float`, `Low Float`, `Knockdown`, `Knockback`) with chasers dashing/teleporting to the target's live position.
 - **Big escalating Combo Counter** during chains (e.g., `16 HITS!`), escalating VFX/audio intensity at **10 hits** and **20 hits**.
 - **Status icons + turn counters** displayed cleanly above each unit.

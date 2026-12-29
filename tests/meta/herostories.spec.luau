@@ -76,7 +76,9 @@ return function(t)
 			local ticket = begin(p, ctx, "hero-gale_ronin-1").data
 			for i, unitId in episode.team do
 				t.expect(ticket.teamA[i].defId).toBe(unitId)
-				t.expect(ticket.teamA[i].stats).toEqual(Snapshot.unit(unitId, { level = 10 }).stats)
+				local stats = Snapshot.unit(unitId, { level = 10 }).stats
+				stats.spd = nil -- turns go by slot in a Hero Story
+				t.expect(ticket.teamA[i].stats).toEqual(stats)
 			end
 			t.expect(#ticket.teamB).toBe(#episode.enemies)
 			t.expect(ticket.options.field.id).toBe("tale_tailwind")

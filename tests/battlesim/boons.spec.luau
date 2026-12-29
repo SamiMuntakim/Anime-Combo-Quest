@@ -168,7 +168,11 @@ return function(t)
 			if prepare then
 				prepare(state)
 			end
-			return damage(attack(state))
+			local all = damage(attack(state))
+			if #all > 4 then
+				table.remove(all) -- the finishing hit of a team combo
+			end
+			return all
 		end
 
 		t.it("grow with the chain, the elements in it and the debuffs on the target", function()

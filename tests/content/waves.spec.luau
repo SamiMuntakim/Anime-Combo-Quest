@@ -32,8 +32,8 @@ return function(t)
 			for n = 1, 60 do
 				all[n] = Fixtures.serialize({ wave(n) })
 			end
-			-- Taken when the deep waves came, from the waves as they were before.
-			t.expect(digest(table.concat(all, "\n"))).toBe(3872634481)
+			-- Taken when turn bars came. A change here has to be on purpose.
+			t.expect(digest(table.concat(all, "\n"))).toBe(3974263029)
 		end)
 
 		t.it("deep ones have no two of the same, and one of each job", function()

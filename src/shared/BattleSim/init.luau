@@ -29,7 +29,7 @@ export type PassiveDef = Types.PassiveDef
 
 local BattleSim = {}
 
-BattleSim.RULES_VERSION = 1
+BattleSim.RULES_VERSION = 2
 BattleSim.Config = Config
 BattleSim.Rng = Rng
 

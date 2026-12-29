@@ -4,12 +4,20 @@
 
 local EarnGuide = require("./EarnGuide")
 local Kit = require("../UI")
+local Ready = require("./Ready")
 local Screen = require("./Screen")
 local Store = require("./Store")
 
 local Header = {}
 
-function Header.new(parent: Frame, screen: any, scope: Kit.Scope, onBack: () -> ())
+function Header.new(
+	parent: Frame,
+	screen: any,
+	scope: Kit.Scope,
+	onBack: () -> (),
+	heroTab: string?,
+	onSelect: ((string) -> ())?
+)
 	local root = Kit.group(parent, { Name = "Header", Size = UDim2.new(1, 0, 0, 64), ZIndex = 5 })
 	local left = Kit.group(root, { Name = "Left", Size = UDim2.new(0, 460, 1, 0) })
 	Kit.iconButton(left, "ARROW_LEFT", {
@@ -24,15 +32,36 @@ function Header.new(parent: Frame, screen: any, scope: Kit.Scope, onBack: () -> 
 	local title = Kit.plate(left, {
 		Name = "TitlePlate",
 		Position = UDim2.fromOffset(44, 8),
-		text = string.upper(screen.title), -- events and seasons bring their own names
+		text = if heroTab then "HEROES" else string.upper(screen.title),
 		tone = screen.tone or "blue",
-		width = math.clamp(#screen.title * 18 + 80, 200, 400),
+		width = if heroTab then 146 else math.clamp(#screen.title * 18 + 80, 200, 400),
 		height = 48,
-		textSize = Kit.Theme.HEADING,
+		textSize = if heroTab then Kit.Theme.LABEL else Kit.Theme.HEADING,
 	})
-	Kit.Motion.slide(title, -40, 0, 0.2)
+	local heroTabs: Frame? = nil
+	if heroTab then
+		local tabs = Kit.tabs(left, {
+			Name = "HeroTabs",
+			Position = UDim2.fromOffset(174, 10),
+			tabs = { { id = "Team", text = "TEAM" }, { id = "Units", text = "UNITS" } },
+			tabWidth = 110,
+			selected = heroTab,
+			onSelect = onSelect,
+		})
+		heroTabs = tabs.root
+		scope:add(Store.watch({ "teams", "roster", "wallet", "story" }, function()
+			tabs.setReady("Units", Ready.check("Units"))
+		end))
+	else
+		Kit.Motion.slide(title, -40, 0, 0.2)
+	end
 	scope:add(Screen.watchCorner(function(corner)
 		left.Position = UDim2.fromOffset(12 + corner, 0)
+		-- Leave room for all three counters when Roblox's own buttons extend farther in.
+		if heroTabs then
+			title.Visible = corner <= 60
+			heroTabs.Position = UDim2.fromOffset(if title.Visible then 174 else 48, 10)
+		end
 	end))
 
 	local resources = screen.wallet or { "GOLD", "FREE_GEMS" }

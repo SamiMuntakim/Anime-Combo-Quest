@@ -45,8 +45,8 @@ local story: Types.Draft = {
 			tint = { 250, 220, 230 },
 			team = { "yellow_flash", "iron_monk", "lightning_avenger", "lotus_sage" },
 			enemies = { "duskveil_thorn", "duskveil_trainee", "duskveil_thorn", "duskveil_smoke" },
-			hp = 2.13,
-			atk = 1.122,
+			hp = 1.81,
+			atk = 1.487,
 			field = {
 				id = "tale_thorns",
 				name = "Thorny Path",
@@ -100,7 +100,7 @@ local story: Types.Draft = {
 				"redwake_viper",
 			},
 			hp = 1.198,
-			atk = 1.56,
+			atk = 1.635,
 			field = {
 				id = "tale_empty",
 				name = "Empty Stomach",

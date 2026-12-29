@@ -171,7 +171,7 @@ local DIFFICULTIES: { DifficultyDef } = {
 		name = "Extreme",
 		tone = "red",
 		power = 8000,
-		hp = 88000,
+		hp = 105000,
 		atk = 4000,
 		def = 1.5,
 		reward = { resources = { GOLD = 550, GEAR_ORE = 36, AWAKEN_MAT = 5 } },
@@ -210,6 +210,7 @@ local Raids = {
 	KEEP = 900, -- how long the server remembers a raid that is over
 	REWARDED = 3, -- raids that pay, each UTC day; they don't add up
 	POISON_HP = 5000, -- Poison takes its share of this, not of the whole pool
+	BAR_RESIST = 0.5, -- share of a push or steal of its turn bar that a boss shrugs off
 	COMBO_WORTH_CHEERING = 12, -- hits in a chain that the others hear about
 
 	BOSSES = table.freeze(BOSSES),
@@ -264,6 +265,7 @@ function Raids.snapshot(
 		passive = Phases.resolve(boss.passive, moves),
 		startHp = hp,
 		poisonHp = Raids.POISON_HP,
+		barResist = Raids.BAR_RESIST,
 	}
 end
 

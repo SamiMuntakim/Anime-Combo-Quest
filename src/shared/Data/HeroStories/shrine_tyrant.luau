@@ -16,8 +16,8 @@ local story: Types.Draft = {
 			tint = { 255, 225, 210 },
 			team = { "shrine_tyrant", "tidebreaker", "iron_monk", "lotus_sage" },
 			enemies = { "redwake_deckhand", "redwake_brute", "redwake_marksman" },
-			hp = 1.99,
-			atk = 1.313,
+			hp = 2.288,
+			atk = 1.513,
 			before = {
 				{ who = "shrine_tyrant", text = "A fine throne, pirate. It is mine now." },
 				{ who = "redwake_brute", text = "That's the cook's stool." },
@@ -37,7 +37,7 @@ local story: Types.Draft = {
 			team = { "gale_ronin", "shrine_tyrant", "jade_empress", "iron_monk" },
 			enemies = { "duskveil_trainee", "duskveil_trainee", "duskveil_trainee", "duskveil_trainee" },
 			hp = 1.21,
-			atk = 2.536,
+			atk = 2.168,
 			field = {
 				id = "tale_seats",
 				name = "Front Row Seats",
@@ -93,7 +93,7 @@ local story: Types.Draft = {
 				"duskveil_trainee",
 			},
 			hp = 1.026,
-			atk = 1.169,
+			atk = 1.346,
 			before = {
 				{ who = "duskveil_umbra", text = "You want a throne? Take mine. It's cold, and nobody visits." },
 				{ who = "shrine_tyrant", text = "FINALLY! Step aside, everyone!", mood = "SHOUT" },

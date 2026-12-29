@@ -252,7 +252,7 @@ local moves: { Types.MoveDef } = {
 		slot = "CHASE",
 		hits = 2,
 		triggers = { "KNOCKDOWN" },
-		effects = { { op = "DAMAGE", mult = 0.6 } },
+		effects = { { op = "DAMAGE", mult = 0.36 } },
 	},
 }
 

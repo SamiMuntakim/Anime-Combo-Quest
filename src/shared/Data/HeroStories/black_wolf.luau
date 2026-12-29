@@ -21,7 +21,7 @@ local story: Types.Draft = {
 			team = { "black_wolf", "gale_ronin", "orange_fox_ninja", "lotus_sage" },
 			enemies = { "redwake_brute", "redwake_viper", "redwake_brute" },
 			hp = 1.44,
-			atk = 1.296,
+			atk = 1.492,
 			before = {
 				{ who = "black_wolf", text = "Stop following me." },
 				{ who = "duskveil_trainee", text = "But you're so cool! Can I carry your sword?" },
@@ -40,8 +40,8 @@ local story: Types.Draft = {
 			tint = { 215, 210, 235 },
 			team = { "iron_monk", "black_wolf", "limitless_frost", "orange_fox_ninja" },
 			enemies = { "redwake_marksman", "redwake_corsair", "redwake_tempest", "redwake_deckhand" },
-			hp = 2.07,
-			atk = 1.52,
+			hp = 1.759,
+			atk = 2.179,
 			field = {
 				id = "tale_full_moon",
 				name = "Full Moon",
@@ -91,7 +91,7 @@ local story: Types.Draft = {
 				"duskveil_thorn",
 			},
 			hp = 0.984,
-			atk = 1.406,
+			atk = 1.473,
 			before = {
 				{ who = "duskveil_smoke", text = "The big one can hardly stand. He hasn't slept for three nights!" },
 				{ who = "black_wolf", text = "Quiet. The little one is asleep.", mood = "WHISPER" },

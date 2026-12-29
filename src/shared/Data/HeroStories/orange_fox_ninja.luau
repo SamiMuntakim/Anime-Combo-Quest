@@ -15,12 +15,12 @@ local story: Types.Draft = {
 			place = "VILLAGE",
 			team = { "orange_fox_ninja", "gale_ronin", "lightning_avenger", "lotus_sage" },
 			enemies = { "duskveil_trainee", "duskveil_trainee", "duskveil_trainee", "duskveil_smoke" },
-			hp = 1.405,
-			atk = 1.8,
+			hp = 0.983,
+			atk = 2.501,
 			field = {
 				id = "tale_crowd",
 				name = "Clones All Over",
-				text = "So many feet! Everyone can chase twice a round.",
+				text = "So many feet! Everyone can chase twice in one chain.",
 				chases = 2,
 			},
 			before = {
@@ -41,7 +41,7 @@ local story: Types.Draft = {
 			team = { "cherry_blossom_medic", "orange_fox_ninja", "gale_ronin", "tidebreaker" },
 			enemies = { "duskveil_twin", "duskveil_sealer", "duskveil_twin", "duskveil_twin" },
 			hp = 1.81,
-			atk = 1.185,
+			atk = 1.452,
 			before = {
 				{ who = "orange_fox_ninja", text = "You were supposed to go poof a week ago!" },
 				{ who = "orange_fox_ninja", side = "RIGHT", text = "I know. But I like it here. I learned to cook!" },
@@ -85,8 +85,8 @@ local story: Types.Draft = {
 				"duskveil_twin",
 				"duskveil_thorn",
 			},
-			hp = 1.992,
-			atk = 0.802,
+			hp = 1.64,
+			atk = 1.7,
 			before = {
 				{
 					who = "orange_fox_ninja",

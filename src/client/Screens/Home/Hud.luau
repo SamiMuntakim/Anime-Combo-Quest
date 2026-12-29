@@ -1,13 +1,14 @@
 --!strict
--- The buttons around the plaza. Below: say something, the four big menus and
+-- The buttons around the plaza. Below: say something, the three big menus and
 -- PLAY. On the left what is waiting for the player, on the right what else there is
--- to do: the modes share one button, so the town stays visible.
+-- to do. PLAY opens Story and the other modes.
 -- Buttons exist only for screens the player can open, so a new screen shows up
 -- by itself once it is in one of the lists.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Emotes = require("./Emotes")
+local Guide = require("../../App/Guide")
 local Kit = require("../../UI")
 local Ready = require("../../App/Ready")
 local Router = require("../../App/Router")
@@ -16,16 +17,13 @@ local Store = require("../../App/Store")
 local Unlocks = require("../../App/Unlocks")
 
 local PlazaData = require(ReplicatedStorage.Shared.Data.Plaza)
-local StageData = require(ReplicatedStorage.Shared.Data.Stages)
-local Stages = require(ReplicatedStorage.Shared.Meta.Domains.Stages)
 
 local Theme = Kit.Theme
 
 type Destination = { id: string, text: string, icon: string, tone: string? }
 
 local MAIN: { Destination } = {
-	{ id = "Team", text = "TEAM", icon = "TEAM", tone = "blue" },
-	{ id = "Units", text = "UNITS", icon = "UNITS", tone = "teal" },
+	{ id = "Heroes", text = "HEROES", icon = "TEAM", tone = "blue" },
 	{ id = "Summon", text = "SUMMON", icon = "SUMMON", tone = "pink" },
 	{ id = "Shop", text = "SHOP", icon = "SHOP", tone = "violet" },
 }
@@ -39,7 +37,6 @@ local LEFT: { Destination } = {
 local RIGHT: { Destination } = {
 	{ id = "Event", text = "Event", icon = "EVENT" },
 	{ id = "Season", text = "Season", icon = "SEASON" },
-	{ id = "Modes", text = "Modes", icon = "MODES" }, -- Waves, Trials, Hero Stories, Arena, ...
 	{ id = "Raid", text = "Raids", icon = "RAID" },
 	{ id = "Pets", text = "Pets", icon = "PETS" },
 	{ id = "Auction", text = "Auction", icon = "AUCTION" },
@@ -50,6 +47,7 @@ local WATCH = {
 	"arena",
 	"auction",
 	"checkIn",
+	"codex",
 	"commerce",
 	"counters",
 	"event",
@@ -75,33 +73,32 @@ local Hud = {}
 local function openList(list: { Destination }): { Destination }
 	local open = {}
 	for _, item in list do
-		if Screens.canOpen(item.id) then
+		if Screens.canOpen(if item.id == "Heroes" then Router.heroTab() else item.id) then
 			table.insert(open, item)
 		end
 	end
 	return open
 end
 
--- Something here has never been visited. Modes stands for everything inside it.
+-- Put the NEW tag on the shortcut if there is one, otherwise on PLAY.
 local function isNew(screen: string): boolean
 	local news = Unlocks.news()
 	if not news then
 		return false
 	end
-	local tile = false
 	for _, item in RIGHT do
-		tile = tile or (item.id ~= "Modes" and item.id == news.screen)
+		if item.id == news.screen then
+			return screen == item.id
+		end
 	end
-	return news.screen == screen or (screen == "Modes" and not tile)
+	return screen == "Modes"
 end
 
 local function mainButtons(root: Frame, scope: Kit.Scope)
 	local panel = Kit.group(root, { Name = "Main", Size = UDim2.fromScale(1, 1), ZIndex = 6 })
 	local function draw()
 		panel:ClearAllChildren()
-		if Screens.canOpen("Stages") then
-			local nextId = Stages.nextStory(Store.profile)
-			local stage = if nextId then StageData.get(nextId) else nil
+		if Screens.canOpen("Modes") then
 			local play = Kit.hero(panel, {
 				Name = "Play",
 				Position = UDim2.fromOffset(PLAY.x, PLAY.y),
@@ -110,15 +107,22 @@ local function mainButtons(root: Frame, scope: Kit.Scope)
 				textSize = Theme.TITLE,
 				icon = "PLAY",
 				iconSize = 48,
-				note = if stage and stage.chapter
-					then `Story {stage.chapter}-{stage.index}: {stage.name}`
-					else "Infinite Waves",
+				note = "Story & game modes",
 				kind = "primary",
-				ready = Ready.check("Stages"),
+				ready = Ready.check("Modes"),
 				onPress = function()
-					Router.open("Stages")
+					Router.open("Modes")
 				end,
 			})
+			if isNew("Modes") then
+				Kit.pill(play.root, {
+					Name = "New",
+					tone = "pink",
+					text = "NEW",
+					Position = UDim2.fromOffset(42, -10),
+					ZIndex = 9,
+				})
+			end
 			Kit.anchor("Home.Stages", play.root)
 		end
 		-- They lean against PLAY, so every edge follows one slant.
@@ -134,15 +138,36 @@ local function mainButtons(root: Frame, scope: Kit.Scope)
 				textSize = Theme.SMALL,
 				icon = item.icon,
 				iconSize = 32,
-				ready = Ready.check(item.id),
+				ready = Ready.check(if item.id == "Heroes" then "Units" else item.id),
 				onPress = function()
-					Router.open(item.id)
+					if item.id ~= "Heroes" then
+						Router.open(item.id)
+						return
+					end
+					local step = Guide.step()
+					local target = if step then step.target else nil
+					Router.open(
+						if target == "Home.Units"
+							then "Units"
+							elseif target == "Home.Team" then "Team"
+							else Router.heroTab()
+					)
 				end,
 			})
-			Kit.anchor("Home." .. item.id, button.root)
+			if item.id == "Heroes" then
+				Kit.anchor("Home.Team", button.root)
+				Kit.anchor("Home.Units", button.root)
+			else
+				Kit.anchor("Home." .. item.id, button.root)
+			end
 		end
 	end
-	scope:add(Store.watch({ "story", "ftue", "wallet", "roster", "session" }, draw))
+	scope:add(
+		Store.watch(
+			{ "story", "ftue", "wallet", "roster", "teams", "session", "arena", "codex", "event", "raid" },
+			draw
+		)
+	)
 end
 
 -- A column of small buttons at one edge; what doesn't fit starts another.

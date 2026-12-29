@@ -10,6 +10,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Actor = require("./Actor")
+local AllOut = require("./AllOut")
 local BattleStats = require("./BattleStats")
 local Callouts = require("./Callouts")
 local Clock = require("./Clock")
@@ -36,6 +37,7 @@ export type Beat = {
 	primary: Actor.Actor,
 	targets: { Actor.Actor },
 	moveName: string,
+	trigger: string?, -- the launch a chase jumps in on
 	title: string?, -- said instead of the move's name
 	template: string,
 	moveId: string?,
@@ -70,6 +72,10 @@ export type Player = typeof(setmetatable(
 		sfx: Sfx.Sfx,
 		stats: BattleStats.BattleStats,
 		shot: Shot?, -- what the camera follows
+		starter: Actor.Actor?, -- of the chain that runs
+		team: { [Actor.Actor]: boolean }, -- who was part of this turn's combo
+		cutscenes: boolean, -- a full team combo shows its cutscene
+		unstage: (() -> ())?, -- puts back what that is hiding
 		finalHit: Event?, -- the hit that ends the battle
 		actors: { [string]: Actor.Actor },
 		pets: { [string]: Pet.Pet }, -- by side
@@ -94,7 +100,13 @@ export type Player = typeof(setmetatable(
 	Player
 ))
 
-local BEAT_START = { ACTION_CAST = true, CHASE_TRIGGERED = true, COUNTERATTACK_TRIGGERED = true, ECHO_TRIGGERED = true }
+local BEAT_START = {
+	ACTION_CAST = true,
+	CHASE_TRIGGERED = true,
+	COUNTERATTACK_TRIGGERED = true,
+	ECHO_TRIGGERED = true,
+	TEAM_FINISH = true,
+}
 local BEAT_END = {
 	TURN_START = true,
 	TURN_END = true,
@@ -115,6 +127,10 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 		sfx = sfx,
 		stats = BattleStats.new(),
 		shot = nil :: Shot?,
+		starter = nil :: Actor.Actor?,
+		team = {},
+		cutscenes = true,
+		unstage = nil :: (() -> ())?,
 		finalHit = nil :: Event?,
 		actors = {},
 		pets = {},
@@ -452,8 +468,9 @@ function Player.playHits(self: Player, beat: Beat, index: number, heavy: boolean
 	if final then
 		self:finalBlow(self.actors[(self.finalHit :: Event).target])
 	elseif heavy then
-		self.clock:hitstop(if crit then 0.11 else 0.08)
-		self.stage:shake(if crit then 12 else 9)
+		local finish = beat.kind == "TEAM_FINISH"
+		self.clock:hitstop(if finish then 0.06 elseif crit then 0.11 else 0.08)
+		self.stage:shake(if finish then 18 elseif crit then 12 else 9)
 	else
 		self.stage:shake(if crit then 3 else 1.5)
 	end
@@ -514,12 +531,12 @@ function Player.applyHit(self: Player, beat: Beat?, e: Event)
 	if not beat or not beat.clip then
 		self.fx:spark(impact, if e.isCrit then Theme.CRIT else Color3.new(1, 1, 1), if e.isCrit then 34 else 24)
 	end
-	self:tally(target)
-		:add(
-			impact - Vector2.new(0, 30),
-			e.damage,
-			if e.isCrit then "crit" elseif e.isGlancing then "glance" else "damage"
-		)
+	local finish = beat ~= nil and beat.kind == "TEAM_FINISH"
+	self:tally(target):add(
+		impact - Vector2.new(0, 30),
+		e.damage,
+		if finish then "finish" elseif e.isCrit then "crit" elseif e.isGlancing then "glance" else "damage"
+	)
 	if e.capped then
 		self:callout(target, "TOO TOUGH!", Theme.GLANCE)
 	end
@@ -647,6 +664,7 @@ function Player.finish(self: Player, beat: Beat)
 	for _, e in beat.after do
 		if e.type == "COMBO_STATE_APPLIED" then
 			local anim = self:applyComboState(self.actors[e.target], e.state, self.actors[e.by])
+			self.hud:setLaunch(e.state)
 			self.clock:await(anim)
 		else
 			self:handle(e)
@@ -676,8 +694,12 @@ function Player.showWords(self: Player, visible: boolean)
 	self.fx:numberLayer().Visible = visible
 end
 
--- Frees the effects that were kept for moves, if a battle was left in the middle of one.
+-- Frees the effects that were kept for moves, and ends the cutscene, if a battle was left in
+-- the middle of one.
 function Player.letGo(self: Player)
+	if self.unstage then
+		self.unstage()
+	end
 	local during, ahead = self.during, self.ahead
 	self.during, self.ahead = nil, nil
 	if during then
@@ -690,10 +712,11 @@ end
 
 function Player.setupUnits(self: Player, units: { Event }, pets: { [string]: Pet.Info })
 	self:clearPets()
-	self.stage:clearWorld()
 	self:letGo()
+	self.stage:clearWorld()
 	self:showWords(true)
 	self.shot, self.finalHit, self.hitting = nil, nil, nil
+	table.clear(self.team)
 	table.clear(self.actors)
 	table.clear(self.immuneAt)
 	table.clear(self.boonAt)
@@ -784,7 +807,7 @@ function Player.handle(self: Player, e: Event)
 		self:setupUnits(e.units, e.pets or {})
 		self.hud:setField(e.field)
 	elseif t == "ROUND_START" then
-		self.hud:setRound(e.round, e.order)
+		self.hud:setRound(e.round)
 		for _, actor in self.actors do
 			actor:countDownRounds()
 		end
@@ -793,10 +816,13 @@ function Player.handle(self: Player, e: Event)
 		self.favored = nil
 		for id, actor in self.actors do
 			actor:setActive(id == e.unit)
+			actor:setTurn(e.bars[id] or 0)
 		end
-		self.hud:setActive(e.unit)
+		self.hud:setRound(e.round, e.clock - e.round + 1)
+		self.hud:startTurn(e.unit, e.bars)
 		self.actors[e.unit]:countDownStatuses()
 		self.combo, self.links = 0, 0
+		table.clear(self.team)
 		self:pause(0.15)
 	elseif t == "COMBO_STATE_CLEARED" then
 		local actor = self.actors[e.target]
@@ -896,6 +922,17 @@ function Player.handle(self: Player, e: Event)
 			value = e.bonus,
 			sourceName = hunter.info.name,
 		})
+	elseif t == "BAR_CHANGED" then
+		local actor = self.actors[e.target]
+		actor:setTurn(e.bar)
+		self.hud:moveTurn(e.target, e.bar)
+		local up = e.amount > 0
+		self:callout(
+			actor,
+			`TURN {if up then "+" else "-"}{math.floor(math.abs(e.amount) * 100 + 0.5)}%`,
+			Theme.STATUS[if up then "SPEED_UP" else "SPEED_DOWN"].color,
+			if up then "SPEED_UP" else "SPEED_DOWN"
+		)
 	elseif t == "FORM_STARTED" then
 		local actor = self.actors[e.unit]
 		actor:setForm(e.form)
@@ -1023,6 +1060,8 @@ function Player.handle(self: Player, e: Event)
 		self.hud:setBanner(`{e.comboCount} HIT CHAIN!`)
 		self:pause(0.35)
 	elseif t == "TURN_END" then
+		self.actors[e.unit]:setTurn(e.bar)
+		self.hud:endTurn(e.unit, e.bar)
 		if self.clock.real >= self.clock.slowUntil then -- the final blow holds its shot
 			self.shot = nil
 		end
@@ -1136,6 +1175,7 @@ function Player.buildBeat(self: Player, start: Event, rest: { Event }): Beat
 		primary = self.actors[primaryId],
 		targets = {},
 		moveName = name,
+		trigger = start.trigger,
 		title = if start.type == "ECHO_TRIGGERED" then Theme.shout(start.name) else nil,
 		template = staging.template or template,
 		moveId = start.moveId,
@@ -1205,11 +1245,52 @@ function Player.frameBeat(self: Player, beat: Beat)
 	self.shot = { a = beat.primary, b = beat.caster, zoom = zoom }
 end
 
+-- The whole team strikes every enemy at once (Battle/AllOut).
+function Player.playFinish(self: Player, beat: Beat)
+	self.hud:finishChain()
+	self.shot = nil
+	local heroes = {}
+	for actor in self.team do
+		if actor.alive then
+			table.insert(heroes, actor)
+			self.fx:ring(actor.pos, Theme.GOLD, 60, 0.3)
+		end
+	end
+	table.sort(heroes, function(a: Actor.Actor, b: Actor.Actor)
+		return a.info.slot < b.info.slot
+	end)
+	self:pause(0.15)
+	if self.cutscenes and not self.stage.calm and #heroes > 0 then
+		AllOut.cutscene(self, heroes, beat.targets)
+	end
+	local total = 0
+	for _, e in beat.hits do
+		total += e.damage or 0
+	end
+	AllOut.blast(self, beat.targets, total, function()
+		self:playHits(beat, 1, true)
+	end)
+	self:finish(beat)
+end
+
 function Player.playBeat(self: Player, beat: Beat)
 	-- Support moves light everyone; attacks light only the fighters.
 	self:spotlight(if #beat.hits > 0 then beat else nil)
 	self.lastCaster = beat.caster
 	self.favored = nil
+	if beat.kind == "ACTION_CAST" or beat.kind == "CHASE_TRIGGERED" then
+		self.team[beat.caster] = true
+	end
+	if beat.kind == "ACTION_CAST" or beat.kind == "COUNTERATTACK_TRIGGERED" then
+		self.starter = beat.caster
+		self.hud:clearChain()
+	end
+	local kind: string = beat.kind
+	if kind == "TEAM_FINISH" then
+		self:playFinish(beat)
+		self:closeTallies()
+		return
+	end
 	local move = if beat.moveId then Moves[beat.moveId] else nil
 	if beat.kind == "ACTION_CAST" then
 		if move and move.slot == "ULT" then
@@ -1225,6 +1306,7 @@ function Player.playBeat(self: Player, beat: Beat)
 	elseif beat.kind == "CHASE_TRIGGERED" then
 		self.links += 1
 		self.sfx:play("chase", Sfx.link(self.links))
+		self.hud:addLink((self.starter or beat.caster).info.id, beat.caster.info.id, beat.trigger :: string)
 		self.hud:setBanner(`{string.upper(beat.caster.info.name)}  >>  {Theme.shout(beat.moveName)}`)
 	elseif beat.kind == "ECHO_TRIGGERED" then
 		local echoer = beat.caster
@@ -1243,6 +1325,13 @@ function Player.playBeat(self: Player, beat: Beat)
 	self:frameBeat(beat)
 	if #beat.hits > 0 then
 		self.sfx:play("dash")
+	end
+
+	-- Chasing its own launch, it is still on the run home, and arriving would end its new clip.
+	local run = beat.caster.motion
+	if run and not run.done and not run.cancelled and beat.caster.pose == "DASH" then
+		self.clock:await(run)
+		self:returnHome(beat.caster) -- there by now: this turns it round
 	end
 
 	self.hitting = if #beat.hits > 0 then beat.primary else nil

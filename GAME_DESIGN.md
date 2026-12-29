@@ -15,7 +15,7 @@ A pixel-art anime gacha RPG on Roblox. The meta-game works like Anime Pixel Lege
 
 1. **Fights should feel like an anime fight.** Chases are the signature moment: setting up a chain and watching it go off is a big part of the fun. But like Naruto Online, chains are one layer of the battle, not the whole game. Team-building, ult timing, targeting, buffs/debuffs and elements matter just as much, and a team with no chain plan should still be viable.
 2. **Simple to read, deep to build.** Each unit fits on one card. Depth comes from team-building and formation, not from complicated turns.
-3. **Fair turns.** No speed stat. Both sides always get to act.
+3. **Fair turns.** Speed runs from 80 to 120 and no gear adds to it, so a fast unit acts a little more often and nobody is locked out.
 4. **Auto-first, manual-optional.** Everything has to work on auto. Manual play is for players who want the extra edge.
 
 ## 3. Inspirations (what we take, what we skip)
@@ -24,7 +24,7 @@ A pixel-art anime gacha RPG on Roblox. The meta-game works like Anime Pixel Lege
 |---|---|---|
 | Anime Pixel Legends | Meta-game: summons, gear, pets, stages, infinite waves, raids, auction house, pixel art style | Real-time auto combat |
 | Naruto Online | Chase/combo system; AoE status only on primary target | — |
-| Summoners War | Cooldown-based skills, target selection, element triangle, async arena | Speed stat and turn bar (first mover wins) |
+| Summoners War | Cooldown-based skills, target selection, element triangle, async arena | Speed as a gear race (first mover wins) |
 
 ### IP approach & risk
 
@@ -62,16 +62,14 @@ Secondary loops: trading on the auction house, PvP seasons, events/banners.
 
 ### 5.1 Formation & turn order
 
-- Teams have **4 slots**. Slot number = turn order. **There is no speed stat.**
-- Position only affects turn order. It does **not** affect targeting or damage.
-- Sides alternate by slot:
+- Teams have **4 slots**. Position does **not** affect targeting or damage.
+- Every unit has a **Speed** and a **turn bar**. All bars fill at the same time, each at its unit's Speed. Whoever is full acts, then starts again from 0. Speed 120 acts six times while speed 100 acts five times.
+- **Head start:** bars begin at 80 / 60 / 40 / 20% for slots 1 to 4, so in the first round slots still count. `Config.HEAD_START` turns it off; then everybody begins at 0.
+- Two bars full at the same moment: the lower slot goes first, the opener's side before the other.
+- **Rounds** are a steady clock beside the bars: one lasts as long as a unit of Speed 100 needs for a turn. Stage goals, round limits, "every 2nd round" rules and once-per-round passives count these. Nothing that moves a bar changes them.
+- The side whose first turn comes later starts with a small Shield where a mode asks for it (Arena).
 
-```
-Opener slot 1 → Other slot 1 → Opener slot 2 → Other slot 2 → ... → slot 4 → loop
-```
-
-- One full loop = one **round**.
-- Dead units are skipped.
+**Moving bars.** Some moves boost an ally's bar, push an enemy's back, or steal from one and hand it to allies. A stolen part goes to the ally who acts soonest, then to the next. Speed Up and Slow change Speed by 20%. Raid bosses and elite enemies resist half of every push and steal. **Chases never move bars.** Combo Trials and Hero Stories keep everyone at Speed 100.
 
 ### 5.2 Who opens
 
@@ -121,9 +119,9 @@ Every character has its own base stats that fit who they are: an assassin crits 
 
 Numbers are level-1 placeholders at Rare. Tune after simulation.
 
-**2. Every character spends the same budget: 12 points.** Being great at one thing means being weak at another. Two characters of the same rarity are always equal in raw stat total, so no unit is "just better."
+**2. Every character spends the same budget: 15 points** on HP, ATK, DEF, Crit and Speed (S 120, A 110, B 100, C 90, D 80). Being great at one thing means being weak at another. Two characters of the same rarity are always equal in raw stat total, so no unit is "just better."
 
-**3. Rarity multiplies HP / ATK / DEF, never the grades.** Suggested: Rare ×1.0, Epic ×1.1, Legendary ×1.2, Mythic ×1.3. Crit Rate isn't multiplied. Rarity mostly buys better kits (6.1), so a Rare can still be a top pick in the right team.
+**3. Rarity multiplies HP / ATK / DEF, never the grades.** Suggested: Rare ×1.0, Epic ×1.1, Legendary ×1.2, Mythic ×1.3. Crit Rate and Speed aren't multiplied. Rarity mostly buys better kits (6.1), so a Rare can still be a top pick in the right team.
 
 **4. Levels keep the shape.** Every stat grows by the same % per level, so an S-ATK unit stays S-ATK forever. Gear lets players push a unit further in its strength or patch a weakness (e.g. crit gear on a D-crit unit works, but less well than on an S-crit unit).
 
@@ -131,7 +129,7 @@ Numbers are level-1 placeholders at Rare. Tune after simulation.
 
 **Unit cards show the grades** (e.g. HP A · ATK B · DEF A · Crit D), not raw numbers, so players can read a character at a glance.
 
-**Launch roster grades** (units from 6.9; all at exactly 12 points, no kit exceptions yet):
+**Launch roster grades** (the first plan, before Speed, at 12 points; the real grades are in `src/shared/Data/Units.luau`):
 
 | Unit | HP | ATK | DEF | Crit | Why |
 |---|---|---|---|---|---|
@@ -151,7 +149,6 @@ Numbers are level-1 placeholders at Rare. Tune after simulation.
 
 **Stats we deliberately don't have:**
 
-- **Speed:** turn order comes from slot number (5.1).
 - **Accuracy or status resistance:** debuffs land as the skill text says (5.7).
 - **Energy / mana:** combat is cooldown-only (5.4).
 
@@ -215,14 +212,15 @@ A unit can chase on a state and apply the **same** state (e.g. High Float → Hi
 **Chain resolution:**
 
 1. An action applies combo state S to the primary target.
-2. Find a unit on the acting side whose chase triggers on S and who hasn't chased this round. If several qualify, the one with the **lowest slot number** goes.
+2. Find a unit on the acting side whose chase triggers on S and who hasn't chased in this chain. If several qualify, the one with the **lowest slot number** goes.
 3. That unit plays its chase on the target and applies its chase's combo state (or none, which ends the chain).
 4. Repeat from step 2 with the new state.
 
 **Limits:**
 
-- Each unit chases **once per round**, including the unit that started the chain. This is the only limit on chain length: at most 4 chases (one per unit) per chain.
-- **No chain cap and no damage falloff.** Every chase does full damage. Big openings are controlled through damage tuning, not by weakening chains.
+- Each unit can chase in **every chain, once per chain**, including the unit that started it: at most 4 chases per chain.
+- **Team combo:** when all 4 heroes took part in a chain, the whole team strikes every enemy: 60% of the last chaser's ATK on the target, 25% on the others. A 2-second cutscene goes with it (a tap skips it, Settings turns it off). Three get nothing extra: that is easy. Whoever launched counts. Mythics and Legendaries chase on two states, so they fit into more chains.
+- **No chain cap and no damage falloff.** Every chase does full damage. Chases come every turn, so each one is small (about 25 to 65% of ATK). Big openings are controlled through damage tuning, not by weakening chains.
 - A unit has only one combo state at a time; a new one replaces the old one.
 - A unit **clears its combo state at the start of its own turn**, so it can't be held in a chain forever.
 - Combo states can't be resisted by stats. MVP counter-play is a few units immune to one specific state. **Super Armor** (below) comes post-MVP.
@@ -333,9 +331,9 @@ Used for player auto mode **and** PvP defenses.
 | Iron Monk chases on Knockdown | Ground shockwave sends it into **Knockback** | 3 | 11 |
 | Venom Shade chases on Knockback | Dashes after it, kunai flurry pops it into **Low Float** | 2 | 13 |
 | Gale Ronin chases on Low Float | Spinning uppercut sends it into **High Float** | 3 | 16 |
-| — | Flame Fist already chased this round → chain ends | | **16-hit combo** |
+| — | Flame Fist already chased in this chain → it ends, and all four took part: Gale Ronin strikes once more | 1 | **17-hit combo** |
 
-One basic attack, 16 hits, and it reads like a fight scene: launch, spike, blast away, chase it down, launch again.
+One basic attack, 17 hits, and it reads like a fight scene: launch, spike, blast away, chase it down, launch again.
 
 ### 5.11 Presentation
 
@@ -368,7 +366,7 @@ One basic attack, 16 hits, and it reads like a fight scene: launch, spike, blast
 ### 6.3 Gear
 
 - 2 slots per unit, with fixed stats (no random rolls).
-- Stats: ATK, HP, DEF, Crit Rate, Crit Damage (see 5.3). **No speed.**
+- Stats: ATK, HP, DEF, Crit Rate, Crit Damage (see 5.3). Speed (80 to 120), which levels and gear don't change.
 - Upgrading as a resource sink.
 - Tradeable on the auction house.
 
@@ -539,6 +537,5 @@ docs/
 
 - Main character / custom player ninja (Naruto Online / Ninja Saga style)
 - Rank exams, talents/bloodlines, friend-borrowed units
-- Speed stat / turn bar
 - Skill points, energy or rage systems
 - Position-based targeting

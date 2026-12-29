@@ -32,19 +32,22 @@ local ROWS: { { key: string, text: string, percent: boolean? } } = {
 	{ key = "hp", text = "HP" },
 	{ key = "atk", text = "ATK" },
 	{ key = "def", text = "DEF" },
+	{ key = "spd", text = "SPEED" },
 	{ key = "critRate", text = "CRIT", percent = true },
 	{ key = "critDmg", text = "CRIT HIT", percent = true },
 }
 
--- Five rows, 26 each: now, and in green (or red) what it would be.
+local STAT_ROW = 22
+
+-- Six rows: now, and in green (or red) what it would be.
 function Parts.stats(parent: Instance, y: number, now: BattleTypes.Stats, after: BattleTypes.Stats?): Frame
 	local card = Kit.panel(parent, {
 		Name = "Stats",
 		Position = UDim2.fromOffset(0, y),
-		Size = UDim2.new(1, 0, 0, #ROWS * 26 + 16),
+		Size = UDim2.new(1, 0, 0, #ROWS * STAT_ROW + 14),
 	})
 	for i, row in ROWS do
-		local at = 8 + (i - 1) * 26
+		local at = 7 + (i - 1) * STAT_ROW
 		local a: number, b: number = (now :: any)[row.key], ((after or now) :: any)[row.key]
 		local function show(value: number): string
 			return if row.percent then Text.percent(value) else Text.number(value)
@@ -52,7 +55,7 @@ function Parts.stats(parent: Instance, y: number, now: BattleTypes.Stats, after:
 		local changed = show(a) ~= show(b)
 		Kit.heading(card, row.text, {
 			Position = UDim2.fromOffset(14, at),
-			Size = UDim2.fromOffset(110, 26),
+			Size = UDim2.fromOffset(110, STAT_ROW),
 			TextSize = Theme.SMALL,
 			TextColor3 = Theme.MUTED,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -60,19 +63,19 @@ function Parts.stats(parent: Instance, y: number, now: BattleTypes.Stats, after:
 		Kit.heading(card, show(a), {
 			Name = row.key,
 			Position = UDim2.fromOffset(120, at),
-			Size = UDim2.fromOffset(80, 26),
+			Size = UDim2.fromOffset(80, STAT_ROW),
 			TextSize = Theme.SMALL,
 			TextXAlignment = Enum.TextXAlignment.Right,
 		})
 		if changed then
 			Kit.icon(card, "ARROW_RIGHT", {
-				Position = UDim2.fromOffset(210, at + 5),
+				Position = UDim2.fromOffset(210, at + 3),
 				Size = UDim2.fromOffset(16, 16),
 			})
 			Kit.heading(card, show(b), {
 				Name = row.key .. "After",
 				Position = UDim2.fromOffset(234, at),
-				Size = UDim2.fromOffset(96, 26),
+				Size = UDim2.fromOffset(96, STAT_ROW),
 				TextSize = Theme.SMALL,
 				TextColor3 = if b > a then Theme.GOOD else Theme.BAD,
 				TextXAlignment = Enum.TextXAlignment.Left,

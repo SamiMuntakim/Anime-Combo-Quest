@@ -120,7 +120,9 @@ function Ladder.play(team: any, stage: any, battles: number): Outcome
 			if stage.star then
 				local result = { maxCombo = 0, chases = 0, rounds = state.round }
 				for _, e in log do
-					if e.type == "CHASE_TRIGGERED" and string.sub(e.chaser, 1, 1) == "A" then
+					if e.type == "TEAM_FINISH" and string.sub(e.unit, 1, 1) == "A" then
+						result.maxCombo = math.max(result.maxCombo, e.comboCount)
+					elseif e.type == "CHASE_TRIGGERED" and string.sub(e.chaser, 1, 1) == "A" then
 						result.chases += 1
 						result.maxCombo = math.max(result.maxCombo, e.comboCount)
 					end

@@ -10,7 +10,7 @@ Own the **entire playable experience**: combat rules, fight-screen feel, unit ro
 
 ### Inherited Non-Negotiables
 - **Chains are the fantasy (P1):** 10–20+ hit chase combos must be reachable early and thrilling to watch.
-- **Simple to read, deep to build (P2):** Fixed 5-part kit (`Attack`, `Skill`, `Ult`, `Chase`, `Passive`), 4 combo states, 5 status effects, no speed stat, no mana/energy.
+- **Simple to read, deep to build (P2):** Fixed 5-part kit (`Attack`, `Skill`, `Ult`, `Chase`, `Passive`), 4 combo states, 5 status effects, Speed with turn bars, no mana/energy.
 - **Playable in seconds, readable without reading (P4):** First battle runs immediately; auto-first works everywhere; manual play adds tactical edge.
 - **13–18+ min session target (KPI):** Pacing across stages, team upgrades, quests, and infinite waves must sustain 10+ min sessions naturally (Creator Rewards + monetization threshold).
 

@@ -124,6 +124,7 @@ function Reactions.turnBegins(state: BattleState, unit: Unit)
 			if not ally.alive then
 				unit.revived = true
 				ally.alive, ally.fell = true, nil
+				ally.bar = 0
 				ally.hp = math.max(1, math.floor(ally.maxHp * revive.hp))
 				Log.emit(state, "PASSIVE_TRIGGERED", { unit = unit.id, passiveId = passive.id, name = passive.name })
 				Log.emit(state, "UNIT_REVIVED", { unit = ally.id, by = unit.id, hp = ally.hp })

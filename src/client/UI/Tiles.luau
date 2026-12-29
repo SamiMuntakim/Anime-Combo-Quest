@@ -25,7 +25,7 @@ local Units = require(ReplicatedStorage.Shared.Data.Units)
 
 local Tiles = {}
 
-local STATS = { { "hp", "HP" }, { "atk", "ATK" }, { "def", "DEF" }, { "crit", "CRIT" } }
+local STATS = { { "hp", "HP" }, { "atk", "ATK" }, { "def", "DEF" }, { "crit", "CRIT" }, { "spd", "SPD" } }
 
 -- Cosmetic id -> the palette shift Sprites wants, or nil.
 function Tiles.skin(cosmeticId: string?): BattleSprites.Skin?
@@ -100,7 +100,7 @@ function Tiles.grade(parent: Instance, grade: string, props: Props.Props): Image
 	return Icon.new(parent, "GRADE_" .. grade, props)
 end
 
--- All four grades of a unit in a row: HP A, ATK B, DEF A, CRIT D.
+-- All grades of a unit in a row: HP A, ATK B, DEF A, CRIT D, SPD S.
 -- Options: size (badge size, default 32), labels (default true).
 function Tiles.grades(parent: Instance, unitId: string, props: Props.Props): Frame
 	local size, labels = props.size or 32, props.labels ~= false
@@ -108,7 +108,7 @@ function Tiles.grades(parent: Instance, unitId: string, props: Props.Props): Fra
 	local root = Instance.new("Frame")
 	root.Name = "Grades"
 	root.BackgroundTransparency = 1
-	root.Size = UDim2.fromOffset(pitch * 4, size)
+	root.Size = UDim2.fromOffset(pitch * #STATS, size)
 	Props.apply(root, props, { "size", "labels" })
 	local grades = Units.byId[unitId].grades :: any
 	for i, stat in STATS do

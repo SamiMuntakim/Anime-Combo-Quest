@@ -1,5 +1,5 @@
 --!strict
--- Battle HUD: round and turn order in the middle, speed / auto under them,
+-- Battle HUD: round and the turn track in the middle, speed / auto under them,
 -- sound, replay and the stage picker at the top right, combo counter, chain banner and result panel.
 -- The top left stays free: Roblox puts its own buttons there.
 
@@ -12,17 +12,44 @@ local Stage = require("./Stage")
 local Theme = require("./Theme")
 
 type UnitInfo = { id: string, defId: string, element: string, name: string }
-type Cell = { edge: Frame, fill: Frame, picture: ImageLabel, arrow: Frame, color: Color3 }
+type Link = { part: Frame, edge: Frame, color: Color3 } -- a face in the chain, and its edge once it isn't the last
+
+-- A fighter's face on the turn track. `x` is where its middle is now.
+type Token = {
+	id: string,
+	root: Frame,
+	edge: Frame,
+	fill: Frame,
+	picture: ImageLabel,
+	bar: number,
+	x: number,
+	shown: boolean,
+}
 
 local MARGIN = 6 -- to the edge of the screen
-local PLATE = Vector2.new(288, 80) -- round and turn order
-local CELL, CELL_PITCH = 32, 34
+local PLATE = Vector2.new(400, 80) -- round and the turn track
+-- The track: a face's middle is at FROM with an empty turn bar and at TO with a full one.
+-- Your team runs over the line, the enemy under it. Whoever acts stands big at the end.
+local FROM, TO = 100, 324
+local FACE, NOW = 28, 48
+local LINE_Y = 37 -- the middle of the line
+local APART = 12 -- faces of a team keep at least this far from each other, so nobody is hidden
+local SLIDE_SECONDS = 0.3
+local ROUND_BAR = 56 -- how wide the round's own little bar is
 local COLOR_ALLY = Theme.HP
 local COLOR_ENEMY = Theme.HP_ENEMY
 
 local FIELD_WIDTH = 790 -- the widest the card with the battlefield's rule gets
 local FIELD_BOTTOM = 112 -- its lower edge, over the move cards and the line above them
 local FIELD_SECONDS, TITLE_SECONDS = 4.5, 1.4
+
+-- The chain so far, over the move cards: nobody uses those while it runs.
+local LINK_FACE, LINK_GAP = 38, 26 -- a face, and the launch between two
+local LINKS_HEIGHT, LINKS_BOTTOM = 50, 88 -- to its lower edge, from the bottom of the screen
+local LINKS_PAD = 12
+local LINKS_MOST = 8 -- faces; a longer chain starts the strip over
+
+local CHAIN_SKIN = Theme.panelSkin(Theme.SKIN.PURPLE.light)
 
 local COMBO_HALF = 70 -- "12 HITS!"
 
@@ -36,9 +63,18 @@ export type Hud = typeof(setmetatable(
 		clock: Clock.Clock,
 		root: Frame,
 		roundLabel: TextLabel,
-		strip: Frame,
-		cells: { [string]: Cell },
+		roundFill: Frame, -- how much of the round is over
+		track: Frame,
+		tokens: { [string]: Token },
+		acting: string?, -- who stands at the end of the track
+		now: Token?, -- and the big face there
+		slides: number, -- started so far; a new one takes over from the last
 		words: Frame, -- the counter and the banner
+		chain: Frame, -- who has chased whom so far
+		chainCard: Theme.Plaque,
+		links: { Link },
+		launches: { ImageLabel }, -- after each face but maybe the last
+		lastLink: string?, -- who chased last
 		combo: Frame,
 		comboNumber: TextLabel,
 		comboScale: UIScale,
@@ -69,6 +105,7 @@ export type Hud = typeof(setmetatable(
 		units: { [string]: UnitInfo },
 		dead: { [string]: boolean },
 		forms: { [string]: string }, -- units that are in another form
+		onChain: ((shown: boolean) -> ())?, -- the chain covers the line over the move cards
 		onResult: ((text: string, stats: BattleStats.BattleStats) -> ())?, -- instead of the result screen
 	},
 	Hud
@@ -93,28 +130,49 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		ZIndex = 0,
 	})
 	plate.fill.ZIndex, plate.low.ZIndex = 1, 1
-	local roundLabel = Theme.label(plate.root, {
-		Position = UDim2.fromOffset(0, 14),
-		Size = UDim2.new(1, 0, 0, 14),
-		Text = "ROUND 01",
+	Theme.label(plate.root, {
+		Position = UDim2.fromOffset(12, 13),
+		Size = UDim2.fromOffset(ROUND_BAR + 4, 14),
+		Text = "ROUND",
 		TextColor3 = Theme.GOLD,
 		ZIndex = 2,
 	})
-	local strip = Theme.frame(plate.root, {
-		Name = "TurnStrip",
-		Position = UDim2.fromOffset(0, 34),
-		Size = UDim2.new(1, 0, 0, CELL),
+	local roundLabel = Theme.label(plate.root, {
+		Name = "Round",
+		Position = UDim2.fromOffset(12, 29),
+		Size = UDim2.fromOffset(ROUND_BAR + 4, 28),
+		Text = "1",
+		TextSize = 30,
+		ZIndex = 2,
+	})
+	local roundBar = Theme.frame(plate.root, {
+		Name = "RoundBar",
+		Position = UDim2.fromOffset(14, 60),
+		Size = UDim2.fromOffset(ROUND_BAR, 4),
+		BackgroundColor3 = Theme.OUTLINE,
+		ZIndex = 2,
+	})
+	local roundFill = Theme.frame(roundBar, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.GOLD })
+	local track = Theme.frame(plate.root, {
+		Name = "TurnTrack",
+		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		ZIndex = 2,
+	})
+	Theme.frame(track, {
+		Name = "Line",
+		Position = UDim2.fromOffset(FROM - FACE / 2, LINE_Y - 1),
+		Size = UDim2.fromOffset(PLATE.X - 14 - NOW - FROM + FACE / 2, 2),
+		BackgroundColor3 = Theme.GOLD,
 	})
 
 	-- Taller to the touch than they look: nothing sits right below them.
 	local speedButton = Theme.button(middle, "1X", {
-		Position = UDim2.fromOffset(14, 84),
+		Position = UDim2.fromOffset(PLATE.X / 2 - 130, 84),
 		Size = UDim2.fromOffset(128, 32),
 	}, Theme.SKIN.BLUE, 16)
 	local autoButton = Theme.button(middle, "AUTO", {
-		Position = UDim2.fromOffset(146, 84),
+		Position = UDim2.fromOffset(PLATE.X / 2 + 2, 84),
 		Size = UDim2.fromOffset(128, 32),
 	}, Theme.SKIN.GREEN, 16)
 
@@ -205,6 +263,16 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		TextColor3 = Theme.GOLD,
 	})
 
+	-- Beside the root: over the line above the move cards.
+	local chain = Theme.frame(parent, {
+		Name = "Chain",
+		AnchorPoint = Vector2.new(0.5, 1),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 11,
+	})
+	local chainCard = Theme.plaque(chain, { Name = "Back", Size = UDim2.fromScale(1, 1) }, CHAIN_SKIN)
+
 	local title = Theme.label(root, {
 		Name = "Title",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -224,6 +292,7 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		banner.Position = UDim2.fromOffset(center, top + 113)
 		combo.Position = UDim2.fromOffset(center - 14, top + 147) -- between and over the front fighters' bars
 		title.Position = UDim2.fromOffset(center, top + 136)
+		chain.Position = UDim2.fromOffset(center, math.floor(safe.Max.Y / 2) * 2 - LINKS_BOTTOM)
 		-- Under the fighters' feet: anywhere else it covers somebody.
 		fieldCard.Position = UDim2.fromOffset(center, math.floor(safe.Max.Y / 2) * 2 - FIELD_BOTTOM)
 	end)
@@ -259,9 +328,18 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		clock = clock,
 		root = root,
 		roundLabel = roundLabel,
-		strip = strip,
-		cells = {},
+		roundFill = roundFill,
+		track = track,
+		tokens = {},
+		acting = nil :: string?,
+		now = nil :: Token?,
+		slides = 0,
 		words = words,
+		chain = chain,
+		chainCard = chainCard,
+		links = {},
+		launches = {},
+		lastLink = nil :: string?,
 		combo = combo,
 		comboNumber = comboNumber,
 		comboScale = comboScale,
@@ -296,6 +374,7 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		units = {},
 		dead = {},
 		forms = {},
+		onChain = nil :: ((boolean) -> ())?,
 		onResult = nil :: ((string, BattleStats.BattleStats) -> ())?,
 	}, Hud)
 	fieldChip.hit.Activated:Connect(function()
@@ -380,22 +459,52 @@ function Hud.setTitle(self: Hud, text: string, color: Color3, room: number?)
 	self.title.Position =
 		UDim2.fromOffset(Theme.CANVAS.X / 2 - math.max(0, half - (room or half)), self.title.Position.Y.Offset)
 	self.title.Visible = true
+	self.combo.Visible = false -- the words stand where it does; it comes back after them
 	self.clock:animate(0.15, "outQuad", function(a)
 		self.titleScale.Scale = 1.6 - 0.6 * a
 	end)
 	self.clock:animate(TITLE_SECONDS, "linear", function(a)
 		if a >= 1 and mine == self.titles then
 			self.title.Visible = false
+			self.combo.Visible = self.comboValue >= 2
 		end
 	end)
 end
 
+-- A face for the track, green-edged for your team and red for the enemy.
+local function face(self: Hud, id: string, name: string, size: number): Token
+	local unit = self.units[id]
+	local ally = string.sub(id, 1, 1) == "A"
+	local fill, edge, root = Theme.tile(self.track, {
+		Name = name,
+		Size = UDim2.fromOffset(size, size),
+		Visible = false,
+	}, if ally then COLOR_ALLY else COLOR_ENEMY, Icons.backdrop(unit.defId, unit.element))
+	local picture = Icons.image(fill, { Size = UDim2.fromScale(1, 1) })
+	Icons.setFace(picture, Manifests.formOf(unit.defId, self.forms[id]), unit.element, if ally then 1 else -1)
+	return { id = id, root = root, edge = edge, fill = fill, picture = picture, bar = 0, x = FROM, shown = false }
+end
+
+local function clearNow(self: Hud)
+	if self.now then
+		self.now.root:Destroy()
+	end
+	self.acting, self.now = nil, nil
+end
+
 function Hud.setUnits(self: Hud, units: { UnitInfo })
+	self.slides += 1
+	clearNow(self)
+	for _, token in self.tokens do
+		token.root:Destroy()
+	end
+	table.clear(self.tokens)
 	table.clear(self.units)
 	table.clear(self.dead)
 	table.clear(self.forms)
 	for _, u in units do
 		self.units[u.id] = u
+		self.tokens[u.id] = face(self, u.id, u.id, FACE)
 	end
 end
 
@@ -408,75 +517,234 @@ function Hud.light(self: Hud, b: Theme.Button, on: boolean)
 	end
 end
 
--- Turn order as faces, green-edged for your team and red for the enemy.
-function Hud.setRound(self: Hud, round: number, order: { string })
-	self.roundLabel.Text = string.format("ROUND %02d", round)
-	self.strip:ClearAllChildren()
-	table.clear(self.cells)
-	local left = (PLATE.X - (#order * CELL_PITCH - (CELL_PITCH - CELL))) // 4 * 2
-	for i, id in order do
-		local unit = self.units[id]
-		local ally = string.sub(id, 1, 1) == "A"
-		local color = if ally then COLOR_ALLY else COLOR_ENEMY
-		local fill, edge, root = Theme.tile(self.strip, {
-			Name = id,
-			Position = UDim2.fromOffset(left + (i - 1) * CELL_PITCH, 0),
-			Size = UDim2.fromOffset(CELL, CELL),
-		}, color, Icons.backdrop(unit.defId, unit.element))
-		local picture = Icons.image(fill, { Size = UDim2.fromScale(1, 1) })
-		Icons.setFace(picture, Manifests.formOf(unit.defId, self.forms[id]), unit.element, if ally then 1 else -1)
-		local arrow = Theme.frame(root, {
-			Name = "Now",
-			Position = UDim2.fromOffset(0, -4),
-			Size = UDim2.new(1, 0, 0, 4),
-			BackgroundColor3 = Theme.GOLD,
-			Visible = false,
-		})
-		self.cells[id] = { edge = edge, fill = fill, picture = picture, arrow = arrow, color = color }
-		if self.dead[id] then
-			self:markDead(id)
+-- `passed`: how much of the round is over, 0 to 1.
+function Hud.setRound(self: Hud, round: number, passed: number?)
+	self.roundLabel.Text = tostring(round)
+	self.roundFill.Size = UDim2.fromScale(math.clamp(passed or 0, 0, 1), 1)
+end
+
+-- Where everybody's middle belongs. Faces of a team that would cover each other make room
+-- to the left, or to the right at the very start.
+local function places(self: Hud): { [string]: number }
+	local out = {}
+	for _, side in { "A", "B" } do
+		local row: { Token } = {}
+		for id, token in self.tokens do
+			if token.shown and string.sub(id, 1, 1) == side then
+				table.insert(row, token)
+			end
+		end
+		table.sort(row, function(a: Token, b: Token): boolean
+			return if a.bar == b.bar then a.id < b.id else a.bar > b.bar
+		end)
+		local limit = math.huge
+		for i, token in row do
+			local x = math.min(FROM + (TO - FROM) * token.bar, limit)
+			x = math.max(x, FROM + (#row - i) * APART)
+			out[token.id] = x
+			limit = x - APART
+			token.root.ZIndex = 10 - i -- whoever is ahead is in front
 		end
 	end
-	self:setActive(nil)
+	return out
 end
 
--- The unit takes another form, or its own again: its face in the turn order changes.
+local function put(token: Token, x: number)
+	token.x = x
+	local top = if string.sub(token.id, 1, 1) == "A" then LINE_Y - 1 - FACE else LINE_Y + 1
+	token.root.Position = UDim2.fromOffset(math.round(x - FACE / 2), top)
+end
+
+-- Slides every face to its place, then `after`.
+local function slide(self: Hud, after: (() -> ())?)
+	self.slides += 1
+	local mine, target, from = self.slides, places(self), {}
+	for id in target do
+		from[id] = self.tokens[id].x
+	end
+	self.clock:animate(SLIDE_SECONDS, "outQuad", function(a)
+		if mine ~= self.slides then
+			return
+		end
+		for id, x in target do
+			put(self.tokens[id], from[id] + (x - from[id]) * a)
+		end
+		if a >= 1 and after then
+			after()
+		end
+	end)
+end
+
+-- A turn begins: everybody moves up to their turn bar (`bars`, living units only), and
+-- whoever acts steps off the end of the track.
+function Hud.startTurn(self: Hud, unitId: string, bars: { [string]: number })
+	clearNow(self)
+	self.acting = unitId
+	for id, token in self.tokens do
+		local bar = bars[id]
+		if bar and not token.shown then
+			put(token, FROM + (TO - FROM) * (if id == unitId then 1 else bar)) -- the first turn, or revived
+		end
+		token.shown = bar ~= nil
+		token.bar = bar or 0
+		token.root.Visible = token.shown
+	end
+	slide(self, function()
+		self.tokens[unitId].root.Visible = false
+		self.tokens[unitId].shown = false
+		local now = face(self, unitId, "Now", NOW)
+		now.edge.BackgroundColor3 = Theme.GOLD
+		now.root.Position = UDim2.fromOffset(PLATE.X - 14 - NOW, LINE_Y - NOW / 2)
+		now.root.Visible = true
+		self.now = now
+	end)
+end
+
+-- A boost, push or steal. Whoever acts right now stays where they are until the turn is over.
+function Hud.moveTurn(self: Hud, id: string, bar: number)
+	local token = self.tokens[id]
+	if id ~= self.acting and token.shown then
+		token.bar = bar
+		slide(self)
+	end
+end
+
+-- The turn is over: back to the start of the track, or as far as the bar got meanwhile.
+function Hud.endTurn(self: Hud, id: string, bar: number)
+	self.slides += 1
+	clearNow(self)
+	local token = self.tokens[id]
+	token.shown = not self.dead[id]
+	token.root.Visible = token.shown
+	token.bar = bar
+	for other, x in places(self) do
+		put(self.tokens[other], x)
+	end
+end
+
+-- The unit takes another form, or its own again: its face on the track changes.
 function Hud.setForm(self: Hud, id: string, formId: string?)
 	self.forms[id] = formId
-	local cell, unit = self.cells[id], self.units[id]
-	if cell then
-		local artId = Manifests.formOf(unit.defId, formId)
-		Icons.setFace(cell.picture, artId, unit.element, if string.sub(id, 1, 1) == "A" then 1 else -1)
+	local unit = self.units[id]
+	for _, token in { self.tokens[id], self.now } :: { Token } do
+		if token.id == id then
+			local artId = Manifests.formOf(unit.defId, formId)
+			Icons.setFace(token.picture, artId, unit.element, if string.sub(id, 1, 1) == "A" then 1 else -1)
+		end
 	end
 end
 
-function Hud.setActive(self: Hud, id: string?)
-	for cellId, cell in self.cells do
-		local active = cellId == id
-		cell.edge.BackgroundColor3 = if active then Theme.GOLD else cell.color
-		cell.arrow.Visible = active
-	end
-end
-
+-- Takes it off the track.
 function Hud.markDead(self: Hud, id: string)
 	self.dead[id] = true
-	local cell = self.cells[id]
-	if cell then
-		cell.fill.BackgroundColor3 = Color3.fromRGB(30, 28, 36)
-		cell.picture.ImageColor3 = Color3.fromRGB(70, 66, 80)
-		cell.color = Color3.fromRGB(80, 76, 92)
-		cell.edge.BackgroundColor3 = cell.color
-	end
+	local token = self.tokens[id]
+	token.shown = false
+	token.root.Visible = false
 end
 
 function Hud.markAlive(self: Hud, id: string)
 	self.dead[id] = nil
-	local cell, unit = self.cells[id], self.units[id]
-	if cell then
-		cell.fill.BackgroundColor3 = Icons.backdrop(unit.defId, unit.element)
-		cell.picture.ImageColor3 = Color3.new(1, 1, 1)
-		cell.color = if string.sub(id, 1, 1) == "A" then COLOR_ALLY else COLOR_ENEMY
-		cell.edge.BackgroundColor3 = cell.color
+end
+
+-- Pops the newest part of the chain in, and makes room for it.
+local function popLink(self: Hud, part: GuiObject, width: number)
+	self.chain.Size = UDim2.fromOffset(width + LINKS_PAD, LINKS_HEIGHT)
+	local scale = Instance.new("UIScale")
+	scale.Parent = part
+	self.clock:animate(0.18, "outQuad", function(a)
+		scale.Scale = 1.6 - 0.6 * a
+	end)
+end
+
+-- Adds a face to the chain, `x` from its left. Parts never move: the strip grows around them.
+local function linkFace(self: Hud, id: string, x: number)
+	local unit = self.units[id]
+	local ally = string.sub(id, 1, 1) == "A"
+	local fill, edge, tile = Theme.tile(self.chainCard.root, {
+		Name = "Link" .. #self.links + 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(x + LINK_FACE / 2, LINKS_HEIGHT / 2),
+		Size = UDim2.fromOffset(LINK_FACE, LINK_FACE),
+		ZIndex = 2,
+	}, Theme.GOLD, Icons.backdrop(unit.defId, unit.element))
+	Icons.setFace(
+		Icons.image(fill, { Size = UDim2.fromScale(1, 1) }),
+		Manifests.formOf(unit.defId, self.forms[id]),
+		unit.element,
+		if ally then 1 else -1
+	)
+	local before = self.links[#self.links]
+	if before then
+		before.edge.BackgroundColor3 = before.color
+	end
+	table.insert(self.links, { part = tile, edge = edge, color = if ally then COLOR_ALLY else COLOR_ENEMY })
+	popLink(self, tile, x + LINK_FACE)
+end
+
+local function showChain(self: Hud, shown: boolean)
+	self.chain.Visible = shown
+	if self.onChain then
+		self.onChain(shown)
+	end
+end
+
+function Hud.clearChain(self: Hud)
+	if #self.links == 0 then
+		return
+	end
+	for _, link in self.links do
+		link.part:Destroy()
+	end
+	for _, icon in self.launches do
+		icon:Destroy()
+	end
+	table.clear(self.links)
+	table.clear(self.launches)
+	Theme.paint(self.chainCard, CHAIN_SKIN)
+	showChain(self, false)
+end
+
+-- The last one in the chain launched the enemy: who is next?
+function Hud.setLaunch(self: Hud, launch: string)
+	local count = #self.links
+	if count == 0 then
+		return
+	elseif self.launches[count] then
+		Icons.setMini(self.launches[count], launch)
+		return
+	end
+	local x = LINKS_PAD + count * (LINK_FACE + LINK_GAP) - LINK_GAP / 2
+	local icon = Icons.mini(self.chainCard.root, launch, {
+		Name = "Launch",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(x, LINKS_HEIGHT / 2),
+		ZIndex = 3,
+	})
+	table.insert(self.launches, icon)
+	popLink(self, icon, x + LINK_GAP / 2)
+end
+
+-- Somebody jumped in on `trigger`. The first one brings along `starter`, who launched the enemy,
+-- and so does the first one that no longer fits: the strip goes on from whoever came before.
+function Hud.addLink(self: Hud, starter: string, id: string, trigger: string)
+	if #self.links >= LINKS_MOST then
+		self:clearChain()
+		starter = self.lastLink or starter
+	end
+	if #self.links == 0 then
+		linkFace(self, starter, LINKS_PAD)
+		showChain(self, true)
+	end
+	self:setLaunch(trigger)
+	linkFace(self, id, LINKS_PAD + #self.links * (LINK_FACE + LINK_GAP))
+	self.lastLink = id
+end
+
+-- The team combo lights all of it up.
+function Hud.finishChain(self: Hud)
+	Theme.paint(self.chainCard, Theme.SKIN.GOLD)
+	for _, link in self.links do
+		link.edge.BackgroundColor3 = Theme.GOLD
 	end
 end
 
@@ -488,7 +756,7 @@ function Hud.setCombo(self: Hud, value: number)
 		self.combo.Visible = false
 		return
 	end
-	self.combo.Visible = true
+	self.combo.Visible = not self.title.Visible
 	self.comboNumber.Text = tostring(value)
 	local color = if value >= 20 then Theme.CRIT elseif value >= 10 then Color3.fromRGB(255, 150, 60) else Theme.TEXT
 	self.comboNumber.TextColor3 = color
@@ -505,6 +773,7 @@ function Hud.hideCombo(self: Hud)
 	self.comboValue = 0
 	self.combo.Visible = false
 	self:setBanner("")
+	self:clearChain()
 end
 
 function Hud.setBanner(self: Hud, text: string)
@@ -697,7 +966,12 @@ function Hud.reset(self: Hud)
 	self.title.Visible = false
 	self:setField(nil)
 	self:hideCombo()
-	self:setActive(nil)
+	self.slides += 1
+	clearNow(self)
+	for _, token in self.tokens do
+		token.shown = false
+		token.root.Visible = false
+	end
 end
 
 return Hud

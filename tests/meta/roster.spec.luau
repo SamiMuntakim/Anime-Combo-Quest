@@ -222,8 +222,9 @@ return function(t)
 			local top = Snapshot.fromProfile(p, "yellow_flash").stats
 			for _, stat in { "hp", "atk", "def" } do
 				local ratio = (top :: any)[stat] / (base :: any)[stat]
-				t.expect(math.abs(ratio - 1.1) < 0.01).toBe(true)
+				t.expect(math.abs(ratio - 1.1) < 0.02).toBe(true) -- whole numbers
 			end
+			t.expect(top.spd).toBe(base.spd)
 			t.expect(top.critRate).toBe(base.critRate)
 		end)
 

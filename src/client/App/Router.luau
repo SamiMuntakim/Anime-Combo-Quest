@@ -15,7 +15,7 @@ local Router = {}
 
 Router.changed = Signal.new() -- fires (id, params) after a screen is up
 
-type Entry = { id: string, params: { [string]: any } }
+type Entry = { id: string, params: { [string]: any }, otherTab: { [string]: any }? }
 type Live = { entry: Entry, built: Screens.Built, scope: Scope.Scope, frame: Frame }
 
 local CANVAS = Kit.Theme.CANVAS
@@ -24,11 +24,17 @@ local HEADER = 64
 local layer: Frame? = nil
 local history: { Entry } = {}
 local live: Live? = nil
+local lastHeroTab = "Team"
+
+function Router.heroTab(): string
+	return lastHeroTab
+end
 
 function Router.setLayer(frame: Frame)
 	layer = frame
 	table.clear(history)
 	live = nil
+	lastHeroTab = "Team"
 end
 
 local function close()
@@ -73,7 +79,7 @@ local function wipe(parent: Frame, forward: boolean)
 	end)
 end
 
-local function show(entry: Entry, forward: boolean)
+local function show(entry: Entry, forward: boolean, switchingTab: boolean?)
 	local parent = assert(layer, "Router.setLayer has not been called") :: Frame
 	Overlay.closeAll()
 	local hadScreen = live ~= nil
@@ -87,7 +93,21 @@ local function show(entry: Entry, forward: boolean)
 	local top = 0
 	if screen.header ~= false then
 		top = HEADER
-		Header.new(frame, screen, scope, Router.back)
+		if entry.id == "Team" or entry.id == "Units" then
+			lastHeroTab = entry.id
+			-- Keep the two existing routes for deep links and guide events. A tab
+			-- switch shares one history entry, with independent filters and selection.
+			Header.new(frame, screen, scope, Router.back, entry.id, function(id)
+				if not Screens.canOpen(id) then
+					return
+				end
+				entry.params, entry.otherTab = entry.otherTab or {}, entry.params
+				entry.id = id
+				show(entry, true, true)
+			end)
+		else
+			Header.new(frame, screen, scope, Router.back)
+		end
 	end
 	local size = Vector2.new(CANVAS.X, CANVAS.Y - top)
 	local built = screen.build({ id = entry.id, params = entry.params, scope = scope, size = size })
@@ -99,7 +119,7 @@ local function show(entry: Entry, forward: boolean)
 	})
 	built.root.Parent = body
 	live = { entry = entry, built = built, scope = scope, frame = frame }
-	if hadScreen then
+	if hadScreen and not switchingTab then
 		wipe(parent, forward)
 		Kit.Motion.slide(body, if forward then 60 else -60, 0, 0.26)
 	end
@@ -117,7 +137,7 @@ function Router.open(id: string, params: { [string]: any }?): boolean
 	if id == "Home" then
 		table.clear(history) -- nothing to go back to from the hub
 	end
-	local entry = { id = id, params = params or {} }
+	local entry: Entry = { id = id, params = params or {} }
 	table.insert(history, entry)
 	show(entry, true)
 	return true

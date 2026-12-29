@@ -37,7 +37,7 @@ local story: Types.Draft = {
 			team = { "venom_shade", "crimson_crow", "gale_ronin", "cherry_blossom_medic" },
 			enemies = { "duskveil_smoke", "duskveil_trainee", "duskveil_smoke", "duskveil_smoke" },
 			hp = 1.469,
-			atk = 0.98,
+			atk = 0.941,
 			field = {
 				id = "tale_fog",
 				name = "Thick Fog",
@@ -92,7 +92,7 @@ local story: Types.Draft = {
 				"duskveil_twin",
 			},
 			hp = 0.64,
-			atk = 1.418,
+			atk = 1.66,
 			before = {
 				{ who = "duskveil_umbra", text = "I taught my shadows to disappear. Now they won't come back." },
 				{ who = "crimson_crow", text = "Coming back is the hard part. I never learned it myself." },

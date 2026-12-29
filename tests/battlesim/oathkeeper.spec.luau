@@ -100,7 +100,7 @@ return function(t)
 			end
 		end)
 
-		t.it("Spirit Echo launches low alone and high with the Bride, who opens his own chase", function()
+		t.it("Spirit Echo launches low alone and high with the Bride, and he chases both", function()
 			for _, bride in { false, true } do
 				local state = start(harmless(2))
 				local a1 = state.units.A1
@@ -110,7 +110,7 @@ return function(t)
 				local events = act(state, "SKILL", "B1")
 				t.expect(F.ofType(events, "COMBO_STATE_APPLIED")[1].state)
 					.toBe(if bride then "HIGH_FLOAT" else "LOW_FLOAT")
-				t.expect(#F.ofType(events, "CHASE_TRIGGERED")).toBe(if bride then 1 else 0)
+				t.expect(#F.ofType(events, "CHASE_TRIGGERED")).toBe(1)
 				t.expect(a1.cooldowns.SKILL).toBe(4)
 			end
 		end)

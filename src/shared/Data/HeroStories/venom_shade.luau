@@ -17,7 +17,7 @@ local story: Types.Draft = {
 			team = { "gale_ronin", "venom_shade", "iron_monk", "lotus_sage" },
 			enemies = { "redwake_corsair", "redwake_brute", "redwake_deckhand" },
 			hp = 1.39,
-			atk = 1.174,
+			atk = 1.352,
 			field = {
 				id = "tale_garden",
 				name = "Gerald's Garden",
@@ -91,8 +91,8 @@ local story: Types.Draft = {
 				},
 				"duskveil_sealer",
 			},
-			hp = 1.525,
-			atk = 1.004,
+			hp = 1.067,
+			atk = 1.581,
 			field = {
 				id = "tale_hush",
 				name = "Hush Hour",

@@ -696,7 +696,10 @@ end
 
 -- Levels, awakens and equips the whole team as far as the wallet goes.
 function Playthrough.grow(self: Bot)
-	self:open("Main.Units")
+	self:open("Main.Heroes")
+	if self:screen() == "Team" then
+		self:tap("HeroTabs.Units")
+	end
 	local team = table.clone(self:profile().teams.presets[self:profile().teams.active].slots)
 	for _, unitId in team do
 		if self:profile().roster[unitId] == nil or not self:try(`.Unit_{unitId}`) then
@@ -887,6 +890,7 @@ function Playthrough.tour(self: Bot, each: ((step: string) -> ())?)
 		local screen = string.match(step.target, "^Home%.(%w+)$")
 		if screen == "Stages" and not step.look then
 			self:tap("Main.Play")
+			self:tap("Modes.STORY")
 			self:scene(false)
 			self:tap("Detail.Fight")
 			if not self:fight() then
@@ -899,8 +903,14 @@ function Playthrough.tour(self: Bot, each: ((step: string) -> ())?)
 		elseif screen == "Units" and not step.look then
 			self:grow()
 		else
-			local main = if screen == "Stages" then "Main.Play" else `Main.{screen}`
+			local main = if screen == "Stages"
+				then "Main.Play"
+				elseif screen == "Team" then "Main.Heroes"
+				else `Main.{screen}`
 			self:tap(if self:has(main) then main else `Small.{screen}`)
+			if screen == "Stages" then
+				self:tap("Modes.STORY")
+			end
 			self:scene(false)
 			self:check()
 		end
@@ -994,6 +1004,7 @@ end
 -- From wherever we are, to the battle of the next stage the way the hub offers it.
 local function toFight(self: Bot, stageId: string, read: boolean, double: boolean)
 	self:open("Main.Play")
+	self:tap("Modes.STORY")
 	self:scene(read)
 	local chosen = self:app("App/Router").current()
 	if chosen ~= "Stages" then
@@ -1071,13 +1082,25 @@ end
 -- Everything besides the story
 ---------------------------------------------------------------------------
 
--- Opens a mode from the MODES page. False if this server or player doesn't have it.
+-- Opens a mode from PLAY. Hard difficulty lives inside Story.
 function Playthrough.mode(self: Bot, id: string): boolean
 	self:home()
-	if not self:has("Modes.Modes") then
+	if not self:has("Main.Play") then
 		return false
 	end
-	self:tap("Modes.Modes")
+	self:tap("Main.Play")
+	if id == "HARD_MODE" then
+		if not self:app("App/Unlocks").isOpen(id) then
+			self:home()
+			return false
+		end
+		self:tap("Modes.STORY")
+		self:scene(false)
+		self:tap("Place.Hard")
+		self:check()
+		self.stats.visits += 1
+		return true
+	end
 	local card = self:reach(`Modes.{id}`)
 	if not card or string.find(card.text, "Opens after", 1, true) then
 		self:home()
@@ -1218,8 +1241,8 @@ function Playthrough.modes(self: Bot, fights: number?): { string }
 		end
 	end
 	self:home()
-	if self:has("Modes.Modes") then
-		self:tap("Modes.Modes")
+	if self:has("Main.Play") then
+		self:tap("Main.Play")
 		if self:try(".Codex") or self:try(".CODEX") then
 			went("CODEX")
 			for _, tab in { "Tabs.people", "Tabs.worlds", "Tabs.guide", "Tabs.goals" } do

@@ -31,6 +31,16 @@ local function charge(what: string, count: number?): string
 	return if turns >= 9 then `{what} ready again` else `{what} {turns} {if turns == 1 then "turn" else "turns"} sooner`
 end
 
+-- "Fills your team's turn bars by 15%"
+local function barText(e: any, move: any): string
+	local by = `{math.floor(math.abs(e.amount) * 100 + 0.5)}%`
+	local whose = if e.scope == "ALLIES" or (not e.scope and move.target == "AOE_ALLY")
+		then "your team's turn bars"
+		elseif e.scope == "SELF" or (not e.scope and move.target == "SELF") then "own turn bar"
+		else "turn bar"
+	return if e.amount > 0 then `Fills {whose} by {by}` else `Pushes {whose} back {by}`
+end
+
 local function percent(mult: number?): string
 	return `{math.floor((mult or 1) * 100 + 0.5)}%`
 end
@@ -120,6 +130,10 @@ function MoveText.describe(move: any): string
 			table.insert(parts, charge("Skill", e.count))
 		elseif e.op == "ULT_CHARGE" then
 			table.insert(parts, charge("Ult", e.count))
+		elseif e.op == "BAR" then
+			table.insert(parts, barText(e, move) .. (if e.vs then ` vs {statusName(e.vs)}` else ""))
+		elseif e.op == "BAR_STEAL" then
+			table.insert(parts, `Steals up to {percent(e.amount)} of the turn bar for the ally closest to acting`)
 		elseif OP_TEXT[e.op] then
 			table.insert(parts, OP_TEXT[e.op])
 		end

@@ -111,8 +111,9 @@ function Query.standIn(id: string, side: Side, name: string, element: Types.Elem
 		ownKit = {},
 		cooldowns = {},
 		statuses = {},
-		chasedThisRound = false,
+		chased = false,
 		chases = 0,
+		bar = 0,
 		phase = 0,
 		turnsActed = 0,
 	}
@@ -144,9 +145,11 @@ local MODIFIERS: { [Types.StatusId]: number } = {
 	DEFENSE_DOWN = Config.DEFENSE_MOD,
 	MARK = Config.MARK_BONUS,
 	FREEZE = Config.SHATTER_BONUS,
+	SPEED_UP = Config.SPEED_MOD,
+	SPEED_DOWN = Config.SPEED_MOD,
 }
 
--- Strength of an Attack / Defense Up or Down, Mark or Freeze with this `value`; nil for other statuses.
+-- Strength of an Attack / Defense Up or Down, Speed Up, Mark or Freeze with this `value`; nil for other statuses.
 function Query.modifier(id: Types.StatusId, value: number): number?
 	local usual = MODIFIERS[id]
 	return if usual and value > 0 then value else usual
@@ -163,6 +166,11 @@ end
 
 function Query.effectiveDef(unit: Unit): number
 	return unit.stats.def * (1 + Query.modifierOn(unit, "DEFENSE_UP") - Query.modifierOn(unit, "DEFENSE_DOWN"))
+end
+
+function Query.effectiveSpd(unit: Unit): number
+	return (unit.stats.spd or Config.BASE_SPEED)
+		* (1 + Query.modifierOn(unit, "SPEED_UP") - Query.modifierOn(unit, "SPEED_DOWN"))
 end
 
 function Query.isBackRow(unit: Unit): boolean

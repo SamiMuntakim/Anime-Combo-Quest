@@ -154,7 +154,7 @@ local fields: { BattleTypes.FieldDef } = {
 	{
 		id = "margin_hop",
 		name = "Bouncy Page",
-		text = "Everyone may chase twice a round.",
+		text = "Everyone may chase twice in one chain.",
 		chases = 2,
 	},
 	{

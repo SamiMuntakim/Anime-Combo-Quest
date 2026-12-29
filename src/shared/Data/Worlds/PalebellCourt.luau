@@ -257,7 +257,7 @@ local moves: { Types.MoveDef } = {
 		hits = 1,
 		triggers = { "KNOCKBACK" },
 		template = "MELEE_DASH_STRIKE",
-		effects = { { op = "DAMAGE", mult = 0.65 } },
+		effects = { { op = "DAMAGE", mult = 0.39 } },
 	},
 }
 

@@ -57,6 +57,9 @@ function Demo.start()
 	local sfx = Sfx.new()
 	local player = Player.new(clock, stage, hud, fx, sfx)
 	local controls = Controls.new(clock, stage, sfx)
+	hud.onChain = function(shown)
+		controls.info.Visible = not shown
+	end
 
 	player.onPassive = function(unitId)
 		controls:pulsePassive(unitId)

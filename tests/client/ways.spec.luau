@@ -58,12 +58,50 @@ end
 
 return function(t)
 	t.describe("Finding the way", function()
+		t.it("guides new players through Play and Story before Waves unlocks", function()
+			local page = Page.new({
+				state = "new",
+				edit = function(state)
+					state.profile.ftue.step = "STAGE_1"
+					state.profile.settings.storyScenes = false
+				end,
+			})
+			page:click("Main.Play")
+			page:step(0.5)
+			t.expect(page:has("Guide.Ring")).toBe(true)
+			t.expect(page:has("HARD_MODE")).toBe(false)
+			page:click("Modes.STORY")
+			page:step(0.5)
+			t.expect(screen(page)).toBe("Stages")
+			t.expect(page:has("Detail.Fight")).toBe(true)
+			t.expect(page:has("Place.Hard")).toBe(false)
+			clean(page)
+		end)
+
+		t.it("keeps Hard inside Story and returns to Play with Back", function()
+			local page = Page.new({ state = "at-2-5", edit = before("s2-06") })
+			page:click("Main.Play")
+			page:step(0.5)
+			page:click("Modes.STORY")
+			page:step(0.5)
+			t.expect(page:has("2. DUSKVEIL VILLAGE")).toBe(true)
+			page:click("Place.Hard")
+			page:step(0.5)
+			local _, params = page:module("App/Router").current()
+			t.expect(params.stageId).toBe("h1-01")
+			page:click("Left.Back")
+			page:step(0.5)
+			t.expect(screen(page)).toBe("Modes")
+			clean(page)
+		end)
+
 		t.it("one button on the hub leads to every mode, with only the next one still locked", function()
 			local page = Page.new({ state = "at-2-5" })
-			page:click("Modes.Modes")
+			page:click("Main.Play")
 			page:step(0.6)
 			t.expect(screen(page)).toBe("Modes")
-			for _, id in { "WAVES", "TRIALS", "HARD_MODE", "HERO_STORIES" } do
+			t.expect(page:has("HARD_MODE")).toBe(false)
+			for _, id in { "STORY", "WAVES", "TRIALS", "HERO_STORIES" } do
 				t.expect(page:has(id)).toBe(true)
 			end
 			t.expect(page:has("Opens after 2-6 The Medic Tent")).toBe(true)
@@ -101,7 +139,7 @@ return function(t)
 					state.profile.ftue.seen = {} -- was away for long
 				end,
 			})
-			t.expect(page:has("Modes.New")).toBe(true) -- the Waves, inside
+			t.expect(page:has("Play.New")).toBe(true) -- the Waves, inside
 			t.expect(page:has("Pets.New")).toBe(false)
 			page:open("Modes")
 			t.expect(page:has("WAVES.New")).toBe(true)

@@ -120,6 +120,15 @@ function Clock.wait(self: Clock, seconds: number)
 	coroutine.yield()
 end
 
+-- Ends the wait of `thread` now, if it has one.
+function Clock.wake(self: Clock, thread: thread)
+	for _, waiter in self.waiters do
+		if waiter.thread == thread then
+			waiter.at = self.now
+		end
+	end
+end
+
 -- Runs update(alpha) every frame for `duration` of battle time (alpha eased 0..1).
 function Clock.animate(self: Clock, duration: number, easing: Easing, update: (number) -> ()): Anim
 	local anim: Anim =

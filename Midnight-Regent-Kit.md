@@ -12,14 +12,12 @@ Four-turn cooldown. Choose one enemy. Apply Charm to the center target for one s
 Choosing the middle can disrupt three units. Choosing an edge can be worth losing a Silence if it stops the enemy healer. Avoid spending Charm on someone already Charmed.
 
 ## Pin · Chase
-Low Float → Knockdown. A black knight lands on the target square. Remove one dispellable buff and deal one hit at 0.5× ATK. Tide Surgeon can start this chain and Lightning Avenger can follow it.
+Low or High Float → Knockdown. A black knight lands on the target square. Remove one dispellable buff and deal one hit at 0.3× ATK. Tide Surgeon can start this chain and Lightning Avenger can follow it.
 
 ## Checkmate · Ultimate
-The intended version uses the future turn bar. Target one enemy and steal up to 50 percentage points of their current bar. Give the stolen amount to the other living ally closest to acting, then pass any overflow to the next closest. Break ties by roster slot. Never drain more than the recipients can accept. If alone, credit the Regent after his own bar resets. Respect turn manipulation immunity. This is an immediate transfer with no lingering status.
+This version is in the game. Target one enemy and steal up to 50 percentage points of their current bar. Give the stolen amount to the other living ally closest to acting, then pass any overflow to the next closest. Break ties by roster slot. Never drain more than the recipients can accept. If alone, credit the Regent after his own bar resets. Respect turn manipulation immunity. This is an immediate transfer with no lingering status.
 
 Example — an enemy at 90% drops to 40%. An ally at 85% reaches 100% and the remaining 35 points lift a second ally from 40% to 75%. The first ally can now act before the enemy.
-
-Until turn bars exist, use this alternate version only. Apply Charm to one enemy and reduce every living ally’s skill cooldown by one turn using SKILL_CHARGE with ALLIES scope. This readies skills without changing the round order. Replace this version when the transfer ships. Never combine both versions.
 
 Animation — He draws a gloved hand over one eye. A close-up of the crimson iris fills a diagonal strip above him. He parts his fingers and sweeps his arm outward. He tips a black king over with one finger. Red diamonds stream from the enemy to his allies, turning gold as they arrive. In the turn-bar version, the number of lit segments follows the amount actually transferred.
 

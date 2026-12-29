@@ -22,6 +22,7 @@ function Pets.boost(stats: Types.Stats, pet: PetSnapshot): Types.Stats
 		def = math.floor(stats.def * (1 + (team.def or 0))),
 		critRate = stats.critRate + (team.critRate or 0),
 		critDmg = stats.critDmg,
+		spd = stats.spd,
 	}
 end
 

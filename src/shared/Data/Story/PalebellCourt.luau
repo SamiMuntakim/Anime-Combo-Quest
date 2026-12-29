@@ -55,7 +55,7 @@ return {
 			enemies = { "palebell_stamper", "palebell_inspector", "palebell_spirit" },
 			level = 28,
 			hp = 1.84,
-			atk = 1.47,
+			atk = 1.54,
 			power = 3350,
 			star = { kind = "CHASES", value = 6 },
 			firstClear = { resources = { GOLD = 350, UNIT_XP = 150, GEAR_ORE = 20 } },
@@ -326,9 +326,9 @@ return {
 	hard = {
 		repeats = { GOLD = 260, UNIT_XP = 125, GEAR_ORE = 8, AWAKEN_MAT = 2 },
 		stages = {
-			{ level = 42, hp = 0.66, atk = 3.14, power = 5250, star = { kind = "CHASES", value = 3 } },
-			{ level = 42, hp = 2.06, atk = 1.76, power = 5300, star = { kind = "ROUNDS", value = 5 } },
-			{ level = 43, hp = 1.17, atk = 1.95, power = 5350, star = { kind = "CHASES", value = 4 } },
+			{ level = 42, hp = 0.69, atk = 3.45, power = 5250, star = { kind = "CHASES", value = 3 } },
+			{ level = 42, hp = 2.06, atk = 1.85, power = 5300, star = { kind = "ROUNDS", value = 5 } },
+			{ level = 43, hp = 1.36, atk = 2.05, power = 5350, star = { kind = "CHASES", value = 4 } },
 			{ level = 43, hp = 1.28, atk = 2.65, power = 5400, star = { kind = "ROUNDS", value = 3 } },
 			{
 				level = 44,
@@ -338,13 +338,13 @@ return {
 				star = { kind = "ROUNDS", value = 3 },
 			},
 			{ level = 44, hp = 1.02, atk = 1.94, power = 5550, star = { kind = "ROUNDS", value = 3 } },
-			{ level = 44, hp = 0.66, atk = 3.15, power = 5600, star = { kind = "ROUNDS", value = 3 } },
+			{ level = 44, hp = 0.69, atk = 3.31, power = 5600, star = { kind = "ROUNDS", value = 3 } },
 			{ level = 45, hp = 0.98, atk = 2.57, power = 5650, star = { kind = "CHASES", value = 4 } },
 			{ level = 46, hp = 0.86, atk = 1.59, power = 5700, star = { kind = "CHASES", value = 4 } },
 			{
 				level = 46,
 				hp = 0.78,
-				atk = 1.29,
+				atk = 1.5,
 				power = 5800,
 				star = { kind = "ROUNDS", value = 5 },
 			},

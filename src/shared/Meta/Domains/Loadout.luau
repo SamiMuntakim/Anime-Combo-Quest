@@ -226,6 +226,7 @@ local SETTINGS: { [string]: "level" | "on" | "choice" } = {
 	skipSummonReveal = "on",
 	refuseGifts = "on",
 	storyScenes = "on",
+	teamCutscene = "on",
 }
 
 -- Send the one value that fits the setting: `level` 0..1, `on` or `choice`.

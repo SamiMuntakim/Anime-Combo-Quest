@@ -306,6 +306,7 @@ local function header(parent: Frame, chapter: StageData.Chapter, onChoose: (stag
 	if not Store.flag("HARD_MODE") or not (Ftue.unlocked(p, "HARD_MODE") or Ftue.teased(p, "HARD_MODE")) then
 		return
 	end
+	local news = Unlocks.news()
 	for i, mode in { StageData.chapters, StageData.hard } do
 		local there = mode[chapter.id]
 		local on = there.hard == chapter.hard
@@ -316,11 +317,24 @@ local function header(parent: Frame, chapter: StageData.Chapter, onChoose: (stag
 			text = if there.hard then "HARD" else "NORMAL",
 			textSize = Theme.SMALL,
 			tone = if not on then "quiet" elseif there.hard then "red" else "violet",
-			ready = not on and Stages.chestReady(p, there.id, there.hard),
+			ready = not on
+				and (
+					Stages.chestReady(p, there.id, there.hard)
+					or (there.hard and news ~= nil and news.id == "HARD_MODE")
+				),
 			ZIndex = 3,
 			onPress = function()
 				if not on then
-					onChoose(Map.enter(there))
+					-- The current Normal chapter often hasn't unlocked its Hard counterpart yet.
+					local stageId = Map.enter(there)
+					if
+						there.hard
+						and Unlocks.isOpen("HARD_MODE")
+						and not Stages.unlocked(p, StageData.get(stageId) :: StageData.StageDef)
+					then
+						stageId = Unlocks.hardStage()
+					end
+					onChoose(stageId)
 				end
 			end,
 		})

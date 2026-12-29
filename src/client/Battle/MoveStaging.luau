@@ -279,7 +279,7 @@ local MoveStaging: { [string]: Staging } = {
 		effects = {
 			gaze = { at = "SCREEN", offset = Vector2.new(426, 204), scale = 1.45, fill = true },
 			charm = { at = "AFFECTED", by = "CHARM", offset = Vector2.new(0, -94) },
-			aegis = { at = "AFFECTED", by = "ATTACK_UP", offset = Vector2.new(0, -62) },
+			aegis = { at = "AFFECTED", by = "SHIELD", offset = Vector2.new(0, -62) },
 		},
 	},
 
@@ -434,10 +434,10 @@ local MoveStaging: { [string]: Staging } = {
 			lock = { at = "AFFECTED", by = "SILENCE", offset = Vector2.new(0, -62) },
 		},
 	},
-	-- Walks up and brings a knight down on the square the target floats over.
+	-- Walks up and brings a knight down on the square the target floats over. He stays on the
+	-- ground whatever its height: the knight lands level with his feet.
 	midnight_regent_chase = {
-		travel = { 1, 3 },
-		distance = 100,
+		glides = { { first = 1, last = 3, distance = 100, height = 0, easing = "inQuad" } },
 		dim = 0.3,
 		sink = { frame = 4, height = 24 },
 		clear = { 4, 7 },
@@ -450,7 +450,7 @@ local MoveStaging: { [string]: Staging } = {
 			gaze = { at = "SCREEN", offset = Vector2.new(426, 204), scale = 1.9 },
 			board = { at = "TARGETS", offset = Vector2.new(0, -12), behind = true },
 			king = { at = "TARGETS", offset = Vector2.new(0, -49) },
-			charm = { at = "AFFECTED", by = "CHARM", offset = Vector2.new(0, -94) },
+			charm = { hidden = true }, -- drawn for the Charm this move once gave
 		},
 	},
 

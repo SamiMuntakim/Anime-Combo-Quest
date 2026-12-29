@@ -32,6 +32,7 @@ local Replay = {}
 Replay.MIN_SECONDS_PER_TURN = 0.05
 
 local TEAM = 4
+local MOST_TURNS = 2 -- of one unit in a round, however fast it is
 local SLOTS = { ATTACK = true, SKILL = true, ULT = true }
 
 -- The sim checks that a target is legal, but ignores one given to a move that
@@ -101,6 +102,8 @@ local function play(ticket: Protocol.BattleTicket, inputs: { any }): Outcome | F
 					table.insert(links, link)
 				end
 				last = e.chaser
+			elseif e.type == "TEAM_FINISH" and isPlayer(e.unit) then
+				maxCombo = math.max(maxCombo, e.comboCount)
 			end
 		end
 	end
@@ -161,7 +164,7 @@ function Replay.run(ticket: Protocol.BattleTicket, inputs: any): Outcome | Failu
 		return { ok = false, err = "BAD_INPUTS" }
 	end
 	local maxRounds = ticket.options.maxRounds or BattleSim.Config.MAX_ROUNDS
-	if #inputs > maxRounds * TEAM then
+	if #inputs > maxRounds * TEAM * MOST_TURNS then
 		return { ok = false, err = "EXTRA_INPUT" }
 	end
 	local ok, result = pcall(play, ticket, inputs)

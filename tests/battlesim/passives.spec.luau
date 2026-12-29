@@ -172,13 +172,13 @@ return function(t)
 
 		t.it("Already There waits for units that can chase normally, then adds one more link", function()
 			local state = start(
-				Snapshot.team({ "lightning_avenger", "yellow_flash", "orange_fox_ninja", "cherry_blossom_medic" }),
+				Snapshot.team({ "cherry_blossom_medic", "lightning_avenger", "orange_fox_ninja", "yellow_flash" }),
 				F.dummies(1)
 			)
 			give(state, "B1", "DEFENSE_DOWN")
-			local chasers = BattleSim.previewChain(state, "A1", "SKILL", "B1").chasers
-			t.expect(table.concat(chasers, ",")).toBe("A3,A4,A2,A1,A2")
-			local events = BattleSim.step(state, { slot = "SKILL", targetId = "B1" })
+			local chasers = BattleSim.previewChain(state, "A1", "ATTACK", "B1").chasers
+			t.expect(table.concat(chasers, ",")).toBe("A4,A2,A3,A1,A4")
+			local events = BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
 			local chased = {}
 			for _, e in F.ofType(events, "CHASE_TRIGGERED") do
 				table.insert(chased, e.chaser)

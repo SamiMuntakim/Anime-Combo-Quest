@@ -25,6 +25,7 @@ local SOUND: { Row } = {
 local MOTION: Row = { key = "reducedMotion", text = "Less motion", note = "Menus and shakes stay calm", icon = "WIND" }
 
 local PLAY: { Row } = {
+	{ key = "teamCutscene", text = "Team combo scene", note = "Plays when all 4 heroes combo", icon = "TEAM" },
 	{ key = "autoBattle", text = "Auto battle", note = "Your team picks its own moves", icon = "SWAP" },
 	{ key = "storyScenes", text = "Story scenes", note = "Talks before and after a fight", icon = "STORY" },
 	{ key = "skipSummonReveal", text = "Quick summons", note = "Go straight to who you got", icon = "SUMMON" },
@@ -43,7 +44,7 @@ end
 -- Where row `i` of `count` goes, so the rows fill their panel.
 local function rowY(i: number, count: number): number
 	local pitch = 304 // count
-	return 48 + (i - 1) * pitch + (pitch - 76) // 2
+	return 48 + (i - 1) * pitch + math.max(0, pitch - 76) // 2
 end
 
 local function rowOf(parent: Frame, row: Row, y: number, wordWidth: number): Frame

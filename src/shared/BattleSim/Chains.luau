@@ -2,14 +2,16 @@
 -- Chase chain resolution (GAME_DESIGN.md §5.6):
 --   1. An action applies combo state S to the primary target.
 --   2. The lowest-slot living, non-stunned unit on the acting side whose chase
---      triggers on S and who hasn't chased this round, chases.
+--      triggers on S and who hasn't chased in this chain yet, chases.
 --   3. Its chase applies a new state (or none, ending the chain). Repeat.
--- Each unit chases at most once per round, the chain starter included. A passive
+-- Each unit chases at most once per chain, the chain starter included. With enough heroes
+-- in it the whole team strikes every enemy once more (`finish`). A passive
 -- (`chaseVsStatus`) can add chases beyond that when nobody else can take the link.
--- The battlefield can allow more chases a round, or cut chains short. Boons bend nearly
+-- The battlefield can allow more chases each, or cut chains short. Boons bend nearly
 -- all of this (Boons, Triggers).
 
 local Boons = require("./Boons")
+local Config = require("./Config")
 local Effects = require("./Effects")
 local Items = require("./Items")
 local Log = require("./Log")
@@ -47,7 +49,7 @@ local function canChase(
 end
 
 -- A passive can give a unit extra chases on targets with a certain status.
--- These ignore the once-per-round limit. Chains still end, because everyone
+-- These ignore the once-per-chain limit. Chains still end, because everyone
 -- else's chases run out and the unit's own result isn't one of its triggers.
 -- (Boons can turn it into one; then Boons.MOST ends the chain.)
 local function canChaseByPassive(
@@ -103,14 +105,14 @@ end
 local function chasedSet(state: BattleState, side: Types.Side): { [string]: boolean }
 	local set = {}
 	for _, id in state.sides[side] do
-		if state.units[id].chasedThisRound then
+		if state.units[id].chased then
 			set[id] = true
 		end
 	end
 	return set
 end
 
--- Chases a unit has in a round, and the most one chain can have.
+-- Chases a unit has in a chain, and the most one chain can have.
 local function limits(state: BattleState): (number, number)
 	local field = state.options.field
 	return if field then field.chases or 1 else 1, if field then field.chainLimit or math.huge else math.huge
@@ -248,7 +250,7 @@ function Chains.resolve(
 			end
 		end
 		chaser.chases += 1
-		chaser.chasedThisRound = chaser.chases >= each + Boons.moreChases(boons, chaser)
+		chaser.chased = chaser.chases >= each + Boons.moreChases(boons, chaser)
 		lastTrigger = current
 		current = link(chaser, lastTrigger, 1)
 		repeats(chaser, lastTrigger, false)
@@ -266,6 +268,53 @@ function Chains.resolve(
 		repeats(last, lastTrigger, true)
 	end
 	return chases, last, on
+end
+
+-- After the last chase, if enough heroes took part: one more hit on every enemy, which counts
+-- as the last chaser's.
+-- Then everybody may chase again.
+function Chains.finish(state: BattleState, caster: Unit, target: Unit, last: Unit?, ctx: Effects.Context)
+	local heroes = 1
+	for _, id in state.sides[caster.side] do
+		local unit = state.units[id]
+		heroes += if unit ~= caster and unit.chases > 0 then 1 else 0
+		unit.chased, unit.chases = false, 0
+	end
+	local mult = Config.TEAM_FINISH[heroes]
+	if not mult or not last or not last.alive or not target.alive then
+		return
+	end
+	ctx.combo += 1
+	local targets = { target.id }
+	for _, enemy in Query.living(state, target.side) do
+		if enemy ~= target then
+			table.insert(targets, enemy.id)
+		end
+	end
+	Log.emit(state, "TEAM_FINISH", {
+		unit = last.id,
+		target = target.id,
+		targets = targets,
+		heroes = heroes,
+		moveId = last.kit.CHASE.id,
+		comboCount = ctx.combo,
+	})
+	local blow = Effects.newContext()
+	blow.hitBy = nil -- a Counterattack would punish one hero for what all four did
+	blow.skipCombo = true
+	blow.sure = true
+	blow.gentle = true -- nobody asleep or frozen is woken by it
+	Effects.executeMove(state, last, {
+		id = "team_finish",
+		name = "Team Combo",
+		slot = "CHASE",
+		target = "AOE_ENEMY",
+		hits = 1,
+		effects = {
+			{ op = "DAMAGE", mult = mult, scope = "PRIMARY" },
+			{ op = "DAMAGE", mult = Config.TEAM_FINISH_OTHERS, scope = "OTHERS" },
+		},
+	}, target, blow)
 end
 
 -- Deterministic "what would happen" for the UI and AI: no damage, no RNG.

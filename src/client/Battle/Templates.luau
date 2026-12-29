@@ -28,11 +28,23 @@ local function hand(actor: any): Vector2
 end
 
 -- Vanish in one place and appear in another, leaving a streak.
-local function blink(d: any, c: any, to: Vector2, color: Color3)
+local function blink(d: any, c: any, to: Vector2, color: Color3, chases: boolean?)
 	local from = chest(c)
 	d.fx:burst(from, { color, WHITE }, { count = 6, speed = 160, life = 0.2, size = 6 })
 	c:teleport(to)
-	d.fx:trail(from, chest(c), color, 10, 0.16)
+	d.fx:trail(from, chest(c), color, if chases then 20 else 10, if chases then 0.24 else 0.16)
+end
+
+local LONG_DASH = 110 -- canvas pixels: shorter steps leave no line
+
+-- A chaser on its way to `to` leaves a line in its own colour.
+local function streak(d: any, beat: any, to: Vector2, seconds: number)
+	local c = beat.caster
+	if beat.kind == "CHASE_TRIGGERED" and (to - c.pos).Magnitude >= LONG_DASH then
+		d.fx:dash(chest(c), function()
+			return chest(c)
+		end, seconds, c.style.main, 20)
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -43,6 +55,7 @@ local function melee(d: any, beat: any)
 	local c, t = beat.caster, beat.primary
 	c:setPose("DASH")
 	d.fx:afterimage(c.pos, c.style.main)
+	streak(d, beat, d:front(c, t, 62), 0.14)
 	d.clock:await(c:moveTo(d:front(c, t, 62), 0.14, "outQuad"))
 	c:setPose("ATTACK")
 	d:strike(beat, 0.06)
@@ -494,6 +507,7 @@ local function authored(d: any, beat: any, clip: MoveClip.Clip)
 	local distance = staging.distance or 70
 	if staging.dashIn then
 		c:setPose("DASH")
+		streak(d, beat, d:front(c, t, distance), 0.13)
 		d.clock:await(c:moveTo(d:front(c, t, distance), 0.13, "outQuad"))
 	end
 	if staging.dim then
@@ -523,7 +537,9 @@ local function authored(d: any, beat: any, clip: MoveClip.Clip)
 	if travel then
 		atFrame(travel[1], function()
 			local seconds = MoveClip.frameStart(clip, travel[2] + 1) - MoveClip.frameStart(clip, travel[1])
-			c:moveTo(d:front(c, t, distance) + Vector2.new(0, staging.drop or 0), seconds, "inQuad")
+			local to = d:front(c, t, distance) + Vector2.new(0, staging.drop or 0)
+			streak(d, beat, to, seconds)
+			c:moveTo(to, seconds, "inQuad")
 		end)
 	end
 	local wide = staging.wide
@@ -567,13 +583,21 @@ local function authored(d: any, beat: any, clip: MoveClip.Clip)
 			end
 			local side = if spot.behind then 1 else -1
 			c.look = -side * c.facing -- not setLook, which would end the clip
-			blink(d, c, at + Vector2.new(side * c.facing * (spot.distance or 0), -(spot.height or 0)), c.style.main)
+			blink(
+				d,
+				c,
+				at + Vector2.new(side * c.facing * (spot.distance or 0), -(spot.height or 0)),
+				c.style.main,
+				beat.kind == "CHASE_TRIGGERED"
+			)
 		end)
 	end
 	for _, glide in staging.glides or {} do
 		atFrame(glide.first, function()
 			local seconds = MoveClip.frameStart(clip, glide.last + 1) - MoveClip.frameStart(clip, glide.first)
-			c:moveTo(focus - Vector2.new(c.facing * glide.distance, glide.height), seconds, glide.easing or "linear")
+			local to = focus - Vector2.new(c.facing * glide.distance, glide.height)
+			streak(d, beat, to, seconds)
+			c:moveTo(to, seconds, glide.easing or "linear")
 		end)
 	end
 	local sink = staging.sink

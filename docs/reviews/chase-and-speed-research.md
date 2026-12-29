@@ -1,6 +1,6 @@
 # Research: speed, turn order and the chase system
 
-Date: 2026-12-22. Status: proposal, not implemented. No game code or design docs were changed.
+Date: 2026-12-22. Status: superseded on 2026-12-28. The game has Speed and turn bars now, see [GAME_DESIGN.md](../../GAME_DESIGN.md) §5.1 and §5.6.
 
 ## Recommendation
 

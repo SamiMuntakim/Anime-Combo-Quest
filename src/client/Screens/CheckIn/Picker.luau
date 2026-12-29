@@ -98,8 +98,8 @@ local function drawFacts(parent: Frame, unitId: string)
 	Kit.chase(parent, unitId, { Position = UDim2.fromOffset(0, 109) })
 	local chase = Moves[def.kit.CHASE]
 	Kit.body(parent, `Joins a combo with {chase.name}`, {
-		Position = UDim2.fromOffset(84, 107),
-		Size = UDim2.new(1, -84, 0, 28),
+		Position = UDim2.fromOffset(100, 107),
+		Size = UDim2.new(1, -100, 0, 28),
 		TextSize = Theme.NOTE,
 		TextColor3 = Theme.MUTED,
 		TextYAlignment = Enum.TextYAlignment.Center,

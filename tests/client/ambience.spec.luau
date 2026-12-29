@@ -35,7 +35,7 @@ return function(t: any)
 					table.insert(cues, { name = name, at = now, from = from or 0 })
 					return real(self, name, pitch, from)
 				end
-				assert(page:open("Battle", { stageId = "s1-02" }), "the battle didn't open")
+				assert(page:open("Battle", { stageId = "s1-05" }), "the battle didn't open")
 				if speed == 2 then
 					page:click("Speed")
 				end

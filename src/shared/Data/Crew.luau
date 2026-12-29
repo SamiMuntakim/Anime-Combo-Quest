@@ -14,7 +14,7 @@ export type MobDef = {
 	faction: string,
 	tier: Tier,
 	element: Types.Element,
-	stats: { hp: number, atk: number, def: number, crit: number },
+	stats: { hp: number, atk: number, def: number, crit: number, spd: number? },
 	kit: { ATTACK: string, SKILL: string?, ULT: string?, CHASE: string? },
 	passive: Types.PassiveDef?, -- a boss's trick; `text` is what the player reads
 }

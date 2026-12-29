@@ -70,7 +70,7 @@ Every domain (`01-gameplay` through `06-production-and-launch`) **must** referen
 ### 1.6 Combat Stats (5 — the whole list)
 `HP`, `ATK`, `DEF`, `CRIT_RATE`, `CRIT_DMG`
 
-*Source: [GAME_DESIGN.md](../GAME_DESIGN.md) §5.3.* Deliberately **no** Speed (turn order = slot), **no** Accuracy / Status Chance / Status Resist (debuffs land as written), **no** Energy/Mana (cooldown-only). `CRIT_DMG` is 150% for every unit and only gear raises it. HP/ATK/DEF/Crit Rate come from a per-unit grade profile (D–S on a 12-point budget) × rarity multiplier; see GDD §5.3.
+*Source: [GAME_DESIGN.md](../GAME_DESIGN.md) §5.3.* `SPD` is 80 to 120 by grade; levels, rarity and gear don't change it. Deliberately **no** Accuracy / Status Chance / Status Resist (debuffs land as written), **no** Energy/Mana (cooldown-only). `CRIT_DMG` is 150% for every unit and only gear raises it. HP/ATK/DEF/Crit Rate come from a per-unit grade profile (D–S on a 12-point budget) × rarity multiplier; see GDD §5.3.
 
 **Damage (starting point, tunable):** `ATK × skillMultiplier × K / (K + DEF) × elementModifier × crit`, with `K = 200` (at K = 1000, DEF blocked under 10% of a hit).
 
@@ -141,7 +141,10 @@ Exact Luau type definitions will live in [data-models-and-content-pipeline.md](.
 
 ### `BattleLogEvent` (BattleSim ↔ Fight Screen ↔ Move/VFX)
 Pure ordered stream emitted by `BattleSim.run(teamA, teamB, seed, options)`:
-- `BATTLE_START`, `ROUND_START`, `TURN_START`
+- `BATTLE_START`, `ROUND_START` (round)
+- `TURN_START` (unit, round, clock, bars, order), `TURN_END` (unit, bar). `order` lists who comes next, the acting unit first, with `ROUND` where a round begins
+- `BAR_CHANGED` (target, by, amount, bar, order): a boost, push or steal of a turn bar
+- `TEAM_FINISH` (unit, target, targets, heroes, moveId, comboCount): the strike on every enemy after a chain with all 4 heroes; one `HIT_LANDED` per enemy follows
 - `STATUS_TICK`, `STATUS_EXPIRE`, `COMBO_STATE_CLEARED`
 - `ACTION_CAST` (caster, moveId, primaryTarget, affectedTargets)
 - `HIT_LANDED` (hitIndex, totalHits, damage, isCrit, isGlancing, shieldAbsorbed)

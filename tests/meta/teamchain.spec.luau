@@ -74,10 +74,10 @@ return function(t)
 			t.expect(compared >= 24).toBe(true)
 		end)
 
-		t.it("shows no chain for one unit, and nothing for an empty team", function()
+		t.it("shows one unit chasing off its own launch, and nothing for an empty team", function()
 			t.expect(TeamChain.best({})).toBe(nil)
 			local play: any = TeamChain.best(Snapshot.team({ "yellow_flash" }))
-			t.expect(#play.links).toBe(0)
+			t.expect(#play.links).toBe(1)
 			t.expect(play.slot).toBe(1)
 		end)
 

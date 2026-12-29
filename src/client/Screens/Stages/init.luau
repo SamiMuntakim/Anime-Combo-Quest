@@ -1,7 +1,6 @@
 --!strict
 -- Where to fight: the story map, Infinite Waves and event stages on the left,
--- the chosen stage on the right. It opens on the most useful one, so PLAY then
--- FIGHT is all it takes. Params: stageId (what is chosen).
+-- the chosen stage on the right. Params: stageId (what is chosen).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -97,7 +96,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				text = if #list > 2 then "MODES" else "ALL MODES",
 				textSize = Kit.Theme.SMALL,
 				onPress = function()
-					Router.open("Modes")
+					Router.replace("Modes")
 				end,
 			})
 		end

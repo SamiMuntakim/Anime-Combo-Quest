@@ -33,7 +33,7 @@ Ids are `cursebound_<key>`.
 | 4 | Closed Classroom | Nodd, Nib, Carbon | Closed Class | The rule in an easy fight; Mark and copy | 14-hit combo |
 | 5 | Prefect Nix | **Nix**, Nib, Carbon | | Change who ends the chain | 3 rounds |
 | 6 | Button E4 (breather) | Clunk, Mop, Nodd | | The damage cap, the revive | 4 rounds |
-| 7 | Gym Class | Huff, Carbon, Huff | Extra Laps: two chases each per round | Long chains, last stand | Chase 6 times |
+| 7 | Gym Class | Huff, Carbon, Huff | Extra Laps: two chases each per chain | Long chains, last stand | Chase 6 times |
 | 8 | Pop Quiz (the weird one) | Clunk, Nib, Nodd, Rattle | Pop Quiz: a snack, a nap, Marks for all, and again | Plan by the round | Chase 8 times |
 | 9 | The Name Cellar | Huff, Mop, Smudge, Carbon | | Everything together | Chase 4 times |
 | 10 | Headmaster Blot | Smudge, **Blot**, Smudge, Mop | Closed Class | See below | Chase 5 times |

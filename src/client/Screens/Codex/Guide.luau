@@ -122,7 +122,14 @@ local function chases(flow: Paper.Flow)
 		flow.text(`{Units.byId[slots[play.slot]].name} starts it, and it makes {play.hits} hits.`, Paper.BLUE)
 	end
 	flow.section("GOOD TO KNOW")
-	flow.item("LINK", nil, "Everybody chases once a round, whoever started the chain included.")
+	flow.item("LINK", nil, "Everybody can chase once in every chain, whoever started it included.")
+	flow.item(
+		"ULT",
+		nil,
+		`Full team combo: when all 4 heroes are part of a chain, the team strikes every enemy: {percent(
+			Config.TEAM_FINISH[4]
+		)} Attack for the one you comboed, {percent(Config.TEAM_FINISH_OTHERS)} for the others.`
+	)
 	flow.item("SWAP", nil, "If two could jump in, the one who stands first in your team goes. Try another order!")
 	flow.item("STUN", nil, "Heroes who are stunned, frozen or asleep can't chase.")
 	flow.item(
@@ -155,6 +162,8 @@ local STATUS: { [string]: string } = {
 	COUNTERATTACK = `Strikes back when attacked, with {percent(Config.COUNTER_MULT)} of an Attack.`,
 	ATTACK_UP = `Usually {percent(Config.ATTACK_MOD)} more Attack.`,
 	DEFENSE_UP = `Usually {percent(Config.DEFENSE_MOD)} more Defense.`,
+	SPEED_UP = `Usually fills the turn bar {percent(Config.SPEED_MOD)} faster.`,
+	SPEED_DOWN = `Usually fills the turn bar {percent(Config.SPEED_MOD)} slower.`,
 	REGEN = `Usually heals {percent(Config.REGEN_MAX_HP_PCT)} of max HP at the start of every turn.`,
 	TAUNT = "Enemies have to aim here.",
 	GUARD = `Takes {percent(Config.GUARD_SHARE)} of the damage aimed at a friend.`,
@@ -312,7 +321,10 @@ end
 ---------------------------------------------------------------------------
 
 local function turns(flow: Paper.Flow)
-	flow.text("Everybody gets one turn a round. On a turn, a fighter uses one of three moves.")
+	flow.text(
+		"The thin bar under a fighter's HP fills up with Speed. Whoever has a full one acts, and starts over. The faces at the top run toward their turn: your team over the line, the enemy under it."
+	)
+	flow.text("On a turn, a fighter uses one of three moves.")
 	local id = Teams.active(Store.profile).slots[1]
 	id = if Units.byId[id or ""] then id else Units.roster[1]
 	local kit: any = Units.byId[id].kit

@@ -184,6 +184,7 @@ local function mob(id: string, power: number, hp: number, atk: number): Types.Un
 		def = unit.stats.def * grow,
 		critRate = unit.stats.critRate,
 		critDmg = unit.stats.critDmg,
+		spd = unit.stats.spd,
 	}
 	return unit
 end

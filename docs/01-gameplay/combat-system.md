@@ -16,15 +16,15 @@
 
 ## 2. Locked Foundations (from `GAME_DESIGN.md` §5)
 
-- **4-slot formation, NO speed stat:** Slot 1 → 4 dictates turn order; sides alternate (`Opener 1 → Other 1 → Opener 2 → Other 2 ... → slot 4 → loop`). Dead units skipped. Position does not affect targeting or damage.
+- **4-slot formation, Speed and turn bars** ([GAME_DESIGN.md](../../GAME_DESIGN.md) §5.1, code in `src/shared/BattleSim/Bars.luau`): bars fill at each unit's Speed (80 to 120), a full bar acts and starts over at 0. Slots give a head start of 80/60/40/20% (`Config.HEAD_START`). Rounds are a steady clock: one turn of a unit with Speed 100. Position does not affect targeting or damage.
 - **Who opens:** PvE = Player; Async PvP = Defender; Real-time PvP (later) = loser of coin flip gets first draft pick, other opens.
 - **Fixed 5-part kit:** `Attack` (CD 0), `Skill` (CD ~3, ready turn 1), `Ult` (CD ~5, starts on CD), `Chase` (auto-trigger), `Passive` (always on, never applies combo states). Cooldown-only (no mana/energy/rage).
 - **Primary target rule:** Player selects primary target. AoE hits all valid enemies, but **only the primary target** receives combo states and chases (*Naruto Online* rule).
 - **4 Combo States:** `HIGH_FLOAT`, `LOW_FLOAT`, `KNOCKDOWN`, `KNOCKBACK`. Cannot be resisted by stats; cleared at start of affected unit's turn; blocked only by `Super Armor` (or single-state immunity passive).
-- **Chain resolution:** Highest priority tie-breaker = lowest slot number among eligible units on acting side who haven't chased this round. Max 1 chase per unit per round (max 4 chases per chain). **No chain cap, no damage falloff.** Stunned units cannot chase; Silenced units can.
+- **Chain resolution:** Highest priority tie-breaker = lowest slot number among eligible units on acting side who haven't chased in this chain. Max 1 chase per unit per chain (max 4), in every chain. With all 4 heroes in it the team strikes every enemy: 60% of the last chaser's ATK on the target, 25% on the others (`Config.TEAM_FINISH`, `TEAM_FINISH_OTHERS`; it adds 1 to the hit counter). **No chain cap, no damage falloff.** Stunned units cannot chase; Silenced units can.
 - **Super Armor rule:** Never combined with `Taunt`. Legendary+ only; ≤ ~10% of roster. Conditional variants allowed (e.g., while Shielded, above 50% HP).
 - **11 Status Effects (GDD §5.7, [CONTRACTS.md](../CONTRACTS.md) §1.2):** Debuffs `BURN`, `POISON` (max HP %, stacks to 3), `STUN` (grants 1-turn Stun Immunity after), `SILENCE`, `ATTACK_DOWN`, `DEFENSE_DOWN`; Buffs `SHIELD` (keep larger), `ATTACK_UP`, `DEFENSE_UP`, `REGEN`, `COUNTERATTACK`.
-- **5 Stats only:** `HP`, `ATK`, `DEF`, `CRIT_RATE`, `CRIT_DMG`. No speed, no accuracy, no status chance/resist — debuffs land as the skill text says (always, or a fixed % written on the skill).
+- **6 stats only:** `HP`, `ATK`, `DEF`, `CRIT_RATE`, `CRIT_DMG`, `SPD`. No accuracy, no status chance/resist — debuffs land as the skill text says (always, or a fixed % written on the skill).
 - **Elements:** `FIRE > WIND > WATER > FIRE`; `LIGHT <-> DARK` mutual bonus. Disadvantage = glancing hits (reduced DMG, cannot crit).
 - **Auto & Defense AI:** Action priority `Ult → Skill → Attack`. Target priority: (1) Taunt, (2) enemy with combo state team can chase, (3) element-weak enemy, (4) lowest HP. Focus target overrides 2–4.
 - **Balance anchor:** Full opening turn (1 skill + 4-chase chain) deals **≤ 30–40% of a team's total HP**. Async PvP well-built attacker win rate target: **55–70%**.

@@ -140,6 +140,13 @@ local function clause(e: any, move: any, said: string?): (string?, string?)
 		return "gets the Skill back sooner", said
 	elseif e.op == "ULT_CHARGE" then
 		return "gets the Ult back sooner", said
+	elseif e.op == "BAR" then
+		if e.amount > 0 then
+			return if whom == "itself" then "gets its next turn sooner" else `gives {them} the next turn sooner`, whom
+		end
+		return `makes {them} wait longer for a turn`, whom
+	elseif e.op == "BAR_STEAL" then
+		return `steals turn bar from {them}`, whom
 	elseif e.op == "TAUNT" then
 		return "makes everybody aim here", said
 	elseif e.op == "GUARD" then
@@ -184,7 +191,7 @@ local function rhythm(move: any): string
 		local again = move.cooldown or Config.ULT_COOLDOWN
 		return if again > 20 then `Once, on turn {first}` else `From turn {first}, every {again} turns`
 	elseif move.slot == "CHASE" then
-		return "Once a round"
+		return "Once in every chain"
 	end
 	return "Any turn"
 end
@@ -200,7 +207,7 @@ export type Who = {
 	element: string,
 	kit: { [string]: string },
 	passive: any,
-	stats: { hp: number, atk: number, def: number }?, -- at level 1; none for raids
+	stats: { hp: number, atk: number, def: number, spd: number? }?, -- at level 1; none for raids
 	raid: any, -- Raids.BossDef
 }
 
@@ -643,7 +650,7 @@ end
 ---------------------------------------------------------------------------
 
 -- The biggest value of each stat among the story's enemies, for the bars.
-local most = { hp = 1, atk = 1, def = 1 }
+local most = { hp = 1, atk = 1, def = 1, spd = 1 }
 for _, id in Mobs.order do
 	for key, value in most do
 		most[key] = math.max(value, (Mobs.byId[id].stats :: any)[key])
@@ -657,7 +664,7 @@ function Explain.bars(id: string): { { label: string, value: number, share: numb
 		return nil
 	end
 	local out = {}
-	for _, stat in { { "hp", "HP" }, { "atk", "ATK" }, { "def", "DEF" } } do
+	for _, stat in { { "hp", "HP" }, { "atk", "ATK" }, { "def", "DEF" }, { "spd", "SPEED" } } do
 		table.insert(out, { label = stat[2], value = stats[stat[1]], share = stats[stat[1]] / (most :: any)[stat[1]] })
 	end
 	return out

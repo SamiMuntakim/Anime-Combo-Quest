@@ -94,9 +94,11 @@ function Fx.iconBefore(label: TextLabel, glyph: string)
 	end
 end
 
+local FINISH_TEXT = 45 -- as big as the hit counter, so that size is loaded already
 local NUMBER_GLYPH: { [string]: string } = { heal = "REGEN", burn = "BURN", poison = "POISON" }
 
-export type NumberKind = "damage" | "crit" | "glance" | "heal" | "burn" | "poison"
+-- "finish": of the hit that ends a team combo; tallies only
+export type NumberKind = "damage" | "crit" | "glance" | "heal" | "burn" | "poison" | "finish"
 
 function Fx.number(self: Fx, pos: Vector2, amount: number, kind: NumberKind)
 	if self.labels >= MAX_LABELS then
@@ -110,6 +112,7 @@ function Fx.number(self: Fx, pos: Vector2, amount: number, kind: NumberKind)
 		heal = Theme.HEAL,
 		burn = Theme.BURN,
 		poison = Theme.POISON,
+		finish = Theme.GOLD,
 	})[kind]
 	-- Consecutive numbers fan out in a zig-zag so rapid hits stay readable.
 	self.stack = (self.stack + 1) % 5
@@ -158,13 +161,21 @@ function Fx.tally(self: Fx): Tally
 		total += amount
 		hits += 1
 		crit = crit or kind == "crit"
+		if kind == "finish" then
+			label.TextSize, label.Size = FINISH_TEXT, UDim2.fromOffset(220, 48)
+		end
 		allGlance = allGlance and kind == "glance"
 		label.Position = UDim2.fromOffset(pos.X, pos.Y)
 		label.Text = tostring(total) .. (if crit then "!" else "")
-		label.TextColor3 = if crit then Theme.CRIT elseif allGlance then Theme.GLANCE else Theme.DAMAGE
+		label.TextColor3 = if kind == "finish"
+			then Theme.GOLD
+			elseif crit then Theme.CRIT
+			elseif allGlance then Theme.GLANCE
+			else Theme.DAMAGE
 		-- Pop on every hit, then settle at a size where pixels are whole.
 		self.clock:animate(0.12, "outQuad", function(a)
-			scale.Scale = 1.35 - 0.35 * a
+			local pop = if kind == "finish" then 1 else 0.35
+			scale.Scale = 1 + pop * (1 - a)
 		end)
 	end
 	function tally.close(_: Tally)
@@ -646,6 +657,27 @@ function Fx.trail(self: Fx, from: Vector2, to: Vector2, color: Color3, thickness
 		self:line(from, to, thickness, color, 2),
 		self:line(from, to, math.max(2, thickness * 0.35), Color3.new(1, 1, 1), 3),
 	}, duration or 0.2, true)
+end
+
+-- A broad line of light behind somebody who dashes from `from` for `seconds`: it grows with
+-- them, then thins out.
+function Fx.dash(self: Fx, from: Vector2, getPos: () -> Vector2, seconds: number, color: Color3, thickness: number)
+	local lines = {
+		self:line(from, from, thickness, color, 2),
+		self:line(from, from, math.max(2, thickness * 0.35), Color3.new(1, 1, 1), 3),
+	}
+	self.clock:animate(seconds, "linear", function(a)
+		local to = getPos()
+		local delta, mid = to - from, (from + to) / 2
+		for _, line in lines do
+			line.Position = UDim2.fromOffset(mid.X, mid.Y)
+			line.Size = UDim2.new(0, math.max(1, delta.Magnitude), line.Size.Y.Scale, line.Size.Y.Offset)
+			line.Rotation = math.deg(math.atan2(delta.Y, delta.X))
+		end
+		if a >= 1 then
+			self:fade(lines, 0.24, true)
+		end
+	end)
 end
 
 -- One jagged lightning bolt.

@@ -113,6 +113,12 @@ local DESCRIBE: { [string]: (status: StatusChips.Status, actor: Actor.Actor) -> 
 	DEFENSE_DOWN = function(status)
 		return `Defense is {percent(Query.modifier("DEFENSE_DOWN", status.value) or 0)} lower.`
 	end,
+	SPEED_UP = function(status)
+		return `Its turn bar fills {percent(Query.modifier("SPEED_UP", status.value) or 0)} faster.`
+	end,
+	SPEED_DOWN = function(status)
+		return `Its turn bar fills {percent(Query.modifier("SPEED_DOWN", status.value) or 0)} slower.`
+	end,
 	SHIELD = function(_, actor)
 		return `Blocks the next {actor.shield} damage before HP is lost.`
 	end,

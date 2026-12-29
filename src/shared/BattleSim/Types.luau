@@ -27,6 +27,8 @@ export type StatusId =
 	| "ATTACK_UP"
 	| "DEFENSE_UP"
 	| "REGEN"
+	| "SPEED_UP"
+	| "SPEED_DOWN"
 	| "COUNTERATTACK"
 	| "TAUNT"
 	| "GUARD"
@@ -81,6 +83,8 @@ export type EffectOp =
 	| "GUARD"
 	| "SKILL_CHARGE"
 	| "ULT_CHARGE"
+	| "BAR"
+	| "BAR_STEAL"
 	| "TRANSFORM"
 
 export type Effect = {
@@ -92,13 +96,15 @@ export type Effect = {
 	scale: ("ATK" | "MAX_HP" | "CASTER_MAX_HP")?,
 	state: ComboState?, -- COMBO
 	status: StatusId?, -- STATUS
-	-- STATUS: strength of an Attack / Defense Up or Down, Regen, Mark or Freeze (the extra
+	-- BAR: the share of a turn bar it fills, below zero empties; BAR_STEAL: the most it takes.
+	-- STATUS: strength of an Attack / Defense Up or Down, Speed Up, Regen, Mark or Freeze (the extra
 	-- damage of the hit that uses it up), or the share of ATK a Burn does, if not the usual one
 	amount: number?,
 	stacks: number?, -- STATUS: how many it starts with (default 1)
 	perHit: boolean?, -- STATUS: `chance` is rolled for every hit of the move, and each success applies it
 	extends: boolean?, -- STATUS: on a target that has it already, one more turn instead of a fresh start
 	during: StatusId?, -- happens only while the caster has this status
+	vs: StatusId?, -- happens only if the primary target has this status and doesn't dodge
 	onDispel: boolean?, -- happens only if this move has just dispelled a buff
 	duration: number?, -- STATUS / TAUNT / GUARD; TRANSFORM: turns spent in the other form, after this one
 	adds: boolean?, -- SHIELD: goes on top of a shield that is already up
@@ -114,7 +120,7 @@ export type MoveDef = {
 	id: string,
 	name: string,
 	slot: KitSlot,
-	target: TargetRule?, -- not used by CHASE (always the chain's target)
+	target: TargetRule?, -- a CHASE has none: it goes for the chain's target
 	hits: number, -- cosmetic hit count for the combo counter / playback
 	cooldown: number?, -- SKILL / ULT, defaults from Config
 	initialCooldown: number?, -- defaults: SKILL 0 (ready turn 1), ULT Config.ULT_INITIAL_COOLDOWN
@@ -215,6 +221,7 @@ export type Stats = {
 	def: number,
 	critRate: number, -- 0..1
 	critDmg: number, -- multiplier, 1.5 = 150%
+	spd: number?, -- how fast its turn bar fills; default Config.BASE_SPEED
 }
 
 -- Keyed by KitSlot. Playable units always have all four (validated in tests/content);
@@ -256,9 +263,10 @@ export type UnitSnapshot = {
 	startHp: number?, -- HP it has left; default all of it
 	startShare: number?, -- the same as a share of its max HP in this battle (The Margins)
 	poisonHp: number?, -- Poison takes its share of this instead of max HP
+	barResist: number?, -- share of pushes and steals of its turn bar that it shrugs off
 }
 
--- Index = formation slot (1..4) = turn order.
+-- Index = formation slot (1..4).
 export type TeamSnapshot = { UnitSnapshot }
 
 -- Who a pet's act lands on. FRONT_ENEMY is the first enemy standing in the front row.
@@ -293,7 +301,7 @@ export type FieldDef = {
 	-- Shares added to stats for the whole battle, for one element or everyone.
 	stats: { { element: Element?, side: Side?, hp: number?, atk: number?, def: number?, critRate: number? } }?,
 	healing: number?, -- share added to every heal, Regen included: -0.5 halves it
-	chases: number?, -- times each unit may chase in a round (default 1)
+	chases: number?, -- times each unit may chase in one chain (default 1)
 	chainLimit: number?, -- chases in one chain at most
 	longChain: { from: number, bonus: number }?, -- the `from`th chase of a chain and later ones hit harder
 	ultFrom: number?, -- no Ults before this round
@@ -310,7 +318,7 @@ export type Boon = {
 	-- A chase happens once more, with `mult` of its damage: chase number `link`, every
 	-- `every`th, or the last one of the chain. The repeat is a chase like any other.
 	again: { link: number?, every: number?, last: boolean?, mult: number }?,
-	chases: { slot: number?, more: number }?, -- more chases a round, for one slot or everyone
+	chases: { slot: number?, more: number }?, -- more chases a chain, for one slot or everyone
 	looseLinks: number?, -- times a chain that anybody still allowed to chase does, whatever the launch
 	chainLimit: number?,
 	reverse: boolean?, -- the last slot is asked first
@@ -394,8 +402,10 @@ export type Unit = {
 	itemHurt: boolean?, -- `onBelow` is used up
 	poisonHp: number?, -- see UnitSnapshot
 	comboState: ComboState?,
-	chasedThisRound: boolean, -- as often as it may
-	chases: number, -- this round
+	chased: boolean, -- as often as it may, in the chain that is running
+	chases: number, -- in that chain
+	bar: number, -- turn bar, 0 to 1 (Bars)
+	barResist: number?,
 	inflictRound: number?, -- round in which a once-per-round `onInflict` last ran
 	preyId: string?, -- the enemy it hunts, for a passive with `prey`
 	preyStacks: number?,
@@ -418,7 +428,9 @@ export type BattleOptions = {
 	manual: { [Side]: boolean }?, -- sides that wait for TurnInput
 	focus: { [Side]: string }?, -- auto-mode focus target per side
 	maxRounds: number?,
-	secondSideShield: number?, -- share of max HP the non-opening side starts shielded for
+	-- Share of max HP that the side whose first turn comes later starts shielded for.
+	secondSideShield: number?,
+	headStart: boolean?, -- turn bars begin further along in the front slots; default Config.HEAD_START
 	pets: { [Side]: PetSnapshot }?,
 	field: FieldDef?,
 	boons: { [Side]: { Boon } }?,
@@ -435,8 +447,8 @@ export type BattleState = {
 	options: BattleOptions,
 	round: number,
 	turnCount: number, -- turns started so far
-	turnOrder: { string },
-	cursor: number,
+	turnOrder: { string }, -- who goes first of those who are ready at once (Bars.order)
+	clock: number, -- time passed, in rounds
 	activeId: string?,
 	phase: Phase,
 	rng: { s: number },

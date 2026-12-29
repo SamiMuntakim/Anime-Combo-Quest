@@ -35,6 +35,7 @@ local list: { MoveDef } = {
 		template = "MELEE_DASH_STRIKE",
 		effects = {
 			{ op = "DAMAGE", mult = 2.2 },
+			{ op = "BAR", amount = -0.2 },
 			{ op = "COMBO", state = "KNOCKBACK" },
 		},
 	},
@@ -58,7 +59,7 @@ local list: { MoveDef } = {
 		triggers = { "LOW_FLOAT" },
 		template = "AIR_INTERCEPT_JUGGLE",
 		effects = {
-			{ op = "DAMAGE", mult = 1.1 },
+			{ op = "DAMAGE", mult = 0.66 },
 			{ op = "COMBO", state = "HIGH_FLOAT" },
 		},
 	},
@@ -110,7 +111,7 @@ local list: { MoveDef } = {
 		triggers = { "HIGH_FLOAT" },
 		template = "AIR_INTERCEPT_JUGGLE",
 		effects = {
-			{ op = "DAMAGE", mult = 1.0 },
+			{ op = "DAMAGE", mult = 0.6 },
 			{ op = "COMBO", state = "KNOCKDOWN" },
 		},
 	},
@@ -147,7 +148,7 @@ local list: { MoveDef } = {
 		hits = 0,
 		template = "SUPPORT_AURA_PULSE",
 		effects = {
-			{ op = "SHIELD", scale = "MAX_HP", mult = 0.15 },
+			{ op = "SHIELD", scale = "MAX_HP", mult = 0.2 },
 		},
 	},
 	{
@@ -158,7 +159,7 @@ local list: { MoveDef } = {
 		triggers = { "KNOCKDOWN" },
 		template = "GROUND_SLAM_SHOCKWAVE",
 		effects = {
-			{ op = "DAMAGE", mult = 2.0 },
+			{ op = "DAMAGE", mult = 1.2 },
 			{ op = "COMBO", state = "KNOCKBACK" },
 		},
 	},
@@ -184,7 +185,7 @@ local list: { MoveDef } = {
 		hits = 1,
 		template = "PROJECTILE_VOLLEY",
 		effects = {
-			{ op = "DAMAGE", mult = 0.8 },
+			{ op = "DAMAGE", mult = 1.3 },
 			{ op = "STATUS", status = "SILENCE", duration = 2 },
 		},
 	},
@@ -209,7 +210,7 @@ local list: { MoveDef } = {
 		triggers = { "KNOCKBACK" },
 		template = "BEHIND_TELEPORT_KICK",
 		effects = {
-			{ op = "DAMAGE", mult = 1.0 },
+			{ op = "DAMAGE", mult = 0.6 },
 			{ op = "STATUS", status = "POISON" },
 			{ op = "COMBO", state = "LOW_FLOAT" },
 		},
@@ -224,7 +225,7 @@ local list: { MoveDef } = {
 		hits = 1,
 		template = "MELEE_DASH_STRIKE",
 		effects = {
-			{ op = "DAMAGE", mult = 1.0 },
+			{ op = "DAMAGE", mult = 1.25 },
 		},
 	},
 	{
@@ -235,7 +236,7 @@ local list: { MoveDef } = {
 		hits = 0,
 		template = "SUPPORT_AURA_PULSE",
 		effects = {
-			{ op = "HEAL", scale = "ATK", mult = 2.0 },
+			{ op = "HEAL", scale = "ATK", mult = 2.5 },
 			{ op = "CLEANSE", count = 1 },
 		},
 	},
@@ -247,8 +248,8 @@ local list: { MoveDef } = {
 		hits = 0,
 		template = "SUPPORT_AURA_PULSE",
 		effects = {
-			{ op = "HEAL", scale = "ATK", mult = 1.5 },
-			{ op = "SHIELD", scale = "ATK", mult = 1.0 },
+			{ op = "HEAL", scale = "ATK", mult = 2.0 },
+			{ op = "SHIELD", scale = "ATK", mult = 1.8 },
 		},
 	},
 	{
@@ -259,8 +260,8 @@ local list: { MoveDef } = {
 		triggers = { "KNOCKDOWN" },
 		template = "GROUND_SLAM_SHOCKWAVE",
 		effects = {
-			{ op = "DAMAGE", mult = 0.8 },
-			{ op = "HEAL", scale = "ATK", mult = 0.6, scope = "LOWEST_HP_ALLY" },
+			{ op = "DAMAGE", mult = 0.48 },
+			{ op = "HEAL", scale = "ATK", mult = 0.8, scope = "LOWEST_HP_ALLY" },
 		},
 	},
 	------------------------------------------------------ Cherry Blossom Medic
@@ -311,7 +312,7 @@ local list: { MoveDef } = {
 		triggers = { "LOW_FLOAT" },
 		template = "POWER_PUNCH",
 		effects = {
-			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "DAMAGE", mult = 0.27 },
 			{ op = "COMBO", state = "HIGH_FLOAT" },
 		},
 	},
@@ -338,6 +339,7 @@ local list: { MoveDef } = {
 		template = "BLINK_SLASHES",
 		effects = {
 			{ op = "DAMAGE", mult = 1.9, sureVs = "DEFENSE_DOWN" },
+			{ op = "BAR", amount = 0.25, scope = "SELF", vs = "DEFENSE_DOWN" },
 			{ op = "COMBO", state = "KNOCKDOWN" },
 		},
 	},
@@ -359,10 +361,10 @@ local list: { MoveDef } = {
 		name = "Falling Star Orb",
 		slot = "CHASE",
 		hits = 4,
-		triggers = { "HIGH_FLOAT" },
+		triggers = { "HIGH_FLOAT", "LOW_FLOAT" },
 		template = "ORB_DIVE",
 		effects = {
-			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "DAMAGE", mult = 0.27 },
 			{ op = "STATUS", status = "DEFENSE_DOWN" },
 			{ op = "COMBO", state = "KNOCKDOWN" },
 		},
@@ -411,10 +413,10 @@ local list: { MoveDef } = {
 		name = "Thunder Rush",
 		slot = "CHASE",
 		hits = 4,
-		triggers = { "KNOCKDOWN" },
+		triggers = { "KNOCKDOWN", "KNOCKBACK" },
 		template = "LIGHTNING_RUSH",
 		effects = {
-			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "DAMAGE", mult = 0.27 },
 			{ op = "STATUS", status = "BURN" },
 			{ op = "COMBO", state = "KNOCKBACK" },
 		},
@@ -466,7 +468,7 @@ local list: { MoveDef } = {
 		triggers = { "KNOCKBACK" },
 		template = "CLONE_BARRAGE",
 		effects = {
-			{ op = "DAMAGE", mult = 0.55 },
+			{ op = "DAMAGE", mult = 0.33 },
 			{ op = "COMBO", state = "LOW_FLOAT" },
 		},
 	},
@@ -517,7 +519,7 @@ local list: { MoveDef } = {
 		triggers = { "HIGH_FLOAT", "LOW_FLOAT" },
 		template = "AIR_INTERCEPT_JUGGLE",
 		effects = {
-			{ op = "DAMAGE", mult = 0.65 },
+			{ op = "DAMAGE", mult = 0.39 },
 			{ op = "COMBO", state = "KNOCKDOWN" },
 		},
 	},
@@ -566,10 +568,10 @@ local list: { MoveDef } = {
 		name = "Crimson Reversal",
 		slot = "CHASE",
 		hits = 1,
-		triggers = { "HIGH_FLOAT" },
+		triggers = { "HIGH_FLOAT", "LOW_FLOAT" },
 		template = "BEHIND_TELEPORT_KICK",
 		effects = {
-			{ op = "DAMAGE", mult = 0.4 },
+			{ op = "DAMAGE", mult = 0.24 },
 			{ op = "COMBO", state = "KNOCKBACK" },
 		},
 	},
@@ -621,7 +623,7 @@ local list: { MoveDef } = {
 		triggers = { "KNOCKDOWN", "HIGH_FLOAT" },
 		template = "BEHIND_TELEPORT_KICK",
 		effects = {
-			{ op = "DAMAGE", mult = 0.55 },
+			{ op = "DAMAGE", mult = 0.33 },
 			{ op = "COMBO", state = "KNOCKBACK" },
 		},
 	},
@@ -635,7 +637,7 @@ local list: { MoveDef } = {
 		hits = 1,
 		template = "MELEE_DASH_STRIKE",
 		effects = {
-			{ op = "DAMAGE", mult = 1.2 },
+			{ op = "DAMAGE", mult = 1.35 },
 			{ op = "COMBO", state = "KNOCKBACK" },
 		},
 	},
@@ -647,7 +649,7 @@ local list: { MoveDef } = {
 		hits = 4,
 		template = "MELEE_DASH_STRIKE",
 		effects = {
-			{ op = "DAMAGE", mult = 1.9 },
+			{ op = "DAMAGE", mult = 2.2 },
 			{ op = "STATUS", status = "DEFENSE_UP", scope = "SELF" },
 			{ op = "COMBO", state = "LOW_FLOAT" },
 		},
@@ -674,7 +676,7 @@ local list: { MoveDef } = {
 		triggers = { "HIGH_FLOAT" },
 		template = "AIR_INTERCEPT_JUGGLE",
 		effects = {
-			{ op = "DAMAGE", mult = 0.7 },
+			{ op = "DAMAGE", mult = 0.54 },
 			-- Keeps the target up for the next High Float chaser.
 			{ op = "COMBO", state = "HIGH_FLOAT" },
 		},
@@ -702,7 +704,7 @@ local list: { MoveDef } = {
 		template = "SUPPORT_AURA_PULSE",
 		effects = {
 			{ op = "CLEANSE", count = 1 },
-			{ op = "HEAL", scale = "CASTER_MAX_HP", mult = 0.18 },
+			{ op = "HEAL", scale = "CASTER_MAX_HP", mult = 0.2 },
 		},
 	},
 	{
@@ -714,8 +716,8 @@ local list: { MoveDef } = {
 		template = "SUPPORT_AURA_PULSE",
 		effects = {
 			{ op = "STATUS", status = "CHARM", chance = 0.6 },
-			{ op = "SHIELD", scale = "CASTER_MAX_HP", mult = 0.2, scope = "ALLIES" },
-			{ op = "STATUS", status = "ATTACK_UP", amount = 0.25, scope = "ALLIES" },
+			{ op = "SHIELD", scale = "CASTER_MAX_HP", mult = 0.24, scope = "ALLIES" },
+			{ op = "BAR", amount = 0.15, scope = "ALLIES" },
 		},
 	},
 	{
@@ -723,10 +725,10 @@ local list: { MoveDef } = {
 		name = "Silk Reversal",
 		slot = "CHASE",
 		hits = 1,
-		triggers = { "KNOCKBACK" },
+		triggers = { "KNOCKBACK", "KNOCKDOWN" },
 		template = "AIR_INTERCEPT_JUGGLE",
 		effects = {
-			{ op = "DAMAGE", mult = 0.5 },
+			{ op = "DAMAGE", mult = 0.3 },
 			{ op = "HEAL", scale = "CASTER_MAX_HP", mult = 0.05, scope = "LOWEST_HP_ALLY" },
 			{ op = "COMBO", state = "LOW_FLOAT" },
 		},
@@ -794,7 +796,7 @@ local list: { MoveDef } = {
 		triggers = { "HIGH_FLOAT", "LOW_FLOAT" },
 		template = "PROJECTILE_VOLLEY",
 		effects = {
-			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "DAMAGE", mult = 0.27 },
 			{ op = "COMBO", state = "KNOCKBACK" },
 		},
 	},
@@ -808,10 +810,10 @@ local list: { MoveDef } = {
 		hits = 2,
 		template = "SWORD_SLASHES",
 		effects = {
-			{ op = "DAMAGE", mult = 1.45 },
+			{ op = "DAMAGE", mult = 1.55 },
 		},
 	},
-	-- The same thrusts under the helm, quick enough to slip away afterwards.
+	-- The same thrusts under the helm. The Speed Up that comes with it is what makes them more.
 	{
 		id = "awakened_hawk_attack",
 		name = "Silver Needle",
@@ -820,8 +822,7 @@ local list: { MoveDef } = {
 		hits = 2,
 		template = "SWORD_SLASHES",
 		effects = {
-			{ op = "DAMAGE", mult = 1.45 },
-			{ op = "STATUS", status = "DODGE", duration = 2, scope = "SELF", chance = 0.5 },
+			{ op = "DAMAGE", mult = 1.55 },
 		},
 	},
 	{
@@ -848,9 +849,10 @@ local list: { MoveDef } = {
 			{
 				op = "TRANSFORM",
 				duration = 3,
-				note = "Puts on the hawk helm for 3 turns: his Attack may ready a Dodge",
+				note = "Puts on the hawk helm for 3 turns",
 			},
-			{ op = "DAMAGE", mult = 3.3, scope = "PRIMARY" },
+			{ op = "STATUS", status = "SPEED_UP", duration = 3, scope = "SELF" },
+			{ op = "DAMAGE", mult = 3.5, scope = "PRIMARY" },
 			{ op = "DAMAGE", mult = 0.66, scope = "OTHERS" },
 		},
 	},
@@ -859,10 +861,10 @@ local list: { MoveDef } = {
 		name = "Wing Dash",
 		slot = "CHASE",
 		hits = 2,
-		triggers = { "KNOCKBACK" },
+		triggers = { "KNOCKBACK", "LOW_FLOAT" },
 		template = "MELEE_DASH_STRIKE",
 		effects = {
-			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "DAMAGE", mult = 0.27 },
 			{ op = "COMBO", state = "KNOCKDOWN" },
 		},
 	},
@@ -944,10 +946,10 @@ local list: { MoveDef } = {
 		name = "Thousand Vows",
 		slot = "CHASE",
 		hits = 1,
-		triggers = { "HIGH_FLOAT" },
+		triggers = { "HIGH_FLOAT", "LOW_FLOAT" },
 		template = "MELEE_DASH_STRIKE",
 		effects = {
-			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "DAMAGE", mult = 0.27 },
 			{ op = "COMBO", state = "KNOCKDOWN" },
 		},
 	},
@@ -993,8 +995,7 @@ local list: { MoveDef } = {
 		hits = 0,
 		template = "SUPPORT_AURA_PULSE",
 		effects = {
-			{ op = "STATUS", status = "CHARM" },
-			{ op = "SKILL_CHARGE", count = 1, scope = "ALLIES", note = "Your team's Skills are ready 1 turn sooner" },
+			{ op = "BAR_STEAL", amount = 0.5 },
 		},
 	},
 	{
@@ -1002,11 +1003,11 @@ local list: { MoveDef } = {
 		name = "Pin",
 		slot = "CHASE",
 		hits = 1,
-		triggers = { "LOW_FLOAT" },
+		triggers = { "LOW_FLOAT", "HIGH_FLOAT" },
 		template = "MELEE_DASH_STRIKE",
 		effects = {
 			{ op = "DISPEL", count = 1 },
-			{ op = "DAMAGE", mult = 0.5 },
+			{ op = "DAMAGE", mult = 0.3 },
 			{ op = "COMBO", state = "KNOCKDOWN" },
 		},
 	},
@@ -1032,7 +1033,7 @@ local list: { MoveDef } = {
 		hits = 1,
 		template = "PROJECTILE_VOLLEY",
 		effects = {
-			{ op = "DAMAGE", mult = 0.95 },
+			{ op = "DAMAGE", mult = 0.85 },
 			{ op = "STATUS", status = "BURN", amount = 0.12, extends = true },
 		},
 	},
@@ -1044,7 +1045,7 @@ local list: { MoveDef } = {
 		hits = 6,
 		template = "PROJECTILE_VOLLEY",
 		effects = {
-			{ op = "DAMAGE", mult = 2.0 },
+			{ op = "DAMAGE", mult = 1.8 },
 			{ op = "STATUS", status = "BURN", amount = 0.12, chance = 0.3, perHit = true, extends = true },
 		},
 	},
@@ -1053,10 +1054,10 @@ local list: { MoveDef } = {
 		name = "Downpour",
 		slot = "CHASE",
 		hits = 3,
-		triggers = { "KNOCKDOWN" },
+		triggers = { "KNOCKDOWN", "KNOCKBACK" },
 		template = "PROJECTILE_VOLLEY",
 		effects = {
-			{ op = "DAMAGE", mult = 1.2 },
+			{ op = "DAMAGE", mult = 0.54 },
 			{ op = "STATUS", status = "BURN", amount = 0.12, chance = 0.25, perHit = true, extends = true },
 			{ op = "COMBO", state = "LOW_FLOAT" },
 		},
@@ -1122,10 +1123,10 @@ local list: { MoveDef } = {
 		name = "Switchback",
 		slot = "CHASE",
 		hits = 1,
-		triggers = { "KNOCKBACK" },
+		triggers = { "KNOCKBACK", "KNOCKDOWN" },
 		template = "AIR_INTERCEPT_JUGGLE",
 		effects = {
-			{ op = "DAMAGE", mult = 0.8 },
+			{ op = "DAMAGE", mult = 0.48 },
 			{ op = "COMBO", state = "LOW_FLOAT" },
 		},
 	},
@@ -1176,7 +1177,7 @@ local list: { MoveDef } = {
 		triggers = { "KNOCKDOWN", "KNOCKBACK" },
 		template = "BEHIND_TELEPORT_KICK",
 		effects = {
-			{ op = "DAMAGE", mult = 0.4 },
+			{ op = "DAMAGE", mult = 0.24 },
 			{ op = "COMBO", state = "HIGH_FLOAT" },
 		},
 	},
@@ -1227,7 +1228,7 @@ local list: { MoveDef } = {
 		triggers = { "HIGH_FLOAT", "KNOCKBACK" },
 		template = "AIR_INTERCEPT_JUGGLE",
 		effects = {
-			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "DAMAGE", mult = 0.27 },
 			{ op = "COMBO", state = "LOW_FLOAT" },
 		},
 	},
@@ -1277,7 +1278,7 @@ local list: { MoveDef } = {
 		triggers = { "KNOCKBACK", "LOW_FLOAT" },
 		template = "GROUND_SLAM_SHOCKWAVE",
 		effects = {
-			{ op = "DAMAGE", mult = 0.6 },
+			{ op = "DAMAGE", mult = 0.36 },
 			{ op = "COMBO", state = "KNOCKDOWN" },
 		},
 	},
@@ -1327,10 +1328,10 @@ local list: { MoveDef } = {
 		name = "Boomerang Buckler",
 		slot = "CHASE",
 		hits = 2,
-		triggers = { "KNOCKDOWN" },
+		triggers = { "KNOCKDOWN", "KNOCKBACK" },
 		template = "PROJECTILE_VOLLEY",
 		effects = {
-			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "DAMAGE", mult = 0.27 },
 			{ op = "COMBO", state = "LOW_FLOAT" },
 		},
 	},
@@ -1381,7 +1382,7 @@ local list: { MoveDef } = {
 		triggers = { "KNOCKDOWN", "LOW_FLOAT" },
 		template = "PROJECTILE_VOLLEY",
 		effects = {
-			{ op = "DAMAGE", mult = 0.6 },
+			{ op = "DAMAGE", mult = 0.36 },
 			{ op = "COMBO", state = "HIGH_FLOAT" },
 		},
 	},
@@ -1429,7 +1430,7 @@ local list: { MoveDef } = {
 		triggers = { "KNOCKBACK", "LOW_FLOAT" },
 		template = "BEHIND_TELEPORT_KICK",
 		effects = {
-			{ op = "DAMAGE", mult = 0.55 },
+			{ op = "DAMAGE", mult = 0.33 },
 			-- Keeps the target flying for the next Knockback chaser.
 			{ op = "COMBO", state = "KNOCKBACK" },
 		},
@@ -1483,7 +1484,7 @@ local list: { MoveDef } = {
 		triggers = { "KNOCKDOWN" },
 		template = "AIR_INTERCEPT_JUGGLE",
 		effects = {
-			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "DAMAGE", mult = 0.27 },
 			{ op = "STATUS", status = "POISON" },
 			{ op = "COMBO", state = "LOW_FLOAT" },
 		},
@@ -1537,7 +1538,7 @@ local list: { MoveDef } = {
 		template = "AIR_INTERCEPT_JUGGLE",
 		effects = {
 			-- He has seen every launch before, so he can follow all four.
-			{ op = "DAMAGE", mult = 0.4 },
+			{ op = "DAMAGE", mult = 0.24 },
 			{ op = "COMBO", state = "LOW_FLOAT" },
 		},
 	},
@@ -1590,7 +1591,7 @@ local list: { MoveDef } = {
 		triggers = { "HIGH_FLOAT" },
 		template = "PROJECTILE_VOLLEY",
 		effects = {
-			{ op = "DAMAGE", mult = 0.45 },
+			{ op = "DAMAGE", mult = 0.27 },
 			{ op = "STATUS", status = "BURN" },
 			{ op = "COMBO", state = "KNOCKBACK" },
 		},
@@ -1641,7 +1642,7 @@ local list: { MoveDef } = {
 		triggers = { "KNOCKBACK" },
 		template = "GROUND_SLAM_SHOCKWAVE",
 		effects = {
-			{ op = "DAMAGE", mult = 0.6 },
+			{ op = "DAMAGE", mult = 0.36 },
 			{ op = "COMBO", state = "KNOCKDOWN" },
 		},
 	},
@@ -1692,7 +1693,7 @@ local list: { MoveDef } = {
 		triggers = { "LOW_FLOAT" },
 		template = "AIR_INTERCEPT_JUGGLE",
 		effects = {
-			{ op = "DAMAGE", mult = 0.8 },
+			{ op = "DAMAGE", mult = 0.48 },
 			{ op = "COMBO", state = "KNOCKDOWN" },
 		},
 	},
@@ -1742,7 +1743,7 @@ local list: { MoveDef } = {
 		triggers = { "HIGH_FLOAT" },
 		template = "AIR_INTERCEPT_JUGGLE",
 		effects = {
-			{ op = "DAMAGE", mult = 0.8 },
+			{ op = "DAMAGE", mult = 0.48 },
 			{ op = "COMBO", state = "LOW_FLOAT" },
 		},
 	},

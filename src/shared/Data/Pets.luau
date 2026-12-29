@@ -260,7 +260,7 @@ local list: { PetDef } = {
 		start = {
 			name = "Spooky Lights",
 			on = "ENEMIES",
-			effects = { { op = "STATUS", status = "MARK", amount = 0.4, duration = 2 } },
+			effects = { { op = "STATUS", status = "MARK", amount = 0.3, duration = 2 } },
 		},
 	},
 	{

@@ -233,7 +233,7 @@ local moves: { Types.MoveDef } = {
 		hits = 1,
 		triggers = { "HIGH_FLOAT" },
 		template = "AIR_INTERCEPT_JUGGLE",
-		effects = { { op = "DAMAGE", mult = 0.4 } },
+		effects = { { op = "DAMAGE", mult = 0.24 } },
 	},
 
 	{
@@ -282,7 +282,7 @@ local moves: { Types.MoveDef } = {
 		slot = "CHASE",
 		hits = 2,
 		triggers = { "HIGH_FLOAT" },
-		effects = { { op = "DAMAGE", mult = 0.6 } },
+		effects = { { op = "DAMAGE", mult = 0.36 } },
 	},
 }
 

@@ -86,7 +86,7 @@ return function(t)
 
 		t.it("Downpour picks a downed enemy up into Low Float", function()
 			local chase = Moves.blazing_fist_chase
-			t.expect(chase.triggers).toEqual({ "KNOCKDOWN" })
+			t.expect(chase.triggers).toEqual({ "KNOCKDOWN", "KNOCKBACK" })
 			t.expect(chase.effects[#chase.effects].state).toBe("LOW_FLOAT")
 		end)
 

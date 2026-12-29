@@ -8,6 +8,7 @@
 -- skin    a skin id from Cosmetics/Shop.luau
 -- frames  which frames to take, instead of the first contact frame of every move:
 --         frames=SKILL-02,ULT-04. A form's frames start with its id: awakened_wolf-ATTACK-05.
+-- launch  allies launch into this, to see a chase off it: launch=LOW_FLOAT
 -- out     folder for the PNGs (default /tmp/acq-moves)
 --
 -- Ends with the frames it never saw, and any errors.
@@ -72,6 +73,16 @@ table.sort(allies, function(a, b)
 end)
 
 local own = Snapshot.team({ unitId, allies[1].id, allies[2].id, allies[3].id }) :: { any }
+if options.launch then
+	for i = 2, 4 do
+		local kit = table.clone(own[i].kit)
+		kit.ATTACK = table.clone(kit.ATTACK)
+		kit.ATTACK.effects = { { op = "DAMAGE", mult = 0.5 }, { op = "COMBO", state = options.launch } }
+		kit.ATTACK.target = "SINGLE_ENEMY"
+		kit.CHASE = nil
+		own[i].kit = kit
+	end
+end
 local foes = Snapshot.team({ "iron_monk", "lotus_sage", "gale_ronin", "venom_shade" }) :: { any }
 for _, team in { own, foes } do
 	for _, member in team do
@@ -169,7 +180,7 @@ local function choose(awaiting: any): any
 	for _, action in awaiting.actions do
 		local score = if awaiting.unitId == me
 			then used[action.slot]
-			elseif action.slot == opener(state.units[awaiting.unitId].kit) then 0
+			elseif action.slot == (if options.launch then "ATTACK" else opener(state.units[awaiting.unitId].kit)) then 0
 			else 1
 		if score < bestScore then
 			best, bestScore = action, score

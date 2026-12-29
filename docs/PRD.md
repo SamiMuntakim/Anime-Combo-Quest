@@ -12,7 +12,7 @@
 
 **Anime Combo Quest** is a **pixel-art, turn-based anime gacha RPG** on Roblox combining:
 - **Accessible collection & progression meta** proven by *Anime Pixel Legends* (summons, gear, pets, story stages, infinite waves, raids, skins, social hub).
-- **Tactical turn-based chase-combo combat** inspired by *Naruto Online* and *Summoners War* (4-unit slots, no speed stat, 4 physical combo states that trigger automatic multi-unit fight-scene chase chains, auto-first / manual-optional).
+- **Tactical turn-based chase-combo combat** inspired by *Naruto Online* and *Summoners War* (4-unit slots, Speed and turn bars, 4 physical combo states that trigger automatic multi-unit fight-scene chase chains, auto-first / manual-optional).
 
 **Core Differentiator:** Top Roblox anime collectors either play themselves in real-time auto-combat (*Anime Pixel Legends*) or demand heavy 3D action animation (*Blox Fruits*, battlegrounds). We deliver the **visceral thrill of an anime combo chain** inside a **readable, phone-friendly, deterministic turn-based RPG** where team-building around chase links creates lasting strategic depth.
 
@@ -26,7 +26,7 @@ All sub-plans must reinforce these six pillars. If a sub-plan conflicts with a p
 |---|---|---|
 | **P1** | **Chains are the fantasy** | Setting up a 10–20+ hit chase combo and watching units dash, juggle, slam, and finish like an anime fight scene is the core emotional payoff. |
 | **P2** | **Simple to read, deep to build** | Every unit fits on one card (5-part kit + chase link arrow). Depth comes from team-building and slot order, never bloated turn rules. |
-| **P3** | **Fair turns & fair play** | No speed stat; both sides always act. Money buys time, convenience, space, cosmetics, and deterministic access—never uncounterable PvP wins. |
+| **P3** | **Fair turns & fair play** | Speed differs by at most a fifth from the middle, and nothing sold adds to it. Money buys time, convenience, space, cosmetics, and deterministic access—never uncounterable PvP wins. |
 | **P4** | **Auto-first, manual-optional, phone-first** | One player starts playing in seconds without reading a wall of text. Auto plays competently; manual gives tactical edge. Every screen works cleanly on a phone. |
 | **P5** | **Owned & seen (Social Loop)** | Players keep a growing collection of units, skins, and pets—and *other players see them constantly* in a shared Social Hub, PvP showcases, and co-op modes. |
 | **P6** | **Compliant, scalable, swappable** | Built from day 1 for Roblox's 2026–2027 rules: server-authoritative combat/economy, `PolicyService` compliance for paid random items, modular batched pixel art, and hot-swappable unit sprites to manage IP risk. |
@@ -219,7 +219,7 @@ Sources: [Paid Gems](https://allthings.how/anime-pixel-legends-paid-gems-prices-
 
 Carried forward from [GAME_DESIGN.md](../GAME_DESIGN.md) §10 and reinforced by research:
 - Custom player avatar fighter / main character skill tree
-- Speed stat, ATB turn bars, energy/mana/skill-point gauges
+- Energy/mana/skill-point gauges
 - Position-based targeting or grid movement
 - Paid-only units with no free earnable route
 - Conflict sales (steal/nuke other players), fake countdown timers, missed-day streak punishments

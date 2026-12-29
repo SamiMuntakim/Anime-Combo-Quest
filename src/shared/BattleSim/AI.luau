@@ -20,7 +20,9 @@ local PRIORITY: { Types.ActionSlot } = { "ULT", "SKILL", "ATTACK" }
 
 -- How well a target fits the move's `aim`; higher is better.
 local function aimScore(state: BattleState, move: Types.MoveDef, target: Unit): number
-	if move.aim == "LOWEST_HP" then
+	if move.effects[1] and move.effects[1].op == "BAR_STEAL" then
+		return target.bar
+	elseif move.aim == "LOWEST_HP" then
 		return -target.hp
 	elseif move.aim == "MARKED" then
 		return if target.statuses.MARK then 1 else 0
@@ -150,6 +152,20 @@ local function isWastedBuff(unit: Unit, slot: Types.ActionSlot): boolean
 	return true
 end
 
+-- A steal is held until somebody has half a bar to lose.
+local function isWastedSteal(state: BattleState, unit: Unit, slot: Types.ActionSlot): boolean
+	local first = unit.kit[slot].effects[1]
+	if slot == "ATTACK" or not first or first.op ~= "BAR_STEAL" then
+		return false
+	end
+	for _, enemy in Query.enemies(state, unit) do
+		if enemy.bar >= 0.5 then
+			return false
+		end
+	end
+	return true
+end
+
 -- A big move on everyone is held while half of them or more are asleep.
 local function wakesThem(state: BattleState, unit: Unit, slot: Types.ActionSlot): boolean
 	local move = unit.kit[slot]
@@ -175,6 +191,7 @@ function AI.choose(state: BattleState, unit: Unit): Types.TurnInput
 			action
 			and not isWastedHeal(state, unit, slot)
 			and not isWastedBuff(unit, slot)
+			and not isWastedSteal(state, unit, slot)
 			and not wakesThem(state, unit, slot)
 		then
 			chosen = action

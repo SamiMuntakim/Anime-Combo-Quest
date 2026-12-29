@@ -7,6 +7,8 @@
 -- tools/sprites/import_mobs.py.
 
 local Crew = require("./Crew")
+local MobSpeeds = require("./MobSpeeds")
+local StatGrades = require("./StatGrades")
 local Worlds = require("./Worlds")
 
 export type MobDef = Crew.MobDef
@@ -42,6 +44,8 @@ local order: { string } = {}
 local function add(mobs: { MobDef })
 	for _, mob in mobs do
 		assert(byId[mob.id] == nil, `duplicate mob id {mob.id}`)
+		local speed: StatGrades.Grade = MobSpeeds[mob.id] or "B"
+		mob.stats.spd = StatGrades.VALUES[speed].spd
 		byId[mob.id] = mob
 		table.insert(order, mob.id)
 	end
@@ -49,6 +53,9 @@ end
 add(list)
 for _, world in Worlds do
 	add(world.mobs)
+end
+for id in MobSpeeds do
+	assert(byId[id], `speed for unknown mob {id}`)
 end
 
 return table.freeze({ byId = table.freeze(byId), order = table.freeze(order) })

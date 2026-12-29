@@ -19,8 +19,8 @@ local story: Types.Draft = {
 			place = "HARBOR",
 			team = { "yellow_flash", "cherry_blossom_medic", "tidebreaker", "iron_monk" },
 			enemies = { "redwake_corsair", "redwake_deckhand", "redwake_corsair" },
-			hp = 2.34,
-			atk = 1.29,
+			hp = 1.989,
+			atk = 1.581,
 			before = {
 				{ who = "redwake_corsair", text = "First one to the lighthouse wins! Ready? Set..." },
 				{ who = "yellow_flash", text = "I'm back. There's a lovely bench up there." },
@@ -39,7 +39,7 @@ local story: Types.Draft = {
 			team = { "iron_monk", "yellow_flash", "limitless_frost", "lotus_sage" },
 			enemies = { "redwake_marksman", "redwake_viper", "redwake_brute", "redwake_marksman" },
 			hp = 1.409,
-			atk = 1.673,
+			atk = 1.987,
 			field = {
 				id = "tale_cake",
 				name = "Careful, Cake!",
@@ -93,7 +93,7 @@ local story: Types.Draft = {
 				{ id = "duskveil_twin", hp = 0.7 },
 			},
 			hp = 1.109,
-			atk = 1.929,
+			atk = 1.783,
 			before = {
 				{ who = "duskveil_twin", text = "Stop! You have to fight all of me. It takes exactly one hour." },
 				{ who = "yellow_flash", text = "Why exactly an hour?" },

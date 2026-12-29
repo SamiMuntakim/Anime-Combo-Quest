@@ -533,6 +533,131 @@ return function(t)
 			check("light_hawk", "awakened_hawk", "skin_light_hawk_midnight")
 		end)
 
+		t.it("a unit that chases its own launch plays the whole chase", function()
+			local page = start({ state = "everything" }, "s1-05")
+			page:step(1)
+			local rig = page:module("Screens/Battle/Rig").mount(page:find("Battle"))
+			rig.controls:cancel()
+			rig.clock:reset()
+			local team = Snapshot.team({ "black_wolf" })
+			local foes = Snapshot.team({ "iron_monk" })
+			foes[1].stats.hp *= 100
+			local state = BattleSim.new(team, foes, 1, { manual = { A = true } } :: any) :: any
+			local events, awaiting = BattleSim.step(state)
+			local log = table.clone(events)
+			while not awaiting do
+				events, awaiting = BattleSim.step(state)
+				table.move(events, 1, #events, #log + 1, log)
+			end
+			events = BattleSim.step(state, { slot = "SKILL", targetId = "B1" })
+			table.move(events, 1, #events, #log + 1, log)
+
+			local done = false
+			page:run(function()
+				rig.player:play(log)
+				done = true
+			end)
+			local longest, facing = 0, true
+			for _ = 1, 600 do
+				if done then
+					break
+				end
+				page:step(1 / 60)
+				local actor = rig.player.actors.A1
+				if actor and actor.clip and actor.clip == actor.sprite.moves.CHASE then
+					longest = math.max(longest, rig.clock.now - actor.poseAt)
+					facing = facing and actor.look == actor.facing
+				end
+			end
+			t.expect(done).toBe(true)
+			t.expect(longest > 0.7).toBe(true) -- of 0.8 seconds
+			t.expect(facing).toBe(true)
+			t.expect(page.world.errors).toEqual({})
+		end)
+
+		t.it("a full team combo has a cutscene that a tap skips and Settings turns off", function()
+			local ids = { "gale_ronin", "flame_fist", "iron_monk", "venom_shade" }
+			-- Seconds the finish takes, and whether the cutscene was there.
+			local function finishing(on: boolean, tap: boolean, leave: boolean?): (number, boolean)
+				local page = start({
+					state = "everything",
+					edit = function(state: any)
+						state.profile.settings.teamCutscene = on
+					end,
+				}, "s1-05")
+				page:step(1)
+				local rig = page:module("Screens/Battle/Rig").mount(page:find("Battle"))
+				rig.controls:cancel()
+				rig.clock:reset()
+				local foes = Snapshot.team(ids)
+				for _, foe in foes do
+					foe.stats.hp *= 100
+				end
+				local state = BattleSim.new(Snapshot.team(ids), foes, 1, { manual = { A = true } } :: any) :: any
+				local events, awaiting = BattleSim.step(state)
+				local log = table.clone(events)
+				while not awaiting do
+					events, awaiting = BattleSim.step(state)
+					table.move(events, 1, #events, #log + 1, log)
+				end
+				events = BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+				for _, e in events do
+					table.insert(log, e)
+					if e.type == "CHAIN_END" then
+						break
+					end
+				end
+				local done, began, ended, shown = false, nil :: number?, 0, false
+				local playFinish = rig.player.playFinish
+				rig.player.playFinish = function(self: any, beat: any)
+					began = rig.clock.now
+					playFinish(self, beat)
+					ended = rig.clock.now
+				end
+				page:run(function()
+					rig.player:play(log)
+					done = true
+				end)
+				for _ = 1, 1200 do
+					if done then
+						break
+					end
+					page:step(1 / 60)
+					if page:has("AllOut.Skip") then
+						shown = true
+						t.expect(rig.stage.hud.Visible).toBe(false)
+						if leave then
+							page:module("Screens/Battle/Rig").reset(rig, nil, nil, false)
+							break
+						elseif tap then
+							page:click("AllOut.Skip")
+						end
+					end
+				end
+				t.expect(done).toBe(not leave)
+				t.expect(began ~= nil).toBe(true)
+				t.expect(page:has("AllOut")).toBe(false)
+				t.expect(rig.stage.hud.Visible).toBe(true)
+				t.expect(rig.hud.words.Visible).toBe(true)
+				for id, actor in rig.player.actors do
+					t.expect(actor.root.Visible).toBe(true)
+					t.expect(actor.hp).toBe(state.units[id].hp)
+				end
+				t.expect(page.world.errors).toEqual({})
+				return ended - (began or 0), shown
+			end
+			local full, seen = finishing(true, false)
+			t.expect(seen).toBe(true)
+			t.expect(full > 1.7 and full < 2.4).toBe(true)
+			local skipped, seenToo = finishing(true, true)
+			t.expect(seenToo).toBe(true)
+			t.expect(skipped < 1).toBe(true)
+			local off, never = finishing(false, false)
+			t.expect(never).toBe(false)
+			t.expect(off < 1).toBe(true)
+			finishing(true, false, true) -- left in the middle: everything is back
+		end)
+
 		t.it("remembers Auto, so the server knows when it is turned off", function()
 			local page = start({ state = "midgame" }, "s1-05")
 			page:click("Auto")

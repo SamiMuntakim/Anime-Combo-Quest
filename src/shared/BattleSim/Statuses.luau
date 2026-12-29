@@ -29,6 +29,8 @@ local ALL: { StatusId } = {
 	"DEFENSE_DOWN",
 	"ATTACK_UP",
 	"DEFENSE_UP",
+	"SPEED_UP",
+	"SPEED_DOWN",
 	"SHIELD",
 	"COUNTERATTACK",
 	"TAUNT",
@@ -52,11 +54,12 @@ local CLEANSE_ORDER: { StatusId } = {
 	"MARK",
 	"DEFENSE_DOWN",
 	"ATTACK_DOWN",
+	"SPEED_DOWN",
 }
 
 -- Dispel strips the most protective buff first.
 local DISPEL_ORDER: { StatusId } =
-	{ "SHIELD", "DODGE", "BRACE", "GUARD", "TAUNT", "COUNTERATTACK", "ATTACK_UP", "DEFENSE_UP", "REGEN" }
+	{ "SHIELD", "DODGE", "BRACE", "GUARD", "TAUNT", "COUNTERATTACK", "ATTACK_UP", "DEFENSE_UP", "SPEED_UP", "REGEN" }
 
 local DEBUFFS: { [StatusId]: boolean } = {
 	BURN = true,
@@ -70,6 +73,7 @@ local DEBUFFS: { [StatusId]: boolean } = {
 	MARK = true,
 	ATTACK_DOWN = true,
 	DEFENSE_DOWN = true,
+	SPEED_DOWN = true,
 }
 
 -- These last until the turns or action they cost are skipped. Being immune to one means

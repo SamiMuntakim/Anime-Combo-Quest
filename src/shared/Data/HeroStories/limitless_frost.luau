@@ -17,7 +17,7 @@ local story: Types.Draft = {
 			team = { "limitless_frost", "orange_fox_ninja", "cherry_blossom_medic", "iron_monk" },
 			enemies = { "redwake_brute", "redwake_corsair", "redwake_brute" },
 			hp = 1.48,
-			atk = 1.493,
+			atk = 1.75,
 			before = {
 				{ who = "limitless_frost", text = "Nobody can touch me. Go on, try. I'll wait." },
 				{ who = "redwake_brute", text = "I'll hit you so hard that... huh. My fist just stopped." },
@@ -77,8 +77,8 @@ local story: Types.Draft = {
 				},
 				"duskveil_trainee",
 			},
-			hp = 0.987,
-			atk = 2.701,
+			hp = 1.184,
+			atk = 2.497,
 			field = {
 				id = "tale_snow",
 				name = "Snowball Fight",

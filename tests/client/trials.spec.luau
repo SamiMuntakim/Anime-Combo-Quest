@@ -187,8 +187,10 @@ return function(t)
 			finish(page, true)
 			clean(page)
 			page:click("Place1")
-			page:click("Place4")
-			page:click("Retry") -- 4231
+			page:click("Place3")
+			page:click("Place2")
+			page:click("Place3")
+			page:click("Retry") -- 3124
 			finish(page)
 			t.expect(page:has("SOLVED!")).toBe(true)
 			t.expect(page:has("Next")).toBe(false)

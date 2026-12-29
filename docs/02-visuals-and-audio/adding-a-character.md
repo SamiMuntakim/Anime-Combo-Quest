@@ -17,7 +17,7 @@ For a hero built with `packkit`, the art is checked and imported already: start 
 | Decision | If you don't say |
 |---|---|
 | Rarity, element, role | Chosen from the kit and from what the roster is short of |
-| Stat grades | 12 points on HP, ATK, DEF and Crit (S 5, A 4, B 3, C 2, D 1) |
+| Stat grades | 15 points on HP, ATK, DEF, Crit and Speed (S 5, A 4, B 3, C 2, D 1) |
 | Damage numbers missing from the move cards | Attack 100%, Skill about 180%, Ult about 160% to all, Chase 45% |
 | Two skins | One recolor and one edition, made by shifting the pack's colors |
 
@@ -163,6 +163,12 @@ $env:CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe"
 
 ```powershell
 lune run tools/ui/preview/moves black_wolf out=C:/Temp/moves
+```
+
+To see a chase off its second launch, let the allies launch into it:
+
+```powershell
+lune run tools/ui/preview/moves black_wolf launch=LOW_FLOAT out=C:/Temp/moves-low
 ```
 
 ```powershell

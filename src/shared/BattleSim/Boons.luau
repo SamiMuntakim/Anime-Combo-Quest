@@ -61,7 +61,7 @@ function Boons.reverse(boons: { Boon }): boolean
 	return on
 end
 
--- Chases a unit has in a round on top of the usual.
+-- Chases a unit has in a chain on top of the usual.
 function Boons.moreChases(boons: { Boon }, unit: Unit): number
 	local more = 0
 	for _, boon in boons do

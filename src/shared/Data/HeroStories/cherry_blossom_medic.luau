@@ -17,7 +17,7 @@ local story: Types.Draft = {
 			team = { "cherry_blossom_medic", "tidebreaker", "crimson_crow", "iron_monk" },
 			enemies = { "redwake_guard", "redwake_surgeon", "redwake_brute" },
 			hp = 1.509,
-			atk = 4.398,
+			atk = 4.754,
 			before = {
 				{ who = "cherry_blossom_medic", text = "This is a sick bay. Quiet hours are from now until forever." },
 				{ who = "redwake_surgeon", text = "Mine is bigger! And we have a parrot!" },
@@ -95,8 +95,8 @@ local story: Types.Draft = {
 				},
 				"duskveil_twin",
 			},
-			hp = 0.95,
-			atk = 1.605,
+			hp = 1.368,
+			atk = 1.229,
 			before = {
 				{ who = "duskveil_trainee", text = "My bird fell out of her nest. Can you fix her? She's so small." },
 				{ who = "cherry_blossom_medic", text = "Of course. I need light, quiet and very steady hands." },

@@ -86,7 +86,7 @@ return function(t)
 				local unit = state.units[id]
 				t.expect(unit.statuses.CHARM).toBe(nil)
 				t.expect(unit.statuses.BURN ~= nil).toBeTruthy()
-				t.expect(unit.hp).toBe(unit.maxHp - 300 + math.floor(hp * 0.18))
+				t.expect(unit.hp).toBe(unit.maxHp - 300 + math.floor(hp * 0.2))
 			end
 			t.expect(state.units.A3.alive).toBe(false)
 		end)
@@ -101,16 +101,22 @@ return function(t)
 			t.expect(state.units.A1.hp).toBe(100 + math.floor(hp * 0.05))
 		end)
 
-		t.it("Sovereign Vow shields the team and raises Attack by 25%, whatever the Charm rolls", function()
+		t.it("Sovereign Vow shields the team and fills its bars by 15%, whatever the Charm rolls", function()
 			local charmed = 0
 			for seed = 1, 60 do
 				local state = start({ jade, F.unit() }, F.dummies(4), seed)
 				state.units.A1.cooldowns.ULT = 0
-				BattleSim.step(state, { slot = "ULT", targetId = "B1" })
+				local before = state.units.A2.bar
+				local events = BattleSim.step(state, { slot = "ULT", targetId = "B1" })
 				for _, id in { "A1", "A2" } do
-					t.expect((state.units[id].statuses.SHIELD :: any).value).toBe(math.floor(hp * 0.2))
+					t.expect((state.units[id].statuses.SHIELD :: any).value).toBe(math.floor(hp * 0.24))
 				end
-				t.expect(Query.effectiveAtk(state.units.A2)).toBe(125)
+				for _, e in F.ofType(events, "BAR_CHANGED") do
+					if e.target == "A2" then
+						t.expect(math.abs(e.bar - before - 0.15) < 1e-6).toBe(true)
+					end
+				end
+				t.expect(#F.ofType(events, "BAR_CHANGED")).toBe(2)
 				for _, id in state.sides.B do
 					if state.units[id].statuses.CHARM then
 						charmed += 1
@@ -144,6 +150,7 @@ return function(t)
 				1,
 				{ opener = "B", manual = { A = true } }
 			)
+			state.units.B1.bar = 1 -- he is slow
 			F.stepUntilAwaiting(state, "A1")
 			local targets = BattleSim.legalActions(state, "A1")[1].targets
 			t.expect(#targets).toBe(1)

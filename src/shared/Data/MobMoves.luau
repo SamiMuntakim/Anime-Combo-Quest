@@ -45,7 +45,6 @@ local list: { MoveDef } = {
 		template = "PROJECTILE_VOLLEY",
 		effects = { { op = "DAMAGE", mult = 0.9 } },
 	},
-	-- The guide lowers Speed, which this game doesn't have (turn order is by slot).
 	{
 		id = "redwake_tempest_attack",
 		name = "Squall",
@@ -53,7 +52,7 @@ local list: { MoveDef } = {
 		target = "SINGLE_ENEMY",
 		hits = 1,
 		template = "PROJECTILE_VOLLEY",
-		effects = { { op = "DAMAGE", mult = 0.8 }, { op = "STATUS", status = "ATTACK_DOWN", amount = 0.15 } },
+		effects = { { op = "DAMAGE", mult = 0.8 }, { op = "STATUS", status = "SPEED_DOWN" } },
 	},
 	{
 		id = "redwake_surgeon_attack",
@@ -218,7 +217,7 @@ local list: { MoveDef } = {
 		slot = "CHASE",
 		hits = 1,
 		triggers = { "KNOCKBACK" },
-		effects = { { op = "DAMAGE", mult = 0.6 } },
+		effects = { { op = "DAMAGE", mult = 0.36 } },
 	},
 	{
 		id = "duskveil_umbra_attack",
@@ -244,7 +243,7 @@ local list: { MoveDef } = {
 		slot = "CHASE",
 		hits = 2,
 		triggers = { "KNOCKBACK", "KNOCKDOWN" },
-		effects = { { op = "DAMAGE", mult = 0.65 } },
+		effects = { { op = "DAMAGE", mult = 0.39 } },
 	},
 }
 

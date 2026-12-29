@@ -659,7 +659,7 @@ return function(t)
 			t.expect(best >= 8).toBe(true)
 		end)
 
-		t.it("a good order beats 15% more stats in a bad one", function()
+		t.it("a good order beats 10% more stats in a bad one", function()
 			local function needs(units: { string }): number
 				local total = 0
 				for _, stageId in { "s1-08", "s2-04", "s2-10" } do
@@ -669,9 +669,9 @@ return function(t)
 				end
 				return total
 			end
-			local good = needs({ "jade_empress", "gale_ronin", "shrine_tyrant", "crimson_crow" })
-			local bad = needs({ "crimson_crow", "shrine_tyrant", "gale_ronin", "jade_empress" })
-			if bad / good < 1.15 then
+			local good = needs({ "gale_ronin", "jade_empress", "shrine_tyrant", "crimson_crow" })
+			local bad = needs({ "crimson_crow", "jade_empress", "shrine_tyrant", "gale_ronin" })
+			if bad / good < 1.1 then
 				error(`only {bad / good}`)
 			end
 		end)

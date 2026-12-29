@@ -2,6 +2,7 @@
 -- The effect interpreter: turns a MoveDef's effect list into state changes and
 -- events. Damage, healing, shields, statuses, combo states, cleanse, taunt, guard.
 
+local Bars = require("./Bars")
 local Boons = require("./Boons")
 local Config = require("./Config")
 local Log = require("./Log")
@@ -25,6 +26,7 @@ export type Context = {
 	isPassive: boolean, -- triggered effects can't be dodged and never set off onKill
 	chase: number, -- which chase of the chain this is; 0 for everything else
 	loose: boolean?, -- hits that belong to no move: of passives, phases and the battlefield
+	sure: boolean?, -- of a combo's finishing hit: it can't be dodged
 	gentle: boolean?, -- of a pet: hits that wake nobody up
 	-- For boons:
 	slot: Types.KitSlot?,
@@ -465,7 +467,7 @@ end
 -- Everything the move hits, primary first.
 function Effects.resolveTargets(state: BattleState, caster: Unit, move: MoveDef, primary: Unit): { Unit }
 	local rule = move.target
-	if move.slot == "CHASE" or rule == "SINGLE_ENEMY" or rule == "SINGLE_ALLY" or rule == nil then
+	if rule == "SINGLE_ENEMY" or rule == "SINGLE_ALLY" or rule == nil then
 		return { primary }
 	elseif rule == "SPLASH_ENEMY" then
 		local out = { primary }
@@ -500,6 +502,8 @@ local DEFAULT_SCOPE: { [Types.EffectOp]: Types.Scope } = {
 	GUARD = "LOWEST_HP_ALLY",
 	SKILL_CHARGE = "SELF",
 	ULT_CHARGE = "SELF",
+	BAR = "TARGETS",
+	BAR_STEAL = "PRIMARY",
 	TRANSFORM = "SELF",
 }
 
@@ -588,7 +592,7 @@ function Effects.executeMove(
 	-- A passive with `evade` may do the same at any time.
 	local dodged: { [Unit]: boolean } = {}
 	for _, target in targets do
-		if not target.alive or target.side == caster.side or ctx.isPassive then
+		if not target.alive or target.side == caster.side or ctx.isPassive or ctx.sure then
 			continue
 		end
 		local evade = if target.passive then target.passive.evade else nil
@@ -603,6 +607,8 @@ function Effects.executeMove(
 	for _, effect in move.effects do
 		local op = effect.op
 		if (effect.during and not caster.statuses[effect.during]) or (effect.onDispel and not dispelled) then
+			continue
+		elseif effect.vs and (dodged[primary] or not primary.statuses[effect.vs]) then
 			continue
 		end
 		local recipients: { Unit } = {}
@@ -771,6 +777,14 @@ function Effects.executeMove(
 		elseif op == "ULT_CHARGE" then
 			for _, target in recipients do
 				target.cooldowns.ULT = math.max(0, target.cooldowns.ULT - (effect.count or 1))
+			end
+		elseif op == "BAR" then
+			for _, target in recipients do
+				Bars.change(state, target, effect.amount or 0, caster)
+			end
+		elseif op == "BAR_STEAL" then
+			for _, target in recipients do
+				Bars.steal(state, target, effect.amount or 0, caster)
 			end
 		elseif op == "TRANSFORM" then
 			for _, target in recipients do

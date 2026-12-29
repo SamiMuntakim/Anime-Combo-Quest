@@ -1,7 +1,5 @@
 --!strict
--- Every way to play besides the story, on one page: a card for each with what is
--- waiting there, and one for the next that opens. Below them the way to the Codex,
--- which isn't a mode. The hub and Stages lead here.
+-- PLAY opens here. Story is always first, with difficulty chosen on its map.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -31,15 +29,37 @@ local Trials = require(ReplicatedStorage.Shared.Meta.Domains.Trials)
 
 local Theme = Kit.Theme
 
--- An event is over soon, so it comes first; the rest in the order they open.
-local ORDER = { "EVENTS", "WAVES", "TRIALS", "HARD_MODE", "HERO_STORIES", "ARENA", "RAIDS", "MARGINS" }
+local ORDER = { "EVENTS", "WAVES", "TRIALS", "HERO_STORIES", "ARENA", "RAIDS", "MARGINS" }
 local CARD = Vector2.new(222, 196)
 local STRIP = 48 -- the Codex below the cards
 local GAP = 12
 local COLUMNS = 4
 
+-- After the last win, let players revisit Story instead of sending them to Waves.
+local function story(): Unlocks.Item
+	local final = StageData.chapters[#StageData.chapters]
+	local stageId = Stages.nextStory(Store.profile) or final.stages[#final.stages]
+	local stage = StageData.get(stageId) :: StageData.StageDef
+	local chapter = StageData.chapterOf(stage)
+	return {
+		id = "STORY",
+		name = "Story",
+		text = `Chapter {chapter.id} • {chapter.name}`,
+		icon = "STORY",
+		tone = "gold",
+		screen = "Stages",
+		params = function()
+			return { stageId = stageId }
+		end,
+	}
+end
+
 -- One line of what is waiting there.
 local STATUS: { [string]: () -> string } = {
+	STORY = function()
+		local nextId = Stages.nextStory(Store.profile)
+		return if nextId then Info.title(StageData.get(nextId) :: StageData.StageDef) else "Story complete • Replay"
+	end,
 	EVENTS = function()
 		local view = Events.view(Store.profile, Store.ctx())
 		return if view then `{Text.countdown(view.endsAt - Store.now())} left` else ""
@@ -49,13 +69,6 @@ local STATUS: { [string]: () -> string } = {
 	end,
 	TRIALS = function()
 		return `{Trials.count(Store.profile)} of {#TrialData.order} solved`
-	end,
-	HARD_MODE = function()
-		local stars = 0
-		for id in StageData.hard do
-			stars += Stages.chapterStars(Store.profile, id, true)
-		end
-		return `{stars} of {#StageData.hard * 30} stars`
 	end,
 	HERO_STORIES = function()
 		return `{HeroStories.finished(Store.profile)} of {#HeroStoryData.order} finished`
@@ -75,8 +88,8 @@ local STATUS: { [string]: () -> string } = {
 }
 
 local function ready(item: Unlocks.Item): boolean
-	-- On Stages the dot is about star chests, which PLAY leads to.
-	return item.screen ~= "Stages" and Ready.check(item.screen)
+	-- Waves shares the Stages screen, but only Story has star chests.
+	return item.id ~= "WAVES" and Ready.check(item.screen)
 end
 
 -- `opens` is the stage that opens it; nil for one that is open.
@@ -127,7 +140,7 @@ local function card(parent: Frame, item: Unlocks.Item, opens: StageData.StageDef
 		ZIndex = 2,
 	})
 	local news = Unlocks.news()
-	if news and news.id == item.id then
+	if news and (news.id == item.id or (item.id == "STORY" and news.id == "HARD_MODE")) then
 		Kit.pill(root, {
 			Name = "New",
 			tone = "pink",
@@ -189,7 +202,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 	local root = Kit.group(nil :: any, { Name = "Modes", Size = UDim2.fromScale(1, 1) })
 	local function draw()
 		root:ClearAllChildren()
-		local shown: { { item: Unlocks.Item, opens: StageData.StageDef? } } = {}
+		local shown: { { item: Unlocks.Item, opens: StageData.StageDef? } } = { { item = story() } }
 		for _, id in ORDER do
 			if Unlocks.isOpen(id) then
 				table.insert(shown, { item = Unlocks.get(id) })
@@ -218,7 +231,8 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				math.floor(left) + (i - 1) % COLUMNS * (CARD.X + GAP),
 				math.floor(top) + row * (CARD.Y + GAP)
 			)
-			if i == 1 then
+			if it.item.id == "STORY" then
+				Kit.anchor("Home.Stages", tile)
 				Kit.focus(tile)
 			end
 		end
@@ -248,7 +262,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 end
 
 return {
-	title = "MODES",
+	title = "PLAY",
 	tone = "gold",
 	backdrop = "FESTIVAL",
 	build = build,

@@ -31,6 +31,21 @@ local Unlocks = {}
 local RETRY_AFTER = 1 -- seconds
 local REPORT_TRIES = 4
 
+-- The first unfinished Hard stage that is open, or the end of the last open chapter.
+function Unlocks.hardStage(): string
+	local at = StageData.hard[1].stages[1]
+	for _, chapter in StageData.hard do
+		local first = StageData.get(chapter.stages[1]) :: StageData.StageDef
+		if Stages.unlocked(Store.profile, first) then
+			at = Stages.nextIn(Store.profile, chapter) or chapter.stages[#chapter.stages]
+			if Stages.stars(Store.profile, at) == 0 then
+				break
+			end
+		end
+	end
+	return at
+end
+
 local ITEMS: { [string]: Item } = {
 	EVENTS = {
 		id = "EVENTS",
@@ -71,18 +86,7 @@ local ITEMS: { [string]: Item } = {
 		flag = "HARD_MODE",
 		screen = "Stages",
 		params = function()
-			-- The first one still to beat that is open; else where the latest one ended.
-			local at = StageData.hard[1].stages[1]
-			for _, chapter in StageData.hard do
-				local first = StageData.get(chapter.stages[1]) :: StageData.StageDef
-				if Stages.unlocked(Store.profile, first) then
-					at = Stages.nextIn(Store.profile, chapter) or chapter.stages[#chapter.stages]
-					if Stages.stars(Store.profile, at) == 0 then
-						break
-					end
-				end
-			end
-			return { stageId = at }
+			return { stageId = Unlocks.hardStage() }
 		end,
 	},
 	HERO_STORIES = {

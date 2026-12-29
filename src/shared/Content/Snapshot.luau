@@ -28,6 +28,9 @@ export type UnitOptions = {
 	items: { Types.ItemEffect }?, -- of the unique items it wears (Data/Gear.effect)
 }
 
+-- An elite shrugs off half of whatever pushes its turn bar back or steals from it.
+local ELITE_RESIST = 0.5
+
 function Snapshot.stats(unitId: string, level: number?, opts: UnitOptions?): Types.Stats
 	local growth = 1 + StatGrades.GROWTH_PER_LEVEL * ((level or 1) - 1)
 	local mob = Mobs.byId[unitId]
@@ -38,6 +41,7 @@ function Snapshot.stats(unitId: string, level: number?, opts: UnitOptions?): Typ
 			def = math.floor(mob.stats.def * growth),
 			critRate = mob.stats.crit,
 			critDmg = StatGrades.CRIT_DMG,
+			spd = mob.stats.spd,
 		}
 	end
 	local def = Units.byId[unitId]
@@ -57,6 +61,7 @@ function Snapshot.stats(unitId: string, level: number?, opts: UnitOptions?): Typ
 		def = math.floor(v[def.grades.def].def * rarity * growth * (1 + (gear.DEF or 0))),
 		critRate = math.min(1, v[def.grades.crit].crit + (gear.CRIT_RATE or 0)),
 		critDmg = StatGrades.CRIT_DMG + (gear.CRIT_DMG or 0),
+		spd = v[def.grades.spd].spd,
 	}
 end
 
@@ -82,6 +87,7 @@ function Snapshot.unit(unitId: string, opts: UnitOptions?): Types.UnitSnapshot
 			stats = Snapshot.stats(unitId, options.level),
 			kit = kit,
 			passive = Phases.resolve(mob.passive, Moves),
+			barResist = if mob.tier == "ELITE" then ELITE_RESIST else nil,
 		}
 	end
 	local def = Units.byId[unitId]
@@ -113,7 +119,7 @@ function Snapshot.unit(unitId: string, opts: UnitOptions?): Types.UnitSnapshot
 	}
 end
 
--- Team in formation order (index = slot = turn order).
+-- Team in formation order (index = slot).
 function Snapshot.team(unitIds: { string }, opts: UnitOptions?): Types.TeamSnapshot
 	local team = {}
 	for i, id in unitIds do
@@ -218,7 +224,7 @@ function Snapshot.fromProfile(p: Profile, unitId: string, overrides: Overrides?)
 	return Snapshot.unit(unitId, options(p, unitId, overrides))
 end
 
--- One of each unique item works per team: with two of one, the first in the turn order has it.
+-- One of each unique item works per team: with two of one, the one further in front has it.
 function Snapshot.oneOfEach(team: Types.TeamSnapshot): Types.TeamSnapshot
 	local seen: { [string]: boolean } = {}
 	for _, unit in team do
@@ -234,7 +240,7 @@ function Snapshot.oneOfEach(team: Types.TeamSnapshot): Types.TeamSnapshot
 	return team
 end
 
--- Empty slots close up: a battle has no gaps in the turn order.
+-- Empty slots close up: a battle has no gaps in a formation.
 function Snapshot.teamFromProfile(p: Profile, slots: { string }): Types.TeamSnapshot
 	local team = {}
 	for _, id in slots do
@@ -246,7 +252,7 @@ function Snapshot.teamFromProfile(p: Profile, slots: { string }): Types.TeamSnap
 end
 
 ---------------------------------------------------------------------------
--- Power: one number to compare teams by. Counts HP, ATK, DEF and crit, never
+-- Power: one number to compare teams by. Counts HP, ATK, DEF, crit and speed, never
 -- how well a team chains: beating a higher number with a good formation is the
 -- point.
 ---------------------------------------------------------------------------
@@ -255,7 +261,7 @@ local POWER_SCALE = 0.79 -- puts the four starters at level 1 near 1,000
 
 function Snapshot.power(stats: Types.Stats): number
 	local toughness = stats.hp * (1 + stats.def / 200)
-	local damage = stats.atk * (1 + stats.critRate * (stats.critDmg - 1))
+	local damage = stats.atk * (1 + stats.critRate * (stats.critDmg - 1)) * (stats.spd or 100) / 100
 	return POWER_SCALE * math.sqrt(toughness * damage)
 end
 

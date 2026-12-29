@@ -39,8 +39,8 @@ local story: Types.Draft = {
 			place = "VILLAGE",
 			team = { "orange_fox_ninja", "jade_empress", "crimson_crow", "lightning_avenger" },
 			enemies = { "duskveil_sealer", "duskveil_thorn", "duskveil_twin", "duskveil_sealer" },
-			hp = 1.242,
-			atk = 1.369,
+			hp = 0.869,
+			atk = 1.873,
 			field = {
 				id = "tale_applause",
 				name = "Loud Applause",
@@ -92,7 +92,7 @@ local story: Types.Draft = {
 				"duskveil_smoke",
 			},
 			hp = 1.274,
-			atk = 1.785,
+			atk = 2.329,
 			before = {
 				{ who = "black_wolf", text = "Your tea is cold. And that hat is silly." },
 				{ who = "jade_empress", text = "Say that again. Slowly." },

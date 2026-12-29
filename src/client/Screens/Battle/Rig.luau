@@ -77,6 +77,9 @@ local function build(): Rig
 	local sfx = Kit.Sound.sfx()
 	local player = Player.new(clock, stage, hud, fx, sfx)
 	local controls = Controls.new(clock, stage, sfx)
+	hud.onChain = function(shown)
+		controls.info.Visible = not shown
+	end
 	player.onEnd = Kit.Music.sting
 	player.onPassive = function(unitId)
 		controls:pulsePassive(unitId)
@@ -169,6 +172,7 @@ end
 function Rig.applySettings(rig: Rig)
 	local settings = Store.profile.settings
 	rig.stage.calm = settings.reducedMotion
+	rig.player.cutscenes = settings.teamCutscene
 	for _, cue in IMPACTS do
 		for _, voice in Kit.Sound.sfx().banks[cue].voices do
 			voice.Volume = SoundIds[cue].volume * settings.impact
@@ -182,6 +186,7 @@ function Rig.reset(rig: Rig, stageId: string?, tint: { number }?, ownTeam: boole
 	rig.clock:reset() -- abandons any battle still playing
 	rig.controls:cancel()
 	rig.hud:reset()
+	rig.player:letGo()
 	rig.stage:clearWorld()
 	table.clear(rig.player.actors)
 	rig.controls:setActors({}) -- or the next reset looks for units that are gone

@@ -62,7 +62,7 @@ local GATES: { [string]: Gate } = {
 			return Store.flag("ARENA")
 		end,
 	},
-	Modes = { feature = "WAVES" }, -- the first of them; before that PLAY is all there is
+	Modes = { feature = "STAGES" }, -- PLAY must be available as soon as Story is.
 	Trials = {
 		feature = "TRIALS",
 		open = function()
