@@ -34,7 +34,13 @@ return function(t)
 		end)
 
 		t.it("shows only looks that can be had in this version", function()
-			local page = Page.new({ state = "midgame", stubs = true })
+			local page = Page.new({
+				state = "midgame",
+				stubs = true,
+				edit = function(state)
+					state.flags.SHOP_EXPANDED = false
+				end,
+			})
 			page:open("Profile")
 			page:click("Kind_VICTORY_POSE")
 			t.expect(page:has("pose_raid_party.Tile")).toBe(true) -- raids are live

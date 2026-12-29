@@ -14,6 +14,10 @@ type Options = {
 	ids: { [string]: number }?,
 }
 
+local function launchOnly(state: any)
+	state.flags = { SHOP_CORE = true }
+end
+
 local function shop(options: Options?): Page.Page
 	local opts: Options = options or {}
 	local page = Page.new({ state = opts.state, edit = opts.edit })
@@ -50,7 +54,7 @@ return function(t)
 
 	t.describe("Shop", function()
 		t.it("shows the three launch products with live prices and no tabs", function()
-			local page = shop()
+			local page = shop({ edit = launchOnly })
 			for _, skuId in { "BUNDLE_STARTER", "PASS_COMBO_SOUND", "PRODUCT_XP_5" } do
 				t.expect(page:has(skuId .. ".Face.Price")).toBe(true)
 			end
@@ -59,7 +63,7 @@ return function(t)
 		end)
 
 		t.it("buys the starter bundle, shows it, and puts everything on", function()
-			local page = shop({ params = { placement = "season" } })
+			local page = shop({ edit = launchOnly, params = { placement = "season" } })
 			page:click("BUNDLE_STARTER.Face.ItemName")
 			t.expect(#asked(page, "Shop.prompt")).toBe(0) -- the story first
 			page:click("Buy")
@@ -250,7 +254,7 @@ return function(t)
 			local page = shop({ state = "rich", params = { skuId = "BUNDLE_FESTIVAL_LANTERN" } })
 			t.expect(page:has("LANTERN FESTIVAL SET")).toBe(true)
 			t.expect(page:has("One by one these cost 2,495 Robux. The set saves you 496.")).toBe(true)
-			local closed = shop({ params = { skuId = "PASS_VIP" } })
+			local closed = shop({ edit = launchOnly, params = { skuId = "PASS_VIP" } })
 			t.expect(closed:has("That isn't in the shop right now.")).toBe(true)
 			t.expect(closed:has("Buy")).toBe(false)
 		end)

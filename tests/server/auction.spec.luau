@@ -320,7 +320,7 @@ return function(t)
 		t.it("doesn't exist while the feature is off", function()
 			local cloud = FakeServer.cloud()
 			seed(cloud, SELLER)
-			local server = start(cloud, {})
+			local server = start(cloud, { AUCTION = false })
 			local player = enter(server, SELLER)
 			for name, args in
 				{

@@ -669,7 +669,7 @@ return function(t)
 				end
 				return total
 			end
-			local good = needs({ "gale_ronin", "jade_empress", "shrine_tyrant", "crimson_crow" })
+			local good = needs({ "jade_empress", "gale_ronin", "crimson_crow", "shrine_tyrant" })
 			local bad = needs({ "crimson_crow", "jade_empress", "shrine_tyrant", "gale_ronin" })
 			if bad / good < 1.1 then
 				error(`only {bad / good}`)

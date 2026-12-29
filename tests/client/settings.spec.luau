@@ -3,8 +3,16 @@
 
 local Page = require("../../tools/ui/preview/Page")
 
-local function open(state: string): any
-	local page = Page.new({ state = state, stubs = true })
+local function open(state: string, gifts: boolean?): any
+	local page = Page.new({
+		state = state,
+		stubs = true,
+		edit = function(it)
+			if gifts ~= nil then
+				it.flags.GIFTS = gifts
+			end
+		end,
+	})
 	page:open("Settings")
 	return page
 end
@@ -44,7 +52,7 @@ return function(t)
 		end)
 
 		t.it("asks about gifts only when there are gifts", function()
-			t.expect(open("midgame"):has("refuseGifts")).toBe(false)
+			t.expect(open("midgame", false):has("refuseGifts")).toBe(false)
 			t.expect(open("everything"):has("refuseGifts")).toBe(true)
 		end)
 
