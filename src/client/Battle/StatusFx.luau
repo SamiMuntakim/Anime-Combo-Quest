@@ -1,6 +1,6 @@
 --!strict
 -- What a status looks like on the body itself: flames on a burning unit, stars
--- round a stunned one, a bubble round a shielded one. Lives inside the unit's
+-- round a stunned one. A Shield shows only on the health bar. Lives inside the unit's
 -- root frame, so it moves, hides and falls with the unit.
 
 local Icons = require("./Icons")
@@ -157,32 +157,6 @@ local LOOKS: { [string]: Look } = {
 		make = mini("SILENCE"),
 		place = function(gui, _, _, t, height, lying)
 			at(gui, 32, (if lying then 40 else height - 8) + math.sin(t * 3) * 2)
-		end,
-	},
-	SHIELD = {
-		count = 1,
-		make = function(parent)
-			local bubble = Theme.frame(parent, {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				BackgroundColor3 = Theme.SHIELD,
-				ZIndex = 3,
-			})
-			local corner = Instance.new("UICorner")
-			corner.CornerRadius = UDim.new(1, 0)
-			corner.Parent = bubble
-			local stroke = Instance.new("UIStroke")
-			stroke.Color = Color3.fromRGB(200, 232, 255)
-			stroke.Thickness = 2
-			stroke.Transparency = 0.25
-			stroke.Parent = bubble
-			return bubble
-		end,
-		place = function(gui, _, _, t, height, lying)
-			local pulse = math.sin(t * 2.5)
-			local tall = if lying then 50 * wide else height + 14
-			gui.Size = UDim2.fromOffset(82 * wide + pulse * 2, tall + pulse * 2)
-			gui.BackgroundTransparency = 0.84 - pulse * 0.04
-			at(gui, 0, tall / 2 - 6)
 		end,
 	},
 }
