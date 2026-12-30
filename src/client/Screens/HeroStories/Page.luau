@@ -28,7 +28,7 @@ local HEIGHT = 464
 local TOP = 116 -- the paragraph
 local ROW = 112
 local ACT = 150 -- the column with the buttons of an episode
-local FACE = 46
+local FACE = 44
 
 -- Reads the profile, so ask for a new one after a change.
 local function drawHero(parent: Frame, story: Data.Story, turn: (by: number) -> ())
@@ -156,7 +156,7 @@ local function drawEpisode(parent: Frame, episode: Data.Episode, y: number): Kit
 		Pieces.face(row, "Friend_" .. unit.defId, unit, UDim2.fromOffset(x, 59), FACE, function()
 			Hero.show(unit, `In this story everyone is level {episode.level}, friends and enemies.`)
 		end)
-		x += FACE + 3
+		x += FACE + 5
 	end
 	Kit.heading(row, "VS", {
 		Name = "Versus",
@@ -165,10 +165,10 @@ local function drawEpisode(parent: Frame, episode: Data.Episode, y: number): Kit
 		TextSize = Theme.SMALL,
 		TextColor3 = Theme.MUTED,
 	})
-	x += 37
+	x += 36
 	for i, unit in StoryFight.enemies(episode) do
 		Pieces.face(row, "Enemy" .. i, unit, UDim2.fromOffset(x, 59), FACE)
-		x += FACE + 3
+		x += FACE + 5
 	end
 	local rule = rules(episode)
 	if rule then

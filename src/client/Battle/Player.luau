@@ -684,6 +684,7 @@ function Player.clearPets(self: Player)
 	for _, pet in self.pets do
 		pet:destroy()
 	end
+	table.clear(self.hud.petPlates)
 	table.clear(self.pets)
 end
 
@@ -740,7 +741,9 @@ function Player.setupUnits(self: Player, units: { Event }, pets: { [string]: Pet
 		self.actors[u.id] = Actor.new(self.clock, self.stage.world, self.stage.overlays, info, home)
 	end
 	for side, info in pets do
-		self.pets[side] = Pet.new(self.clock, self.stage, self.hud.root, side, info)
+		local pet = Pet.new(self.clock, self.stage, self.hud.root, side, info)
+		self.pets[side] = pet
+		self.hud.petPlates[side] = pet.plate
 	end
 	self.hud:setUnits(units :: any)
 end

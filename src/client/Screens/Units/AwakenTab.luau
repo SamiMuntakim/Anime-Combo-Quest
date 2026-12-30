@@ -93,7 +93,7 @@ function AwakenTab.draw(view: Parts.View)
 				AwakenTab.draw(view)
 			end,
 		}).face
-		y += (if open then OPEN else CLOSED) + 3
+		y += (if open then OPEN else CLOSED) + 4
 		Kit.icon(card, if got then "STAR" else "STAR_EMPTY", {
 			Name = "Star",
 			Position = UDim2.fromOffset(10, 5),
@@ -134,15 +134,15 @@ function AwakenTab.draw(view: Parts.View)
 		})
 		return
 	end
-	Parts.costs(area, 252, costs)
+	Parts.costs(area, 258, costs)
 	local low = Upgrades.awakenLevel(unit)
 	local short = Parts.short(costs)
 	local before = Snapshot.unitPower(p, unitId)
 	local after = Snapshot.unitPower(p, unitId, { awakening = unit.awakening + 1 })
 	local go = Kit.hero(area, {
 		Name = "Awaken",
-		Position = UDim2.fromOffset(-4, 304),
-		Size = UDim2.fromOffset(352, 92),
+		Position = UDim2.fromOffset(-4, 308),
+		Size = UDim2.fromOffset(352, 88),
 		kind = if low or short then "secondary" else "primary",
 		text = if low then `LEVEL {low}` elseif short then "GET MORE" else "AWAKEN",
 		textSize = Theme.HEADING,

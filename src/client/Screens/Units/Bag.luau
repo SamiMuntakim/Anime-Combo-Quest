@@ -489,7 +489,7 @@ function Bag.open(options: Options)
 			Kit.button(top, {
 				Name = "Show_" .. kind,
 				Position = UDim2.fromOffset(142 + (i - 1) * 57, 0),
-				Size = UDim2.fromOffset(54, 44),
+				Size = UDim2.fromOffset(52, 44),
 				kind = if on then "primary" else "quiet",
 				icon = if kind == "ALL" then nil else kind,
 				iconSize = 26,

@@ -22,7 +22,7 @@ local function shoot(html: string, htmlPath: string, pngPath: string, width: num
 		`--window-size={width},{height}`,
 		"--virtual-time-budget=2000",
 		`--screenshot={pngPath}`,
-		`file://{htmlPath}`,
+		`file://{if string.sub(htmlPath, 1, 1) == "/" then "" else "/"}{htmlPath}`,
 	})
 	pcall(fs.removeDir, `{htmlPath}.chrome`)
 	assert(fs.isFile(pngPath), `Chrome made no picture: {result.stderr}`)

@@ -272,10 +272,10 @@ local function header(parent: Frame, chapter: StageData.Chapter, onChoose: (stag
 	-- The name is a button too: it opens the list of all worlds.
 	Kit.hero(parent, {
 		Name = "Chapter",
-		Position = UDim2.fromOffset(292, 52),
-		Size = UDim2.fromOffset(264, 46),
+		Position = UDim2.fromOffset(288, 52),
+		Size = UDim2.fromOffset(246, 42),
 		tone = if chapter.hard then "red" else "violet",
-		icon = "MAP",
+		icon = if #chapter.name > 18 then nil else "MAP", -- a long name needs the room
 		iconSize = 24,
 		text = string.upper(`{chapter.id}. {chapter.name}`),
 		textSize = Theme.SMALL,
@@ -290,8 +290,8 @@ local function header(parent: Frame, chapter: StageData.Chapter, onChoose: (stag
 		local other = list[chapter.id + step]
 		Kit.button(parent, {
 			Name = if step < 0 then "LastWorld" else "NextWorld",
-			Position = UDim2.fromOffset(if step < 0 then 262 else 540, 53),
-			Size = UDim2.fromOffset(44, 44),
+			Position = UDim2.fromOffset(if step < 0 then 240 else 542, 52),
+			Size = UDim2.fromOffset(40, 42),
 			icon = if step < 0 then "ARROW_LEFT" else "ARROW_RIGHT",
 			iconSize = 24,
 			kind = "secondary",

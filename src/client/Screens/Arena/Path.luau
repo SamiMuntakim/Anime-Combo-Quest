@@ -85,7 +85,7 @@ function Path.draw(parent: Frame)
 			local tile: any
 			tile = Kit.cosmeticTile(column, {
 				Name = "Look" .. n,
-				Position = UDim2.fromOffset(3, 188 + (n - 1) * (TILE.Y + 1)),
+				Position = UDim2.fromOffset(3, 183 + (n - 1) * (TILE.Y + 5)),
 				Size = UDim2.fromOffset(TILE.X, TILE.Y),
 				cosmeticId = id,
 				done = Store.profile.cosmetics[id] or nil,

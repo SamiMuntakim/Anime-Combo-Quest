@@ -8,6 +8,7 @@ local CosmeticFx = require("../../UI/CosmeticFx")
 local Homes = require("../../UI/Scenes/Plaza/Homes")
 local Kit = require("../../UI")
 local Landmarks = require("../../UI/Scenes/Plaza/Landmarks")
+local Moods = require("../../UI/Scenes/Plaza/Moods")
 local Paint = require("../../UI/Paint")
 local Pen = require("../../UI/Scenes/Plaza/Pen")
 local Ready = require("../../App/Ready")
@@ -50,6 +51,15 @@ local PROPS: { Prop } = {
 	{ art = "lamp", x = 3952, z = 2 },
 	{ art = "lamp", x = 4497 },
 	{ art = "tree", x = 4583, z = 2 },
+}
+-- Joins them at Christmas.
+local CHRISTMAS: { Prop } = {
+	{ art = "gifts", x = 1690 },
+	{ art = "gifts", x = 2096 },
+	{ art = "snowman", x = 2498 },
+	{ art = "gifts", x = 3560 },
+	{ art = "gifts", x = 4600 },
+	{ art = "snowman", x = 4535 },
 }
 -- What grows where a station isn't open.
 local GARDEN: { Prop } = {
@@ -154,6 +164,7 @@ local function lanterns(world: Frame, from: number, to: number)
 		world,
 		Paint.picture(`lanterns:{w}`, w, h, function(canvas)
 			local red, gold = Pen.shades(226, 62, 74), Pen.shades(255, 176, 70)
+			local papers = if Moods.now.christmas then { red, Pen.shades(54, 156, 96), gold } else { red, gold }
 			local count = w // 26
 			local function sag(x: number): number
 				return math.round(math.sin(x / (w - 1) * math.pi) * 22)
@@ -163,7 +174,7 @@ local function lanterns(world: Frame, from: number, to: number)
 			end
 			for i = 1, count do
 				local x = math.round((i - 0.5) * w / count)
-				Pen.lamp(canvas, x, sag(x) + 1, if i % 2 == 0 then gold else red)
+				Pen.lamp(canvas, x, sag(x) + 1, papers[i % #papers + 1])
 			end
 		end),
 		{ Name = "Lanterns", Position = UDim2.fromOffset(from, Street.BASE - 166), ZIndex = 3 }
@@ -255,7 +266,7 @@ local function alive(root: Frame, id: string)
 			ZIndex = 3,
 		})
 	elseif id == "Altar" then
-		local light = CosmeticFx.glow(root, 230, Color3.fromRGB(255, 170, 236), Color3.fromRGB(190, 80, 230))
+		local light = CosmeticFx.glow(root, 230, Pen.color("altarGlow"), Pen.color("altarGlowEdge"))
 		if light then
 			light.Position = UDim2.fromOffset(0, -30)
 		end
@@ -355,6 +366,11 @@ function Street.build(world: Frame, gardens: { number })
 	ground.Name = "Ground"
 	for _, it in PROPS do
 		prop(world, it, it.x)
+	end
+	if Moods.now.christmas then
+		for _, it in CHRISTMAS do
+			prop(world, it, it.x)
+		end
 	end
 	for _, cord in LANTERNS do
 		lanterns(world, cord[1], cord[2])

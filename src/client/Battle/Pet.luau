@@ -27,7 +27,9 @@ export type Pet = typeof(setmetatable(
 ))
 
 local MARGIN = 6
-local BESIDE = 150 -- from the middle of the screen: next to the turn order
+local BESIDE = 206 -- from the middle of the screen: next to the turn order (Hud.PLATE)
+local CORNER = 158 -- what the buttons at the top right take
+local UNDER = 112 -- below the battlefield chip, when there is no room beside the turn order
 local PLATE_HEIGHT = 48
 
 local function makePlate(hud: Frame, side: string, info: Info): Frame
@@ -78,10 +80,11 @@ function Pet.place(self: Pet, stage: Stage.Stage, side: string)
 	self.pos = Vector2.new(stage:home(side, 4).X, Theme.GROUND_Y + 8)
 	self.figure.root.Position = UDim2.fromOffset(self.pos.X, self.pos.Y)
 	self.figure.root.ZIndex = 10 + math.floor(self.pos.Y / 8) -- among the units, as Actor does
-	self.plate.Position = UDim2.fromOffset(
-		Theme.CANVAS.X / 2 + (if side == "A" then -BESIDE else BESIDE),
-		math.floor(stage.safe.Min.Y / 2) * 2 + MARGIN
-	)
+	local x, y = Theme.CANVAS.X / 2 + (if side == "A" then -BESIDE else BESIDE), MARGIN
+	if side == "B" and x + self.plate.Size.X.Offset > stage.safe.Max.X - CORNER - MARGIN then
+		x, y = Theme.CANVAS.X / 2 + 138, UNDER + MARGIN -- right of AUTO
+	end
+	self.plate.Position = UDim2.fromOffset(x, math.floor(stage.safe.Min.Y / 2) * 2 + y)
 end
 
 -- Where callouts over it go, as for a unit.

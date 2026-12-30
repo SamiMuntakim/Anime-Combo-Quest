@@ -239,8 +239,8 @@ function Offer.draw(parent: Instance, card: Card, userId: number, onDone: () -> 
 	Kit.hero(parent, {
 		Name = "Buy",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, 4),
-		Size = UDim2.fromOffset(Offer.SIZE.X - 8, 78),
+		Position = UDim2.new(0.5, 0, 1, -8),
+		Size = UDim2.fromOffset(Offer.SIZE.X - 16, 66),
 		kind = if poor then "secondary" else "primary",
 		icon = if why and not poor then nil else "GOLD",
 		text = if why == "OWN_LISTING"

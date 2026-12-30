@@ -478,13 +478,14 @@ function Detail.draw(parent: Frame, stage: Info.StageDef)
 	local fight = Kit.hero(parent, {
 		Name = "Fight",
 		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, 6, 1, 0),
-		Size = UDim2.fromOffset(if cleared then 252 else WIDE + 6, 86),
+		Position = UDim2.fromScale(1, 1),
+		-- Under the card, and beside REPEAT.
+		Size = UDim2.fromOffset(if cleared then WIDE - 120 else WIDE, 66),
 		kind = "primary",
 		text = if locked then "LOCKED" elseif #team == 0 then "PICK A TEAM" else "FIGHT",
 		textSize = if #team == 0 and not locked then Theme.LABEL else Theme.TITLE,
 		icon = if locked then "LOCK" elseif #team == 0 then "TEAM" else "PLAY",
-		iconSize = 40,
+		iconSize = 32,
 		enabled = not locked,
 		onPress = function()
 			if #team == 0 then
@@ -506,7 +507,7 @@ function Detail.draw(parent: Frame, stage: Info.StageDef)
 			Name = "Repeat",
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.fromScale(0, 1),
-			Size = UDim2.fromOffset(112, 62),
+			Size = UDim2.fromOffset(112, 66),
 			kind = "secondary",
 			text = "REPEAT",
 			textSize = Theme.SMALL,

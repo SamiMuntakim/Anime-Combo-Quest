@@ -1,10 +1,12 @@
 --!strict
 -- Painted scenes behind the menus, 1280×720 canvas pixels, so wide phones and
--- square tablets never see an edge; ultrawide screens see it mirrored at both sides. "PLAZA" is the town at dusk with a floor to
--- stand on, "DUSK" only its sky (the hub puts its own town in front); the others
+-- square tablets never see an edge; ultrawide screens see it mirrored at both sides. "PLAZA" is the town with a floor to stand
+-- on, "DUSK" only its sky (the hub puts its own town in front), both in the colours of
+-- Scenes/Plaza/Moods; the others
 -- share one bold look (slashed colour, manga dots, speed lines, a skyline) in the
 -- colours of their screen, dark enough to read on.
 
+local Moods = require("./Scenes/Plaza/Moods")
 local Motion = require("./Motion")
 local Paint = require("./Paint")
 local Theme = require("./Theme")
@@ -14,6 +16,7 @@ local Backdrop = {}
 local W, H = 640, 360 -- art pixels
 local rgb = Color3.fromRGB
 local pack = Paint.pack
+local MOOD = Moods.now
 
 -- Canvas height to art row.
 local function rowOf(y: number): number
@@ -109,55 +112,37 @@ end
 local FLOOR = rowOf(368)
 
 local function dusk(canvas: Paint.Canvas)
-	local floor = FLOOR
-	bands(canvas, 0, floor, {
-		rgb(26, 16, 66),
-		rgb(56, 28, 112),
-		rgb(124, 40, 136),
-		rgb(222, 74, 118),
-		rgb(255, 146, 82),
-		rgb(255, 214, 122),
-	})
-	-- Stars in the dark part.
-	local star = pack(rgb(214, 200, 255))
-	for i = 0, 60 do
-		local x, y = (i * 137 + 31) % W, (i * 53 + 11) % 96
-		Paint.set(canvas, x, y, star)
-		if i % 9 == 0 then
-			for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
-				Paint.set(canvas, x + d[1], y + d[2], star)
-			end
+	bands(canvas, 0, FLOOR, MOOD.sky)
+	if MOOD.stars then
+		local star = pack(rgb(190, 214, 220))
+		for i = 0, 60 do
+			Paint.set(canvas, (i * 137 + 31) % W, (i * 53 + 11) % 130, star)
 		end
 	end
-	-- The sun behind the showcase unit, cut into stripes near the horizon.
-	local cx, cy, radius = 245, 158, 84
-	local hot, warm, halo = pack(rgb(255, 250, 206)), pack(rgb(255, 224, 120)), pack(rgb(255, 176, 104))
-	for y = cy - radius - 26, floor - 1 do
-		for x = cx - radius - 26, cx + radius + 26 do
-			local dx, dy = x - cx, y - cy
-			local d = math.sqrt(dx * dx + dy * dy)
+	-- The sun, or the moon, behind the showcase unit.
+	local sun = MOOD.sun
+	local cx, cy, radius = 245, sun.y, sun.radius
+	local hot, warm, halo = pack(sun.hot), pack(sun.warm), pack(sun.halo)
+	for y = cy - radius - 20, cy + radius + 20 do
+		for x = cx - radius - 20, cx + radius + 20 do
+			local d = math.sqrt((x - cx) ^ 2 + (y - cy) ^ 2)
 			if d < radius then
-				local low = dy - 14
-				if low < 0 or low % 12 >= low // 12 * 2 + 1 then
-					Paint.set(canvas, x, y, if (x + y) - (cx + cy) < -30 then hot else warm)
-				end
-			elseif d < radius + 26 and Paint.halftone(x, y, (radius + 26 - d) / 26 * 0.9, 6) then
+				Paint.set(canvas, x, y, if d < radius - 6 then hot else warm)
+			elseif d < radius + 20 and Paint.halftone(x, y, (radius + 20 - d) / 20 * 0.8, 6) then
 				Paint.set(canvas, x, y, halo)
 			end
 		end
 	end
-	local pink, rose = pack(rgb(255, 190, 170)), pack(rgb(232, 120, 140))
-	cloud(canvas, 430, 96, 130, pink, rose)
-	cloud(canvas, 520, 118, 84, pink, rose)
-	cloud(canvas, 60, 110, 110, pink, rose)
-	cloud(canvas, 176, 74, 60, pack(rgb(214, 110, 170)), pack(rgb(168, 72, 158)))
-	cloud(canvas, 372, 60, 74, pack(rgb(190, 90, 170)), pack(rgb(146, 60, 154)))
+	local light, shade = pack(MOOD.cloud), pack(MOOD.cloudShade)
+	for _, it in { { 430, 96, 130 }, { 520, 118, 84 }, { 60, 110, 110 }, { 150, 74, 60 }, { 372, 66, 74 } } do
+		cloud(canvas, it[1], it[2], it[3], light, shade)
+	end
 end
 
 local function plaza(canvas: Paint.Canvas)
 	dusk(canvas)
 	local floor = FLOOR
-	local far, mid, near = pack(rgb(176, 66, 124)), pack(rgb(98, 40, 112)), pack(rgb(48, 24, 78))
+	local far, mid, near = pack(MOOD.tones.far), pack(MOOD.tones.tower), pack(MOOD.tones.body)
 	ridge(canvas, floor, far, function(x)
 		return 34 + 22 * math.sin(x / 47) + 12 * math.sin(x / 19 + 1) + 16 * math.sin(x / 120 + 2)
 	end)
@@ -172,10 +157,10 @@ local function plaza(canvas: Paint.Canvas)
 	gate(canvas, 400, floor, 34, pack(rgb(150, 34, 66)))
 
 	-- Stone floor: lit edge, then rows of slabs that widen towards the viewer.
-	Paint.rect(canvas, 0, floor, W, H - floor, pack(rgb(84, 56, 104)))
-	Paint.rect(canvas, 0, floor, W, 3, pack(rgb(255, 176, 130)))
-	Paint.rect(canvas, 0, floor + 3, W, 3, pack(rgb(150, 84, 122)))
-	local joint, lit = pack(rgb(58, 38, 82)), pack(rgb(108, 74, 124))
+	Paint.rect(canvas, 0, floor, W, H - floor, pack(MOOD.tones.slab))
+	Paint.rect(canvas, 0, floor, W, 3, pack(MOOD.tones.kerb))
+	Paint.rect(canvas, 0, floor + 3, W, 3, pack(MOOD.tones.kerbD))
+	local joint, lit = pack(MOOD.tones.joint), pack(MOOD.tones.slabL)
 	local y, step = floor + 6, 10
 	local index = 0
 	while y < H do
@@ -193,7 +178,7 @@ local function plaza(canvas: Paint.Canvas)
 		index += 1
 	end
 	-- Darker towards the bottom corners, in dots.
-	local dark = pack(rgb(40, 24, 62))
+	local dark = pack(MOOD.tones.dots)
 	for row = floor + 30, H - 1 do
 		-- Paint.halftone with cells of 6, written out.
 		local shift = row // 6 % 2 * 3
@@ -283,7 +268,7 @@ function Backdrop.new(parent: Instance, name: string): Frame
 	fade.Rotation = 90
 	fade.Color = if look
 		then ColorSequence.new(look.deep, look.base)
-		else ColorSequence.new(rgb(56, 28, 112), rgb(222, 74, 118))
+		else ColorSequence.new(MOOD.sky[1], MOOD.sky[#MOOD.sky])
 	fade.Parent = root
 
 	local picture = Paint.picture("backdrop:" .. name, W, H, function(canvas)

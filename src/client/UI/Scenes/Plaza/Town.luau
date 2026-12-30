@@ -4,6 +4,7 @@
 -- and the paving. Things further away move slower (Screens/Home/View).
 
 local Brush = require("../Brush")
+local Moods = require("./Moods")
 local Paint = require("../../Paint")
 local Pen = require("./Pen")
 
@@ -15,6 +16,7 @@ export type Strip = {
 
 local Town = {}
 
+local MOOD = Moods.now
 local W = 640
 Town.WIDTH = W
 
@@ -49,13 +51,13 @@ local FAR: Strip = {
 	key = "far",
 	height = 96,
 	paint = function(canvas)
-		ridge(canvas, Pen.rgb(196, 78, 128), Pen.rgb(236, 120, 128), function(x)
+		ridge(canvas, Pen.tone("far"), Pen.tone("farL"), function(x)
 			return 46 + 22 * wave(x, 2, 0) + 14 * wave(x, 5, 1) + 8 * wave(x, 11, 2)
 		end)
-		ridge(canvas, Pen.rgb(150, 56, 120), Pen.rgb(190, 78, 124), function(x)
+		ridge(canvas, Pen.tone("mid"), Pen.tone("midL"), function(x)
 			return 26 + 14 * wave(x, 3, 4) + 8 * wave(x, 8, 0)
 		end)
-		local roof = Pen.rgb(126, 46, 114)
+		local roof = Pen.tone("tower")
 		for _, tower in { { 70, 44, 3 }, { 330, 52, 4 }, { 520, 40, 2 } } do
 			wrapped(tower[1], 60, function(x)
 				Brush.tower(canvas, x, canvas.height - 8, tower[2], tower[3], roof, Pen.rgb(255, 170, 110))
@@ -69,8 +71,8 @@ local ROOFTOPS: Strip = {
 	height = 170,
 	paint = function(canvas)
 		local h = canvas.height
-		local body, back = Pen.rgb(82, 34, 104), Pen.rgb(108, 44, 116)
-		local rim = Pen.rgb(168, 74, 128)
+		local body, back = Pen.tone("body"), Pen.tone("back")
+		local rim = Pen.tone("rim")
 		local lamp = Pen.rgb(255, 200, 112)
 		ridge(canvas, back, back, function(x)
 			return 40 + 10 * wave(x, 4, 2) + 6 * wave(x, 9, 0)
@@ -90,6 +92,9 @@ local ROOFTOPS: Strip = {
 				Brush.tower(canvas, x, h - (i % 3) * 5, tower[2], tower[3], body, lamp, rim)
 			end)
 		end
+		if MOOD.snow then
+			Pen.snow(canvas, 4)
+		end
 		-- Lanterns on cords between the roofs.
 		for _, cord in { { 24, 118, 74 }, { 318, 404, 84 }, { 500, 590, 70 } } do
 			Brush.cord(canvas, { cord[1], h - cord[3] }, { cord[2], h - cord[3] - 4 }, 14, body, 6, function(x, y, i)
@@ -102,12 +107,12 @@ local ROOFTOPS: Strip = {
 -- One house of the street: dark wood, warm windows, a tiled roof.
 local function house(canvas: Paint.Canvas, x: number, wide: number, tall: number, kind: number)
 	local h = canvas.height
-	local wall = if kind % 2 == 0 then Pen.shades(120, 62, 96) else Pen.shades(104, 54, 104)
+	local wall = if kind % 2 == 0 then Pen.toneShades("wallA") else Pen.toneShades("wallB")
 	local roof = if kind % 3 == 0
-		then Pen.shades(72, 48, 124)
-		elseif kind % 3 == 1 then Pen.shades(112, 44, 96)
-		else Pen.shades(56, 62, 128)
-	local beam = Pen.shades(74, 34, 70)
+		then Pen.toneShades("roofA")
+		elseif kind % 3 == 1 then Pen.toneShades("roofB")
+		else Pen.toneShades("roofC")
+	local beam = Pen.toneShades("beam")
 	local top = h - tall
 	Paint.rect(canvas, x, top, wide, tall, wall.base)
 	for at = 0, wide - 1, 16 do
@@ -133,7 +138,7 @@ local function house(canvas: Paint.Canvas, x: number, wide: number, tall: number
 	Pen.roof(canvas, x + wide // 2, top + 2, wide // 2 + 6, 16, roof)
 	-- A cloth over the door.
 	if kind % 2 == 1 then
-		local cloth = if kind % 4 == 1 then Pen.shades(206, 62, 96) else Pen.shades(48, 128, 150)
+		local cloth = if kind % 4 == 1 then Pen.toneShades("cloth") else Pen.shades(48, 128, 150)
 		local door = x + wide // 2 - 10
 		Paint.rect(canvas, door, h - 32, 20, 32, beam.deep)
 		for i = 0, 3 do
@@ -143,19 +148,22 @@ local function house(canvas: Paint.Canvas, x: number, wide: number, tall: number
 	end
 end
 
+-- Where each house of the street starts, how wide and how tall it is.
+local HOUSES = { { 12, 98, 70 }, { 150, 82, 48 }, { 266, 114, 76 }, { 420, 82, 50 }, { 530, 98, 66 } }
+
 local STREET: Strip = {
 	key = "street",
 	height = 104,
 	paint = function(canvas)
 		-- A garden wall joins the houses.
-		local wall, h = Pen.shades(150, 92, 120), canvas.height
+		local wall, h = Pen.toneShades("fence"), canvas.height
 		Paint.rect(canvas, 0, h - 22, W, 22, wall.base)
 		Paint.rect(canvas, 0, h - 5, W, 5, wall.deep)
 		for x = 0, W - 1, 4 do
 			Paint.rect(canvas, x, h - 26, 3, 4, wall.deep)
 			Paint.rect(canvas, x, h - 27, 3, 1, wall.light)
 		end
-		local bush, leaf = Pen.rgb(52, 58, 92), Pen.rgb(84, 88, 112)
+		local bush, leaf = Pen.tone("bush"), Pen.tone("leaf")
 		for x = 0, W - 1, 2 do
 			local tall = math.floor(8 + 5 * wave(x, 9, 1) + 3 * wave(x, 23, 0))
 			Paint.rect(canvas, x, h - 27 - tall, 2, tall, bush)
@@ -163,11 +171,21 @@ local STREET: Strip = {
 				Paint.rect(canvas, x, h - 27 - tall, 2, 2, leaf)
 			end
 		end
-		house(canvas, 12, 98, 70, 1)
-		house(canvas, 150, 82, 48, 2)
-		house(canvas, 266, 114, 76, 3)
-		house(canvas, 420, 82, 50, 4)
-		house(canvas, 530, 98, 66, 5)
+		for i, it in HOUSES do
+			house(canvas, it[1], it[2], it[3], i)
+		end
+		if MOOD.snow then
+			Pen.snow(canvas, 5)
+		end
+		if MOOD.christmas then
+			-- Coloured lights along the eaves of every house.
+			local tints = { Pen.rgb(255, 84, 72), Pen.rgb(255, 220, 96), Pen.rgb(96, 210, 130), Pen.rgb(104, 196, 255) }
+			for _, it in HOUSES do
+				for i = 0, it[2] // 7 do
+					Paint.rect(canvas, it[1] + i * 7, h - it[3] + 4 + i % 2, 3, 3, tints[i % 4 + 1])
+				end
+			end
+		end
 	end,
 }
 
@@ -176,12 +194,12 @@ local GROUND: Strip = {
 	height = 134,
 	paint = function(canvas)
 		local h = canvas.height
-		local slab, lit = Pen.rgb(98, 66, 116), Pen.rgb(126, 86, 134)
-		local joint, warm = Pen.rgb(66, 44, 92), Pen.rgb(160, 104, 138)
+		local slab, lit = Pen.tone("slab"), Pen.tone("slabL")
+		local joint, warm = Pen.tone("joint"), Pen.tone("slabW")
 		Paint.rect(canvas, 0, 0, W, h, slab)
-		-- The kerb catches the last sun.
-		Paint.rect(canvas, 0, 0, W, 2, Pen.rgb(255, 190, 140))
-		Paint.rect(canvas, 0, 2, W, 4, Pen.rgb(186, 104, 130))
+		-- The kerb catches the light.
+		Paint.rect(canvas, 0, 0, W, 2, Pen.tone("kerb"))
+		Paint.rect(canvas, 0, 2, W, 4, Pen.tone("kerbD"))
 		Paint.rect(canvas, 0, 6, W, 2, joint)
 		local y, row = 8, 0
 		for _, tall in { 8, 10, 13, 17, 22, 28, 34 } do
@@ -207,7 +225,7 @@ local GROUND: Strip = {
 			row += 1
 		end
 		-- Darker towards the viewer, in dots.
-		local dark = Pen.rgb(44, 26, 68)
+		local dark = Pen.tone("dots")
 		for at = 48, h - 1 do
 			for x = 0, W - 1 do
 				if Paint.halftone(x, at, (at - 48) / (h - 48) * 0.85, 8) then

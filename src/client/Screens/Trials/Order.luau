@@ -19,7 +19,7 @@ local Theme = Kit.Theme
 local Order = {}
 
 local PITCH = 120
-Order.SIZE = Vector2.new(4 * PITCH - 8, 200)
+Order.SIZE = Vector2.new(4 * PITCH - 8, 202)
 
 function Order.draw(parent: Frame, trial: Data.Trial, onChange: (() -> ())?)
 	local held: number? = nil
@@ -66,11 +66,11 @@ function Order.draw(parent: Frame, trial: Data.Trial, onChange: (() -> ())?)
 				})
 			end
 			local about = Press.button("About" .. i)
-			about.Position = UDim2.fromOffset(x, 158)
-			about.Size = UDim2.fromOffset(112, 42)
+			about.Position = UDim2.fromOffset(x, 162)
+			about.Size = UDim2.fromOffset(112, 40)
 			about.Parent = row
 			Kit.panel(about, { Name = "Back", tone = "quiet", Size = UDim2.fromScale(1, 1), ZIndex = 0 })
-			Kit.icon(about, "INFO", { Position = UDim2.fromOffset(4, 9), Size = UDim2.fromOffset(24, 24) })
+			Kit.icon(about, "INFO", { Position = UDim2.fromOffset(4, 8), Size = UDim2.fromOffset(24, 24) })
 			Kit.body(about, Units.byId[unitId].name, {
 				Name = "HeroName",
 				Position = UDim2.fromOffset(31, 2),

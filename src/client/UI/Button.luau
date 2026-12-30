@@ -94,6 +94,7 @@ local function create(parent: Instance, props: Props.Props, hero: boolean): Butt
 
 	local plate: ImageLabel
 	if hero then
+		root:SetAttribute("Slanted", true) -- for tools/ui/collisions
 		plate = Shapes.slant(root, {
 			tone = kind,
 			width = root.Size.X.Offset,

@@ -5,6 +5,7 @@
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 
+local Collisions = require("./Collisions")
 local Crowd = require("./Crowd")
 local Html = require("./Html")
 local Instances = require("./Instances")
@@ -402,6 +403,13 @@ function Page.problems(self: Page): { string }
 		end
 	end
 	return out
+end
+
+-- Buttons that touch and words that lie over each other; see Collisions.
+function Page.collisions(self: Page): { string }
+	self.world:relayout()
+	local canvas = self:find("App.Canvas")
+	return if canvas then Collisions.find(canvas) else { "the app has no canvas" }
 end
 
 function Page.html(self: Page): string

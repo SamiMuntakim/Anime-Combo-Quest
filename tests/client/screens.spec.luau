@@ -1,6 +1,6 @@
 --!strict
 -- Opens every screen as every kind of player and fails on errors, text that
--- doesn't fit, and buttons that are off the canvas or too small. A new screen is
+-- doesn't fit, buttons that are off the canvas or too small, and things that collide. A new screen is
 -- covered as soon as its module exists.
 
 local roblox = require("@lune/roblox")
@@ -35,6 +35,28 @@ return function(t)
 			end
 		end)
 
+		t.it("notices buttons that touch, but lets slanted ones lean", function()
+			local page = Page.new({ stubs = true })
+			page:open("Settings")
+			local Kit, body = page:module("UI"), page:find("Body")
+			page:run(function()
+				local box = Kit.group(body, { Name = "Try", Size = UDim2.fromOffset(900, 60), ZIndex = 9 })
+				body:FindFirstChild("Settings").Visible = false
+				for i, x in { 0, 101, 300, 390, 600, 680 } do
+					local make = if i > 2 then Kit.hero else Kit.button
+					make(box, {
+						Name = "B" .. i,
+						Position = UDim2.fromOffset(x, 0),
+						Size = UDim2.fromOffset(if i > 2 then 110 else 100, 60),
+					})
+				end
+			end)
+			local all = table.concat(page:collisions(), "\n")
+			t.expect(string.find(all, "B1 and %S*B2") ~= nil).toBe(true) -- 1 px apart
+			t.expect(string.find(all, "B3") == nil).toBe(true) -- 10 px apart along the slant
+			t.expect(string.find(all, "B5 and %S*B6") ~= nil).toBe(true) -- in each other
+		end)
+
 		for _, state in States.order do
 			for _, device in { "desktop", "phone" } do
 				t.it(`all open cleanly: {state}, {device}`, function()
@@ -43,6 +65,9 @@ return function(t)
 					for _, id in page:module("Screens").list() do
 						if id == "Home" or page:open(id, PARAMS[id]) then
 							for _, problem in page:problems() do
+								table.insert(found, `{id}: {problem}`)
+							end
+							for _, problem in page:collisions() do
 								table.insert(found, `{id}: {problem}`)
 							end
 							table.clear(page.world.errors)
@@ -61,6 +86,7 @@ return function(t)
 				for device in Page.DEVICES do
 					local page = Page.new({ state = state, device = device, stubs = true })
 					t.expect(table.concat(page:problems(), "\n")).toBe("")
+					t.expect(table.concat(page:collisions(), "\n")).toBe("")
 				end
 			end
 		end)

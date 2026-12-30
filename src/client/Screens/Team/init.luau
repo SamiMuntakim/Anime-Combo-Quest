@@ -282,7 +282,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		Kit.button(bar, {
 			Name = if old then "Undo" else "Test",
 			Position = UDim2.fromOffset(158, 22),
-			Size = UDim2.fromOffset(134, 78),
+			Size = UDim2.fromOffset(116, 78), -- its neighbour leans out to 282
 			kind = "secondary",
 			text = if old then "UNDO" else "TEST TEAM",
 			textSize = Theme.SMALL,

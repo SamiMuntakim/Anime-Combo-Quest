@@ -23,7 +23,7 @@ local Theme = Kit.Theme
 
 local TRACK = { x = 24, y = 298, w = 912, h = 234 }
 local LABELS = 66 -- the words in front of the two rows
-local CELL = Vector2.new(82, 92)
+local CELL = Vector2.new(80, 92)
 local PITCH = 84
 
 type Pick = { cosmeticId: string, tier: number, paid: boolean }

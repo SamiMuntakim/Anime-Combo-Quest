@@ -214,7 +214,7 @@ local function drawMissing(parent: Instance, petId: string, openDen: () -> ())
 		local row = Kit.panel(parent, {
 			Name = "Way" .. i,
 			tone = "raised",
-			Position = UDim2.fromOffset(6, 281 + (i - 1) * 42),
+			Position = UDim2.fromOffset(6, 281 + (i - 1) * 44),
 			Size = UDim2.fromOffset(WIDE, 40),
 		})
 		Kit.icon(row, way.icon, { Position = UDim2.fromOffset(12, 4) })
@@ -245,7 +245,7 @@ local function drawMissing(parent: Instance, petId: string, openDen: () -> ())
 		end
 	end
 	if shown < 3 then
-		effect(parent, 366, 44, "TEAM", "IT GIVES THE WHOLE TEAM", table.concat(PetText.team(petId, 1), ",  "))
+		effect(parent, 369, 42, "TEAM", "IT GIVES THE WHOLE TEAM", table.concat(PetText.team(petId, 1), ",  "))
 	end
 end
 

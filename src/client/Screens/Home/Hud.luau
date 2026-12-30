@@ -61,9 +61,11 @@ local WATCH = {
 	"waves",
 }
 
-local PLAY = { x = 624, y = 434, w = 328, h = 98 }
+local PLAY = { x = 624, y = 440, w = 328, h = 92 }
 local BIG = Vector2.new(160, 66)
-local TILE = Vector2.new(74, 60)
+local BIG_GAP = 10 -- between two slanted buttons, measured level
+local TILE = Vector2.new(74, 56)
+local TILE_GAP = 6 -- five of them end above PLAY and above the smile
 local ROWS = 5 -- tiles above each other before a second column starts
 
 local Hud = {}
@@ -125,11 +127,11 @@ local function mainButtons(root: Frame, scope: Kit.Scope)
 		end
 		-- They lean against PLAY, so every edge follows one slant.
 		local open = openList(MAIN)
-		local pitch = BIG.X - BIG.Y / 2 + 6
+		local pitch = BIG.X - BIG.Y / 2 + BIG_GAP
 		for i, item in open do
 			local button = Kit.hero(panel, {
 				Name = item.id,
-				Position = UDim2.fromOffset(PLAY.x + 12 - (#open - i + 1) * pitch, PLAY.y + PLAY.h - BIG.Y),
+				Position = UDim2.fromOffset(PLAY.x - (#open - i + 1) * pitch, PLAY.y + PLAY.h - BIG.Y),
 				Size = UDim2.fromOffset(BIG.X, BIG.Y),
 				tone = item.tone,
 				text = item.text,
@@ -179,7 +181,7 @@ local function tiles(root: Frame, scope: Kit.Scope, name: string, list: { Destin
 			local column, row = (i - 1) // ROWS, (i - 1) % ROWS
 			local button = Kit.button(panel, {
 				Name = item.id,
-				Position = UDim2.fromOffset(x + column * inwards * (TILE.X + 4), y + row * (TILE.Y + 3)),
+				Position = UDim2.fromOffset(x + column * inwards * (TILE.X + TILE_GAP), y + row * (TILE.Y + TILE_GAP)),
 				Size = UDim2.fromOffset(TILE.X, TILE.Y),
 				kind = "quiet",
 				enabled = unlocked,
@@ -193,13 +195,15 @@ local function tiles(root: Frame, scope: Kit.Scope, name: string, list: { Destin
 			})
 			Kit.icon(button.face, item.icon, {
 				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, 2),
+				Position = UDim2.fromScale(0.5, 0),
+				ImageTransparency = if unlocked then 0 else 0.45,
 			})
 			Kit.body(button.face, item.text, {
 				AnchorPoint = Vector2.new(0.5, 1),
 				Position = UDim2.fromScale(0.5, 1),
 				Size = UDim2.new(1, -6, 0, 18),
 				TextSize = Theme.NOTE,
+				TextColor3 = if unlocked then Theme.TEXT else Theme.MUTED,
 				TextXAlignment = Enum.TextXAlignment.Center,
 				fit = true,
 			})
@@ -229,7 +233,7 @@ end
 local function emotes(root: Frame, scope: Kit.Scope, say: (string) -> ())
 	local tray = Kit.panel(root, {
 		Name = "Emotes",
-		Position = UDim2.fromOffset(12, 404),
+		Position = UDim2.fromOffset(12 + TILE.X + 8, 400), -- beside the column, above the big menus
 		Size = UDim2.fromOffset(#PlazaData.EMOTES * 54 + 14, 60),
 		ZIndex = 8,
 	})

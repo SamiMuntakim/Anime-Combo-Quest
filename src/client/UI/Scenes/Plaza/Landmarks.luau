@@ -2,6 +2,7 @@
 -- The things that stand on the plaza, drawn in code. Each is one picture with
 -- its feet on the lower edge. Sizes are art pixels.
 
+local Moods = require("./Moods")
 local Paint = require("../../Paint")
 local Pen = require("./Pen")
 
@@ -13,6 +14,15 @@ local rect, set = Paint.rect, Paint.set
 local shades, rgb = Pen.shades, Pen.rgb
 local WOOD, STONE, PALE, RED, GOLD = Pen.WOOD, Pen.STONE, Pen.PALE, Pen.RED, Pen.GOLD
 local WHITE = rgb(255, 255, 255)
+local MOOD = Moods.now
+
+-- The outline, after the snow if there is any. `deep` is how thick it lies.
+local function finish(c: Canvas, deep: number)
+	if MOOD.snow then
+		Pen.snow(c, deep)
+	end
+	Pen.outline(c)
+end
 
 local SWORDS = [[
 aw.........wa
@@ -60,17 +70,31 @@ LIST.gate = {
 			for x = -half, half - 1 do
 				local lift = math.max(0, math.abs(x) - 44) ^ 2 // 110
 				local color = if i <= 2
-					then Pen.shades(58, 40, 104).base
+					then Pen.tone("cap")
 					elseif i == 3 then RED.light
 					elseif i > 8 then RED.dark
 					else RED.base
 				set(c, 88 + x, 22 + i - lift, color)
 			end
 		end
+		if MOOD.christmas then
+			-- A fir garland with lights along the beam.
+			local fir, tip = rgb(34, 108, 70), rgb(74, 160, 98)
+			local bulbs = { rgb(255, 214, 84), rgb(255, 250, 230), rgb(92, 190, 255) }
+			for x = 22, 153 do
+				if x < 77 or x > 98 then
+					local y = 48 + math.floor(math.abs(math.sin((x - 22) / 131 * math.pi * 6)) * 7)
+					rect(c, x, y, 1, 5 + x % 2, if x % 3 == 0 then tip else fir)
+					if x % 9 == 4 then
+						rect(c, x - 1, y + 2, 3, 3, bulbs[x // 9 % 3 + 1])
+					end
+				end
+			end
+		end
 		for _, x in { 12, 164 } do
 			Pen.lamp(c, x, 32, RED)
 		end
-		Pen.outline(c)
+		finish(c, 4)
 	end,
 }
 
@@ -114,7 +138,7 @@ LIST.altar = {
 	height = 96,
 	paint = function(c: Paint.Canvas)
 		local h = c.height
-		local stone, rune = shades(116, 76, 158), rgb(255, 150, 226)
+		local stone, rune = Pen.toneShades("altar"), Pen.tone("rune")
 		bricks(c, 4, h - 9, 142, 9, STONE, 9, 24)
 		bricks(c, 18, h - 18, 114, 9, stone, 9, 20)
 		bricks(c, 34, h - 28, 82, 10, PALE, 10, 18)
@@ -224,7 +248,7 @@ LIST.shop = {
 		block(c, 6, 21, 138, 6, WOOD)
 		Pen.lamp(c, 8, 60, RED)
 		Pen.lamp(c, 141, 60, RED)
-		Pen.outline(c)
+		finish(c, 4)
 	end,
 }
 
@@ -264,7 +288,7 @@ LIST.quests = {
 		-- One done.
 		Pen.stamp(c, 55, 62, "......g\n.....gg\ng...gg.\ngg.gg..\n.ggg...\n..g....", { g = rgb(50, 180, 90) })
 		roof(c, 52, 32, 48, 17, shades(70, 104, 168))
-		Pen.outline(c)
+		finish(c, 4)
 	end,
 }
 
@@ -307,7 +331,7 @@ LIST.leaders = {
 			o = GOLD.dark,
 			d = GOLD.deep,
 		})
-		Pen.outline(c)
+		finish(c, 4)
 	end,
 }
 
@@ -375,7 +399,7 @@ LIST.dummy = {
 		Pen.disc(c, 27, 30, 4, RED.base)
 		Pen.disc(c, 27, 30, 1, WHITE)
 		block(c, 14, h - 6, 26, 6, STONE)
-		Pen.outline(c)
+		finish(c, 2)
 	end,
 }
 
@@ -384,7 +408,7 @@ LIST.arena = {
 	height = 132,
 	paint = function(c: Paint.Canvas)
 		local h = c.height
-		local wall, dark = shades(170, 132, 158), rgb(40, 22, 66)
+		local wall, dark = STONE, rgb(28, 30, 56)
 		bricks(c, 6, 46, 178, h - 46, wall, 9, 24)
 		-- Two rows of arches; the big one is the way in.
 		for i = 0, 6 do
@@ -399,7 +423,7 @@ LIST.arena = {
 			rect(c, 95 - half - 4, h - 42 + y, half * 2 + 8, 1, GOLD.base)
 			rect(c, 95 - half, h - 42 + y, half * 2, 1, if (y // 3) % 2 == 0 then rgb(62, 34, 92) else dark)
 		end
-		block(c, 0, 40, 190, 8, shades(208, 170, 184))
+		block(c, 0, 40, 190, 8, PALE)
 		for i = 0, 15 do
 			block(c, 2 + i * 12, 32, 7, 9, wall)
 		end
@@ -421,7 +445,7 @@ LIST.arena = {
 				rect(c, x + 2 + i, 5 + i // 3 + (i // 5) % 2, 1, 11 - i // 2, if i % 5 == 4 then RED.dark else RED.base)
 			end
 		end
-		Pen.outline(c)
+		finish(c, 4)
 	end,
 }
 
@@ -474,7 +498,7 @@ LIST.auction = {
 			rect(c, x, 32 + dip, 1, 2, GOLD.base)
 		end
 		roof(c, 80, 26, 76, 18, shades(28, 92, 128))
-		Pen.outline(c)
+		finish(c, 4)
 	end,
 }
 
@@ -484,7 +508,7 @@ LIST.tree = {
 	height = 122,
 	paint = function(c: Paint.Canvas)
 		local h = c.height
-		local bark = shades(98, 52, 72)
+		local bark = Pen.toneShades("bark")
 		for y = 0, 62 do
 			local bend = math.floor(math.sin(y / 20) * 5)
 			local wide = 8 + math.max(0, y - 48) // 3
@@ -496,8 +520,8 @@ LIST.tree = {
 			rect(c, 56 - i, h - 52 - i, 4, 3, bark.base)
 			rect(c, 58 + i, h - 44 - i, 4, 3, bark.dark)
 		end
-		local pink = shades(246, 128, 172)
-		local shine = rgb(255, 214, 226)
+		local leaves = Pen.toneShades("blossom")
+		local shine = Pen.tone("shine")
 		local clouds = {
 			{ 30, 58, 21 },
 			{ 88, 60, 20 },
@@ -520,13 +544,13 @@ LIST.tree = {
 						-- How far this leaf is from the sunny spot, in uneven rings.
 						local dx, dy = x + radius * 0.35, y + radius * 0.5
 						local ring = math.sqrt(dx * dx + dy * dy) / radius + ((x * 5 + y * 3) % 7) * 0.025
-						local color = pink.dark
+						local color = leaves.dark
 						if ring < 0.42 then
 							color = shine
 						elseif ring < 0.8 then
-							color = pink.light
+							color = leaves.light
 						elseif ring < 1.32 then
-							color = pink.base
+							color = leaves.base
 						end
 						set(c, cloud[1] + x, cloud[2] + y, color)
 					end
@@ -535,10 +559,10 @@ LIST.tree = {
 			-- A few loose blossoms.
 			for i = 1, 9 do
 				local x, y = (i * 13) % radius - radius // 2, (i * 7) % radius - radius // 3
-				rect(c, cloud[1] + x, cloud[2] + y, 2, 1, if i % 3 == 0 then shine else pink.light)
+				rect(c, cloud[1] + x, cloud[2] + y, 2, 1, if i % 3 == 0 then shine else leaves.light)
 			end
 		end
-		Pen.outline(c)
+		finish(c, 4)
 	end,
 }
 
@@ -547,17 +571,27 @@ LIST.lamp = {
 	height = 92,
 	paint = function(c: Paint.Canvas)
 		local h = c.height
-		local iron = shades(74, 62, 118)
+		local iron = Pen.toneShades("iron")
 		pillar(c, 11, 26, 4, h - 30, iron)
 		block(c, 7, h - 7, 12, 7, STONE)
-		block(c, 9, 44, 8, 3, GOLD)
+		if MOOD.christmas then
+			-- Candy stripes and a bow.
+			for y = 26, h - 8 do
+				rect(c, 11, y, 4, 1, if (y // 4) % 2 == 0 then RED.base else PALE.light)
+			end
+			rect(c, 7, 30, 5, 5, RED.base)
+			rect(c, 14, 30, 5, 5, RED.base)
+			rect(c, 11, 31, 4, 4, GOLD.base)
+		else
+			block(c, 9, 44, 8, 3, GOLD)
+		end
 		local hot = rgb(255, 246, 190)
 		rect(c, 6, 10, 14, 16, rgb(255, 196, 92))
 		rect(c, 9, 12, 8, 12, hot)
 		rect(c, 12, 10, 2, 16, iron.base)
 		block(c, 5, 25, 16, 3, iron)
 		roof(c, 13, 10, 10, 6, iron)
-		Pen.outline(c)
+		finish(c, 2)
 	end,
 }
 
@@ -571,12 +605,15 @@ LIST.bench = {
 		for _, x in { 6, 46 } do
 			rect(c, x, 2, 4, 22, WOOD.dark)
 		end
-		Pen.outline(c)
+		finish(c, 2)
 	end,
 }
 
 local function flowers(c: Canvas, y: number)
-	local tints = { rgb(255, 120, 160), rgb(255, 214, 90), rgb(180, 140, 255), rgb(255, 250, 240) }
+	local red = rgb(226, 58, 58)
+	local tints = if MOOD.christmas
+		then { red, rgb(255, 214, 90), red, rgb(255, 250, 240) }
+		else { rgb(255, 120, 160), rgb(255, 214, 90), rgb(180, 140, 255), rgb(255, 250, 240) }
 	local green, leaf = rgb(58, 128, 96), rgb(110, 188, 112)
 	for x = 3, c.width - 5 do
 		local tall = 5 + (x * 7) % 5
@@ -595,7 +632,7 @@ LIST.planter = {
 		flowers(c, 18)
 		block(c, 1, 17, 58, 13, STONE)
 		block(c, 0, 15, 60, 4, PALE)
-		Pen.outline(c)
+		finish(c, 2)
 	end,
 }
 
@@ -626,6 +663,123 @@ LIST.fountain = {
 		Pen.outline(c)
 	end,
 }
+
+-- For Christmas: takes the place of the round tree.
+LIST.pine = {
+	width = 116,
+	height = 122,
+	paint = function(c: Paint.Canvas)
+		local h = c.height
+		local bark, pine = shades(104, 68, 50), shades(34, 124, 76)
+		local white, shade = rgb(240, 246, 250), rgb(190, 212, 228)
+		block(c, 51, h - 14, 14, 14, bark)
+		-- Four skirts of branches, wider further down, each with snow on its shoulders.
+		for tier, it in { { 78, 32, 50 }, { 54, 32, 41 }, { 32, 30, 31 }, { 12, 26, 21 } } do
+			local top, tall, wide = it[1], it[2], it[3]
+			for y = 0, tall - 1 do
+				local half = math.floor(4 + (wide - 4) * (y / tall) ^ 0.85)
+				local fringe = if y > tall - 5 then 1 else 0
+				for x = -half, half do
+					if fringe == 0 or (x + 60) % 8 < 8 - (y - tall + 5) * 1.4 then
+						local a = x / half
+						local color = if a < -0.35 then pine.light elseif a < 0.45 then pine.base else pine.dark
+						if (x * 3 + y * 5) % 11 == 0 then
+							color = pine.dark
+						end
+						local edge = half - math.abs(x)
+						if edge < 3 + (y * 3) % 3 and y < tall - 8 then
+							color = if edge < 3 then white else shade
+						end
+						set(c, 58 + x, top + y, color)
+					end
+				end
+			end
+			-- A string of lights and a few baubles.
+			local tints = { rgb(255, 82, 72), rgb(255, 214, 84), rgb(92, 190, 255), rgb(255, 150, 60) }
+			local reach = wide * 0.68
+			for i = 0, 7 - tier do
+				local count = 7 - tier
+				if i <= count then
+					local a = i / count * 2 - 1
+					local x = math.floor(58 + a * reach)
+					local y = math.floor(top + tall * 0.7 + (1 - a * a) * 5)
+					rect(c, x - 2, y - 2, 5, 5, tints[(i + tier) % 4 + 1])
+					rect(c, x - 1, y - 1, 2, 2, rgb(255, 246, 214))
+				end
+			end
+		end
+		-- The star.
+		Pen.stamp(
+			c,
+			52,
+			1,
+			[[
+......g......
+......g......
+.....gwg.....
+.ggggwwwgggg.
+...ggwwwgg...
+....gwwwg....
+...gggggg....
+...gg..ggg...]],
+			{ g = rgb(255, 208, 72), w = rgb(255, 248, 200) }
+		)
+		Pen.outline(c)
+	end,
+}
+
+LIST.snowman = {
+	width = 40,
+	height = 56,
+	paint = function(c: Paint.Canvas)
+		local white, shade, coal = rgb(244, 249, 252), rgb(188, 210, 228), rgb(40, 44, 62)
+		local red, orange = shades(214, 54, 54), rgb(255, 146, 52)
+		for _, ball in { { 42, 13 }, { 24, 9 } } do
+			Pen.disc(c, 20, ball[1], ball[2], shade)
+			Pen.disc(c, 19, ball[1] - 1, ball[2] - 1, white)
+		end
+		rect(c, 2, 33, 7, 2, WOOD.dark)
+		rect(c, 31, 31, 7, 2, WOOD.dark)
+		block(c, 12, 30, 17, 4, red)
+		block(c, 23, 32, 4, 10, red)
+		rect(c, 16, 21, 2, 3, coal)
+		rect(c, 23, 21, 2, 3, coal)
+		rect(c, 20, 25, 6, 2, orange)
+		rect(c, 18, 38, 2, 2, coal)
+		rect(c, 18, 44, 2, 2, coal)
+		-- A red cap with a white rim and a bobble.
+		for i = 0, 11 do
+			rect(c, 12 + i // 2 + i // 5, 14 - i, 17 - i, 1, if i % 4 == 3 then red.dark else red.base)
+		end
+		rect(c, 10, 14, 20, 4, white)
+		Pen.disc(c, 25, 3, 2, white)
+		Pen.outline(c)
+	end,
+}
+
+LIST.gifts = {
+	width = 52,
+	height = 30,
+	paint = function(c: Paint.Canvas)
+		local function gift(x: number, w: number, tall: number, s: Pen.Shades, ribbon: number)
+			local y = c.height - tall
+			block(c, x, y, w, tall, s)
+			rect(c, x + w // 2 - 1, y, 3, tall, ribbon)
+			rect(c, x, y + 4, w, 2, ribbon)
+			rect(c, x + w // 2 - 4, y - 3, 4, 3, ribbon)
+			rect(c, x + w // 2 + 1, y - 3, 4, 3, ribbon)
+		end
+		local gold, cream = rgb(255, 212, 84), rgb(255, 246, 224)
+		gift(16, 20, 24, shades(44, 138, 88), gold)
+		gift(1, 18, 15, shades(214, 54, 54), cream)
+		gift(33, 17, 13, shades(62, 132, 206), gold)
+		Pen.outline(c)
+	end,
+}
+
+if MOOD.christmas then
+	LIST.tree = LIST.pine
+end
 
 local Landmarks = {}
 

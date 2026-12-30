@@ -252,6 +252,7 @@ function Widgets.tabs(parent: Instance, props: Props.Props): Tabs
 	local x = 0
 	for i, tab in list do
 		local button = Press.button(tab.id)
+		button:SetAttribute("Slanted", true) -- for tools/ui/collisions
 		button.Position = UDim2.fromOffset(x, 0)
 		button.Size = UDim2.fromOffset(widths[tab.id], height)
 		x += widths[tab.id] - lean + 6

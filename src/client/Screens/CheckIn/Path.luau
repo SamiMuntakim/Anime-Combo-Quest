@@ -156,13 +156,14 @@ local function plainCard(parent: Frame, day: CheckIn.DayView, size: Vector2, at:
 	end
 	local list = extras(day)
 	for i, entry in list do
-		local spread = if #list > 1 then 26 else 0
+		local several = #list > 1
 		Kit.rewardTile(card, {
 			entry = entry,
 			done = if i == #list then day.claimed else nil,
 			dim = day.claimed,
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, (i - (#list + 1) / 2) * spread, 0, 32 + (i - 1) * 8),
+			Position = UDim2.new(0.5, (i - (#list + 1) / 2) * 59, 0, 32),
+			Size = if several then UDim2.fromOffset(55, 92) else nil,
 			ZIndex = i,
 		})
 	end

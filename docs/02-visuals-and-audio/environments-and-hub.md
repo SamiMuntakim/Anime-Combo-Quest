@@ -29,7 +29,7 @@
 ## 3. Structured Gaps to Fill
 
 ### 3.1 Social Hub Spatial Map & Landmarks — built
-A sunset town street, 4650 canvas pixels (4.8 screens) wide, all painted by script at one art pixel = two canvas pixels. Everyone walks on a lane 60 pixels deep. Positions are one table, `src/shared/Data/Plaza.luau`; the server reads the same one.
+A town street, 4650 canvas pixels (4.8 screens) wide, all painted by script at one art pixel = two canvas pixels. Everyone walks on a lane 60 pixels deep. Positions are one table, `src/shared/Data/Plaza.luau`; the server reads the same one.
 
 ```
 x   330   557+693   910  1127+1263  1434   1605+1741   1958    2133    2333
@@ -58,7 +58,8 @@ x  2576+2712   2897   3109    3321  3506+3642  3763  3884+4020   4277
 | Shop, Quests board, Best players board | Their screens | — |
 | Auction, Arena | Their screens, once they exist | — |
 
-- **Layers, back to front:** sky (`Backdrop` "DUSK"), far mountains (moves at 0.12 of the camera), rooftops (0.35), street, ground, people, petals. Art: `src/client/UI/Scenes/Plaza/`. Scene and people: `src/client/Screens/Home/`.
+- **Layers, back to front:** sky (`Backdrop` "DUSK"), far mountains (moves at 0.12 of the camera), rooftops (0.35), street, ground, people, petals or snow. Art: `src/client/UI/Scenes/Plaza/`. Scene and people: `src/client/Screens/Home/`.
+- **Look:** `src/client/UI/Scenes/Plaza/Moods.luau` has the sky and town colours of six looks: `CHRISTMAS` (shown now), `SNOW`, `MORNING`, `JADE`, `MOONLIGHT`, `GOLDEN`. `Moods.now` names the one in use, also for the loading screen, the inbox and the end of a chapter. Taking turns between them is planned, not built. New plaza art takes its colours from `Pen.tone`, not from fixed ones. No pink or purple town: Sami finds it hard on the eyes.
 - **Not built:** VIP lounge. VIPs have a crown and a gold name.
 
 ### 3.2 Follower Display Spec in Hub — built

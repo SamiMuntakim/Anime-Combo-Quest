@@ -103,6 +103,7 @@ export type Hud = typeof(setmetatable(
 		summary: Frame,
 		skins: { [Theme.Button]: Theme.Skin },
 		units: { [string]: UnitInfo },
+		petPlates: { [string]: Frame }, -- by side
 		aside: number, -- how wide the chip at the top left is, 0 without one
 		dead: { [string]: boolean },
 		forms: { [string]: string }, -- units that are in another form
@@ -373,6 +374,7 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 			[soundButton] = Theme.SKIN.ORANGE,
 		},
 		units = {},
+		petPlates = {},
 		aside = 0,
 		dead = {},
 		forms = {},
@@ -407,6 +409,13 @@ function Hud.floor(self: Hud, x: number, half: number, words: boolean?): number
 	end
 	if self.aside > 0 and x - half < safe.Min.X + MARGIN + self.aside then
 		floor = math.max(floor, top + 106)
+	end
+	for side, plate in self.petPlates do
+		local at, size = plate.Position, plate.Size
+		local left = if side == "A" then at.X.Offset - size.X.Offset else at.X.Offset
+		if x + half > left and x - half < left + size.X.Offset then
+			floor = math.max(floor, at.Y.Offset + size.Y.Offset)
+		end
 	end
 	if x + half > safe.Max.X - MARGIN - 152 then
 		floor = math.max(floor, top + (if self.field.hit.Visible then 106 else 66))

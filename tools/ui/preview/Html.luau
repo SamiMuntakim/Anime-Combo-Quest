@@ -2,13 +2,17 @@
 -- Turns a laid-out instance tree into HTML that a browser draws the way Roblox
 -- would: same boxes, strokes, gradients, pixel images and text.
 
+local process = require("@lune/process")
+
 local FontMetrics = require("./FontMetrics")
 local Instances = require("./Instances")
 local Layout = require("./Layout")
 local Png = require("./Png")
 local TextLayout = require("./TextLayout")
 
-local FONTS = "/Applications/RobloxStudio.app/Contents/Resources/content/fonts/"
+-- On Windows set FONTS (…/Roblox/Versions/<version>/content/fonts/) and CHROME (chrome.exe).
+local FONTS = process.env.FONTS or "/Applications/RobloxStudio.app/Contents/Resources/content/fonts/"
+local SLASH = if string.sub(FONTS, 1, 1) == "/" then "" else "/"
 
 local Html = {}
 
@@ -363,7 +367,10 @@ end
 function Html.page(gui: any, device: Layout.Device): string
 	local faces = {}
 	for name, metrics in FontMetrics do
-		table.insert(faces, `@font-face\{font-family:'{name}';src:url('file://{FONTS}{metrics.file}'),local('Arial');}`)
+		table.insert(
+			faces,
+			`@font-face\{font-family:'{name}';src:url('file://{SLASH}{FONTS}{metrics.file}'),local('Arial');}`
+		)
 	end
 	local out = {
 		`<!doctype html><meta charset="utf-8"><style>{table.concat(faces)}html,body\{margin:0;background:#000;overflow:hidden}div\{position:absolute;box-sizing:border-box}</style>`,

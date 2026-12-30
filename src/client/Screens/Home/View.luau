@@ -16,6 +16,7 @@ local Emotes = require("./Emotes")
 local Errand = require("../Quests/Errand")
 local Folk = require("./Folk")
 local Kit = require("../../UI")
+local Moods = require("../../UI/Scenes/Plaza/Moods")
 local Net = require("../../App/Net")
 local Overlay = require("../../UI/Overlay")
 local Pedestal = require("./Pedestal")
@@ -78,14 +79,17 @@ local function sight(): number
 	return HALF + Screen.side() + SIGHT
 end
 
+-- Petals, or snow, drifting past.
 local function petals(root: Frame)
 	local list = {}
-	for i = 1, 16 do
+	local snow, tones = Moods.now.snow, Moods.now.tones
+	for i = 1, if snow then 44 else 16 do
 		local petal = Instance.new("Frame")
 		petal.Name = "Petal"
-		petal.BackgroundColor3 = if i % 3 == 0 then Color3.fromRGB(255, 226, 236) else Color3.fromRGB(255, 150, 190)
+		petal.BackgroundColor3 = if i % 3 == 0 then tones.petal else tones.petalDark
 		petal.BorderSizePixel = 0
-		petal.Size = UDim2.fromOffset(if i % 2 == 0 then 6 else 4, 4)
+		local flake = if i % 3 == 0 then 6 else 4
+		petal.Size = if snow then UDim2.fromOffset(flake, flake) else UDim2.fromOffset(if i % 2 == 0 then 6 else 4, 4)
 		petal.ZIndex = 4
 		petal.Parent = root
 		list[i] = petal

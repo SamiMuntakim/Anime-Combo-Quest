@@ -164,7 +164,7 @@ Heartbeat. **Sound:** buttons already tap; `Kit.Sound.confirm deny reward play(c
 
 - One clear main action per screen: one `hero` or `primary` button. The rest is `secondary` or `quiet`.
 - Work in multiples of 2 px: one art pixel is 2 canvas pixels.
-- Tap targets are 40 px or more.
+- Tap targets are 40 px or more, at least 4 px apart (6 looks best). A slanted button is `height / 2` narrower than its `Size`.
 - Tones: `panel raised quiet gold blue red green pink violet teal`, and `RARE EPIC LEGENDARY MYTHIC` for rarity only.
 - Never write a price, or any number from `src/shared/Data`, into a screen.
 
@@ -176,14 +176,17 @@ lune run tools/ui/preview/render Codes midgame
 lune run tools/ui/preview/render Shop rich device=all params=tab:gems click=Buy out=/tmp/shots
 lune run tools/ui/preview/battle s4-10 list
 lune run tools/ui/preview/battle s4-10 "phase:Next: The Sleeper" move:railway_conductor_whistle device=phone out=/tmp/shots
+lune run tools/ui/collisions screen=Shop state=rich deep=1
 lune run tests/run client/
 ```
+
+`collisions` lists buttons that touch (4 px is the least between two), words under a button, and buttons half on a card; `deep=1` also looks behind every button.
 
 `battle` photographs any moment of a story battle: a move, a boss phase, a passive, a battlefield pulse, a revive. `list` names what a stage has; without moments it shows all of it.
 
 States: `new`, `midgame`, `buyer` (launch features, all three launch products bought), `rich` (lots of everything, all features on), `everything` (also every cosmetic, and an
 event and a season running). `people=8` sets how many others walk on the hub (default 11). The preview runs the real client code against the real `Meta` rules, and prints text that
-spills, buttons off the canvas, and errors. It needs Roblox Studio (for its fonts) and Chrome installed; tests need neither.
+spills, buttons off the canvas, and errors. It needs Roblox Studio (for its fonts) and Chrome installed (on Windows, set `FONTS` and `CHROME` to where they are); tests need neither.
 It is a close copy, not Roblox: check a finished screen in Studio too.
 
 In a test, `Page` is a running client:

@@ -3,6 +3,7 @@
 -- the dark outline that makes them match the units. Sizes are art pixels, y
 -- grows downwards.
 
+local Moods = require("./Moods")
 local Paint = require("../../Paint")
 local Theme = require("../../Theme")
 
@@ -16,9 +17,14 @@ local Pen = {}
 local INK = Paint.pack(Theme.INK)
 Pen.INK = INK
 
-local WARM, COOL = Color3.fromRGB(255, 214, 170), Color3.fromRGB(38, 16, 66)
+local function color(name: string): Color3
+	return assert(Moods.now.tones[name], `no tone called {name}`)
+end
+Pen.color = color
 
--- Lit by the sunset, shaded towards the violet of the evening.
+local WARM, COOL = color("warm"), color("cool")
+
+-- Lit and shaded in the light of the mood.
 function Pen.shades(r: number, g: number, b: number): Shades
 	local base = Color3.fromRGB(r, g, b)
 	return {
@@ -29,12 +35,22 @@ function Pen.shades(r: number, g: number, b: number): Shades
 	}
 end
 
+-- A colour of the mood (UI/Scenes/Plaza/Moods), alone or lit and shaded.
+function Pen.tone(name: string): number
+	return Paint.pack(color(name))
+end
+
+function Pen.toneShades(name: string): Shades
+	local base = color(name)
+	return Pen.shades(math.round(base.R * 255), math.round(base.G * 255), math.round(base.B * 255))
+end
+
 Pen.WOOD = Pen.shades(150, 88, 66)
-Pen.STONE = Pen.shades(132, 110, 156)
-Pen.PALE = Pen.shades(206, 178, 190)
+Pen.STONE = Pen.toneShades("stone")
+Pen.PALE = Pen.toneShades("pale")
 Pen.RED = Pen.shades(206, 48, 62)
 Pen.GOLD = Pen.shades(250, 178, 48)
-Pen.PLASTER = Pen.shades(222, 178, 160)
+Pen.PLASTER = Pen.toneShades("plaster")
 
 function Pen.rgb(r: number, g: number, b: number): number
 	return Paint.pack(Color3.fromRGB(r, g, b))
@@ -147,6 +163,24 @@ function Pen.stamp(canvas: Canvas, x: number, y: number, art: string, colors: { 
 			local color = colors[string.sub(line, column, column)]
 			if color then
 				Paint.set(canvas, x + column - 1, y + row - 1, color)
+			end
+		end
+	end
+end
+
+-- Snow lying on whatever has open sky above it.
+function Pen.snow(canvas: Canvas, deep: number)
+	local white, shade = Pen.rgb(236, 243, 247), Pen.rgb(190, 210, 224)
+	for x = 0, canvas.width - 1 do
+		for y = 0, canvas.height - 1 do
+			if Paint.get(canvas, x, y) ~= 0 then
+				local tall = deep + (x // 3 * 5) % 3 - 1
+				for i = 0, tall - 1 do
+					if Paint.get(canvas, x, y + i) ~= 0 then
+						Paint.set(canvas, x, y + i, if i == tall - 1 then shade else white)
+					end
+				end
+				break
 			end
 		end
 	end
