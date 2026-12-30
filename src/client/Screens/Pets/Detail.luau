@@ -87,7 +87,7 @@ local function drawOwned(parent: Instance, uid: string)
 		Position = UDim2.new(1, -4, 0, 4),
 		Size = UDim2.fromOffset(44, 44),
 		ZIndex = 3,
-		kind = if pet.favorite then "primary" else "quiet",
+		kind = if pet.favorite then "picked" else "quiet",
 		onPress = function(button)
 			Act.run(button, "Pets.favorite", { uid = uid, on = not pet.favorite })
 		end,

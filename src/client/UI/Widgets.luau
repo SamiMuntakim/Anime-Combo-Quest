@@ -81,7 +81,7 @@ function Widgets.plate(parent: Instance, props: Props.Props): ImageLabel
 		width = width,
 		height = height,
 		lip = 2,
-		halftone = props.halftone ~= false,
+		halftone = props.halftone == true, -- only for the title of a screen
 	}, own)
 	plate.Name = own.Name or "Plate"
 	local left = height / 2 + 4
@@ -189,7 +189,7 @@ function Widgets.cycle(parent: Instance, props: Props.Props): Button.Button
 		at = if option.id == props.selected then i else at
 	end
 	local all: Props.Props = {
-		kind = if at == 1 then "quiet" else "primary",
+		kind = if at == 1 then "quiet" else "picked",
 		iconSize = 24,
 		textSize = Theme.SMALL,
 		text = options[at].text,
@@ -202,7 +202,7 @@ function Widgets.cycle(parent: Instance, props: Props.Props): Button.Button
 	all.onPress = function(button: Button.Button)
 		at = at % #options + 1
 		button:setText(options[at].text)
-		button:setTone(if at == 1 then "quiet" else "gold")
+		button:setTone(if at == 1 then "quiet" else "picked")
 		Props.call(props.onPick, options[at].id)
 	end
 	return Button.new(parent, all)
@@ -231,11 +231,10 @@ function Widgets.tabs(parent: Instance, props: Props.Props): Tabs
 	local function look(id: string): Shapes.SlantStyle
 		local on = id == selected
 		return {
-			tone = if on then "gold" else "quiet",
+			tone = if on then "teal" else "quiet",
 			width = widths[id],
 			height = height,
 			lip = 2,
-			halftone = on,
 			flat = not on,
 		}
 	end

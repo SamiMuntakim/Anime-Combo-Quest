@@ -66,10 +66,13 @@ return function(t)
 				local labels = table.concat(page:texts(), " ")
 				assert(string.find(labels, "Win Stage " .. stage, 1, true), labels)
 			end
-			for _, id in { "Small.Quests", "Modes.Event", "Modes.Season", "Modes.Pets", "Modes.Raid", "Modes.Auction" } do
+			t.expect(page:has("Small.Quests")).toBe(true)
+			page:click("Corner.Menu")
+			page:step(0.3)
+			for _, id in { "Menu.Season", "Menu.Pets", "Menu.Auction" } do
 				t.expect(page:has(id)).toBe(true)
 			end
-			page:click("Modes.Pets")
+			page:click("Menu.Pets")
 			hint("2-8")
 			t.expect(screen(page)).toBe("Home")
 			page:open("Units")

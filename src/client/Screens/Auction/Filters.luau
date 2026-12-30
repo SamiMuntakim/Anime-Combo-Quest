@@ -1,6 +1,6 @@
 --!strict
--- The row above the market: units or gear, and what kind of them.
--- Tapping something that is on turns it off again.
+-- The button above the market, and its window: units or gear, what kind of them and
+-- which price first. Tapping something that is on turns it off again.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -91,81 +91,166 @@ local function pickUnit(params: { [string]: any }, onChange: () -> ())
 	})
 end
 
-function Filters.draw(row: Frame, params: { [string]: any }, onChange: () -> ())
-	row:ClearAllChildren()
-	local filter = Filters.read(params)
-	local x = 0
-	local function chip(name: string, width: number, on: boolean, look: { [string]: any }, press: () -> ())
-		look.Name = name
-		look.Position = UDim2.fromOffset(x, 0)
-		look.Size = UDim2.fromOffset(width, 46)
-		look.kind = if on then "primary" else "quiet"
-		look.textSize = Theme.SMALL
-		look.iconSize = 26
-		look.onPress = press
-		x += width + 4
-		return Kit.button(row, look)
-	end
-	local function option(key: string, value: string, width: number, look: { [string]: any })
-		local on = (filter :: any)[key] == value
-		chip(`{key}_{value}`, width, on, look, function()
-			params[key] = if on then nil else value
-			if key == "rarity" then
-				params.unit = nil
-			end
-			onChange()
-		end)
-	end
-	for _, kind in { { "COPY", "UNITS", "TEAM", 100 }, { "GEAR", "GEAR", "WEAPON", 90 } } :: { { any } } do
-		chip("Kind_" .. kind[1], kind[4], filter.kind == kind[1], { text = kind[2], icon = kind[3] }, function()
-			if filter.kind ~= kind[1] then
-				params.kind = kind[1]
-				Filters.clear(params)
-				onChange()
-			end
-		end)
-	end
-	x += 6
-	if filter.kind == "COPY" then
-		option("rarity", "LEGENDARY", 114, { text = "LEGENDARY" })
-		option("rarity", "MYTHIC", 84, { text = "MYTHIC" })
-		local picked = filter.unit ~= ""
-		local button = chip("Unit", 190, picked, {
-			text = if picked then string.upper(Units.byId[filter.unit].name) else "ANY UNIT",
-			icon = if picked then nil else "FILTER",
-		}, function()
-			pickUnit(params, onChange)
-		end)
-		if picked then
-			button.label.TextTruncate = Enum.TextTruncate.AtEnd
-		end
-	else
-		option("slot", "WEAPON", 42, { icon = "WEAPON" })
-		option("slot", "CHARM", 42, { icon = "CHARM" })
-		for i, quality in GearData.QUALITIES do
-			local name = string.upper(GearData.QUALITY[quality].name)
-			option("quality", quality, ({ 62, 44, 44, 78, 58 })[i], { text = name })
-		end
-	end
-end
+local LABEL = 100 -- room for a row's name
+local ROOM = 600 - LABEL
+local ROW = 58
 
--- Which price comes first.
-function Filters.drawSort(parent: Frame, params: { [string]: any }, onChange: () -> ())
-	parent:ClearAllChildren()
-	local dear = Filters.read(params).sort == "DEAR"
-	Kit.button(parent, {
-		Name = "Sort",
-		Size = UDim2.fromScale(1, 1),
+local function open(params: { [string]: any }, onChange: () -> ())
+	local window = Kit.window({ title = "FILTER & SORT", tone = "teal", size = Vector2.new(640, 382) })
+	local list = Kit.group(window.body, { Name = "Rows", Size = UDim2.new(1, 0, 1, -62) })
+	local draw: () -> ()
+	local function changed()
+		draw()
+		onChange()
+	end
+
+	type Choice = { name: string, on: boolean, look: { [string]: any }, press: () -> () }
+	local function row(index: number, title: string, choices: { Choice })
+		local y = (index - 1) * ROW
+		Kit.heading(list, title, {
+			Position = UDim2.fromOffset(0, y),
+			Size = UDim2.fromOffset(LABEL - 8, 50),
+			TextSize = Theme.SMALL,
+			TextColor3 = Theme.GOLD,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			fit = true,
+		})
+		local width = (ROOM + 6) // #choices - 6
+		for i, choice in choices do
+			local look = choice.look
+			look.Name = choice.name
+			look.Position = UDim2.fromOffset(LABEL + (i - 1) * (width + 6), y)
+			look.Size = UDim2.fromOffset(width, 50)
+			look.kind = if choice.on then "picked" else "quiet"
+			look.textSize = Theme.SMALL
+			look.iconSize = 26
+			look.onPress = choice.press
+			Kit.button(list, look)
+		end
+	end
+	function draw()
+		list:ClearAllChildren()
+		local filter = Filters.read(params)
+		local function option(key: string, value: string, look: { [string]: any }): Choice
+			local on = (filter :: any)[key] == value
+			return {
+				name = `{key}_{value}`,
+				on = on,
+				look = look,
+				press = function()
+					params[key] = if on then nil else value
+					if key == "rarity" then
+						params.unit = nil
+					end
+					changed()
+				end,
+			}
+		end
+		local function kind(id: string, text: string, icon: string): Choice
+			return {
+				name = "Kind_" .. id,
+				on = filter.kind == id,
+				look = { text = text, icon = icon },
+				press = function()
+					if filter.kind ~= id then
+						params.kind = id
+						Filters.clear(params)
+						changed()
+					end
+				end,
+			}
+		end
+		local function price(dear: boolean, text: string): Choice
+			return {
+				name = if dear then "Dearest" else "Cheapest",
+				on = (filter.sort == "DEAR") == dear,
+				look = { text = text, icon = if dear then "ARROW_DOWN" else "ARROW_UP" },
+				press = function()
+					params.sort = if dear then "DEAR" else nil
+					changed()
+				end,
+			}
+		end
+		row(1, "SHOW", { kind("COPY", "UNITS", "TEAM"), kind("GEAR", "GEAR", "WEAPON") })
+		if filter.kind == "COPY" then
+			row(2, "RARITY", {
+				option("rarity", "LEGENDARY", { text = "LEGENDARY" }),
+				option("rarity", "MYTHIC", { text = "MYTHIC" }),
+			})
+			row(3, "UNIT", {
+				{
+					name = "Unit",
+					on = filter.unit ~= "",
+					look = {
+						text = if filter.unit == "" then "ANY UNIT" else string.upper(Units.byId[filter.unit].name),
+					},
+					press = function()
+						pickUnit(params, changed)
+					end,
+				},
+			})
+		else
+			row(2, "KIND", {
+				option("slot", "WEAPON", { text = "WEAPONS", icon = "WEAPON" }),
+				option("slot", "CHARM", { text = "CHARMS", icon = "CHARM" }),
+			})
+			local qualities = {}
+			for _, quality in GearData.QUALITIES do
+				local name = string.upper(GearData.QUALITY[quality].name)
+				table.insert(qualities, option("quality", quality, { text = name }))
+			end
+			row(3, "QUALITY", qualities)
+		end
+		row(4, "PRICE", { price(false, "CHEAPEST FIRST"), price(true, "DEAREST FIRST") })
+	end
+	draw()
+	Kit.button(window.body, {
+		Name = "Clear",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.fromOffset(180, 52),
 		kind = "quiet",
-		icon = if dear then "ARROW_DOWN" else "ARROW_UP",
-		iconSize = 20,
-		text = if dear then "DEAREST FIRST" else "CHEAPEST FIRST",
-		textSize = Theme.SMALL,
+		text = "SHOW ALL",
 		onPress = function()
-			params.sort = if dear then nil else "DEAR"
-			onChange()
+			Filters.clear(params)
+			changed()
 		end,
 	})
+	Kit.button(window.body, {
+		Name = "Done",
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.fromScale(1, 1),
+		Size = UDim2.fromOffset(200, 52),
+		kind = "primary",
+		text = "DONE",
+		onPress = function()
+			window.close()
+		end,
+	})
+end
+
+-- One button that says what is on show.
+function Filters.draw(parent: Frame, params: { [string]: any }, onChange: () -> ())
+	parent:ClearAllChildren()
+	local filter = Filters.read(params)
+	local what = if filter.unit ~= ""
+		then string.upper(Units.byId[filter.unit].name)
+		elseif filter.rarity ~= "" then filter.rarity
+		elseif filter.kind == "GEAR" then "GEAR"
+		else "UNITS"
+	local button = Kit.button(parent, {
+		Name = "Filter",
+		Size = UDim2.fromScale(1, 1),
+		kind = if Filters.isSet(params) then "picked" else "quiet",
+		icon = "FILTER",
+		iconSize = 24,
+		text = `FILTER  •  {what}`,
+		textSize = Theme.SMALL,
+		onPress = function()
+			open(params, onChange)
+		end,
+	})
+	button.label.TextTruncate = Enum.TextTruncate.AtEnd
 end
 
 return Filters

@@ -147,7 +147,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 					Name = "Place" .. i,
 					Position = at,
 					Size = UDim2.fromOffset(Kit.UNIT_SIZE.X, Kit.UNIT_SIZE.Y),
-					kind = if held.slot == i then "primary" else "quiet",
+					kind = if held.slot == i then "picked" else "quiet",
 					icon = "PLUS",
 					onPress = function()
 						tapPlace(i)
@@ -264,7 +264,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 	end
 
 	local function teamBar()
-		local card = Kit.panel(bar, { Name = "Total", Size = UDim2.fromOffset(150, 100) })
+		local card = Kit.group(bar, { Name = "Total", Size = UDim2.fromOffset(150, 100) })
 		Kit.heading(card, "POWER", {
 			Position = UDim2.fromOffset(0, 16),
 			Size = UDim2.new(1, 0, 0, 20),

@@ -107,18 +107,17 @@ local function leaks()
 			"Main.Shop",
 			"Main.Play",
 			"Small.Quests",
-			"Small.CheckIn",
+			"Menu.CheckIn",
 			"Small.Inbox",
-			"Small.Leaders",
-			"Small.Settings",
-			"Modes.Event",
-			"Modes.Season",
-			"Modes.Pets",
-			"Modes.Auction",
+			"Menu.Leaders",
+			"Menu.Settings",
+			"Menu.Season",
+			"Menu.Pets",
+			"Menu.Auction",
 			"Player.OpenProfile",
 		}
 	do
-		bot:home()
+		bot:hub(button)
 		if bot:has(button) then
 			bot:revisit(button, 12)
 		end

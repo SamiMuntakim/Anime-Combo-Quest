@@ -46,7 +46,7 @@ local function drawCard(parent: Frame, entry: Events.ShopView, on: boolean, head
 	local card = Kit.button(parent, {
 		Name = "Item_" .. item.id,
 		Size = UDim2.fromOffset(CARD.X, CARD.Y),
-		tone = if on then "gold" elseif headliner then "violet" else "quiet",
+		tone = if on then "teal" elseif headliner then "violet" else "quiet",
 		onPress = onChoose,
 	})
 	local reward = Kit.rewardEntries(item.reward)[1]

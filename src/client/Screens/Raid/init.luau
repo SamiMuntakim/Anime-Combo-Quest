@@ -68,7 +68,7 @@ local function tabs(root: Frame, chosen: string, choose: (id: string) -> ())
 			Name = "Boss" .. i,
 			Position = UDim2.fromOffset(312 + (i - 1) * (TAB.X + 6), 8),
 			Size = UDim2.fromOffset(TAB.X, TAB.Y),
-			kind = if on then "primary" else "quiet",
+			kind = if on then "picked" else "quiet",
 			ZIndex = 5,
 			onPress = function()
 				choose(boss.id)

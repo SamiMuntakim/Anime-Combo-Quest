@@ -50,7 +50,6 @@ local function drawHero(parent: Frame, story: Data.Story, turn: (by: number) -> 
 		tone = def.rarity,
 		width = LEFT.width - 12,
 		height = 100,
-		halftone = true,
 	}, { Name = "Floor", Position = UDim2.fromOffset(6, 176), ZIndex = 1 })
 	local feet = UDim2.fromOffset(LEFT.width / 2, 258)
 	local figure = Kit.figure(card, {

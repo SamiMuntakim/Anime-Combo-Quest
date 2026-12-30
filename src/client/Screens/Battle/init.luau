@@ -67,7 +67,6 @@ local function announce(parent: Frame, title: string, tone: string, note: string
 		width = 620,
 		height = 84,
 		lip = 2,
-		halftone = true,
 	}, { Name = "Plate", ZIndex = 0 })
 	Kit.heading(root, string.upper(title), {
 		Position = UDim2.fromOffset(50, if note then 6 else 0),

@@ -110,23 +110,24 @@ end
 
 -- About the picked look, and the one thing to do with it.
 local function drawCard(parent: Frame, picked: string?)
-	local card = Kit.panel(parent, {
-		Name = "Card",
-		Position = UDim2.fromOffset(LEFT.x, 322),
-		Size = UDim2.fromOffset(LEFT.w, 142),
-		ZIndex = 4,
-	})
 	if not picked then
-		Kit.body(card, "Tap a look to try it on.", {
+		Kit.body(parent, "Tap a look to try it on.", {
 			Name = "Hint",
-			Position = UDim2.fromOffset(16, 0),
-			Size = UDim2.new(1, -32, 1, 0),
+			Position = UDim2.fromOffset(LEFT.x, 340),
+			Size = UDim2.fromOffset(LEFT.w, 40),
+			ZIndex = 4,
 			TextColor3 = Theme.MUTED,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextYAlignment = Enum.TextYAlignment.Center,
 		})
 		return
 	end
+	local card = Kit.panel(parent, {
+		Name = "Card",
+		Position = UDim2.fromOffset(LEFT.x, 322),
+		Size = UDim2.fromOffset(LEFT.w, 142),
+		ZIndex = 4,
+	})
 	local def = Cosmetics.byId[picked]
 	local item: Loadout.ShelfItem? = nil
 	for _, entry in shelfOf(def.kind) do
@@ -291,26 +292,20 @@ return {
 
 		function drawLooks()
 			side:ClearAllChildren()
-			local i = 0
+			local kinds = {}
 			for _, entry in KINDS do
-				if #shelfOf(entry.id) == 0 then
-					continue -- nothing to get in this version of the game yet
+				if #shelfOf(entry.id) > 0 then -- else nothing to get in this version of the game yet
+					table.insert(kinds, entry)
 				end
-				i += 1
-				Kit.button(side, {
-					Name = "Kind_" .. entry.id,
-					Position = UDim2.fromOffset((i - 1) * 97, 0),
-					Size = UDim2.fromOffset(91, 44),
-					text = entry.text,
-					textSize = Theme.SMALL,
-					tone = if entry.id == kind then "blue" else "quiet",
-					onPress = function()
-						if entry.id ~= kind then
-							showKind(entry.id)
-						end
-					end,
-				})
 			end
+			Kit.picker(side, {
+				Name = "Kind",
+				Size = UDim2.fromOffset(RIGHT.w - 134, 44),
+				title = "LOOKS",
+				options = kinds,
+				selected = kind,
+				onPick = showKind,
+			})
 			grid = Kit.grid(side, {
 				Position = UDim2.fromOffset(-8, 52),
 				Size = UDim2.fromOffset(RIGHT.w + 16, 476 - TOP - 60),
@@ -339,7 +334,7 @@ return {
 
 		local showButton = Kit.cycle(root, {
 			Name = "Show",
-			Position = UDim2.fromOffset(RIGHT.x + RIGHT.w - 124, 8),
+			Position = UDim2.fromOffset(RIGHT.x + RIGHT.w - 124, TOP),
 			Size = UDim2.fromOffset(124, 44),
 			icon = "FILTER",
 			options = SHOW,

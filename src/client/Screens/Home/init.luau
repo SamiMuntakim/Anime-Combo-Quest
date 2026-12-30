@@ -175,7 +175,7 @@ local function celebration(root: Frame, sky: Frame, scope: Kit.Scope)
 	local note = Kit.group(root, {
 		Name = "Celebration",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, 64),
+		Position = UDim2.new(1, -98, 0, 70), -- beside the Menu button
 		Size = UDim2.fromOffset(372, 52),
 		ZIndex = 5,
 	})

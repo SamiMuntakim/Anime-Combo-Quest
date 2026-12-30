@@ -19,6 +19,9 @@ export type Grid = {
 local BAR = 8
 local EDGE = 8 -- room for the selection frame and ready dots
 
+-- How much bigger than its tiles a grid must be, so that nothing is cut off.
+Grid.INSET = Vector2.new(EDGE * 2 + BAR, EDGE * 2)
+
 -- Options: cell (Vector2, the tile size), gap, items, columns (default: as many
 -- as fit), render(parent, item, index) -> the tile's root GuiObject.
 function Grid.new(parent: Instance, props: Props.Props): Grid

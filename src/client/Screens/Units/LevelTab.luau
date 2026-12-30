@@ -87,26 +87,22 @@ function LevelTab.draw(view: Parts.View)
 		return
 	end
 
-	for i, choice in
-		{
-			{ id = "ONE", text = "+1" },
-			{ id = "FIVE", text = `+{amounts.FIVE}` },
-			{ id = "MAX", text = `MAX +{amounts.MAX}` },
-		}
-	do
-		Kit.button(area, {
-			Name = "Amount_" .. choice.id,
-			Position = UDim2.fromOffset((i - 1) * 104, 194),
-			Size = UDim2.fromOffset(if i == 3 then 136 else 98, 46),
-			kind = if picked == choice.id then "primary" else "quiet",
-			text = choice.text,
-			textSize = if i == 3 then Theme.SMALL else Theme.LABEL,
-			onPress = function()
-				picked = choice.id
-				LevelTab.draw(view)
-			end,
-		})
-	end
+	Kit.cycle(area, {
+		Name = "Amount",
+		Position = UDim2.fromOffset(0, 194),
+		Size = UDim2.fromOffset(344, 46),
+		icon = "SWAP",
+		options = {
+			{ id = "ONE", text = "+1 LEVEL" },
+			{ id = "FIVE", text = `+{amounts.FIVE} LEVELS` },
+			{ id = "MAX", text = `MAX: +{amounts.MAX} LEVELS` },
+		},
+		selected = picked,
+		onPick = function(id: string)
+			picked = id
+			LevelTab.draw(view)
+		end,
+	})
 	local costs = Upgrades.levelCost(unit.level, levels)
 	Parts.costs(area, 248, costs)
 	local short = Parts.short(costs)

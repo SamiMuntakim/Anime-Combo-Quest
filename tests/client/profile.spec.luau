@@ -42,9 +42,11 @@ return function(t)
 				end,
 			})
 			page:open("Profile")
+			page:click("Kind")
 			page:click("Kind_VICTORY_POSE")
 			t.expect(page:has("pose_raid_party.Tile")).toBe(true) -- raids are live
 			t.expect(page:has("pose_vip.Tile")).toBe(false)
+			page:click("Kind")
 			page:click("Kind_AURA")
 			t.expect(page:has("aura_vip.Tile")).toBe(false)
 		end)

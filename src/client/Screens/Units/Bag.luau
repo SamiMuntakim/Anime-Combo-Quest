@@ -197,7 +197,7 @@ function Bag.open(options: Options)
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.fromScale(1, 0),
 			Size = UDim2.fromOffset(46, 46),
-			kind = if item.favorite then "primary" else "quiet",
+			kind = if item.favorite then "picked" else "quiet",
 			onPress = function(button)
 				Act.run(button, "Gear.favorite", { uid = uid, on = not item.favorite })
 			end,
@@ -490,7 +490,7 @@ function Bag.open(options: Options)
 				Name = "Show_" .. kind,
 				Position = UDim2.fromOffset(142 + (i - 1) * 57, 0),
 				Size = UDim2.fromOffset(52, 44),
-				kind = if on then "primary" else "quiet",
+				kind = if on then "picked" else "quiet",
 				icon = if kind == "ALL" then nil else kind,
 				iconSize = 26,
 				text = if kind == "ALL" then "ALL" else nil,
@@ -505,7 +505,7 @@ function Bag.open(options: Options)
 			Name = "Many",
 			Position = UDim2.fromOffset(408, 0),
 			Size = UDim2.fromOffset(94, 44),
-			kind = if many then "primary" else "quiet",
+			kind = if many then "picked" else "quiet",
 			text = "SALVAGE",
 			textSize = 14,
 			onPress = function()

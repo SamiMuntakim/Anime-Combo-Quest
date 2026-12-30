@@ -47,6 +47,24 @@ local function asked(page: Page.Page, name: string): { any }
 	return out
 end
 
+-- Goes to a section of the shop: its group at the side, then the button above the
+-- cards if the group has more of them. False if it isn't there.
+local GROUP = { FEATURED = "FEATURED", BUNDLES = "FEATURED", GEMS = "GEMS", SKINS = "SKINS", UNITS = "UNITS" }
+local function offers(page: any, section: string): boolean
+	local tab = "Tab" .. (GROUP[section] or "MORE")
+	if not page:has(tab) then
+		return false
+	end
+	page:click(tab)
+	if not page:has("Content.Section") then
+		return true
+	end
+	page:click("Content.Section")
+	local there = page:has("Section_" .. section)
+	page:click(if there then "Section_" .. section else "Close")
+	return there
+end
+
 return function(t)
 	local function clean(page: Page.Page)
 		t.expect(table.concat(page:problems(), "\n")).toBe("")
@@ -58,7 +76,7 @@ return function(t)
 			for _, skuId in { "BUNDLE_STARTER", "PASS_COMBO_SOUND", "PRODUCT_XP_5" } do
 				t.expect(page:has(skuId .. ".Face.Price")).toBe(true)
 			end
-			t.expect(page:has("TabBUNDLES")).toBe(false)
+			t.expect(page:has("TabFEATURED")).toBe(false)
 			clean(page)
 		end)
 
@@ -237,17 +255,18 @@ return function(t)
 			t.expect(page:has("IT'S YOURS!")).toBe(true)
 			page:click("PutOn")
 			t.expect(profile.roster.yellow_flash.skin).toBe("skin_yellow_flash_lantern")
-			t.expect(page:has("TabVOUCHERS")).toBe(false)
+			t.expect(offers(page, "VOUCHERS")).toBe(false)
 		end)
 
 		t.it("keeps a wishlist", function()
 			local page = shop({ state = "rich", params = { skuId = LANTERN } })
-			t.expect(page:has("TabWISHLIST")).toBe(false)
 			page:click("Wish")
 			t.expect(page.server.state.profile.commerce.wishlist.skin_yellow_flash_lantern).toBe(true)
-			t.expect(page:has("TabWISHLIST")).toBe(true)
 			page:click("Wish")
 			t.expect(page.server.state.profile.commerce.wishlist.skin_yellow_flash_lantern).toBe(nil)
+			page:click("Wish")
+			page:click("Close")
+			t.expect(offers(page, "WISHLIST")).toBe(true)
 		end)
 
 		t.it("opens at an item, or says it isn't sold", function()
@@ -336,7 +355,7 @@ return function(t)
 				local Detail = page:module("Screens/Shop/Detail")
 				local found = {}
 				for _, section in sections do
-					page:click("Tab" .. section.id)
+					offers(page, section.id)
 					for _, problem in page:problems() do
 						table.insert(found, `{section.id}: {problem}`)
 					end

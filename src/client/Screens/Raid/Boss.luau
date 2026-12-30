@@ -51,7 +51,6 @@ function Boss.stand(parent: Frame, boss: Raids.BossDef, x: number, feet: number)
 		width = 330,
 		height = 190,
 		lip = 0,
-		halftone = true,
 	}, { Name = "Light", Position = UDim2.fromOffset(x - 165, feet - 214), ZIndex = 1 })
 	light.ImageTransparency = 0.15
 	Kit.Motion.slide(light, -200, 0, 0.3)

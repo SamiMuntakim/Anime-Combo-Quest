@@ -1,6 +1,6 @@
 --!strict
 -- The shop. Everything on it comes from Store.shelf. A handful of products get a
--- showroom of big cards; more than that get sections down the side.
+-- showroom of big cards; more than that get five groups of sections down the side.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -24,25 +24,20 @@ local TOP, TALL = 8, 432 -- of the cards and the side rail
 local GAP = 12
 local RAIL = 190
 
-local ICONS: { [string]: string } = {
-	FEATURED = "STAR",
-	GEMS = "PAID_GEMS",
-	BUNDLES = "CHEST",
-	PASSES = "CROWN",
-	SKINS = "BOLT",
-	UNITS = "TEAM",
-	STYLE = "SOUND",
-	HELPERS = "XP",
-	SEASON = "SEASON",
-	WISHLIST = "HEART",
-	VOUCHERS = "GIFT",
+-- Down the side. A group of several sections has a button to go between them.
+type Group = { id: string, icon: string, sections: { string } }
+local GROUPS: { Group } = {
+	{ id = "FEATURED", icon = "STAR", sections = { "FEATURED", "BUNDLES" } },
+	{ id = "GEMS", icon = "PAID_GEMS", sections = { "GEMS" } },
+	{ id = "SKINS", icon = "BOLT", sections = { "SKINS" } },
+	{ id = "UNITS", icon = "TEAM", sections = { "UNITS" } },
+	{ id = "MORE", icon = "GIFT", sections = { "VOUCHERS", "WISHLIST", "PASSES", "STYLE", "HELPERS", "SEASON" } },
 }
--- Short enough for the rail; the full title is above the cards.
+
+-- Short enough for the button; the rest are called by their title.
 local SHORT: { [string]: string } = {
-	FEATURED = "FEATURED",
-	GEMS = "GEMS",
+	FEATURED = "TODAY'S SKINS",
 	STYLE = "STYLE",
-	SEASON = "SEASON",
 	VOUCHERS = "VOUCHERS",
 	WISHLIST = "WISHLIST",
 }
@@ -88,33 +83,56 @@ local function showroom(root: Frame, cards: { Shelf.Card }, open: (string) -> ()
 	end
 end
 
-local function rail(root: Frame, sections: { Section }, selected: string, onSelect: (string) -> ())
-	local gap = 4
-	local height = math.min(52, (TALL + 24 - gap * (#sections - 1)) / #sections // 2 * 2)
-	if height < 40 then
-		gap, height = 2, 40
+local function groupOf(sectionId: string): Group
+	for _, group in GROUPS do
+		if table.find(group.sections, sectionId) then
+			return group
+		end
 	end
-	for i, section in sections do
-		local on = section.id == selected
+	error(`the shop has no group for {sectionId}`)
+end
+
+-- The sections of a group that have something in them.
+local function within(group: Group, sections: { Section }): { Section }
+	local out = {}
+	for _, id in group.sections do
+		for _, section in sections do
+			if section.id == id then
+				table.insert(out, section)
+			end
+		end
+	end
+	return out
+end
+
+local function rail(root: Frame, sections: { Section }, selected: Group, onSelect: (string) -> ())
+	local y = TOP
+	for _, group in GROUPS do
+		local inside = within(group, sections)
+		if #inside == 0 then
+			continue
+		end
+		local on = group == selected
 		local tab = Kit.button(root, {
-			Name = "Tab" .. section.id,
-			Position = UDim2.fromOffset(GAP, TOP + (i - 1) * (height + gap)),
-			Size = UDim2.fromOffset(RAIL, height),
-			kind = if on then "primary" else "quiet",
+			Name = "Tab" .. group.id,
+			Position = UDim2.fromOffset(GAP, y),
+			Size = UDim2.fromOffset(RAIL, 60),
+			kind = if on then "picked" else "quiet",
 			onPress = function()
 				if not on then
-					onSelect(section.id)
+					onSelect(inside[1].id)
 				end
 			end,
 		})
-		Kit.icon(tab.face, ICONS[section.id], {
+		y += 68
+		Kit.icon(tab.face, group.icon, {
 			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 10, 0.5, 0),
+			Position = UDim2.new(0, 12, 0.5, 0),
 			Size = UDim2.fromOffset(32, 32),
 		})
-		Kit.heading(tab.face, SHORT[section.id] or string.upper(section.title), {
-			Position = UDim2.fromOffset(50, 0),
-			Size = UDim2.new(1, -58, 1, 0),
+		Kit.heading(tab.face, group.id, {
+			Position = UDim2.fromOffset(54, 0),
+			Size = UDim2.new(1, -62, 1, 0),
 			TextSize = Theme.SMALL,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			fit = true,
@@ -122,17 +140,33 @@ local function rail(root: Frame, sections: { Section }, selected: string, onSele
 	end
 end
 
-local function shelf(root: Frame, section: Section, open: (string) -> ())
+-- `others`: every section of its group.
+local function shelf(root: Frame, section: Section, others: { Section }, open: (string) -> (), onSelect: (string) -> ())
 	local x = GAP + RAIL + 14
 	local width = 960 - x - GAP
-	Kit.plate(root, {
-		Name = "SectionTitle",
-		Position = UDim2.fromOffset(x, TOP),
-		text = string.upper(section.title),
-		tone = "teal",
-		width = if section.endsAt then 290 else 380,
-		height = 40,
-	})
+	if #others > 1 then
+		local options = {}
+		for _, other in others do
+			table.insert(options, { id = other.id, text = SHORT[other.id] or string.upper(other.title) })
+		end
+		Kit.picker(root, {
+			Name = "Section",
+			Position = UDim2.fromOffset(x, TOP),
+			Size = UDim2.fromOffset(if section.endsAt then 290 else 380, 42),
+			title = "SHOW",
+			options = options,
+			selected = section.id,
+			onPick = onSelect,
+		})
+	else
+		Kit.heading(root, string.upper(section.title), {
+			Name = "SectionTitle",
+			Position = UDim2.fromOffset(x, TOP),
+			Size = UDim2.fromOffset(380, 42),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			fit = true,
+		})
+	end
 	if section.endsAt then
 		Kit.countdown(root, {
 			Name = "NextChange",
@@ -237,11 +271,13 @@ return {
 			content:ClearAllChildren()
 			grid, shown = nil, key
 			if rich then
-				rail(content, all, current.id, function(id)
+				local function go(id: string)
 					params.tab = id
 					draw()
-				end)
-				grid = shelf(content, current, open)
+				end
+				local group = groupOf(current.id)
+				rail(content, all, group, go)
+				grid = shelf(content, current, within(group, all), open, go)
 				return
 			end
 			showroom(content, cards, open)

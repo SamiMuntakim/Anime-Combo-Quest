@@ -25,8 +25,8 @@ local Browse = {}
 export type View = { draw: () -> () } -- again, after something the player has changed
 
 local LEFT, WIDE = 20, 620
-local TOP = 102
-local CARD = Vector2.new(146, 86)
+local TOP = 54
+local CARD = Vector2.new(146, 102)
 local GAP = 7
 local COLUMNS = 4
 
@@ -42,7 +42,7 @@ local function drawCard(parent: Instance, card: Card, index: number, selected: b
 		selected = selected,
 		onPress = onPress,
 	})
-	Goods.picture(root, item, if item.kind == "COPY" then 54 else 48, { Position = UDim2.fromOffset(36, 31) })
+	Goods.picture(root, item, if item.kind == "COPY" then 54 else 48, { Position = UDim2.fromOffset(36, 38) })
 	local first, second, good = "", "", false
 	if item.kind == "COPY" then
 		local outcome = Auction.outcome(p, item)
@@ -58,7 +58,7 @@ local function drawCard(parent: Instance, card: Card, index: number, selected: b
 	end
 	Kit.heading(root, first, {
 		Name = "First",
-		Position = UDim2.fromOffset(68, if second == "" then 20 else 9),
+		Position = UDim2.fromOffset(68, if second == "" then 28 else 16),
 		Size = UDim2.fromOffset(70, 20),
 		TextSize = Theme.SMALL,
 		TextColor3 = if good then Theme.GOOD else Theme.TEXT,
@@ -67,7 +67,7 @@ local function drawCard(parent: Instance, card: Card, index: number, selected: b
 	if second ~= "" then
 		Kit.heading(root, second, {
 			Name = "Second",
-			Position = UDim2.fromOffset(68, 29),
+			Position = UDim2.fromOffset(68, 37),
 			Size = UDim2.fromOffset(70, 24),
 			TextColor3 = if good then Theme.GOOD else Theme.TEXT,
 		})
@@ -83,18 +83,13 @@ function Browse.new(root: Frame, scope: Kit.Scope, params: { [string]: any }): V
 	local userId = (Players.LocalPlayer :: Player).UserId
 	local filters = Kit.group(root, {
 		Name = "Filters",
-		Position = UDim2.fromOffset(LEFT, 52),
-		Size = UDim2.fromOffset(WIDE, 46),
-	})
-	local sort = Kit.group(root, {
-		Name = "SortBy",
 		Position = UDim2.fromOffset(960 - 12 - Offer.SIZE.X, 2),
 		Size = UDim2.fromOffset(Offer.SIZE.X, 46),
 	})
 	local shelf = Kit.panel(root, {
 		Name = "Shelf",
 		Position = UDim2.fromOffset(LEFT - 8, TOP),
-		Size = UDim2.fromOffset(WIDE + 8, 366),
+		Size = UDim2.fromOffset(WIDE + 8, Offer.SIZE.Y),
 	})
 	Stall.roof(shelf, WIDE + 16, "teal", { Position = UDim2.fromOffset(-4, -2), ZIndex = 4 })
 	local cards = Kit.group(shelf, {
@@ -111,7 +106,7 @@ function Browse.new(root: Frame, scope: Kit.Scope, params: { [string]: any }): V
 	})
 	local offerCard = Kit.panel(root, {
 		Name = "OfferCard",
-		Position = UDim2.fromOffset(960 - 12 - Offer.SIZE.X, TOP - 48),
+		Position = UDim2.fromOffset(960 - 12 - Offer.SIZE.X, TOP),
 		Size = UDim2.fromOffset(Offer.SIZE.X, Offer.SIZE.Y),
 	})
 	local offer = Kit.group(offerCard, { Name = "Offer", Size = UDim2.fromScale(1, 1) })
@@ -156,7 +151,6 @@ function Browse.new(root: Frame, scope: Kit.Scope, params: { [string]: any }): V
 			load()
 		end
 		Filters.draw(filters, params, change)
-		Filters.drawSort(sort, params, change)
 		cards:ClearAllChildren()
 		offer:ClearAllChildren()
 		local shown = page

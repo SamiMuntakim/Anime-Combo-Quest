@@ -229,8 +229,8 @@ function Sell.new(root: Frame, params: { [string]: any }, openSales: () -> ()): 
 		Kit.hero(card, {
 			Name = "List",
 			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, 4),
-			Size = UDim2.fromOffset(CARD.X - 8, 86),
+			Position = UDim2.new(0.5, 0, 1, -4),
+			Size = UDim2.fromOffset(CARD.X - 16, 78),
 			kind = if full then "secondary" else "primary",
 			enabled = full or not poor,
 			text = if full then "STALLS FULL" else "SELL IT",

@@ -43,7 +43,6 @@ local function face(card: Frame, rival: State.Rival, word: string, tone: string)
 		width = CARD.X - 16,
 		height = 100,
 		lip = 0,
-		halftone = true,
 	}, { Name = "Light", Position = UDim2.fromOffset(8, 44), ZIndex = 1 })
 	Kit.plate(card, {
 		Name = "Step",

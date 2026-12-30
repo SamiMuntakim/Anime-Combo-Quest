@@ -159,7 +159,7 @@ return {
 					text = board.title,
 					textSize = Theme.SMALL,
 					icon = board.icon,
-					kind = if id == params.board then "primary" else "quiet",
+					kind = if id == params.board then "picked" else "quiet",
 					onPress = function()
 						if params.board ~= id then
 							params.board = id

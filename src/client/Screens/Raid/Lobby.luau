@@ -30,7 +30,6 @@ local function person(parent: Frame, member: Protocol.RaidMember, room: Protocol
 		width = SPOT.X - 12,
 		height = 92,
 		lip = 0,
-		halftone = true,
 	}, { Name = "Light", Position = UDim2.fromOffset(6, 44), ZIndex = 1 })
 	light.ImageTransparency = 0.1
 	Kit.figure(parent, {

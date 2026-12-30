@@ -165,7 +165,7 @@ local function row(parent: Instance, item: Types.InboxItem): GuiObject
 		Position = UDim2.new(1, -14, 0.5, 0),
 		Size = UDim2.fromOffset(150, 56),
 		text = if item.skuId then "OPEN" elseif item.reward then "CLAIM" else "GOT IT",
-		kind = if hasSomething(item) then "primary" else "quiet",
+		kind = if hasSomething(item) then "secondary" else "quiet",
 		onPress = function(button)
 			claim(button, item)
 		end,

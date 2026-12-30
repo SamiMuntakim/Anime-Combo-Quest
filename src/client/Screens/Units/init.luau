@@ -166,7 +166,6 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			tone = def.rarity,
 			width = STAND.X - 12,
 			height = 96,
-			halftone = true,
 		}, { Name = "Floor", Position = UDim2.fromOffset(6, 168), ZIndex = 1 })
 		Kit.icon(card, def.element, { Position = UDim2.fromOffset(10, 10), ZIndex = 5 })
 		Kit.body(card, def.name, {
@@ -358,7 +357,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		Kit.button(bagRow, {
 			Name = "Bag",
 			Size = UDim2.fromScale(1, 1),
-			kind = "secondary",
+			kind = "quiet",
 			enabled = unlocked,
 			onDenied = function()
 				Kit.toast("Win Stage 1-6 to open the gear bag.", "info")

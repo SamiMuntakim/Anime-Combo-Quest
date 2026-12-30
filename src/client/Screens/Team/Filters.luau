@@ -1,5 +1,5 @@
 --!strict
--- The filter and sort controls above a roster grid.
+-- The one button above a roster grid, and its window: what to show, and in what order.
 
 local Kit = require("../../UI")
 local Lineup = require("./Lineup")
@@ -18,23 +18,44 @@ local GROUPS: { Group } = {
 	{ key = "grade", title = "BEST GRADE", options = Lineup.GRADES, icons = true },
 }
 
+type State = { filter: Lineup.Filter, sort: Lineup.Sort }
+
 -- Asks what to show. `onChange` runs with every tap, so the grid behind answers
 -- at once.
-local function open(filter: Lineup.Filter, onChange: () -> ())
-	local window = Kit.window({ title = "SHOW ONLY", size = Vector2.new(640, 420) })
+local function open(state: State, onChange: () -> ())
+	local window = Kit.window({ title = "FILTER & SORT", size = Vector2.new(640, 474) })
 	local list = Kit.group(window.body, { Name = "Groups", Size = UDim2.new(1, 0, 1, -62) })
-	local values = filter :: any
+	local values = state.filter :: any
 	local function draw()
 		list:ClearAllChildren()
-		for row, group in GROUPS do
-			local y = (row - 1) * 54
-			Kit.heading(list, group.title, {
+		local function title(text: string, y: number)
+			Kit.heading(list, text, {
 				Position = UDim2.fromOffset(0, y),
 				Size = UDim2.fromOffset(136, 46),
 				TextSize = Theme.SMALL,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				TextColor3 = Theme.GOLD,
 			})
+		end
+		title("ORDER BY", 0)
+		for i, sort in Lineup.SORTS do
+			Kit.button(list, {
+				Name = "Sort_" .. sort,
+				Position = UDim2.fromOffset(142 + (i - 1) * 114, 0),
+				Size = UDim2.fromOffset(108, 48),
+				kind = if sort == state.sort then "picked" else "quiet",
+				text = sort,
+				textSize = Theme.SMALL,
+				onPress = function()
+					state.sort = sort
+					draw()
+					onChange()
+				end,
+			})
+		end
+		for row, group in GROUPS do
+			local y = row * 54
+			title(group.title, y)
 			local wide = if group.icons then 58 else 108
 			for i, option in group.options do
 				local on = values[group.key] == option
@@ -42,7 +63,7 @@ local function open(filter: Lineup.Filter, onChange: () -> ())
 					Name = `{group.key}_{option}`,
 					Position = UDim2.fromOffset(142 + (i - 1) * (wide + 6), y),
 					Size = UDim2.fromOffset(wide, 48),
-					kind = if on then "primary" else "quiet",
+					kind = if on then "picked" else "quiet",
 					icon = if group.icons then (if group.key == "grade" then "GRADE_" .. option else option) else nil,
 					text = if group.icons then nil else option,
 					textSize = Theme.SMALL,
@@ -84,13 +105,8 @@ end
 
 export type Bar = { root: Frame, refresh: () -> () }
 
--- Both controls in a row 44 high. `state` is kept by the caller and changed here.
-function Filters.bar(
-	parent: Instance,
-	props: { [string]: any },
-	state: { filter: Lineup.Filter, sort: Lineup.Sort },
-	onChange: () -> ()
-): Bar
+-- The button, 44 high. `state` is kept by the caller and changed here.
+function Filters.bar(parent: Instance, props: { [string]: any }, state: State, onChange: () -> ()): Bar
 	local root = Kit.group(parent, props)
 	root.Name = "FilterBar"
 	local function draw()
@@ -98,33 +114,17 @@ function Filters.bar(
 		local count = Lineup.count(state.filter)
 		Kit.button(root, {
 			Name = "Filter",
-			Size = UDim2.new(0.45, -4, 1, 0),
-			kind = if count > 0 then "primary" else "quiet",
+			Size = UDim2.fromScale(1, 1),
+			kind = if count > 0 then "picked" else "quiet",
 			icon = "FILTER",
 			iconSize = 24,
-			text = if count > 0 then `FILTER {count}` else "FILTER",
+			text = if count > 0 then `FILTER {count}  •  BY {state.sort}` else `FILTER  •  BY {state.sort}`,
 			textSize = Theme.SMALL,
 			onPress = function()
-				open(state.filter, function()
+				open(state, function()
 					draw()
 					onChange()
 				end)
-			end,
-		})
-		Kit.button(root, {
-			Name = "Sort",
-			Position = UDim2.fromScale(0.45, 0),
-			Size = UDim2.fromScale(0.55, 1),
-			kind = "quiet",
-			icon = "SORT",
-			iconSize = 24,
-			text = state.sort,
-			textSize = Theme.SMALL,
-			onPress = function()
-				local at = table.find(Lineup.SORTS, state.sort) :: number
-				state.sort = Lineup.SORTS[at % #Lineup.SORTS + 1]
-				draw()
-				onChange()
 			end,
 		})
 	end

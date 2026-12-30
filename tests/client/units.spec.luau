@@ -24,7 +24,7 @@ return function(t)
 	t.describe("Units", function()
 		t.it("shows what a level gives, then gives exactly that", function()
 			local page = open({ state = "midgame" }, { unitId = "yellow_flash", tab = "level" })
-			page:click("Amount_FIVE")
+			page:click("Amount") -- +5
 			local promised = page:find("hpAfter").Text
 			local level = profile(page).roster.yellow_flash.level
 			page:click("LevelUp")
@@ -45,9 +45,9 @@ return function(t)
 			}, { unitId = "crimson_crow", tab = "level" })
 			local cap = Upgrades.levelCap(profile(page))
 			t.expect(cap < 80).toBe(true)
-			page:click("Amount_FIVE")
+			page:click("Amount") -- +5
 			t.expect(page:find("NewLevel").Text).toBe("32")
-			page:click("Amount_MAX")
+			page:click("Amount") -- MAX
 			page:click("LevelUp")
 			page:step(1.5)
 			t.expect(profile(page).roster.crimson_crow.level).toBe(cap)

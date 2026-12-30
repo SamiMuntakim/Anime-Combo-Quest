@@ -12,7 +12,7 @@ Look at the pieces before you start: `lune run tools/ui/preview/render Gallery r
 ## A screen
 
 Put `src/client/Screens/Codes.luau` in the folder and it exists: `Router.open("Codes")` works,
-the smoke test opens it, and if the hub has a button for it (see `MAIN`, `LEFT` and `RIGHT` in `Screens/Home/Hud.luau`) that shows up.
+the smoke test opens it, and if the hub has a button for it (see `MAIN` and `LEFT` in `Screens/Home/Hud.luau`, and `ITEMS` in `Screens/Home/Menu.luau`) that shows up.
 
 ```lua
 --!strict
@@ -91,6 +91,15 @@ also have `onOpen` and `onClose`. Flags and unlocks per screen are in `GATES` in
 | `EarnGuide.open(resource)` | How to earn more. Every "+" goes here, never to the shop. |
 | `Text.number short percent countdown plural resource error` | Words and numbers. Add new error codes to `ERRORS`; a test fails if one is missing. |
 
+## Clean and simple
+
+- One `primary` (gold) button on a screen: what most players came for. The rest is `quiet`, or
+  `secondary` where it needs to be found. What is chosen (tabs, filters, one of several) is `picked`
+  (teal), never gold.
+- More than four choices, or two rows of controls: one `picker`, or one button with a window.
+- The dots (`halftone`) belong to the gold button and the title of a screen or window. The kit does that by itself.
+- No box around something that is already in a box, and none around a single number.
+
 ## The kit
 
 Pieces are called `Kit.piece(parent, props)`. Capitalised keys are Roblox properties of the
@@ -119,11 +128,12 @@ one is an error. Windows, toasts, tips and rewards take no parent.
 
 | Piece | Options and result |
 |---|---|
-| `button` | `text icon iconSize kind tone textSize note enabled ready onPress(button) onDenied`. Kinds: `primary secondary quiet danger good`. Methods: `setText setNote setIcon setTone setEnabled setBusy setReady`. Put extra content in `button.face`, never in `root` |
+| `button` | `text icon iconSize kind tone textSize note enabled ready onPress(button) onDenied`. Kinds: `primary secondary quiet picked danger good`. Methods: `setText setNote setIcon setTone setEnabled setBusy setReady`. Put extra content in `button.face`, never in `root` |
 | `hero` | The slanted one, for the main action. `Size` in offsets |
 | `iconButton(parent, icon, props)` | 48×48 |
 | `priceButton` | `price` is the live price from `Shop.prices`; the button waits while it is nil. `owned`, `setPrice(price, owned)` |
 | `cycle` | A button that goes through choices, one a tap (sorting, short filters): `options = { { id, text } }`, `selected onPick(id)`, and a button's options |
+| `picker` | A button that says what is chosen and opens a window with every choice, in place of a row of buttons: `options = { { id, text, name, icon, note } }`, `selected title columns onPick(id)`, and a button's options |
 | `tabs` | `tabs = { { id, text, icon, ready, width } }` (`width` only for one that differs), `selected onSelect(id) tabWidth height`; `select setReady` |
 | `toggle` | `on onChange(on)`; `set` |
 | `slider` | `value steps onChange onDone(value)`; save in `onDone` |

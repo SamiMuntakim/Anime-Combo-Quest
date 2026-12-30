@@ -34,7 +34,6 @@ function Rank.draw(parent: Frame, onNewDay: () -> ())
 		width = 232,
 		height = 92,
 		lip = 0,
-		halftone = true,
 	}, { Name = "Light", Position = UDim2.fromOffset(10, 34), ZIndex = 1 })
 	light.ImageTransparency = 0.25
 	local badge = Badge.new(card, index, 160, {

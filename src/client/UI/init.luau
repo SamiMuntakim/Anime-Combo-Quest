@@ -16,6 +16,7 @@ local Motion = require("@self/Motion")
 local Music = require("@self/Music")
 local Overlay = require("@self/Overlay")
 local PetFigure = require("@self/PetFigure")
+local Picker = require("@self/Picker")
 local Pips = require("@self/Pips")
 local Press = require("@self/Press")
 local Rewards = require("@self/Rewards")
@@ -72,6 +73,7 @@ return table.freeze({
 	priceButton = Button.price,
 	tabs = Widgets.tabs,
 	cycle = Widgets.cycle,
+	picker = Picker.new,
 	toggle = Inputs.toggle,
 	slider = Inputs.slider,
 	textInput = Inputs.text,

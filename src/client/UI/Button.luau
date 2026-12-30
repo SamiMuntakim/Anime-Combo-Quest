@@ -16,7 +16,7 @@ Button.__index = Button
 local LIP = 3 -- art pixels
 local FACE_TOP = 2 -- below the outline, so words sit in the middle of what shows
 local TONE: { [string]: string } =
-	{ primary = "gold", secondary = "blue", quiet = "quiet", danger = "red", good = "green" }
+	{ primary = "gold", secondary = "blue", quiet = "quiet", picked = "teal", danger = "red", good = "green" }
 local OPTIONS = {
 	"text",
 	"icon",
@@ -43,7 +43,7 @@ export type Button = typeof(setmetatable(
 		plate: ImageLabel,
 		badge: GuiObject?,
 		hero: boolean,
-		halftone: boolean,
+		halftone: boolean?, -- left out: only the main button has the dots
 		tone: string,
 		text: string,
 		down: boolean,
@@ -53,6 +53,10 @@ export type Button = typeof(setmetatable(
 	},
 	Button
 ))
+
+local function dotted(asked: boolean?, tone: string): boolean
+	return if asked == nil then tone == TONE.primary else asked
+end
 
 local function draw(self: Button)
 	local usable = self.enabled
@@ -66,7 +70,7 @@ local function draw(self: Button)
 			height = size.Y.Offset,
 			lip = lip + 1,
 			drop = drop,
-			halftone = self.halftone,
+			halftone = dotted(self.halftone, tone),
 		})
 		if picture.content then
 			self.plate.ImageContent = picture.content
@@ -100,7 +104,7 @@ local function create(parent: Instance, props: Props.Props, hero: boolean): Butt
 			width = root.Size.X.Offset,
 			height = root.Size.Y.Offset,
 			lip = LIP + 1,
-			halftone = props.halftone ~= false,
+			halftone = dotted(props.halftone, kind),
 		}, { Name = "Plate", ZIndex = 0, Size = UDim2.fromScale(1, 1) })
 	else
 		plate = Shapes.box(root, { tone = kind, lip = LIP })
@@ -171,7 +175,7 @@ local function create(parent: Instance, props: Props.Props, hero: boolean): Butt
 		plate = plate,
 		badge = nil :: GuiObject?,
 		hero = hero,
-		halftone = props.halftone ~= false,
+		halftone = props.halftone,
 		tone = kind,
 		text = props.text or "",
 		down = false,
@@ -212,7 +216,7 @@ local function create(parent: Instance, props: Props.Props, hero: boolean): Butt
 end
 
 -- Options: text, icon, iconSize, kind ("primary" | "secondary" | "quiet" |
--- "danger" | "good") or tone, textSize, note (a small second line), enabled,
+-- "picked" (the chosen one of several) | "danger" | "good") or tone, textSize, note (a small second line), enabled,
 -- ready (red dot), onPress(button), onDenied() when tapped while disabled.
 function Button.new(parent: Instance, props: Props.Props): Button
 	return create(parent, props, false)

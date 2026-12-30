@@ -16,7 +16,7 @@
 
 ## 2. The Hub and the Screen Graph — built
 
-**The hub shows four groups and no more:** the big row (TEAM, UNITS, SUMMON, SHOP and PLAY), what waits for the player on the left (Quests, Check-in, Inbox, Best, Settings), what else there is to do on the right (Event, Season, **Modes**, Pets, Auction: one column at most), and one line at the top left that always says what to do next and goes there. All modes share the Modes button, so the town stays visible.
+**The hub shows as few buttons as it can:** the big row (HEROES, SUMMON, SHOP and PLAY), what waits for the player on the left (Quests, Inbox), one **Menu** at the top right (Check-in, Season, Pets, Auction, Best, Settings and the emotes; it wears a red dot when something in it is waiting), and one line at the top left that always says what to do next and goes there. Events, raids and every other mode are behind PLAY, so the town stays visible.
 
 ```text
 Hub ─┬─ PLAY ──────► Stages ─┬─ tab STORY: map ─┬─ world's name ► WORLDS (all ten: stars, locks, chests)
@@ -26,8 +26,8 @@ Hub ─┬─ PLAY ──────► Stages ─┬─ tab STORY: map ─┬�
      │                       └─ ALL MODES ► Modes
      ├─ Modes ─────► Events, Infinite Waves, Combo Trials, Hard Mode, Hero Stories, Arena, Raids, The Margins, and the next locked one; the Codex as a row below
      ├─ TEAM, UNITS (► GEAR BAG ► SET), SUMMON, SHOP
-     ├─ Quests, Check-in, Inbox, Best, Settings (► Codes)
-     ├─ Event, Season, Pets, Auction
+     ├─ Quests, Inbox
+     ├─ Menu ► Check-in, Season, Pets, Auction, Best, Settings (► Codes)
      └─ the player's plate ► Profile
 Battle ► (scene ► CHAPTER COMPLETE) ► results ─┬─ NEXT STAGE (the next battle)
                                                ├─ NEXT WORLD (its map) after a chapter's last boss
@@ -41,7 +41,7 @@ Battle ► (scene ► CHAPTER COMPLETE) ► results ─┬─ NEXT STAGE (the ne
 - **NEW tag** = never visited (`App/Unlocks.luau`), one at a time.
 - **Locked features** are hidden. Two places give one away: the Modes page shows the next mode, and the map puts a pink picture on the stage that opens something. A feature that is switched off is never shown or promised.
 - **The `+` next to Gold and Gems** opens a guide to earning them, never the shop.
-- **Long lists:** units have a filter window and sorting, pets SHOW and SORT, looks ALL / MINE / TO GET with the player's own first, gear a kind and a set (the set window explains every bonus), the auction its own filters.
+- **Long lists:** units have one button for filters and order, pets SHOW and SORT, looks ALL / MINE / TO GET with the player's own first, gear a kind and a set (the set window explains every bonus), the auction one Filter button.
 
 ---
 

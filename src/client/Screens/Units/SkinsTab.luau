@@ -72,7 +72,7 @@ function SkinsTab.draw(view: Parts.View, trying: string?)
 				local tile = Kit.button(parent, {
 					Name = "Skin_own",
 					Size = UDim2.fromOffset(Kit.TILE_SIZE.X, Kit.TILE_SIZE.Y),
-					kind = if chosen == "" then "primary" else "quiet",
+					kind = if chosen == "" then "picked" else "quiet",
 					onPress = choose,
 				})
 				Kit.portrait(tile.face, unitId, {

@@ -105,7 +105,6 @@ local function card(parent: Frame, item: Unlocks.Item, opens: StageData.StageDef
 		tone = tone,
 		width = CARD.X - 30,
 		height = 74,
-		halftone = true,
 		lip = 2,
 	}, { Name = "Sky", Position = UDim2.fromOffset(15, 12), ZIndex = 1 })
 	Kit.icon(sky, if opens then "LOCK" else item.icon, {
@@ -188,7 +187,7 @@ local function codex(parent: Frame, y: number, width: number)
 			then `CODEX  •  WIN STAGE {opens.chapter}-{opens.index}`
 			else `CODEX  {Codex.found(Store.profile)} OF {CodexData.total} PAGES`,
 		icon = if opens then "LOCK" else item.icon,
-		kind = "secondary",
+		kind = "quiet",
 		onPress = function()
 			Unlocks.open(item)
 		end,

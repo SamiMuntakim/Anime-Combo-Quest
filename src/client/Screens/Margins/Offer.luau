@@ -41,7 +41,6 @@ local function card(root: Frame, run: State.Run, id: string, at: number, x: numb
 		tone = tone,
 		width = CARD.X - 20,
 		height = 72,
-		halftone = true,
 		lip = 2,
 	}, { Name = "Top", Position = UDim2.fromOffset(10, 12) })
 	Kit.icon(top, Pieces.icon(id), {

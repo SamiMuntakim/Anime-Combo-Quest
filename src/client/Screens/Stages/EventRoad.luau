@@ -40,7 +40,6 @@ function EventRoad.draw(parent: Frame, view: Events.View, chosen: string, onChoo
 		tone = "pink",
 		width = wide,
 		height = 76,
-		halftone = true,
 		lip = 2,
 	}, { Name = "Event", Position = UDim2.fromOffset(0, 54), ZIndex = 0 })
 	Kit.heading(top, string.upper(view.name), {

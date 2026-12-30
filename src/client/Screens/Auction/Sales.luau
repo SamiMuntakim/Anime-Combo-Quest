@@ -116,7 +116,7 @@ local function drawStall(parent: Instance, index: number, listingId: string?, op
 	if status == "SOLD" then
 		line.TextColor3 = Theme.GOOD
 		Kit.heading(stall, "SOLD!", line)
-		button.Name, button.kind, button.icon, button.iconSize = "Collect", "primary", "GOLD", 26
+		button.Name, button.kind, button.icon, button.iconSize = "Collect", "good", "GOLD", 26
 		button.text, button.ready = `+{Text.number(listing.payout)}`, true
 		button.onPress = function(pressed: Kit.Button)
 			collect(pressed, listingId)

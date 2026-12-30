@@ -45,8 +45,8 @@ return function(t)
 				local page = Page.new({ device = device })
 				local canvas, safe = page:find("App.Canvas"), page.world.gui:FindFirstChild("AppSafeArea")
 				local gap = 12 * canvas.AbsoluteSize.X / 960
-				local say, play = page:find("Say"), page:find("RightEdge.Main.Play")
-				local left = say.AbsolutePosition.X - safe.AbsolutePosition.X
+				local small, play = page:find("Small.Quests"), page:find("RightEdge.Main.Play")
+				local left = small.AbsolutePosition.X - safe.AbsolutePosition.X
 				local right = safe.AbsolutePosition.X
 					+ safe.AbsoluteSize.X
 					- play.AbsolutePosition.X
@@ -126,7 +126,7 @@ return function(t)
 
 		t.it("says something with two taps", function()
 			local page = Page.new()
-			page:click("Say")
+			page:click("Corner.Menu")
 			page:click("Emotes.LOVE")
 			page:step(0.5)
 			t.expect(heard(page, "EMOTE")[1].value).toBe("LOVE")
@@ -182,16 +182,17 @@ return function(t)
 				})
 			end
 			local new, all = hub("new"), hub("everything")
-			t.expect(new:has("Modes.Pets")).toBe(true)
-			t.expect(all:has("Modes.Pets")).toBe(true)
-			local canOpen = all:module("Screens").canOpen
-			t.expect(all:has("Modes.Modes")).toBe(false)
+			new:click("Corner.Menu")
 			t.expect(all:has("Main.Play")).toBe(true)
-			for _, id in { "Raid", "Auction", "Event", "Season" } do
-				t.expect(all:has("Modes." .. id)).toBe(canOpen(id))
+			all:click("Corner.Menu")
+			t.expect(new:has("Menu.Pets")).toBe(true)
+			t.expect(all:has("Menu.Pets")).toBe(true)
+			local canOpen = all:module("Screens").canOpen
+			for _, id in { "CheckIn", "Auction", "Season", "Leaders", "Settings" } do
+				t.expect(all:has("Menu." .. id)).toBe(canOpen(id))
 			end
-			for _, id in { "Trials", "HeroStories", "Arena" } do -- one button for all of them
-				t.expect(all:has("Modes." .. id)).toBe(false)
+			for _, id in { "Event", "Raid", "Trials", "HeroStories", "Arena" } do -- behind PLAY
+				t.expect(all:has("Menu." .. id)).toBe(false)
 			end
 		end)
 
@@ -201,11 +202,13 @@ return function(t)
 					state.flags.HUB = false
 				end,
 			})
-			t.expect(page:has("Small.Leaders")).toBe(false)
 			t.expect(page:has("StationLeaders")).toBe(false)
 			t.expect(page:has("Podium_waves")).toBe(false)
 			t.expect(page:has("Main.Play")).toBe(true)
-			t.expect(page:has("Say")).toBe(false)
+			page:click("Corner.Menu")
+			t.expect(page:has("Menu.Settings")).toBe(true)
+			t.expect(page:has("Menu.Leaders")).toBe(false)
+			t.expect(page:has("Emotes.LOVE")).toBe(false)
 			t.expect(clean(page)).toBe("")
 		end)
 

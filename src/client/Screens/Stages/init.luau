@@ -95,7 +95,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				AnchorPoint = Vector2.new(1, 0),
 				Position = UDim2.fromOffset(588, 2),
 				Size = UDim2.fromOffset(if #list > 2 then 120 else 156, 42),
-				kind = "secondary",
+				kind = "quiet",
 				icon = "MODES",
 				iconSize = 28,
 				text = if #list > 2 then "MODES" else "ALL MODES",

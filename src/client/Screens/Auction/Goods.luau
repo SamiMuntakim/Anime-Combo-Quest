@@ -91,7 +91,7 @@ function Goods.tile(parent: Instance, item: Item, props: { [string]: any }): Gui
 	return root
 end
 
--- A coloured box that can be tapped. Options: selected, onPress, and any
+-- A box with an edge in `tone` that can be tapped. Options: selected, onPress, and any
 -- property of the root.
 function Goods.box(parent: Instance, tone: string, props: { [string]: any }): GuiObject
 	local root: GuiObject
@@ -101,7 +101,10 @@ function Goods.box(parent: Instance, tone: string, props: { [string]: any }): Gu
 		root = Kit.group(nil :: any, { Name = "Goods" })
 	end
 	local function style(on: boolean): Shapes.BoxStyle
-		return { tone = tone, edge = if on then Theme.tone("gold").shine else nil }
+		return {
+			tone = if on then "teal" else "raised",
+			edge = if on then Theme.tone("gold").shine else Theme.tone(tone).light,
+		}
 	end
 	local box = Shapes.box(root, style(props.selected == true))
 	for key, value in props do

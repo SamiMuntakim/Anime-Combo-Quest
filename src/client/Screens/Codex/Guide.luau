@@ -64,7 +64,7 @@ local function states(flow: Paper.Flow, params: { [string]: any }, redraw: () ->
 			Size = UDim2.fromOffset(wide - 6, 52),
 			icon = id,
 			iconSize = 32,
-			tone = if id == state then "gold" else "quiet",
+			tone = if id == state then "teal" else "quiet",
 			onPress = function()
 				params.state = id
 				redraw()

@@ -687,8 +687,17 @@ function Playthrough.try(self: Bot, ending: string): boolean
 	return spot ~= nil
 end
 
-function Playthrough.open(self: Bot, button: string)
+-- At home, with the Menu open if the button is in there.
+function Playthrough.hub(self: Bot, button: string)
 	self:home()
+	if string.sub(button, 1, 5) == "Menu." then
+		self:tap("Corner.Menu")
+		self:settle(0.3)
+	end
+end
+
+function Playthrough.open(self: Bot, button: string)
+	self:hub(button)
 	self:tap(button)
 	self.stats.visits += 1
 	self:check()
@@ -706,8 +715,12 @@ function Playthrough.grow(self: Bot)
 			continue -- far down in the list
 		end
 		self:try("Tabs.level")
-		if self:has("Area.Amount_MAX") then
-			self:tap("Area.Amount_MAX")
+		if self:has("Area.Amount") then
+			for _ = 1, 2 do
+				if not string.find(self:label("Area.Amount") or "", "MAX", 1, true) then
+					self:tap("Area.Amount")
+				end
+			end
 			if self:label("Area.LevelUp") == "LEVEL UP" then
 				self:doubleTap("Area.LevelUp")
 			end
@@ -761,15 +774,17 @@ end
 function Playthrough.collect(self: Bot)
 	local errands = {
 		{ "Small.Quests", { "Tabs.daily", "Tabs.weekly", "Tabs.achievements" }, "ClaimAll" },
-		{ "Small.CheckIn", {}, "Claim" },
+		{ "Menu.CheckIn", {}, "Claim" },
 		{ "Small.Inbox", {}, "Claim" },
 	}
 	for _, errand: any in errands do
-		self:home()
+		self:hub(errand[1])
 		if not self:has(errand[1]) then
 			continue
 		end
-		self:open(errand[1])
+		self:tap(errand[1])
+		self.stats.visits += 1
+		self:check()
 		local tabs = if #errand[2] > 0 then errand[2] else { "" }
 		for _, tab in tabs do
 			if tab ~= "" then
@@ -921,7 +936,11 @@ end
 -- paying. `quit`: the game is closed before the thank-you.
 function Playthrough.buy(self: Bot, shelf: string, quit: boolean?): boolean
 	self:open("Main.Shop")
-	self:try(`.Tab{shelf}`)
+	if not self:try(`.Tab{shelf}`) and self:try(".TabMORE") and self:try("Content.Section") then
+		if not self:try(`.Section_{shelf}`) then
+			self:back()
+		end
+	end
 	local card = self:buttons(function(path)
 		return string.find(path, "Content%.Cards%.") ~= nil
 	end, true)[1]
@@ -959,7 +978,7 @@ end
 -- Opens and closes a screen again and again. What it leaves behind is a leak.
 function Playthrough.revisit(self: Bot, button: string, times: number)
 	local function round()
-		self:home()
+		self:hub(button)
 		self:tap(button)
 		self:scene(false)
 		self:settle(0.5)
@@ -1216,8 +1235,7 @@ function Playthrough.modes(self: Bot, fights: number?): { string }
 		self:raid(count > 1)
 	end
 	self:home()
-	if self:has("Modes.Event") then
-		self:tap("Modes.Event")
+	if self:mode("EVENTS") then
 		went("EVENTS")
 		self:check()
 		if self:try("Body.Fight") then
@@ -1226,9 +1244,9 @@ function Playthrough.modes(self: Bot, fights: number?): { string }
 		end
 	end
 	for _, tile in { "Season", "Pets", "Auction" } do
-		self:home()
-		if self:has(`Modes.{tile}`) then
-			self:tap(`Modes.{tile}`)
+		self:hub(`Menu.{tile}`)
+		if self:has(`Menu.{tile}`) then
+			self:tap(`Menu.{tile}`)
 			went(string.upper(tile))
 			self.link:step(1)
 			self:check()

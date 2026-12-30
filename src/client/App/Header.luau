@@ -34,6 +34,7 @@ function Header.new(
 		Position = UDim2.fromOffset(44, 8),
 		text = if heroTab then "HEROES" else string.upper(screen.title),
 		tone = screen.tone or "blue",
+		halftone = true,
 		width = if heroTab then 146 else math.clamp(#screen.title * 18 + 80, 200, 400),
 		height = 48,
 		textSize = if heroTab then Kit.Theme.LABEL else Kit.Theme.HEADING,

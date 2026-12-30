@@ -25,7 +25,7 @@ local function stage(root: Frame, who: string)
 		Position = UDim2.fromOffset(8, 8),
 		Size = UDim2.fromOffset(268, 346),
 	})
-	Kit.slant(panel, { tone = "pink", width = 240, height = 96, halftone = true }, {
+	Kit.slant(panel, { tone = "pink", width = 240, height = 96 }, {
 		Name = "Floor",
 		Position = UDim2.fromOffset(14, 230),
 		ZIndex = 1,
