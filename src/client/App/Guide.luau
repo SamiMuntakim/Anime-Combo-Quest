@@ -1,6 +1,6 @@
 --!strict
 -- The first-session guide: a ring and an arrow at the button to tap next. It
--- never blocks anything, and Skip turns it off for good.
+-- never blocks anything. Skip turns it off, and Settings on again.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -57,14 +57,14 @@ local function point(target: GuiObject, skipSpot: Vector2?, fromSide: boolean)
 		Position = UDim2.fromScale(0.5, 0.5),
 	})
 
-	-- In the Play grid, pointing from the side covers the next mode. Use
-	-- Story's illustration instead, leaving its name and progress readable.
+	-- On the Play page Story is as wide as the screen: the tip goes on it, beside its
+	-- arrow, where it covers neither the name nor another mode.
 	local insideStory = target.Name == "STORY" and Router.current() == "Modes"
-	local beside = not insideStory and (at.Y < 400 or fromSide)
-	local left = at.X > 320 -- the tip is on the left of the button
+	local beside = insideStory or at.Y < 400 or fromSide
+	local left = insideStory or at.X > 320 -- the tip is on the left of the button
 	local onLeft = beside and not left -- its arrow is on the left
 	local tipAt = if insideStory
-		then at + Vector2.new((size.X - TIP.X) / 2, 28)
+		then at + Vector2.new(size.X - TIP.X - 112, (size.Y - TIP.Y) / 2 - 4)
 		elseif beside then Vector2.new(
 			if left then at.X - TIP.X - 20 else at.X + size.X + 20,
 			at.Y + size.Y / 2 - TIP.Y / 2

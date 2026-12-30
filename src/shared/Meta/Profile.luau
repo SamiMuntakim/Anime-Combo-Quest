@@ -21,8 +21,14 @@ local ProfileModule = {}
 ProfileModule.SCHEMA_VERSION = 3
 
 -- The free starter team (PRD D-03), handed over by the prologue and never by a
--- "lucky" scripted pull. In the order that opens with the longest chain.
-ProfileModule.STARTERS = table.freeze({ "iron_monk", "gale_ronin", "venom_shade", "lotus_sage" }) :: { string }
+-- "lucky" scripted pull. Every move of Tidebreaker starts a chain with all four. The first
+-- one also stands for the player in town; slots 1 and 3 are the front row.
+ProfileModule.STARTERS = table.freeze({
+	"orange_fox_ninja",
+	"crimson_crow",
+	"tidebreaker",
+	"lightning_avenger",
+}) :: { string }
 
 function ProfileModule.new(now: number): Profile
 	return {

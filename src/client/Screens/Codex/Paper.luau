@@ -253,7 +253,7 @@ function Paper.flow(parent: Instance, position: UDim2, size: Vector2): Flow
 				paragraph(lines, note, width - left, {
 					Name = "ItemNote",
 					LayoutOrder = 3,
-					TextSize = 14,
+					TextSize = Theme.NOTE,
 					TextColor3 = Paper.SOFT,
 				})
 			end

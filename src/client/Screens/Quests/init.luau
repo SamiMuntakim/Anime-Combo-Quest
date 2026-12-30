@@ -310,13 +310,26 @@ local function byInterest(tasks: { any }): { any }
 	return out
 end
 
+-- The first tab with something to claim.
+local function firstReady(): string
+	local view = Quests.view(Store.profile, Store.ctx())
+	if anyReady(view.daily.tasks) or view.daily.track.ready then
+		return "daily"
+	elseif anyReady(view.weekly.tasks) or view.weekly.track.ready then
+		return "weekly"
+	elseif anyReady(view.achievements) then
+		return "achievements"
+	end
+	return if Town.ready(Store.profile, Store.ctx()) then "town" else "daily"
+end
+
 return {
 	title = "QUESTS",
 	tone = "teal",
 	backdrop = "STUDY",
 	build = function(ctx: Screens.Ctx): Screens.Built
 		local root = Kit.group(nil :: any, { Name = "Quests", Size = UDim2.fromScale(1, 1) })
-		local tab: string = ctx.params.tab or "daily"
+		local tab: string = ctx.params.tab or firstReady()
 		local goal = Kit.group(root, { Name = "GoalArea", Size = UDim2.fromScale(1, 1), ZIndex = 1 })
 		local bar = Kit.group(root, { Name = "Bar", Size = UDim2.fromScale(1, 1), ZIndex = 2 })
 		local body = Kit.group(root, { Name = "Rows", Size = UDim2.fromScale(1, 1), ZIndex = 3 })
@@ -334,6 +347,7 @@ return {
 		elseif tab == "town" then
 			tab = "daily"
 		end
+		ctx.params.tab = tab -- the same one after going back
 		local draw: () -> ()
 		local tabs = Kit.tabs(bar, {
 			Position = UDim2.fromOffset(LEFT, 74),

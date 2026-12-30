@@ -1,5 +1,7 @@
 --!strict
--- Which screens have something waiting to be collected: the red dots.
+-- Which screens have something waiting for the player: the red dots. Not for what they
+-- could do at any time, such as spending Gems or joining a party: a dot that is always
+-- there says nothing.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -7,7 +9,6 @@ local Screens = require("../Screens")
 local Store = require("./Store")
 
 local Auction = require(ReplicatedStorage.Shared.Meta.Domains.Auction)
-local Banners = require(ReplicatedStorage.Shared.Data.Banners)
 local CheckIn = require(ReplicatedStorage.Shared.Meta.Domains.CheckIn)
 local Codex = require(ReplicatedStorage.Shared.Meta.Domains.Codex)
 local Events = require(ReplicatedStorage.Shared.Meta.Domains.Events)
@@ -68,12 +69,9 @@ local CHECKS: { [string]: (p: any, ctx: any) -> boolean } = {
 		return p.arena.unseen > 0 -- someone fought the defence team
 	end,
 	Codex = Codex.ready,
-	Raid = function(_, ctx)
+	Raid = function()
 		local room = Store.raid.room
-		if not room then
-			return ctx.flags.RAIDS == true and #Store.raid.lobbies > 0 -- someone is looking for a party
-		end
-		return room.phase ~= "LOBBY"
+		return room ~= nil and room.phase ~= "LOBBY" -- the player's own party is fighting
 	end,
 	Auction = function(p, ctx)
 		return Auction.waiting(p, ctx.now)
@@ -97,14 +95,6 @@ local CHECKS: { [string]: (p: any, ctx: any) -> boolean } = {
 	Stages = function(p, ctx)
 		for id in StageData.chapters do
 			if Stages.chestReady(p, id) or (ctx.flags.HARD_MODE and Stages.chestReady(p, id, true)) then
-				return true
-			end
-		end
-		return false
-	end,
-	Summon = function(p, ctx)
-		for _, banner in Banners.open(ctx.now, ctx.flags, false, ctx.restricted) do
-			if p.wallet[banner.currency] >= banner.pullCost * 10 then
 				return true
 			end
 		end

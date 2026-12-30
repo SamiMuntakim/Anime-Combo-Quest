@@ -13,7 +13,6 @@ local fs = require("@lune/fs")
 local process = require("@lune/process")
 
 local Ladder = require("../tests/lib/Ladder")
-local Profile = require("../src/shared/Meta/Profile")
 local StageData = require("../src/shared/Data/Stages")
 local WaveCrews = require("../src/shared/Data/WaveCrews")
 
@@ -24,7 +23,7 @@ local BATTLES = 100
 local TRIES = 7
 local LOW, HIGH = 0.4, 2.2
 
-local units = Profile.STARTERS
+local units = Ladder.CREW
 
 -- The wave as it would be with another trim.
 local function trimmed(stage: any, by: number): any

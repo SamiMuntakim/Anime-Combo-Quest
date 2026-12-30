@@ -282,6 +282,18 @@ Ftue.actions = {
 			return { ok = true, data = {} }
 		end,
 	},
+	-- Shows the guide again after `skip`, from what the player hasn't done yet.
+	resume = {
+		args = {},
+		run = function(p: Profile, ctx: Ctx): Types.Result
+			if not p.ftue.skipped then
+				return { ok = false, err = "ALREADY_DONE" }
+			end
+			p.ftue.skipped = false
+			p.ftue.step = "SUMMON"
+			return { ok = true, data = Ftue.view(p, ctx) }
+		end,
+	},
 	-- Hides the guide. Rewards and unlocks stay the same.
 	skip = {
 		args = {},

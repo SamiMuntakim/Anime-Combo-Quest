@@ -63,7 +63,7 @@ local function cell(row: GuiObject, view: Codex.GoalView, x: number)
 		Name = "Pays",
 		Position = UDim2.fromOffset(76, 0),
 		Size = UDim2.new(1, -78, 1, 0),
-		TextSize = 14,
+		TextSize = Theme.NOTE,
 		TextYAlignment = Enum.TextYAlignment.Center,
 	})
 end

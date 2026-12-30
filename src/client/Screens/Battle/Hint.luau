@@ -13,8 +13,9 @@ local Hint = {}
 local WAIT = 0.5 -- seconds a move is waited for before the arrow shows
 local TIP_SECONDS = 9
 
--- Where the arrow helps with the moves. Auto is on from the start, so it only
--- shows once the player turns that off: the tip of stage 4 is about it.
+-- Where the arrow helps with the moves. The prologue is played by hand. After it Auto
+-- is on, so the arrow only shows once the player turns that off: the tip of stage 4
+-- is about it.
 local ARROW: { [string]: boolean } = { prologue = true, ["s1-01"] = true, ["s1-04"] = true }
 
 -- Points at a good move whenever one of these stages waits for the player.
@@ -65,7 +66,7 @@ end
 
 -- What each early stage teaches. Shown until the stage is won once.
 local TIPS: { [string]: string } = {
-	prologue = "Your team chases together! Launch an enemy and watch.",
+	prologue = "Pick a move, then tap an enemy. Your whole team chases!",
 	["s1-01"] = "Your team fights by itself. Long chains do the most damage!",
 	["s1-02"] = "Tap a small icon over a fighter to see what it does.",
 	["s1-03"] = "Tap an enemy: your whole team will focus it.",

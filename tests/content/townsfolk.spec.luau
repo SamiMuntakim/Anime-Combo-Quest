@@ -28,12 +28,14 @@ local function goalStage(errand: any): string?
 	return if errand.goal.win then errand.goal.win.stage else nil
 end
 
--- A team that has what the errand asks for: the starters, someone of LIGHT, or
+-- A team that has what the errand asks for: the starters, someone of LIGHT or FIRE, or
 -- summoned units for a long chain.
 local function teamFor(win: any): { string }
 	local team = table.clone(if win.combo then Fixtures.TEAM else Profile.STARTERS) :: { string }
 	if win.element == "LIGHT" then
 		team[1] = "yellow_flash"
+	elseif win.element == "FIRE" then
+		team[1] = "shrine_tyrant"
 	end
 	return team
 end

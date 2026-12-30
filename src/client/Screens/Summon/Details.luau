@@ -104,7 +104,7 @@ function Details.open(banner: Banners.Banner)
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.fromOffset(column[2], 14),
 			Size = UDim2.fromOffset(96, 20),
-			TextSize = 14,
+			TextSize = Theme.NOTE,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			TextColor3 = if column[2] == NEXT then Theme.GOLD else Theme.MUTED,
 			fit = true,

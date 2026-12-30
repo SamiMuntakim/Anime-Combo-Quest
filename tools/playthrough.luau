@@ -110,9 +110,9 @@ local function leaks()
 			"Menu.CheckIn",
 			"Small.Inbox",
 			"Menu.Leaders",
-			"Menu.Settings",
+			"Menu.Codes",
+			"Corner.Settings",
 			"Menu.Season",
-			"Menu.Pets",
 			"Menu.Auction",
 			"Player.OpenProfile",
 		}

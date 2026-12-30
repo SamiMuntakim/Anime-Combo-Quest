@@ -33,8 +33,8 @@ The steps are in `Meta/Domains/Ftue.luau`. The guide only points: it works out f
 
 | About when | What the player does | What it shows | What they get |
 |---|---|---|---|
-| **0:00** | The first fight starts by itself: the four starters against three harbor recruits | A **9-hit chain**, every time. It can't be lost with normal play and takes about half a minute | |
-| **0:45** | Sent to Summon | Summoning and unit cards | The four starters and 1,000 Gems, enough for ten pulls |
+| **0:00** | The first fight starts by itself: the four starters against three harbor recruits | Played by hand; Auto can be turned on. Tidebreaker goes first, and any of his moves brings in all four: a **full combo of up to 15 hits**, on the first tap. It can't be lost with normal play and takes about half a minute | |
+| **0:45** | Sent to Summon | Summoning and unit cards | The four starters (one Legendary, three Epics) and 1,000 Gems, enough for ten pulls |
 | **1:30** | Stage 1-1, first level-up, Stage 1-2 | Fight, earn, upgrade | Gold and Training XP |
 | **4:00** | Stage 1-3 (tap an enemy to focus it), 1-4 (Auto off) | Playing by hand | |
 | **6:00** | Team screen, then the first mid-boss, 1-5 | A new order makes a longer chain | 100 Gems, 10 Awakening Shards |

@@ -21,25 +21,24 @@ local Menu = {}
 local ITEMS = {
 	{ id = "CheckIn", text = "Check-in", icon = "CALENDAR" },
 	{ id = "Season", text = "Season", icon = "SEASON" },
-	{ id = "Pets", text = "Pets", icon = "PETS" },
 	{ id = "Auction", text = "Auction", icon = "AUCTION" },
-	{ id = "Leaders", text = "Best", icon = "TROPHY" },
-	{ id = "Settings", text = "Settings", icon = "SETTINGS" },
+	{ id = "Leaders", text = "Top Players", icon = "TROPHY" },
+	{ id = "Codes", text = "Codes", icon = "CODES" },
 }
 
 -- What can change the tiles, or their red dots.
-Menu.WATCH =
-	{ "auction", "checkIn", "commerce", "counters", "ftue", "hub", "pets", "season", "session", "story", "wallet" }
+Menu.WATCH = { "auction", "checkIn", "commerce", "counters", "ftue", "hub", "season", "session", "story", "wallet" }
 
 local COLUMNS = 3
 local TILE = Vector2.new(132, 92)
 local GAP = 10
 local SAY = 48
 
--- Is something in here waiting to be collected?
+-- Is something in here waiting to be collected? A check-in gift has its own button on
+-- the hub for as long as it waits.
 function Menu.ready(): boolean
 	for _, item in ITEMS do
-		if Screens.canOpen(item.id) and Ready.check(item.id) then
+		if item.id ~= "CheckIn" and Screens.canOpen(item.id) and Ready.check(item.id) then
 			return true
 		end
 	end
@@ -107,7 +106,15 @@ function Menu.open(say: ((string) -> ())?)
 				TextXAlignment = Enum.TextXAlignment.Center,
 				fit = true,
 			})
-			if not unlocked then
+			if Screens.resting(item.id) then
+				Kit.pill(button.root, {
+					Name = "Soon",
+					tone = "quiet",
+					text = "SOON",
+					Position = UDim2.fromOffset(-4, -6),
+					ZIndex = 9,
+				})
+			elseif not unlocked then
 				Kit.icon(button.face, "LOCK", {
 					Position = UDim2.new(1, -30, 0, 4),
 					Size = UDim2.fromOffset(24, 24),

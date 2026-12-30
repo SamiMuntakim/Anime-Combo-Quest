@@ -59,7 +59,7 @@ function Pieces.pays(face: Instance, resources: { [string]: number }, width: num
 	local row = Kit.stack(face, {
 		Name = "Pays",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -6),
+		Position = UDim2.new(0.5, 0, 1, -3),
 		Size = UDim2.fromOffset(width, 22),
 		across = true,
 		alignX = "Center",

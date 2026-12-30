@@ -88,7 +88,7 @@ local function tile(parent: Frame, id: string, i: number, selected: boolean, fre
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 4, 1, -2),
 		Size = UDim2.new(1, -8, 0, 22),
-		TextSize = 15,
+		TextSize = Theme.NOTE,
 		TextColor3 = if selected then Paper.PAGE else Paper.INK,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextYAlignment = Enum.TextYAlignment.Center,
@@ -158,7 +158,7 @@ local function faces(page: Frame, params: { [string]: any }, fresh: { [string]: 
 		Name = "Count",
 		Position = UDim2.fromOffset(50, 22),
 		Size = UDim2.new(1, -100, 0, 18),
-		TextSize = 14,
+		TextSize = Theme.NOTE,
 		TextColor3 = Paper.SOFT,
 		TextXAlignment = Enum.TextXAlignment.Center,
 	})
@@ -196,7 +196,7 @@ local function elements(parent: Frame, element: string, x: number, y: number)
 			Name = part[1],
 			Position = UDim2.fromOffset(at, y),
 			Size = UDim2.fromOffset(wide, 24),
-			TextSize = 14,
+			TextSize = Theme.NOTE,
 			TextColor3 = Paper.SOFT,
 			TextYAlignment = Enum.TextYAlignment.Center,
 		})
@@ -308,7 +308,7 @@ local function filled(page: Frame, size: Vector2, id: string)
 		Name = "Title",
 		Position = UDim2.fromOffset(left, 34),
 		Size = UDim2.new(1, -left, 0, 20),
-		TextSize = 14,
+		TextSize = Theme.NOTE,
 		TextColor3 = Paper.SOFT,
 		fit = true,
 	})

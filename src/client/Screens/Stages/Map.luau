@@ -116,7 +116,7 @@ local function drawStage(parent: Frame, stage: StageData.StageDef, chosen: boole
 		Name = "Tag",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 1, if open then 8 else 2),
-		Size = UDim2.fromOffset(112, 20),
+		Size = UDim2.fromOffset(if #stage.name > 16 then 126 else 112, 20), -- more would touch the next one
 		BackgroundColor3 = Theme.INK,
 		BackgroundTransparency = 0.15,
 		ZIndex = 3,
@@ -124,7 +124,7 @@ local function drawStage(parent: Frame, stage: StageData.StageDef, chosen: boole
 	Kit.body(tag, stage.name, {
 		Name = "StageName",
 		Size = UDim2.fromScale(1, 1),
-		TextSize = 14,
+		TextSize = Theme.NOTE,
 		TextColor3 = if open then Theme.TEXT else Theme.MUTED,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextYAlignment = Enum.TextYAlignment.Center,

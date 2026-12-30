@@ -105,11 +105,11 @@ return {
 		{
 			id = "errand_crease_2",
 			after = "s1-06",
-			text = "Win 2 battles where Venom Shade chases after Gale Ronin",
-			goal = { win = { link = { "gale_ronin", "venom_shade" } }, target = 2 },
+			text = "Win 2 battles where Orange Fox Ninja chases after Tidebreaker",
+			goal = { win = { link = { "tidebreaker", "orange_fox_ninja" } }, target = 2 },
 			ask = {
-				"Here's a secret. Gale Ronin's Crosswind knocks people BACK. Venom Shade loves that!",
-				"Put the two of them in one team and use Crosswind. Then watch who comes flying after it!",
+				"Here's a secret. Tidebreaker's Attack knocks people BACK. Orange Fox Ninja loves that!",
+				"Put the two of them in one team and throw a punch. Then watch who comes flying after it!",
 			},
 			thanks = {
 				"Whoosh, and then whoosh again! Nobody even had to tell them.",

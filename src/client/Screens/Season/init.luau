@@ -285,7 +285,7 @@ local function drawTrack(parent: Frame, view: Season.View, picked: string?, onPi
 			Name = "Row" .. row,
 			Position = UDim2.fromOffset(4, look.y + 52),
 			Size = UDim2.fromOffset(60, 20),
-			TextSize = 15,
+			TextSize = Theme.NOTE,
 			TextColor3 = look.color,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextWrapped = false,

@@ -143,7 +143,7 @@ function Walker.setNamed(self: Walker, on: boolean, force: boolean?)
 		word(tag, title.name, {
 			Name = "Title",
 			Size = UDim2.new(1, 0, 0, 18),
-			TextSize = 14,
+			TextSize = Theme.NOTE,
 			TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.6),
 		})
 	end

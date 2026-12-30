@@ -177,7 +177,8 @@ Chosen by Sami. If another doc disagrees with this section, this section wins.
   - **1 Mythic:** Limitless Frost.
   - **3 Legendary:** Yellow Flash, Shrine Tyrant, Lightning Avenger.
   - **4 Epic:** Orange Fox Ninja, Crimson Crow, Tidebreaker, Cherry Blossom Medic.
-  - **4 Rare (free starter team):** Iron Monk, Gale Ronin, Venom Shade, Lotus Sage.
+  - **4 Rare:** Iron Monk, Gale Ronin, Venom Shade, Lotus Sage.
+  - **Free starter team (changed 2026-12-30):** Orange Fox Ninja, Crimson Crow, Tidebreaker, Lightning Avenger. Before, it was the four Rares.
   - Still to draw: the 4 Rares and the Medic. They wear recoloured enemy art until then.
   - **To confirm (Bishesh and Sami):** the build has a 13th unit, the Legendary Jade Empress, added on `main` after this was locked.
 - [x] **D-04 Red Lines — LOCKED 2026-12-22: same limits as Anime Pixel Legends.**

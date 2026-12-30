@@ -75,7 +75,7 @@ function Order.draw(parent: Frame, trial: Data.Trial, onChange: (() -> ())?)
 				Name = "HeroName",
 				Position = UDim2.fromOffset(31, 2),
 				Size = UDim2.new(1, -36, 1, -4),
-				TextSize = 15,
+				TextSize = Theme.NOTE,
 				TextYAlignment = Enum.TextYAlignment.Center,
 				fit = true,
 			})

@@ -16,7 +16,7 @@ local Router = {}
 
 Router.changed = Signal.new() -- fires (id, params) after a screen is up
 
-type Entry = { id: string, params: { [string]: any }, otherTab: { [string]: any }? }
+type Entry = { id: string, params: { [string]: any }, tabs: { [string]: { [string]: any } }? } -- `tabs`: params of the other hero tabs
 type Live = { entry: Entry, built: Screens.Built, scope: Scope.Scope, frame: Frame }
 
 local CANVAS = Kit.Theme.CANVAS
@@ -25,10 +25,11 @@ local HEADER = 64
 local layer: Frame? = nil
 local history: { Entry } = {}
 local live: Live? = nil
+local HERO_TABS: { [string]: boolean } = { Team = true, Units = true, Pets = true } -- one screen to the player
 local lastHeroTab = "Team"
 
 function Router.heroTab(): string
-	return lastHeroTab
+	return if Screens.canOpen(lastHeroTab) then lastHeroTab else "Team"
 end
 
 function Router.setLayer(frame: Frame)
@@ -94,16 +95,18 @@ local function show(entry: Entry, forward: boolean, switchingTab: boolean?)
 	local top = 0
 	if screen.header ~= false then
 		top = HEADER
-		if entry.id == "Team" or entry.id == "Units" then
+		if HERO_TABS[entry.id] then
 			lastHeroTab = entry.id
-			-- Keep the two existing routes for deep links and guide events. A tab
+			-- Keep the existing routes for deep links and guide events. A tab
 			-- switch shares one history entry, with independent filters and selection.
 			Header.new(frame, screen, scope, Router.back, entry.id, function(id)
 				if not Screens.canOpen(id) then
 					return
 				end
-				entry.params, entry.otherTab = entry.otherTab or {}, entry.params
-				entry.id = id
+				local kept = entry.tabs or {}
+				kept[entry.id] = entry.params
+				entry.tabs = kept
+				entry.id, entry.params = id, kept[id] or {}
 				show(entry, true, true)
 			end)
 		else

@@ -23,11 +23,16 @@ local Lettering = { FONT = FONT }
 
 local widths: { [string]: number } = {}
 
--- For TextSize 1.
+local function lineOf(text: string): number
+	return TextService:GetTextSize(text, MEASURED, FONT, Vector2.new(1000, 1000)).X / MEASURED
+end
+
+-- For TextSize 1. A space has a width only between two letters: at the end of a line it
+-- can count as nothing.
 local function widthOf(letter: string): number
 	local width = widths[letter]
 	if not width then
-		width = TextService:GetTextSize(letter, MEASURED, FONT, Vector2.new(1000, 1000)).X / MEASURED
+		width = if letter == " " then lineOf("n n") - lineOf("nn") else lineOf(letter)
 		widths[letter] = width
 	end
 	return width

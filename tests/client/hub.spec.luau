@@ -185,10 +185,10 @@ return function(t)
 			new:click("Corner.Menu")
 			t.expect(all:has("Main.Play")).toBe(true)
 			all:click("Corner.Menu")
-			t.expect(new:has("Menu.Pets")).toBe(true)
-			t.expect(all:has("Menu.Pets")).toBe(true)
+			t.expect(all:has("Menu.Pets")).toBe(false) -- behind HEROES
+			t.expect(new:has("Corner.Settings")).toBe(true)
 			local canOpen = all:module("Screens").canOpen
-			for _, id in { "CheckIn", "Auction", "Season", "Leaders", "Settings" } do
+			for _, id in { "CheckIn", "Auction", "Season", "Leaders", "Codes" } do
 				t.expect(all:has("Menu." .. id)).toBe(canOpen(id))
 			end
 			for _, id in { "Event", "Raid", "Trials", "HeroStories", "Arena" } do -- behind PLAY
@@ -205,11 +205,82 @@ return function(t)
 			t.expect(page:has("StationLeaders")).toBe(false)
 			t.expect(page:has("Podium_waves")).toBe(false)
 			t.expect(page:has("Main.Play")).toBe(true)
+			t.expect(page:has("Corner.Settings")).toBe(true)
 			page:click("Corner.Menu")
-			t.expect(page:has("Menu.Settings")).toBe(true)
+			t.expect(page:has("Menu.Codes")).toBe(true)
 			t.expect(page:has("Menu.Leaders")).toBe(false)
 			t.expect(page:has("Emotes.LOVE")).toBe(false)
 			t.expect(clean(page)).toBe("")
+		end)
+
+		t.it("opens Settings with one tap and the codes from the Menu", function()
+			local page = Page.new()
+			page:click("Corner.Settings")
+			page:step(0.6)
+			t.expect(screen(page)).toBe("Settings")
+			page:click("Left.Back")
+			page:step(0.6)
+			page:click("Corner.Menu")
+			page:click("Menu.Codes")
+			page:step(0.6)
+			t.expect(screen(page)).toBe("Codes")
+			t.expect(clean(page)).toBe("")
+		end)
+
+		t.it("has a Check-in button only while its gift waits", function()
+			local page = Page.new({ state = "at-2-5" })
+			t.expect(page:module("App/Ready").check("CheckIn")).toBe(true)
+			page:click("Small.CheckIn")
+			page:step(0.6)
+			t.expect(screen(page)).toBe("CheckIn")
+			page:click("ClaimGift")
+			page:step(1)
+			page:run(page:module("App/Router").home)
+			page:step(0.6)
+			t.expect(page:has("Small.CheckIn")).toBe(false)
+			t.expect(page:has("Small.Inbox")).toBe(true)
+			t.expect(clean(page)).toBe("")
+		end)
+
+		t.it("says why the big buttons are locked before the first win", function()
+			local page = Page.new({ state = "first" })
+			page:run(page:module("App/Router").home)
+			page:step(0.6)
+			for _, id in { "Heroes", "Summon", "Shop" } do
+				page:click("Main." .. id)
+				page:step(0.3)
+				t.expect(screen(page)).toBe("Home")
+				t.expect(page:has("Win your first battle to open it.")).toBe(true)
+			end
+		end)
+
+		t.it("never draws two townsfolk's names on top of each other", function()
+			for _, device in { "desktop", "phone" } do
+				local page = Page.new({ state = "at-10-10", device = device })
+				local Plaza = page:module("App/Plaza")
+				for _, x in { 1500, 1700, 2333, 2600, 3500, 3900 } do
+					page:run(function()
+						Plaza.go(x, 20)
+					end)
+					page:step(8)
+					local seen = {}
+					for _, home in PlazaData.HOMES do
+						local over = page.world.gui:FindFirstChild("Over_" .. home.person, true)
+						if over and over.Visible then
+							-- Nor half behind the buttons on the left.
+							local quests = page:find("Small.Quests")
+							local clear = over.AbsolutePosition.X - quests.AbsolutePosition.X
+							t.expect(clear >= quests.AbsoluteSize.X * 1.4).toBe(true)
+							for _, other in seen do
+								local dx = math.abs(over.Position.X.Offset - other.Position.X.Offset)
+								local dy = math.abs(over.Position.Y.Offset - other.Position.Y.Offset)
+								t.expect(dx >= 70 or dy >= 20).toBe(true)
+							end
+							table.insert(seen, over)
+						end
+					end
+				end
+			end
 		end)
 
 		t.it("throws fireworks when someone in the server pulls a Mythic", function()

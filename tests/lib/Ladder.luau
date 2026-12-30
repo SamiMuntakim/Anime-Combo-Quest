@@ -16,6 +16,10 @@ local Ladder = {}
 
 Ladder.TOP = 90
 
+-- The team all stages are tuned against: a tank, a healer, and chains of 9 hits. The
+-- starters were this team until they became Profile.STARTERS of today.
+Ladder.CREW = { "iron_monk", "gale_ronin", "venom_shade", "lotus_sage" }
+
 -- From a step on: gear quality, its level, awakening.
 local STAGES = {
 	{ step = 9, quality = "common", plus = 0, awakening = 0 },

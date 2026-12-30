@@ -56,6 +56,19 @@ return function(t)
 			t.expect(page:has("NextLook")).toBe(true)
 		end)
 
+		t.it("opens on the tab with something to claim", function()
+			local page = Page.new({
+				state = "rich",
+				edit = function(state)
+					state.profile.counters.day.values, state.profile.counters.week.values = {}, {}
+				end,
+			})
+			page:open("Quests")
+			local _, params = page:module("App/Router").current()
+			t.expect(params.tab).toBe("achievements")
+			t.expect(page:has("NextLook")).toBe(true)
+		end)
+
 		t.it("sends the player to where a quest is done", function()
 			local page = Page.new({
 				stubs = true,
@@ -63,11 +76,11 @@ return function(t)
 					state.profile.counters.day.values = {}
 				end,
 			})
-			page:open("Quests")
+			page:open("Quests", { tab = "daily" })
 			t.expect(page:has("Screens.Stages")).toBe(false)
 			page:click("d_win_3.Go")
 			t.expect(page:has("Screens.Stages")).toBe(true)
-			page:open("Quests")
+			page:open("Quests", { tab = "daily" })
 			local wave: any = nil
 			page:module("App/Router").changed:connect(function(_, params)
 				wave = params.stageId

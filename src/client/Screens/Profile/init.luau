@@ -244,7 +244,7 @@ return {
 			Position = UDim2.fromOffset(RIGHT.x, TOP),
 			Size = UDim2.fromOffset(RIGHT.w, 476 - TOP),
 		})
-		local tab: string = params.tab or "looks"
+		local tab: string = params.tab or (if params.picked or params.kind then "looks" else "stats")
 		local kind: string = params.kind or KINDS[1].id
 		local picked: string? = params.picked or Store.profile.equipped[kind]
 		local grid: any = nil
@@ -361,8 +361,8 @@ return {
 			tabWidth = 158,
 			selected = tab,
 			tabs = {
-				{ id = "looks", text = "LOOKS", icon = "CROWN" },
 				{ id = "stats", text = "STATS", icon = "STAR" },
+				{ id = "looks", text = "LOOKS", icon = "CROWN" },
 				{ id = "owned", text = "OWNED", icon = "CHEST" },
 			},
 			onSelect = function(id: string)

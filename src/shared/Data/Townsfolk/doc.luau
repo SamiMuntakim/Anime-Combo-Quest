@@ -107,14 +107,14 @@ return {
 		{
 			id = "errand_doc_2",
 			after = "s2-03",
-			text = "Win 3 battles with Lotus Sage in your team",
-			goal = { win = { unit = "lotus_sage" }, target = 3 },
+			text = "Win 3 battles with Tidebreaker in your team",
+			goal = { win = { unit = "tidebreaker" }, target = 3 },
 			ask = {
-				"I hear that your Lotus Sage heals people with flowers. FLOWERS! No water at all!",
-				"Take the sage along three times. I'll stand at the back with a notebook.",
+				"I hear that your Tidebreaker never wears a bandage. NEVER! Just lunch, and off again!",
+				"Three fights, please. I'll stand at the back with a notebook.",
 			},
 			thanks = {
-				"I tried it myself. I put a lotus on Pip's head. Pip felt much better.",
+				"I tried it myself. I gave Pip a very big lunch. Pip felt much better.",
 				"I don't know why it works. I don't think Pip was ill.",
 			},
 			reward = { GOLD = 500, UNIT_XP = 100 },

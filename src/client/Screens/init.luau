@@ -141,10 +141,21 @@ function Screens.visible(id: string): boolean
 	return not gate or not gate.open or gate.open()
 end
 
+-- The player has got this far, but nothing runs there now: between two seasons or events.
+function Screens.resting(id: string): boolean
+	local gate = GATES[id]
+	return (id == "Event" or id == "Season")
+		and Ftue.unlocked(Store.profile, gate.feature :: string)
+		and not (gate.open :: () -> boolean)()
+end
+
 function Screens.lockHint(id: string): string
 	local gate = GATES[id]
 	if gate and gate.feature and not Ftue.unlocked(Store.profile, gate.feature) then
 		local stageId = Ftue.opensAt(gate.feature)
+		if stageId == "prologue" then
+			return "Win your first battle to open it."
+		end
 		local stage = stageId and StageData.get(stageId)
 		if stage then
 			return `Win Stage {stage.chapter}-{stage.index} to open it.`

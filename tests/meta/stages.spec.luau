@@ -2,6 +2,7 @@
 -- Stages, waves, settlement, XP boosts and the battle replay.
 
 local Autoplay = require("../lib/Autoplay")
+local BattleSim = require("../../src/shared/BattleSim")
 local Boosts = require("../../src/shared/Meta/Boosts")
 local Counters = require("../../src/shared/Meta/Counters")
 local Drops = require("../../src/shared/Data/Drops")
@@ -561,29 +562,29 @@ return function(t)
 		t.expect((Stages.find(p, closed, "event-1"))).toBe(nil)
 	end)
 
-	-- Everything here is the starter team on Auto. What a step is: tests/lib/Ladder.
+	-- Everything here is on Auto, by Ladder.CREW unless it says otherwise. What a step is: tests/lib/Ladder.
 	t.describe("Balance", function()
-		local function winRate(stageId: string, step: number, battles: number): number
-			return Ladder.play(Ladder.team(Profile.STARTERS, step), StageData.get(stageId), battles).win
+		local function winRate(stageId: string, step: number, battles: number, units: { string }?): number
+			return Ladder.play(Ladder.team(units or Ladder.CREW, step), StageData.get(stageId), battles).win
 		end
 
 		-- Steps a new player has on arrival (tools/economy_sim prints them).
 		t.it("a new player wins stages 1-4 almost always and stage 5 usually", function()
 			for i, step in { 1, 3, 4, 5 } do
-				local rate = winRate(STORY[i], step, 30)
+				local rate = winRate(STORY[i], step, 30, Profile.STARTERS)
 				if rate < 0.9 then
 					error(`{STORY[i]} at step {step}: won {rate}`)
 				end
 			end
-			t.expect(winRate(STORY[5], 7, 40) >= 0.75).toBe(true)
+			t.expect(winRate(STORY[5], 7, 40, Profile.STARTERS) >= 0.75).toBe(true)
 		end)
 
-		t.it("the first boss needs upgrades, not just levels", function()
+		t.it("the first boss needs upgrades from a team with short chains, not just levels", function()
 			t.expect(winRate(STORY[10], 10, 40) < 0.5).toBe(true)
 			t.expect(winRate(STORY[10], 13, 40) >= 0.75).toBe(true)
 		end)
 
-		-- With a tank and a healer the starters are the hardest to beat, so other teams lose
+		-- With a tank and a healer the crew is the hardest to beat, so other teams lose
 		-- much earlier. Bosses are measured at 75% of their power, other stages at 70%:
 		-- closer to it and nobody could win without losing somebody, the second star.
 		local TOO_WEAK: { [string]: number } = {
@@ -597,7 +598,7 @@ return function(t)
 					for i, stageId in chapter.stages do
 						local power = (StageData.get(stageId) :: any).power
 						local function rate(share: number): number
-							local team = Ladder.exact(Profile.STARTERS, power * share)
+							local team = Ladder.exact(Ladder.CREW, power * share)
 							return Ladder.play(team, StageData.get(stageId), 20).win
 						end
 						assert(rate(1) >= 0.7, `{stageId} at {power} power: won {rate(1)}`)
@@ -612,7 +613,7 @@ return function(t)
 
 		-- A quick look at what `lune run tools/team_check` measures properly: teams with
 		-- summoned units, without a tank or a healer, at exactly the power asked.
-		t.it("every story stage is fair to other teams too, not only to the starters", function()
+		t.it("every story stage is fair to other teams too, not only to the crew", function()
 			local BATTLES = 10
 			for _, chapters in { StageData.chapters, StageData.hard } do
 				for _, chapter in chapters do
@@ -636,7 +637,7 @@ return function(t)
 		t.it("waves stay fair up to 60 without a single duplicate", function()
 			local total = 0
 			for n = 1, 60 do
-				local step = Ladder.stepFor(Profile.STARTERS, StageData.wave(n).power)
+				local step = Ladder.stepFor(Ladder.CREW, StageData.wave(n).power)
 				local rate = winRate(`wave-{n}`, step, 10)
 				assert(rate > 0, `wave {n} was never won`)
 				total += rate
@@ -649,7 +650,7 @@ return function(t)
 		t.it("waves 61 to 200 stay fair for the teams of the later chapters", function()
 			local total, count = 0, 0
 			for n = 61, 200, 3 do
-				local step = Ladder.stepFor(Profile.STARTERS, StageData.wave(n).power)
+				local step = Ladder.stepFor(Ladder.CREW, StageData.wave(n).power)
 				t.expect(step < Ladder.TOP).toBe(true)
 				total += winRate(`wave-{n}`, step, 6)
 				count += 1
@@ -671,7 +672,7 @@ return function(t)
 				-- A step past 40 is ten more than the level (tests/lib/Ladder).
 				local step = Upgrades.levelCap(p) + 10
 				t.expect(Ladder.options(step).level).toBe(Upgrades.levelCap(p))
-				assert(Ladder.power(Profile.STARTERS, step) >= last, `chapter {id} asks more than its level cap gives`)
+				assert(Ladder.power(Ladder.CREW, step) >= last, `chapter {id} asks more than its level cap gives`)
 				clearChapter(p, id)
 			end
 		end)
@@ -686,8 +687,19 @@ return function(t)
 				local ticket = begin(p, ctx, "prologue", seed).data
 				local result: any = Replay.run(ticket, Autoplay(ticket))
 				best += result.maxCombo / 20
+				-- The first turn is Tidebreaker's, and all four are in it.
+				local state = BattleSim.new(ticket.teamA, ticket.teamB, ticket.seed, ticket.options)
+				local _, awaiting = BattleSim.step(state)
+				t.expect((awaiting :: any).unitId).toBe("A3")
+				local events = BattleSim.step(state, BattleSim.suggest(state, "A3"))
+				local finish: any = nil
+				for _, e in events do
+					finish = if e.type == "TEAM_FINISH" then e else finish
+				end
+				assert(finish, `seed {seed}: no full combo on the first turn`)
+				t.expect(finish.heroes).toBe(4)
 			end
-			t.expect(best >= 8).toBe(true)
+			t.expect(best >= 12).toBe(true)
 		end)
 
 		t.it("a good order beats 10% more stats in a bad one", function()

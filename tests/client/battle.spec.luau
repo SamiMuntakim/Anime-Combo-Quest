@@ -6,6 +6,7 @@ local BattleHost = require("../lib/BattleHost")
 local BattleSim = require("../../src/shared/BattleSim")
 local EventData = require("../../src/shared/Data/Events")
 local Fixtures = require("../lib/MetaFixtures")
+local Ladder = require("../lib/Ladder")
 local Meta = require("../../src/shared/Meta")
 local Page = require("../../tools/ui/preview/Page")
 local Replay = require("../../src/shared/Meta/Replay")
@@ -224,6 +225,13 @@ return function(t)
 					state.profile.settings.storyScenes = false
 					for i = 1, 9 do
 						state.profile.story.stars[STORY[i]] = 1
+					end
+					-- The starters can win here at level 1; four Rares can't.
+					local p = state.profile
+					local plain = p.roster[next(p.roster) :: string]
+					for slot, id in Ladder.CREW do
+						p.roster[id] = table.clone(plain)
+						p.teams.presets[1].slots[slot] = id
 					end
 				end,
 			}, "s1-10")
@@ -683,7 +691,10 @@ return function(t)
 			local page, host = BattleHost.page({ state = "new", edit = firstTime })
 			page:step(1)
 			t.expect(host.tickets[1].stageId).toBe("prologue")
-			finish(page)
+			page:step(4)
+			t.expect(page.server.state.profile.settings.autoBattle).toBe(true)
+			t.expect(page:has("Middle.Auto") and not page:has("AUTO ON")).toBe(true) -- by hand, until Auto is tapped
+			finish(page, true)
 			t.expect(page:has("YOUR TEAM!")).toBe(true)
 			t.expect(page:has("Starter4")).toBe(true)
 			t.expect(table.concat(page:problems(), "\n")).toBe("")
@@ -701,30 +712,23 @@ return function(t)
 			local function problems(): string
 				return table.concat(page:problems(), "\n")
 			end
-			page:click("Corner.Settings")
+			t.expect(page:has("Corner.Settings")).toBe(false) -- one way there, in the pause menu
+			page:click("Pause")
+			page:click("Body.Settings")
 			page:step(0.5)
 			t.expect(page:has("reducedMotion.Switch")).toBe(true)
-			t.expect(page:has("Codes")).toBe(false)
+			t.expect(page:has("HowFights")).toBe(false)
 			t.expect(problems()).toBe("")
 			page:click("reducedMotion.Switch")
 			t.expect(page.server.state.profile.settings.reducedMotion).toBe(true)
 			page:click("Close")
 			page:step(0.5)
 			t.expect(page:has("reducedMotion.Switch")).toBe(false)
-			t.expect(page:has("PAUSED")).toBe(false)
-
-			-- Also in the pause menu, which it goes back to.
-			page:click("Pause")
-			page:click("Body.Settings")
-			page:step(0.5)
-			t.expect(page:has("reducedMotion.Switch")).toBe(true)
-			page:click("Close")
-			page:step(0.5)
 			t.expect(page:has("PAUSED")).toBe(true)
 			t.expect(problems()).toBe("")
 			page:click("Resume")
 			t.expect(#host.tickets).toBe(1)
-			finish(page)
+			finish(page, true)
 			t.expect(page:has("YOUR TEAM!")).toBe(true)
 		end)
 

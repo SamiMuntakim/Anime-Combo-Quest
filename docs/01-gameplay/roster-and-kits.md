@@ -34,7 +34,7 @@
 
 | Rarity | Count | Units | Notes |
 |---|---:|---|---|
-| `RARE` | 5 | Iron Monk (Tank, Water), Gale Ronin (DPS, Wind), Venom Shade (Support, Dark), Lotus Sage (Healer, Fire), Cherry Blossom Medic (Healer, Light) | The first four are the free starter team. The Medic is Rare until it has its own art, with the stats of the Epic it is planned as |
+| `RARE` | 5 | Iron Monk (Tank, Water), Gale Ronin (DPS, Wind), Venom Shade (Support, Dark), Lotus Sage (Healer, Fire), Cherry Blossom Medic (Healer, Light) | The first four were the free starter team until 2026-12-30. The Medic is Rare until it has its own art, with the stats of the Epic it is planned as |
 | `EPIC` | 3 | Orange Fox Ninja (DPS, Wind), Crimson Crow (Support, Dark), Tidebreaker (DPS, Water) | |
 | `LEGENDARY` | 3 | Yellow Flash (DPS, Light), Shrine Tyrant (DPS, Fire), Lightning Avenger (DPS, Dark) | |
 | `MYTHIC` | 1 | Limitless Frost (DPS, Light) | |
@@ -68,7 +68,7 @@ Element balance check (`FIRE`, `WIND`, `WATER`, `LIGHT`, `DARK`):
 | **Knockdown** | Light Hawk, Yellow Flash, Lightning Avenger, Limitless Frost, Shrine Tyrant, Cherry Blossom Medic, Black Wolf, Midnight Regent | Iron Monk, Lightning Avenger and Shrine Tyrant → Knockback · Blazing Fist → Low Float · Lotus Sage → ends it with a heal |
 | **Knockback** | Gale Ronin, Lightning Avenger, Orange Fox Ninja, Tidebreaker | Venom Shade, Orange Fox Ninja, Jade Empress and Tide Surgeon → Low Float · Light Hawk → Knockdown |
 
-**The free starter chain is 9 hits:** Gale Ronin's Crosswind (4, Knockback) → Venom Shade (2, Low Float) → Gale Ronin (3, High Float). Nobody on the starter team can knock down, so Iron Monk and Lotus Sage only join in once a summoned unit does. That is on purpose: the first new unit makes the chain visibly longer.
+**The free starter team** is Orange Fox Ninja, Crimson Crow, Tidebreaker and Lightning Avenger (`Profile.STARTERS`). Each of Tidebreaker's moves starts a chain with all four and the Team Combo, in any order of slots: 12 hits with his Attack or Ult, 15 with his Skill (4, Low Float) → Crimson Crow (1, Knockdown) → Lightning Avenger (4, Knockback) → Orange Fox Ninja (5, Low Float) → Team Combo (1). They have no tank and no healer; that is what summons add.
 
 ### 3.3 Unit Kits — built
 For each launch unit, complete one canonical card referencing `CONTRACTS.md` fields:
@@ -172,7 +172,7 @@ Twelve units that are complete in the game: kit, passive, awakening, balance, st
 
 Measured with `lune run tools/sim_matrix [battles] [level] [all]`: random teams on Auto at level 1. `all` adds the upcoming units. Targets for how often a unit's team wins: Rare 40–50%, Epic 45–55%, Legendary 50–60%, Mythic 56–65%, and no two neighbours above about 78%. All units are inside, in both pools. The strongest pair of the future is Limitless Frost before Spiky Gold Warrior, at 78%: check it again before releasing the Warrior.
 
-The starters also carry the story, so a buff for Gale Ronin or Iron Monk makes every chapter easier: run `lune run tests/run meta/stages` after touching them. Iron Monk is tuned with his chase, which the starter team can't set off.
+The stages are tuned against the old starters, the four Rares (`Ladder.CREW` in the tests), so a buff for Gale Ronin or Iron Monk makes every chapter look easier: run `lune run tests/run meta/stages` after touching them. Iron Monk is tuned with his chase, which that team can't set off.
 
 ---
 
@@ -197,5 +197,5 @@ The starters also carry the story, so a buff for Gale Ronin or Iron Monk makes e
 
 - [ ] Every launch unit has a complete 5-part kit card + Awakening upgrade + IP-clean name/skill names.
 - [x] Element, Role, Rarity, and Chase-Link matrices show zero gaps or dead-end states.
-- [x] The starter team lands its 9-hit chain in the first fight every time (measured).
+- [x] The starter team lands a full combo on the first turn of the first fight every time (tested).
 - [ ] Every unit's moves map 1-to-1 to reusable animation/VFX templates in `02-visuals-and-audio/`.

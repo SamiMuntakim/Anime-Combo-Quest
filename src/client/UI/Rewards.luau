@@ -100,7 +100,7 @@ function Rewards.show(entries: { Tiles.RewardEntry }, options: Options?)
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.new(0.5, 0, 0, 94),
 			Size = UDim2.fromOffset(pitchX - 4, 24),
-			TextSize = 15,
+			TextSize = Theme.NOTE,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextColor3 = if entry.new then Theme.GOLD else Theme.TEXT,
 			fit = true,

@@ -72,7 +72,7 @@ return function(t)
 
 		t.it("a public server shows nothing that is switched off, whatever is tapped", function()
 			local bot = resume("live-5-5", false)
-			for _, start in { "", "Main.Play", "Main.Heroes", "Menu.Settings", "Small.Inbox" } do
+			for _, start in { "", "Main.Play", "Main.Heroes", "Corner.Settings", "Small.Inbox" } do
 				bot:crawl(function()
 					bot:hub(start)
 					if start ~= "" then

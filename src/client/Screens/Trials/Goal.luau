@@ -55,7 +55,7 @@ function Goal.panel(parent: Frame, judge: Judge): Panel
 	local icon = Kit.icon(panel, "TRIALS", { Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(32, 32) })
 	Kit.body(panel, judge.trial.goal.text, {
 		Name = "Text",
-		Position = UDim2.fromOffset(44, 2),
+		Position = UDim2.fromOffset(44, 1),
 		Size = UDim2.new(1, -52, 0, 36),
 		TextSize = Theme.NOTE,
 		TextYAlignment = Enum.TextYAlignment.Center,
@@ -64,8 +64,8 @@ function Goal.panel(parent: Frame, judge: Judge): Panel
 	local value, most, text = Goal.read(judge)
 	local bar = Kit.bar(panel, {
 		Name = "Progress",
-		Position = UDim2.fromOffset(8, 38),
-		Size = UDim2.new(1, -16, 0, 18),
+		Position = UDim2.fromOffset(8, 37),
+		Size = UDim2.new(1, -16, 0, 20),
 		value = value,
 		max = most,
 		tone = "gold",

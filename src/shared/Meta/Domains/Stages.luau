@@ -166,6 +166,8 @@ local function find(p: Profile, ctx: Ctx, stageId: string, settling: boolean?): 
 end
 Stages.find = find
 
+local OPENS_SPD = 150 -- above every grade and every mob of the prologue
+
 local function begin(p: Profile, ctx: Ctx, args: any): Result
 	local stage, err = find(p, ctx, args.stageId)
 	if not stage then
@@ -181,6 +183,11 @@ local function begin(p: Profile, ctx: Ctx, args: any): Result
 	local team = if stage.team then Snapshot.team(stage.team) else Snapshot.teamFromProfile(p, Teams.active(p).slots)
 	if #team == 0 then
 		return { ok = false, err = "EMPTY_TEAM" }
+	end
+	for _, unit in team do
+		if stage.team and unit.defId == stage.opens then
+			unit.stats.spd = OPENS_SPD
+		end
 	end
 	if risky then
 		p.waves.tries += 1

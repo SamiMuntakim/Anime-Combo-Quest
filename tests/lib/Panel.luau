@@ -1,6 +1,6 @@
 --!strict
 -- Teams a player might really have, from the live roster: what a stage must
--- be fair to, besides the four starters. Each has a plan, none is a silly one, and
+-- be fair to, besides Ladder.CREW. Each has a plan, none is a silly one, and
 -- some stand in a mediocre order. Slots 1 and 3 are the front row.
 -- The last three are what the players of tools/economy_sim end up with: the best
 -- rarities they pulled, no tank. Such teams get stuck where the others don't.
@@ -10,9 +10,15 @@ export type Team = { name: string, about: string, units: { string }, quick: bool
 
 local Panel: { Team } = {
 	{
-		name = "Starters",
-		about = "the four free Rares",
+		name = "Crew",
+		about = "four Rares with a tank and a healer (Ladder.CREW)",
 		units = { "iron_monk", "gale_ronin", "venom_shade", "lotus_sage" },
+	},
+	{
+		name = "Starters",
+		about = "the four free heroes (Profile.STARTERS): long chains, no tank, no healer",
+		units = { "orange_fox_ninja", "crimson_crow", "tidebreaker", "lightning_avenger" },
+		quick = true,
 	},
 	{
 		name = "Wall",
@@ -49,7 +55,7 @@ local Panel: { Team } = {
 	},
 	{
 		name = "Frost",
-		about = "one Mythic in a starter team",
+		about = "one Mythic in the crew",
 		units = { "iron_monk", "limitless_frost", "gale_ronin", "lotus_sage" },
 	},
 	{

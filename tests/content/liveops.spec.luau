@@ -18,7 +18,6 @@ local HeroStories = require("../../src/shared/Data/HeroStories")
 local HeroTitles = require("../../src/shared/Data/Cosmetics/HeroTitles")
 local Ladder = require("../lib/Ladder")
 local Products = require("../../src/shared/Data/Products")
-local Profile = require("../../src/shared/Meta/Profile")
 local Quests = require("../../src/shared/Data/Quests")
 local Raids = require("../../src/shared/Data/Raids")
 local Seasons = require("../../src/shared/Data/Seasons")
@@ -334,10 +333,10 @@ return function(t)
 				for i, stage in def.stages do
 					assert(stage.power > last, `{def.id} {i}: power doesn't rise`)
 					last = stage.power
-					local step = Ladder.stepFor(Profile.STARTERS, stage.power)
+					local step = Ladder.stepFor(Ladder.CREW, stage.power)
 					assert(step <= Economy.LEVEL_CAP_START, `{def.id} {i}`)
 					local fight = { kind = "EVENT", enemies = stage.enemies }
-					local rate = Ladder.play(Ladder.team(Profile.STARTERS, step), fight, 20).win
+					local rate = Ladder.play(Ladder.team(Ladder.CREW, step), fight, 20).win
 					assert(rate >= 0.7, `{def.id} {i}: won {rate} on Auto at step {step}`)
 				end
 			end

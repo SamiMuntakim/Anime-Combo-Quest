@@ -88,7 +88,7 @@ function KitTab.draw(view: Parts.View)
 			Name = "Does",
 			Position = UDim2.fromOffset(72, 27),
 			Size = UDim2.new(1, if chase then -130 else -82, 0, if chase then 24 else 46),
-			TextSize = 15,
+			TextSize = Theme.NOTE,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			fit = true,
 		})
@@ -100,7 +100,7 @@ function KitTab.draw(view: Parts.View)
 				Name = "When",
 				Position = UDim2.fromOffset(left, 50),
 				Size = UDim2.new(1, -58 - left, 0, 24),
-				TextSize = 14,
+				TextSize = Theme.NOTE,
 				TextColor3 = Theme.MUTED,
 				TextYAlignment = Enum.TextYAlignment.Center,
 				fit = true,

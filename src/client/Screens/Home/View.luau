@@ -33,7 +33,12 @@ local Walker = require("./Walker")
 local PlazaData = require(ReplicatedStorage.Shared.Data.Plaza)
 
 local HALF = 480 -- half the canvas
-local BUTTONS = 146 -- from the edge of the screen: a column of Hud's buttons and half a sign
+local BUTTONS = 146 -- from the left edge of the screen: a column of Hud's buttons and half a sign
+local COVERED = 122 -- a sign nearer to that edge than this is partly behind those buttons
+local EDGE = 60 -- from the right edge: half a name
+-- Crease flies as high as the top rows: from the left edge the goal and half a sign, from
+-- the right Settings, the Menu button and half a sign.
+local GOAL, CORNER = 428, 200
 local SIGHT = 240 -- from the edge of the screen to where nobody is seen
 local FOLLOW = 5 -- how quickly the camera catches up, per second
 local REACH = 90 -- this close to a station counts as being there
@@ -238,9 +243,6 @@ function View.new(parent: Frame, scope: Kit.Scope): View
 			end
 		end
 		if key == built then
-			for _, spot in spots do
-				spot.refresh()
-			end
 			return
 		end
 		built = key
@@ -540,9 +542,10 @@ function View.new(parent: Frame, scope: Kit.Scope): View
 				folk[id] = one
 			end
 			if one and seen then
-				crowded[id] = place.up == 0 and not hasRoom(one.x)
+				local x = one:signX()
+				crowded[id] = place.up == 0 and not hasRoom(x)
 				if place.up == 0 then
-					table.insert(namedAt, one.x)
+					table.insert(namedAt, x)
 				end
 				local far = math.abs(one.x - me.x)
 				if far <= best then
@@ -601,6 +604,35 @@ function View.new(parent: Frame, scope: Kit.Scope): View
 		end
 	end
 
+	-- Signs keep clear of the buttons, but never slide over the sign of the next person:
+	-- then the outer one stays with its owner.
+	local row: { Folk.Folk } = {}
+	local function placeSigns()
+		local left, right = camera - HALF - Screen.side(), camera + HALF + Screen.side()
+		table.clear(row)
+		for _, one in folk do
+			if one.place.up > 0 then
+				one:setView(left + GOAL, right - CORNER)
+			else
+				one:setView(left + BUTTONS, right - EDGE)
+				table.insert(row, one)
+			end
+		end
+		table.sort(row, function(a, b)
+			return if a.x == b.x then a.id < b.id else a.x < b.x
+		end)
+		for i = #row - 1, 1, -1 do
+			row[i]:setView(math.min(row[i].from, row[i + 1]:signX() - NAME_ROOM), row[i].to)
+		end
+		for i = 2, #row do
+			row[i]:setView(row[i].from, math.max(row[i].to, row[i - 1]:signX() + NAME_ROOM))
+		end
+		-- Whoever is that far out is leaving the screen, so nobody misses the sign.
+		for _, one in row do
+			one.over.Visible = one:signX() >= left + COVERED
+		end
+	end
+
 	local function placeCamera()
 		world.Position = UDim2.fromOffset(HALF - camera, 0)
 		for _, it in layers do
@@ -642,9 +674,8 @@ function View.new(parent: Frame, scope: Kit.Scope): View
 		for i, walker in near do
 			walker:update(t, Street.FLOOR, i <= SMOOTH or (frame + i) % 3 == 0)
 		end
-		local clear = HALF + Screen.side() - BUTTONS
+		placeSigns()
 		for id, one in folk do
-			one:setView(camera - clear, camera + clear)
 			one:update(t, me.x, one == beside or Overlay.top() ~= nil, crowded[id], (frame + #id) % 2 == 0)
 		end
 		dummy:update(t)

@@ -183,7 +183,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			stopCountdown = nil
 		end
 		run = nil
-		bar.setRepeat(nil, mode == nil)
+		bar.setRepeat(nil)
 	end
 
 	---------------------------------------------------------------------------
@@ -224,8 +224,8 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		end
 	end
 
-	-- Settings over the waiting battle; `after` runs once it is closed.
-	local function settings(after: () -> ())
+	-- Settings over the waiting battle, from the pause menu and back to it.
+	local function settings()
 		if not open or not live or results then
 			return
 		end
@@ -237,7 +237,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				if open then
 					Rig.applySettings(rig)
 				end
-				task.defer(after)
+				task.defer(pauseMenu)
 			end,
 		}, Vector2.new(920, 480))
 	end
@@ -296,9 +296,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			window.close()
 		end)
 		add("Settings", "SETTINGS", "secondary", function()
-			chosen = function()
-				settings(pauseMenu)
-			end
+			chosen = settings
 			window.close()
 		end)
 		if not wave and (not special or special.restart) then
@@ -452,7 +450,20 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			})
 		end
 		table.insert(out, TEAM)
-		table.insert(out, HOME)
+		if won and stage.kind == "STORY" then
+			-- On this chapter's map, at the next stage if it is on there. Home is one step back.
+			local here = nextStage and nextStage.kind == "STORY" and nextStage.chapter == stage.chapter
+			table.insert(out, {
+				name = "Map",
+				text = "MAP",
+				width = 92,
+				onPress = function()
+					go("Stages", { stageId = if here then nextId else stage.id })
+				end,
+			})
+		else
+			table.insert(out, HOME)
+		end
 		return out
 	end
 
@@ -736,7 +747,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		end
 		bar.root.Visible = true
 		rig.hud.root.Visible = true
-		bar.setRepeat(if run then run.wins else nil, special == nil)
+		bar.setRepeat(if run then run.wins else nil)
 		setGuard(true)
 
 		local title = if stage then Info.title(stage) else (special :: Modes.Mode).title(answer.data)
@@ -777,8 +788,10 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		arrive()
 		rig.controls:setActors(rig.player.actors)
 		rig.controls.state = battle.state -- so a fighter can be looked up before the first turn
-		-- A repeat run plays itself.
-		bar.setAuto(run ~= nil or Store.profile.settings.autoBattle)
+		-- A repeat run plays itself. The very first fight waits for the player, who can still
+		-- turn Auto on; the setting stays as it is for the battles after it.
+		local first = stage ~= nil and stage.kind == "PROLOGUE"
+		bar.setAuto(run ~= nil or (Store.profile.settings.autoBattle and not first))
 		if special and special.follow then
 			following = special.follow(over, answer.data)
 			-- It is about the player's own moves, or there are none to make.
@@ -910,9 +923,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		payOut(battle, stage, startedAt, mine, sent)
 	end
 
-	bar = Bar.new(rig, ctx.scope, pauseMenu, endRun, function()
-		settings(resume)
-	end)
+	bar = Bar.new(rig, ctx.scope, pauseMenu, endRun)
 	return {
 		root = root,
 		onOpen = function()

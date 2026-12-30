@@ -76,6 +76,7 @@ export type StageDef = {
 	field: BattleTypes.FieldDef?, -- the battlefield's own rule (docs/01-gameplay/enemy-toolbox.md)
 	maxRounds: number?,
 	team: { string }?, -- fixed player team at level 1
+	opens: string?, -- who of `team` has the first turn, however slow
 	scenes: Scenes.StageScenes?, -- story scenes; none in Hard Mode
 }
 
@@ -200,14 +201,15 @@ byId.prologue = {
 	text = "Show them what your team can do!",
 	tint = { 255, 200, 150 },
 	enemies = { -- tough enough to still stand when the whole team has chased them
-		{ unitId = "redwake_deckhand", level = 1, hp = 1.6, atk = 0.4 },
-		{ unitId = "redwake_deckhand", level = 1, hp = 1.6, atk = 0.4 },
-		{ unitId = "redwake_deckhand", level = 1, hp = 1.6, atk = 0.4 },
+		{ unitId = "redwake_deckhand", level = 1, hp = 2, atk = 0.4 },
+		{ unitId = "redwake_deckhand", level = 1, hp = 2, atk = 0.4 },
+		{ unitId = "redwake_deckhand", level = 1, hp = 2, atk = 0.4 },
 	},
 	power = 0,
 	reward = {},
 	boss = false,
-	team = { "iron_monk", "gale_ronin", "venom_shade", "lotus_sage" }, -- Profile.STARTERS
+	team = { "orange_fox_ninja", "crimson_crow", "tidebreaker", "lightning_avenger" }, -- Profile.STARTERS
+	opens = "tidebreaker", -- all four chase after each of his moves
 }
 
 byId.dummy = {

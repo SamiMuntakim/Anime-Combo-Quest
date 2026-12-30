@@ -1,5 +1,5 @@
 --!strict
--- PLAY opens here. Story is always first, with difficulty chosen on its map.
+-- PLAY opens here. Story is always first and widest, with difficulty chosen on its map.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -32,10 +32,11 @@ local Trials = require(ReplicatedStorage.Shared.Meta.Domains.Trials)
 local Theme = Kit.Theme
 
 local ORDER = { "EVENTS", "WAVES", "TRIALS", "HERO_STORIES", "ARENA", "RAIDS", "MARGINS" }
-local CARD = Vector2.new(222, 196)
+local WIDE = 924
+local BANNER = 88 -- Story
+local CARD = 146 -- how high the others are
 local STRIP = 48 -- the Codex below the cards
-local GAP = 12
-local COLUMNS = 4
+local GAP = 10
 
 -- After the last win, let players revisit Story instead of sending them to Waves.
 local function story(): Unlocks.Item
@@ -58,10 +59,6 @@ end
 
 -- One line of what is waiting there.
 local STATUS: { [string]: () -> string } = {
-	STORY = function()
-		local nextId = Stages.nextStory(Store.profile)
-		return if nextId then Info.title(StageData.get(nextId) :: StageData.StageDef) else "Story complete • Replay"
-	end,
 	EVENTS = function()
 		local view = Events.view(Store.profile, Store.ctx())
 		return if view then `{Text.countdown(view.endsAt - Store.now())} left` else ""
@@ -94,35 +91,92 @@ local function ready(item: Unlocks.Item): boolean
 	return item.id ~= "WAVES" and Ready.check(item.screen)
 end
 
+-- What most players came for: one tap to where they left off.
+local function banner(parent: Frame): Kit.Button
+	local item = story()
+	local nextId = Stages.nextStory(Store.profile)
+	local button = Kit.hero(parent, {
+		Name = "STORY",
+		Size = UDim2.fromOffset(WIDE, BANNER),
+		kind = "primary",
+		ready = ready(item),
+		onPress = function()
+			Unlocks.open(item)
+		end,
+	})
+	local ink = Theme.inkOn("gold")
+	Kit.icon(button.face, item.icon, {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 62, 0.5, 0),
+		Size = UDim2.fromOffset(56, 56),
+	})
+	Kit.heading(
+		button.face,
+		if nextId then `CONTINUE {Info.title(StageData.get(nextId) :: StageData.StageDef)}` else "STORY COMPLETE",
+		{
+			Name = "ModeName",
+			Position = UDim2.fromOffset(136, 8),
+			Size = UDim2.fromOffset(490, 38),
+			TextSize = Theme.HEADING,
+			TextColor3 = ink,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			fit = true,
+		}
+	)
+	Kit.body(button.face, if nextId then item.text else "Play any stage again", {
+		Name = "Status",
+		Position = UDim2.fromOffset(136, 46),
+		Size = UDim2.fromOffset(490, 24),
+		TextColor3 = ink,
+		fit = true,
+	})
+	Kit.icon(button.face, "PLAY", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -52, 0.5, 0),
+		Size = UDim2.fromOffset(48, 48),
+	})
+	local news = Unlocks.news()
+	if news and news.id == "HARD_MODE" then
+		Kit.pill(button.root, {
+			Name = "New",
+			tone = "pink",
+			text = "NEW",
+			Position = UDim2.fromOffset(34, -4),
+			ZIndex = 6,
+		})
+	end
+	return button
+end
+
 -- `opens` is the stage that opens it; nil for one that is open.
-local function card(parent: Frame, item: Unlocks.Item, opens: StageData.StageDef?): GuiObject
+local function card(parent: Frame, item: Unlocks.Item, width: number, opens: StageData.StageDef?): GuiObject
 	local tone = if opens then "quiet" else item.tone
 	local root = Press.button(item.id)
-	root.Size = UDim2.fromOffset(CARD.X, CARD.Y)
+	root.Size = UDim2.fromOffset(width, CARD)
 	root.Parent = parent
 	local box = Shapes.box(root, { tone = if opens then "panel" else "raised", lip = 3 })
 	local sky = Kit.slant(root, {
 		tone = tone,
-		width = CARD.X - 30,
-		height = 74,
+		width = width - 30,
+		height = 50,
 		lip = 2,
-	}, { Name = "Sky", Position = UDim2.fromOffset(15, 12), ZIndex = 1 })
+	}, { Name = "Sky", Position = UDim2.fromOffset(15, 8), ZIndex = 1 })
 	Kit.icon(sky, if opens then "LOCK" else item.icon, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0.5, -2),
-		Size = UDim2.fromOffset(56, 56),
+		Size = UDim2.fromOffset(40, 40),
 	})
 	Kit.heading(root, string.upper(item.name), {
 		Name = "ModeName",
-		Position = UDim2.fromOffset(10, 90),
+		Position = UDim2.fromOffset(10, 58),
 		Size = UDim2.new(1, -20, 0, 26),
 		fit = true,
 		ZIndex = 2,
 	})
 	Kit.body(root, item.text, {
 		Name = "About",
-		Position = UDim2.fromOffset(12, 117),
-		Size = UDim2.new(1, -24, 0, 40),
+		Position = UDim2.fromOffset(12, 83),
+		Size = UDim2.new(1, -24, 0, 34),
 		TextSize = Theme.NOTE,
 		TextColor3 = Theme.MUTED,
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -132,8 +186,8 @@ local function card(parent: Frame, item: Unlocks.Item, opens: StageData.StageDef
 	})
 	Kit.body(root, if opens then `Opens after {Info.title(opens)}` else STATUS[item.id](), {
 		Name = "Status",
-		Position = UDim2.fromOffset(10, 160),
-		Size = UDim2.new(1, -20, 0, 26),
+		Position = UDim2.fromOffset(10, 117),
+		Size = UDim2.new(1, -20, 0, 22),
 		TextColor3 = if opens then Theme.TEXT else Theme.GOLD,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextYAlignment = Enum.TextYAlignment.Center,
@@ -141,7 +195,7 @@ local function card(parent: Frame, item: Unlocks.Item, opens: StageData.StageDef
 		ZIndex = 2,
 	})
 	local news = Unlocks.news()
-	if news and (news.id == item.id or (item.id == "STORY" and news.id == "HARD_MODE")) then
+	if news and news.id == item.id then
 		Kit.pill(root, {
 			Name = "New",
 			tone = "pink",
@@ -213,7 +267,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 	local root = Kit.group(nil :: any, { Name = "Modes", Size = UDim2.fromScale(1, 1) })
 	local function draw()
 		root:ClearAllChildren()
-		local shown: { { item: Unlocks.Item, opens: StageData.StageDef? } } = { { item = story() } }
+		local shown: { { item: Unlocks.Item, opens: StageData.StageDef? } } = {}
 		-- Keep each mode in the same place when it unlocks. Disabled modes and
 		-- events outside their schedule have no card.
 		for _, id in ORDER do
@@ -229,26 +283,26 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				table.insert(shown, { item = Unlocks.get(id), opens = opens })
 			end
 		end
-		local rows = math.ceil(#shown / COLUMNS)
+		local columns = math.clamp(math.ceil(#shown / 2), 3, 4)
+		local width = (WIDE + GAP) // columns - GAP
+		local rows = math.ceil(#shown / columns)
 		local book = Unlocks.isOpen("CODEX") or Unlocks.opensAt("CODEX") ~= nil
-		local height = rows * (CARD.Y + GAP) - GAP + (if book then GAP + STRIP else 0)
-		local top = math.max(6, (ctx.size.Y - height) / 2 - 6)
+		local height = BANNER + rows * (CARD + GAP) + (if book then GAP + STRIP else 0)
+		local top = math.floor(math.max(6, (ctx.size.Y - height) / 2 - 6))
+		local first = banner(root).root
+		first.Position = UDim2.fromOffset((ctx.size.X - WIDE) // 2, top)
+		Kit.anchor("Home.Stages", first, Vector2.new(400, 12))
+		Kit.focus(first)
+		top += BANNER + GAP
 		for i, it in shown do
-			local row = (i - 1) // COLUMNS
-			local inRow = math.min(COLUMNS, #shown - row * COLUMNS)
-			local left = (ctx.size.X - inRow * (CARD.X + GAP) + GAP) / 2
-			local tile = card(root, it.item, it.opens)
-			tile.Position = UDim2.fromOffset(
-				math.floor(left) + (i - 1) % COLUMNS * (CARD.X + GAP),
-				math.floor(top) + row * (CARD.Y + GAP)
-			)
-			if it.item.id == "STORY" then
-				Kit.anchor("Home.Stages", tile, Vector2.new(400, 12))
-				Kit.focus(tile)
-			end
+			local row = (i - 1) // columns
+			local inRow = math.min(columns, #shown - row * columns)
+			local left = (ctx.size.X - inRow * (width + GAP) + GAP) // 2
+			local tile = card(root, it.item, width, it.opens)
+			tile.Position = UDim2.fromOffset(left + (i - 1) % columns * (width + GAP), top + row * (CARD + GAP))
 		end
 		if book then
-			codex(root, math.floor(top) + rows * (CARD.Y + GAP), ctx.size.X)
+			codex(root, top + rows * (CARD + GAP), ctx.size.X)
 		end
 	end
 	ctx.scope:add(Store.watch({

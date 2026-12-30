@@ -16,30 +16,33 @@
 
 ## 2. The Hub and the Screen Graph — built
 
-**The hub shows as few buttons as it can:** the big row (HEROES, SUMMON, SHOP and PLAY), what waits for the player on the left (Quests, Inbox), one **Menu** at the top right (Check-in, Season, Pets, Auction, Best, Settings and the emotes; it wears a red dot when something in it is waiting), and one line at the top left that always says what to do next and goes there. Events, raids and every other mode are behind PLAY, so the town stays visible.
+**The hub shows as few buttons as it can:** the big row (HEROES, SUMMON, SHOP and PLAY), what waits for the player on the left (Quests, Inbox, and Check-in while its gift waits), **Settings** and one **Menu** at the top right (Check-in, Season, Auction, Top Players, Codes and the emotes; it wears a red dot when something in it is waiting), and one line at the top left that always says what to do next and goes there. Events, raids and every other mode are behind PLAY, so the town stays visible.
 
 ```text
-Hub ─┬─ PLAY ──────► Stages ─┬─ tab STORY: map ─┬─ world's name ► WORLDS (all ten: stars, locks, chests)
-     │                       │                  ├─ SCENES (story log)   NORMAL / HARD
-     │                       │                  └─ FIGHT ► Battle
-     │                       ├─ tab WAVES, tab EVENT (while its stages are open)
-     │                       └─ ALL MODES ► Modes
-     ├─ Modes ─────► Events, Infinite Waves, Combo Trials, Hard Mode, Hero Stories, Arena, Raids, The Margins, and the next locked one; the Codex as a row below
-     ├─ TEAM, UNITS (► GEAR BAG ► SET), SUMMON, SHOP
-     ├─ Quests, Inbox
-     ├─ Menu ► Check-in, Season, Pets, Auction, Best, Settings (► Codes)
+Hub ─┬─ PLAY ► Modes ► CONTINUE 2-6 ► Stages ─┬─ tab STORY: map ─┬─ world's name ► WORLDS (all ten: stars, locks, chests)
+     │                                        │                  ├─ SCENES (story log)   NORMAL / HARD
+     │                                        │                  └─ FIGHT ► Battle
+     │                                        ├─ tab WAVES, tab EVENT (while its stages are open)
+     │                                        └─ ALL MODES ► Modes
+     ├─ Modes ─────► Story as a wide card on top; Events, Infinite Waves, Combo Trials, Hero Stories, Arena, Raids and The Margins as cards; the Codex as a row below
+     ├─ HEROES ► tabs TEAM, UNITS (► GEAR BAG ► SET), PETS (one step back from any of them)
+     ├─ SUMMON, SHOP
+     ├─ Quests, Inbox, Check-in (while a gift waits)
+     ├─ Settings
+     ├─ Menu ► Check-in, Season, Auction, Top Players, Codes
      └─ the player's plate ► Profile
 Battle ► (scene ► CHAPTER COMPLETE) ► results ─┬─ NEXT STAGE (the next battle)
                                                ├─ NEXT WORLD (its map) after a chapter's last boss
                                                ├─ NEW: ... SHOW ME, if the win opened something
-                                               └─ AGAIN, REPEAT, TEAM, HOME
+                                               └─ AGAIN, REPEAT, TEAM, and MAP after a story win or else HOME
 ```
 
 - **Back is one tap everywhere:** the arrow at the top left, B or Backspace. It closes the top window first. The history never holds the same screen twice in a row (`Router.replace`).
-- **PLAY** opens the first story stage that isn't won; after the last one, the furthest wave.
-- **Red dot** = something can be collected or done now (`App/Ready.luau`). Units shows it only for the active team, or nearly every unit would wear one. Modes wears the dots of Event, Arena and Raid.
+- **PLAY** and the town's Battle gate open Modes. Its Story card names the next stage and opens the map there.
+- **Quests** opens on the first tab with something to claim, **Profile** on STATS.
+- **Red dot** = something can be collected or done now (`App/Ready.luau`). Units shows it only for the active team, or nearly every unit would wear one. Modes wears the dots of Event, Arena and Raid. Being able to afford something is no reason for a dot, and neither is a party that is open. The signs in town have none.
 - **NEW tag** = never visited (`App/Unlocks.luau`), one at a time.
-- **Locked features** are hidden. Two places give one away: the Modes page shows the next mode, and the map puts a pink picture on the stage that opens something. A feature that is switched off is never shown or promised.
+- **Locked features** on the hub have a padlock, and a tap says what opens them; a Season or Event that isn't running says SOON. Two places give one away: the Modes page shows the next mode, and the map puts a pink picture on the stage that opens something. A feature that is switched off is never shown or promised.
 - **The `+` next to Gold and Gems** opens a guide to earning them, never the shop.
 - **Long lists:** units have one button for filters and order, pets SHOW and SORT, looks ALL / MINE / TO GET with the player's own first, gear a kind and a set (the set window explains every bonus), the auction one Filter button.
 
@@ -60,7 +63,7 @@ Since Auto handles execution, **Team Builder is where players make meaningful de
 ## 4. Quest Drawer, Settings & Voluntary Shop Entry Points
 
 - **Quest Drawer:** Tabs for Main, Daily, Weekly, Achievements + idempotent **`Claim All`** button with reward summary.
-- **Settings (Never Monetized!):** Music, SFX, Impact sliders; VFX Quality (`Low/Med/High`); **Reduced Motion**; Auto-play & Free Skip-Summary defaults; Gift Preferences (`M4`); Code Redeem.
+- **Settings (Never Monetized!):** one tap from the hub, and in a battle from the pause menu. Sound sliders, **Reduced Motion**, battle speed, team combo scene, auto battle, story scenes, Allow gifts; HOW FIGHTS WORK, and SHOW TIPS AGAIN for those who skipped them. A switch never says the opposite of what it does. Codes are in the Menu.
 - **Voluntary Shop Entry Points (Zero Pop-Up Spam!):** Persistent HUD `Shop` button, Roblox native Shop icon, Unit Inspector → Skins preview tab, Hub Showcase Pedestal interaction (NEVER auto-opening on proximity!), quiet post-first-victory Starter badge, and locked Preset slot (`M4`).
 
 ---
@@ -71,9 +74,9 @@ Since Auto handles execution, **Team Builder is where players make meaningful de
 
 | Core Task | Route | Game-UI Taps |
 |---|---|---:|
-| Continue Story | `Play` → `Fight` | **2** |
-| Another world | `Play` → world's name → world | **3** |
-| Infinite Waves | `Play` → `Waves` → `Fight` | **3** |
+| Continue Story | `Play` → `Continue 2-6` → `Fight` | **3** |
+| Another world | `Play` → `Continue 2-6` → world's name → world | **4** |
+| Infinite Waves | `Play` → `Infinite Waves` → `Fight` | **3** |
 | Combo Trial | `Modes` → `Combo Trials` → `Start` | **3** |
 | Run in The Margins | `Modes` → `The Margins` → `Start` | **3** |
 | Hero Story | `Modes` → `Hero Stories` → `Next: ...` | **3** |
@@ -87,7 +90,7 @@ Since Auto handles execution, **Team Builder is where players make meaningful de
 | Upgrade Unit | `Units` → `Unit` → `Level Up` | **3** |
 | Equip Suggested Gear | `Units` → `Gear` → `Equip Best` | **3** |
 | Test Team | `Team` → `Test Team` | **2** |
-| Hatch a pet | `Pets` → `Pet Den` → `Hatch` | **3** |
+| Hatch a pet | `Heroes` → `Pets` → `Pet Den` → `Hatch` | **4** |
 | View Purchase | `Shop` → `Item` → `Roblox Prompt` | **3** |
 
 ---

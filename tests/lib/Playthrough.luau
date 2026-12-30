@@ -1245,9 +1245,14 @@ function Playthrough.modes(self: Bot, fights: number?): { string }
 		end
 	end
 	for _, tile in { "Season", "Pets", "Auction" } do
-		self:hub(`Menu.{tile}`)
-		if self:has(`Menu.{tile}`) then
-			self:tap(`Menu.{tile}`)
+		local button = if tile == "Pets" then "HeroTabs.Pets" else `Menu.{tile}`
+		if tile == "Pets" then
+			self:open("Main.Heroes")
+		else
+			self:hub(button)
+		end
+		if self:has(button) then
+			self:tap(button)
 			went(string.upper(tile))
 			self.link:step(1)
 			self:check()

@@ -209,6 +209,17 @@ function Folk.setView(self: Folk, from: number, to: number)
 	self.from, self.to = from, to
 end
 
+-- Where their name and sign are drawn, which isn't always over them.
+function Folk.signX(self: Folk): number
+	local x = self.x
+	return math.round(
+		if x < self.from
+			then math.min(self.from, x + SLIP)
+			elseif x > self.to then math.max(self.to, x - SLIP)
+			else x
+	)
+end
+
 -- `near`: the player is beside them, so they stop and look at them. `crowded`: another
 -- name is in the way, so theirs goes above it. `animate` false skips the sprite.
 function Folk.update(self: Folk, t: number, playerX: number, near: boolean, crowded: boolean, animate: boolean)
@@ -243,11 +254,7 @@ function Folk.update(self: Folk, t: number, playerX: number, near: boolean, crow
 	if x ~= shown.x then
 		self.root.Position = UDim2.fromOffset(x, self.y)
 	end
-	local over = if x < self.from
-		then math.min(self.from, x + SLIP)
-		elseif x > self.to then math.max(self.to, x - SLIP)
-		else x
-	over = math.round(over)
+	local over = self:signX()
 	if over ~= shown.over or top ~= shown.top then
 		self.over.Position = UDim2.fromOffset(over, top)
 	end

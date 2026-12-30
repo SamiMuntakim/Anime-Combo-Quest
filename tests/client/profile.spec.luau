@@ -10,6 +10,7 @@ return function(t)
 			local page = Page.new({ stubs = true })
 			page:click("OpenProfile")
 			t.expect(page:has("Screens.Profile")).toBe(true)
+			t.expect(page:has("Battles won")).toBe(true)
 			t.expect(table.concat(page:problems(), "\n")).toBe("")
 		end)
 
@@ -26,7 +27,7 @@ return function(t)
 
 		t.it("lets the player try on a look they don't have, and leads to it", function()
 			local page = Page.new({ state = "new", stubs = true })
-			page:open("Profile")
+			page:open("Profile", { tab = "looks" })
 			page:click("frame_midnight.Tile")
 			t.expect(page:has("PutOn")).toBe(false)
 			t.expect(page:has("Source")).toBe(true)
@@ -41,7 +42,7 @@ return function(t)
 					state.flags.SHOP_EXPANDED = false
 				end,
 			})
-			page:open("Profile")
+			page:open("Profile", { tab = "looks" })
 			page:click("Kind")
 			page:click("Kind_VICTORY_POSE")
 			t.expect(page:has("pose_raid_party.Tile")).toBe(true) -- raids are live

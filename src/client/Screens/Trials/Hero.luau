@@ -80,7 +80,7 @@ function Hero.show(unit: any, note: string)
 			Name = "Does",
 			Position = UDim2.fromOffset(72, 24),
 			Size = UDim2.new(1, -82, 0, if chase then 20 else 42),
-			TextSize = 15,
+			TextSize = Theme.NOTE,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			fit = true,
 		})
@@ -91,7 +91,7 @@ function Hero.show(unit: any, note: string)
 				Name = "When",
 				Position = UDim2.fromOffset(left, 45),
 				Size = UDim2.new(1, -10 - left, 0, 22),
-				TextSize = 14,
+				TextSize = Theme.NOTE,
 				TextColor3 = Theme.MUTED,
 				TextYAlignment = Enum.TextYAlignment.Center,
 				fit = true,

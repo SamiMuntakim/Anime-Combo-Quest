@@ -14,12 +14,11 @@ local process = require("@lune/process")
 local EventData = require("../src/shared/Data/Events")
 local Events = require("../src/shared/Meta/Domains/Events")
 local Ladder = require("../tests/lib/Ladder")
-local Profile = require("../src/shared/Meta/Profile")
 local StageData = require("../src/shared/Data/Stages")
 
 local what = process.args[1] or "story"
 local battles = tonumber(process.args[2]) or 60
-local team = if process.args[3] then string.split(process.args[3], ",") else Profile.STARTERS
+local team = if process.args[3] then string.split(process.args[3], ",") else Ladder.CREW
 
 local function row(label: string, stage: any)
 	local step = Ladder.stepFor(team, stage.power)

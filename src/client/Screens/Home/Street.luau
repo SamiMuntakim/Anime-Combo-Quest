@@ -11,7 +11,6 @@ local Landmarks = require("../../UI/Scenes/Plaza/Landmarks")
 local Moods = require("../../UI/Scenes/Plaza/Moods")
 local Paint = require("../../UI/Paint")
 local Pen = require("../../UI/Scenes/Plaza/Pen")
-local Ready = require("../../App/Ready")
 local Screens = require("../../Screens")
 local Store = require("../../App/Store")
 local TownArt = require("../../UI/Scenes/Plaza/Town")
@@ -182,7 +181,7 @@ local function lanterns(world: Frame, from: number, to: number)
 end
 
 -- The sign over a station. Returns what to do when someone is near it.
-local function sign(parent: Instance, text: string, look: StationLook): (Frame, (boolean) -> ())
+local function sign(parent: Instance, text: string, look: StationLook): (boolean) -> ()
 	local width = #text * 14 + 56
 	local root = Kit.group(parent, {
 		Name = "Sign",
@@ -218,7 +217,7 @@ local function sign(parent: Instance, text: string, look: StationLook): (Frame, 
 		arrow.Visible = on
 	end
 	near(false)
-	return root, near
+	return near
 end
 
 -- Things that move on the gate and the altar.
@@ -286,7 +285,6 @@ export type Spot = {
 	x: number,
 	lane: number,
 	near: (boolean) -> (), -- we stand next to it
-	refresh: () -> (), -- red dot
 }
 
 -- A station that can open, with `onTap` for its whole picture.
@@ -305,7 +303,7 @@ function Street.station(world: Frame, station: PlazaData.Station, onTap: () -> (
 		ZIndex = 2,
 	})
 	alive(root, station.id)
-	local plate, near = sign(root, station.name, look)
+	local near = sign(root, station.name, look)
 	local tap = Instance.new("TextButton")
 	tap.Name = "TapStation"
 	tap.AnchorPoint = Vector2.new(0.5, 1)
@@ -318,12 +316,7 @@ function Street.station(world: Frame, station: PlazaData.Station, onTap: () -> (
 	tap.Activated:Connect(function()
 		onTap()
 	end)
-	local dot = Kit.dot(plate, { Position = UDim2.new(1, -8, 0, 2) })
-	local function refresh()
-		dot.Visible = Ready.check(station.screen)
-	end
-	refresh()
-	return { id = station.id, x = station.x, lane = station.lane, near = near, refresh = refresh }
+	return { id = station.id, x = station.x, lane = station.lane, near = near }
 end
 
 -- What stands in the yards: everything the saved worlds brought, the next one as a

@@ -29,6 +29,7 @@ local SHIELD = BattleSim.Config.SECOND_SIDE_SHIELD
 ---------------------------------------------------------------------------
 
 local ORDER_TEAMS = {
+	{ name = "Crew", units = Ladder.CREW },
 	{ name = "Starters", units = Profile.STARTERS },
 	{ name = "With summons", units = { "gale_ronin", "crimson_crow", "shrine_tyrant", "jade_empress" } },
 }

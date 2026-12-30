@@ -101,11 +101,11 @@ return {
 		{
 			id = "errand_pip_2",
 			after = "s3-04",
-			text = "Win 2 battles where Gale Ronin chases after Venom Shade",
-			goal = { win = { link = { "venom_shade", "gale_ronin" } }, target = 2 },
+			text = "Win 2 battles where Crimson Crow chases after Orange Fox Ninja",
+			goal = { win = { link = { "orange_fox_ninja", "crimson_crow" } }, target = 2 },
 			ask = {
 				"I'm learning to jump in at the right moment. I always jump in at lunch.",
-				"Venom Shade's kunai lift people up a little, and then Gale Ronin goes WHOOSH.",
+				"The Fox's clones lift people up a little, and then Crimson Crow goes WHOOSH.",
 				"Can you do that one twice? Slowly? I'll draw little arrows.",
 			},
 			thanks = {
