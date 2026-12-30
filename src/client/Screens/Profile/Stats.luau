@@ -75,7 +75,6 @@ return function(parent: Frame)
 			Size = UDim2.new(1, -16, 0, 48),
 			TextSize = Theme.HEADING,
 			fit = true,
-			outline = 3,
 		})
 		Kit.Motion.pop(value, 0.6, 0.2 + i * 0.03)
 	end

@@ -30,6 +30,7 @@ export type CounterId =
 	| "PETS_FOUND" -- different kinds
 	| "ARENA_WON"
 	| "REPEAT_WINS" -- of a stage or wave won before
+	| "FIGHTS_LOST" -- story, waves and event stages
 	| "RAIDS_WON"
 	| "RAIDS_TOGETHER" -- won with at least one other player
 	| "TRIALS_SOLVED" -- different Combo Trials

@@ -82,7 +82,6 @@ function Boss.column(parent: Frame, boss: Raids.BossDef)
 		Position = UDim2.fromOffset(0, 324),
 		Size = UDim2.fromOffset(Boss.WIDTH, 32),
 		TextSize = Theme.HEADING,
-		outline = 3,
 		ZIndex = 4,
 		fit = true,
 	})

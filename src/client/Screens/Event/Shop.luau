@@ -119,7 +119,6 @@ local function drawView(parent: Frame, view: Events.View, entry: Events.ShopView
 			Position = UDim2.fromOffset(24, 180),
 			Size = UDim2.fromOffset(VIEW.X, 36),
 			TextSize = Theme.HEADING,
-			outline = 3,
 		})
 	end
 	local card = Kit.panel(parent, {

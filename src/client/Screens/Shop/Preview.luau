@@ -193,7 +193,6 @@ local function bigIcon(box: Box, icon: string, words: string, note: string?)
 		Size = UDim2.new(1, -16, 0, if box.big then 46 else 30),
 		TextSize = if box.big then Theme.TITLE else Theme.HEADING,
 		TextColor3 = Theme.GOLD,
-		outline = 3,
 		ZIndex = 3,
 		fit = true,
 	})

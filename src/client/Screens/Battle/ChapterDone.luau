@@ -171,7 +171,7 @@ function ChapterDone.play(parent: Frame, stage: StageData.StageDef)
 		Size = UDim2.fromOffset(860, 64),
 		TextSize = Theme.HUGE,
 		TextColor3 = Theme.GOLD,
-		outline = 4,
+		outline = 2,
 		ZIndex = 5,
 		fit = true,
 	})

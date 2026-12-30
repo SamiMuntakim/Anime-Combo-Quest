@@ -66,6 +66,7 @@ local function face(card: Frame, rival: State.Rival, word: string, tone: string)
 		})
 	end
 	Kit.heading(card, rival.name, {
+		raw = true,
 		Name = "RivalName",
 		Position = UDim2.fromOffset(10, 162),
 		Size = UDim2.new(1, -20, 0, 22),

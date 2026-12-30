@@ -216,7 +216,6 @@ return {
 				Size = UDim2.fromOffset(400, 32),
 				TextSize = Theme.HEADING,
 				TextXAlignment = Enum.TextXAlignment.Left,
-				outline = 3,
 			})
 			Kit.body(codes.face, "Type it in and get a gift.", {
 				Position = UDim2.fromOffset(84, 36),

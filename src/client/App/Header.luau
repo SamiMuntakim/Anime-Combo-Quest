@@ -31,11 +31,10 @@ function Header.new(
 	})
 	local title = Kit.plate(left, {
 		Name = "TitlePlate",
-		Position = UDim2.fromOffset(44, 8),
+		Position = UDim2.fromOffset(56, 8), -- clear of the back button
 		text = if heroTab then "HEROES" else string.upper(screen.title),
 		tone = screen.tone or "blue",
-		halftone = true,
-		width = if heroTab then 146 else math.clamp(#screen.title * 18 + 80, 200, 400),
+		width = if heroTab then 134 else math.clamp(#screen.title * 18 + 80, 200, 400),
 		height = 48,
 		textSize = if heroTab then Kit.Theme.LABEL else Kit.Theme.HEADING,
 	})
@@ -61,7 +60,7 @@ function Header.new(
 		-- Leave room for all three counters when Roblox's own buttons extend farther in.
 		if heroTabs then
 			title.Visible = corner <= 60
-			heroTabs.Position = UDim2.fromOffset(if title.Visible then 174 else 48, 10)
+			heroTabs.Position = UDim2.fromOffset(if title.Visible then 174 else 56, 10)
 		end
 	end))
 

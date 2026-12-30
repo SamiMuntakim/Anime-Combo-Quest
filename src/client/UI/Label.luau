@@ -1,7 +1,8 @@
 --!strict
--- Text. `heading` is the outlined pixel font for titles, numbers and short
--- words; `body` is the readable font for sentences.
+-- Text. `heading` is the slim font for titles, numbers and short words; `body` is the font for
+-- sentences.
 
+local Casing = require("./Casing")
 local Props = require("./Props")
 local Theme = require("./Theme")
 
@@ -58,14 +59,29 @@ local function make(parent: Instance, text: string, options: { string }, props: 
 	return label
 end
 
--- Options: outline (px, default 2, 0 for none), fit.
+-- Words in capitals are shown as "Normal Words", also those set later (see Casing).
+-- Options: outline (px, default none; only for words over a picture), fit, raw (a name a player
+-- picked: shown as it is).
 function Label.heading(parent: Instance, text: string, props: Props.Props): TextLabel
 	local all: Props.Props = { Font = Theme.FONT, TextSize = Theme.LABEL }
 	for key, value in props do
 		all[key] = value
 	end
-	local label = make(parent, text, { "outline", "fit" }, all)
-	local thickness = props.outline or 2
+	-- A line of words is never taller than its box.
+	local size: UDim2? = all.Size
+	if size and size.Y.Scale == 0 and size.Y.Offset > 0 then
+		all.TextSize = math.min(all.TextSize, size.Y.Offset)
+	end
+	local label = make(parent, if props.raw then text else Casing.title(text), { "outline", "fit", "raw" }, all)
+	if not props.raw then
+		label:GetPropertyChangedSignal("Text"):Connect(function()
+			local shown = Casing.title(label.Text)
+			if shown ~= label.Text then
+				label.Text = shown
+			end
+		end)
+	end
+	local thickness = props.outline or 0
 	if thickness > 0 then
 		Label.outline(label, Theme.INK, thickness)
 	end

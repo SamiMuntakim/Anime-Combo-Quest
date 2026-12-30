@@ -37,7 +37,7 @@ x   330   557+693   910  1127+1263  1434   1605+1741   1958    2133    2333
                                    board              Altar   (air)   Gate
                                                          ^ players arrive here (2248)
 x  2576+2712   2897   3109    3321  3506+3642  3763  3884+4020   4277
-   homes 1,2   Best   Best   Story  homes 6,7  Dummy homes 8,10  Arena
+   homes 1,2   Best   Top    Story  homes 6,7  Dummy homes 8,10  Arena
                Wave  players Stars
 ```
 
@@ -54,8 +54,8 @@ x  2576+2712   2897   3109    3321  3506+3642  3763  3884+4020   4277
 | Summon Altar | Summon | Fireworks over it when someone in the server pulls a Mythic |
 | Battle Gate | Stages | — |
 | Training dummy | — | Hit numbers and "16 HITS!", from everybody who hits it |
-| Podiums | Best players | The server's top 3 by best wave and by story stars, as their units. Never by Robux |
-| Shop, Quests board, Best players board | Their screens | — |
+| Podiums | Top players | The server's top 3 by best wave and by story stars, as their units. Never by Robux |
+| Shop, Quests board, Top players board | Their screens | — |
 | Auction, Arena | Their screens, once they exist | — |
 
 - **Layers, back to front:** sky (`Backdrop` "DUSK"), far mountains (moves at 0.12 of the camera), rooftops (0.35), street, ground, people, petals or snow. Art: `src/client/UI/Scenes/Plaza/`. Scene and people: `src/client/Screens/Home/`.

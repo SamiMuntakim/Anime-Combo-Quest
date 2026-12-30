@@ -3,7 +3,7 @@
 -- building blocks of the HUD. One art pixel is two canvas pixels everywhere, so
 -- every size and position here is an even number.
 
-local PixelText = require("./PixelText")
+local Lettering = require("./Lettering")
 local Worlds = require("./Worlds")
 
 local Theme = {}
@@ -230,6 +230,7 @@ end
 
 Theme.STATE_OFFSET = STATE_OFFSET
 Theme.STATE_LABEL = STATE_LABEL
+Theme.FONT = Lettering.FONT
 Theme.ELEMENT_COLOR = ELEMENT_COLOR
 Theme.STATUS = STATUS
 
@@ -311,7 +312,7 @@ function Theme.shout(name: string): string
 	return string.upper(name) .. (if string.find(name, "[!?.]$") then "" else "!")
 end
 
--- `TextSize` picks a whole multiple of the pixel font: up to 22 is 1x, up to 37 is 2x.
+-- `TextSize` picks a whole number of steps (see Lettering): up to 22 is 1, up to 37 is 2.
 function Theme.label(parent: Instance, props: { [string]: any }): TextLabel
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
@@ -324,7 +325,7 @@ function Theme.label(parent: Instance, props: { [string]: any }): TextLabel
 		(label :: any)[k] = v
 	end
 	label.Parent = parent
-	PixelText.attach(label)
+	Lettering.attach(label)
 	return label
 end
 

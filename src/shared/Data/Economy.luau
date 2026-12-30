@@ -23,6 +23,12 @@ local Economy = {
 	LEVEL_GOLD_LATE = 1300,
 	LEVEL_GOLD_LATE_STEP = 135,
 
+	-- XP units earn by fighting (Meta/FightXp): what the whole team shares, for each
+	-- Training XP the stage pays. A defeat teaches this part of it, this often a day.
+	FIGHT_XP = 1,
+	FIGHT_XP_DEFEAT = 0.25,
+	FIGHT_XP_DEFEATS = 10,
+
 	-- Awakening tiers 1..5. `level`: what the unit has to reach first, so the last
 	-- two belong to the second month.
 	AWAKEN = {

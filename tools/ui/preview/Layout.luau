@@ -66,7 +66,7 @@ end
 -- What is shown: a text box shows its placeholder while empty.
 function Layout.textOf(node: any): string
 	if node.MaxVisibleGraphemes == 0 then
-		return "" -- drawn letter by letter instead (Battle/PixelText)
+		return "" -- drawn by a label of its own (Battle/Lettering)
 	end
 	local text = node.Text
 	if text == "" and stateOf(node).class == "TextBox" then

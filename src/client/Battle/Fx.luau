@@ -7,7 +7,7 @@ local Clock = require("./Clock")
 local Icons = require("./Icons")
 local MoveClip = require("./MoveClip")
 local MoveStaging = require("./MoveStaging")
-local PixelText = require("./PixelText")
+local Lettering = require("./Lettering")
 local Sprites = require("./Sprites")
 local Theme = require("./Theme")
 
@@ -84,7 +84,7 @@ function Fx.iconBefore(label: TextLabel, glyph: string)
 	local big = label.TextSize > 22
 	local props = {
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(0.5, -PixelText.measure(label.Text, label.TextSize) / 2 - 4, 0.5, 0),
+		Position = UDim2.new(0.5, -Lettering.measure(label.Text, label.TextSize) / 2 - 4, 0.5, 0),
 		ZIndex = label.ZIndex,
 	}
 	if big then

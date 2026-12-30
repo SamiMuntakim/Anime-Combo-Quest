@@ -3,7 +3,7 @@
 -- unseen frame over each one, named after it. StatusTips explains those on a hover or tap.
 
 local Keywords = require("./Keywords")
-local PixelText = require("./PixelText")
+local Lettering = require("./Lettering")
 local Theme = require("./Theme")
 
 local KeywordSpots = {}
@@ -20,7 +20,7 @@ function KeywordSpots.write(
 	top: (lines: number) -> number
 ): number
 	local marks = Keywords.find(text)
-	local lines = PixelText.wrap(text, 15, width)
+	local lines = Lettering.wrap(text, 15, width)
 	local rich = Keywords.rich(text, marks, function(word, id)
 		return Keywords.colored(word, Keywords.info(id).color)
 	end)
@@ -34,11 +34,11 @@ function KeywordSpots.write(
 		for _, mark in marks do
 			local first, last = math.max(mark.from - from + 1, 1), math.min(mark.to - from + 1, #line)
 			if first <= last then
-				local wide = PixelText.measure(string.sub(line, first, last), 15)
+				local wide = Lettering.measure(string.sub(line, first, last), 15)
 				local spot = Theme.frame(spots, {
 					Name = mark.id,
 					Position = UDim2.fromOffset(
-						PixelText.measure(string.sub(line, 1, last), 15) - wide,
+						Lettering.measure(string.sub(line, 1, last), 15) - wide,
 						top(#lines) + (i - 1) * KeywordSpots.LINE
 					),
 					Size = UDim2.fromOffset(wide, KeywordSpots.LINE),

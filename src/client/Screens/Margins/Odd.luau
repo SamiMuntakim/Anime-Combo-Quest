@@ -47,7 +47,6 @@ local function words(root: Frame, name: string, text: string, height: number)
 		TextSize = Theme.HEADING,
 		TextColor3 = Theme.GOLD,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		outline = 3,
 		fit = true,
 	})
 	local panel = Kit.panel(root, {

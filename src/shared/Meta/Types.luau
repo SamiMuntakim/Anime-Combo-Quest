@@ -45,6 +45,7 @@ export type Reward = {
 
 export type RosterUnit = {
 	level: number,
+	xp: number?, -- from fights, towards the next level (Meta/FightXp)
 	awakening: number, -- 0..5
 	grade: number, -- 0..5, one per duplicate; a small stat bonus
 	weapon: string?, -- gear uid

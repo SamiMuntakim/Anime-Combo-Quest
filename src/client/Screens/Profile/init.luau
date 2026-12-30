@@ -324,7 +324,7 @@ return {
 					icon = "CROWN",
 					title = if params.show == "MINE" then "NONE YET" else "YOU HAVE THEM ALL",
 					text = if params.show == "MINE"
-						then "Quests, events, waves and raids give looks. TO GET shows how."
+						then "Quests, events, waves and raids give looks. To Get shows how."
 						else "Every single one. Wow!",
 					Position = UDim2.fromOffset(0, 60),
 					Size = UDim2.new(1, 0, 0, 260),

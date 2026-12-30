@@ -55,7 +55,9 @@ local function person(parent: Frame, member: Protocol.RaidMember, me: number)
 	box.Size = UDim2.fromOffset(54, 54)
 	box.Parent = root
 	Kit.portrait(box, member.unitId, { Size = UDim2.fromScale(1, 1) }, Kit.skin(member.skin))
-	Kit.heading(root, if mine then "YOU" else member.name, {
+	Kit.heading(root, if mine then "You" else member.name, {
+		outline = 1,
+		raw = true,
 		Name = "Who",
 		Position = UDim2.fromOffset(74, 9),
 		Size = UDim2.fromOffset(118, 20),
@@ -65,6 +67,7 @@ local function person(parent: Frame, member: Protocol.RaidMember, me: number)
 		fit = true,
 	})
 	Kit.heading(root, if member.battles > 0 then Text.number(member.damage) else "", {
+		outline = 1,
 		Name = "Damage",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 7),
@@ -101,6 +104,7 @@ local function teamRow(parent: Instance, lineup: Raid.Lineup, selected: boolean,
 		onPress = onPress,
 	}).root
 	Kit.heading(root, string.upper(lineup.name), {
+		outline = 1,
 		Name = "TeamName",
 		Position = UDim2.fromOffset(12, 14),
 		Size = UDim2.fromOffset(116, 18),
@@ -110,6 +114,7 @@ local function teamRow(parent: Instance, lineup: Raid.Lineup, selected: boolean,
 		fit = true,
 	})
 	Kit.heading(root, `POWER {Text.number(lineup.power)}`, {
+		outline = 1,
 		Name = "TeamPower",
 		Position = UDim2.fromOffset(12, 36),
 		Size = UDim2.fromOffset(116, 18),
@@ -235,7 +240,7 @@ local function pop(parent: Frame, text: string, color: Color3, shift: number, si
 		Size = UDim2.fromOffset(300, 48),
 		TextSize = size or Theme.TITLE,
 		TextColor3 = color,
-		outline = 4,
+		outline = 2,
 		ZIndex = 9,
 	})
 	local from = label.Position

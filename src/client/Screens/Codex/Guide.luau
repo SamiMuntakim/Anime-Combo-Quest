@@ -271,7 +271,7 @@ local function fields(flow: Paper.Flow)
 	flow.item(
 		"MAP",
 		"Where to read it",
-		"On the stage's page, and at the start of the fight. Under PAUSE you can tap its name again."
+		"On the stage's page, and at the start of the fight. Under Pause you can tap its name again."
 	)
 	flow.item(
 		"STAR",
@@ -314,8 +314,8 @@ local function turns(flow: Paper.Flow)
 		flow.item(nil, `{slot}: {move.name}`, text[slot], MoveText.describe(move))
 	end
 	flow.section("AUTO OR BY HAND")
-	flow.item("PLAY", nil, "With AUTO on, your team fights by itself. Tap an enemy, and everybody aims there.")
-	flow.item("SWAP", nil, "With AUTO off, you pick every move. That pays off against bosses.")
+	flow.item("PLAY", nil, "With Auto on, your team fights by itself. Tap an enemy, and everybody aims there.")
+	flow.item("SWAP", nil, "With Auto off, you pick every move. That pays off against bosses.")
 end
 
 ---------------------------------------------------------------------------

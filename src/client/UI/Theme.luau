@@ -36,15 +36,16 @@ local Theme = {}
 Theme.CANVAS = Vector2.new(960, 540)
 Theme.PIXEL = 2 -- canvas pixels per art pixel
 
--- Pixel font: headings, numbers and short labels. These sizes keep its pixels even.
-Theme.FONT = Enum.Font.Arcade
-Theme.SMALL = 15
-Theme.LABEL = 22
-Theme.HEADING = 29
-Theme.TITLE = 44
-Theme.HUGE = 59
+-- Slim and tall: headings, numbers and short labels. A capital is about half as high as the
+-- size says, because the font keeps room above and below its letters.
+Theme.FONT = Battle.FONT
+Theme.SMALL = 20
+Theme.LABEL = 26
+Theme.HEADING = 34
+Theme.TITLE = 50
+Theme.HUGE = 68
 -- Everything that is a sentence.
-Theme.FONT_BODY = Enum.Font.BuilderSansBold
+Theme.FONT_BODY = Enum.Font.BuilderSansMedium
 Theme.BODY = 18
 Theme.NOTE = 16
 
@@ -78,6 +79,11 @@ local TONES: { [string]: Tone } = {
 
 function Theme.tone(name: string?): Tone
 	return TONES[name or "panel"] or error(`no tone called {name}`)
+end
+
+-- The colour of words on a tone: dark on the bright golds, light on everything else.
+function Theme.inkOn(name: string): Color3
+	return if name == "gold" or name == "LEGENDARY" then Theme.INK else Theme.TEXT
 end
 
 Theme.RARITIES = { "RARE", "EPIC", "LEGENDARY", "MYTHIC" }

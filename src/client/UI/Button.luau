@@ -27,7 +27,6 @@ local OPTIONS = {
 	"note",
 	"enabled",
 	"ready",
-	"halftone",
 	"onPress",
 	"onDenied",
 	"quietPress",
@@ -43,7 +42,6 @@ export type Button = typeof(setmetatable(
 		plate: ImageLabel,
 		badge: GuiObject?,
 		hero: boolean,
-		halftone: boolean?, -- left out: only the main button has the dots
 		tone: string,
 		text: string,
 		down: boolean,
@@ -53,10 +51,6 @@ export type Button = typeof(setmetatable(
 	},
 	Button
 ))
-
-local function dotted(asked: boolean?, tone: string): boolean
-	return if asked == nil then tone == TONE.primary else asked
-end
 
 local function draw(self: Button)
 	local usable = self.enabled
@@ -70,7 +64,6 @@ local function draw(self: Button)
 			height = size.Y.Offset,
 			lip = lip + 1,
 			drop = drop,
-			halftone = dotted(self.halftone, tone),
 		})
 		if picture.content then
 			self.plate.ImageContent = picture.content
@@ -80,13 +73,14 @@ local function draw(self: Button)
 	end
 	self.face.Position = UDim2.fromOffset(0, FACE_TOP + drop * Theme.PIXEL)
 	local fade = if usable then 0 else 0.5
-	self.label.TextTransparency = if self.busy then 1 else fade
+	local ink = Theme.inkOn(tone)
+	self.label.TextTransparency, self.label.TextColor3 = if self.busy then 1 else fade, ink
 	local glyph = self.glyph
 	if glyph then
 		glyph.ImageTransparency = if self.busy then 1 else fade
 	end
 	if self.note then
-		self.note.TextTransparency = if self.busy then 1 else fade
+		self.note.TextTransparency, self.note.TextColor3 = if self.busy then 1 else fade, ink
 	end
 end
 
@@ -104,7 +98,6 @@ local function create(parent: Instance, props: Props.Props, hero: boolean): Butt
 			width = root.Size.X.Offset,
 			height = root.Size.Y.Offset,
 			lip = LIP + 1,
-			halftone = dotted(props.halftone, kind),
 		}, { Name = "Plate", ZIndex = 0, Size = UDim2.fromScale(1, 1) })
 	else
 		plate = Shapes.box(root, { tone = kind, lip = LIP })
@@ -150,8 +143,8 @@ local function create(parent: Instance, props: Props.Props, hero: boolean): Butt
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromOffset(0, textSize + 2),
 		TextSize = textSize,
+		TextColor3 = Theme.inkOn(kind),
 		LayoutOrder = 1,
-		outline = if textSize >= Theme.HEADING then 3 else 2,
 	})
 	local note: TextLabel? = nil
 	if props.note then
@@ -159,11 +152,11 @@ local function create(parent: Instance, props: Props.Props, hero: boolean): Butt
 			AutomaticSize = Enum.AutomaticSize.X,
 			Size = UDim2.fromOffset(0, Theme.NOTE),
 			TextSize = Theme.NOTE,
+			TextColor3 = Theme.inkOn(kind),
 			TextWrapped = false,
 			LayoutOrder = 2,
 			Name = "Note",
 		})
-		Label.outline(note, Theme.INK, 2)
 	end
 
 	local self: Button = setmetatable({
@@ -175,7 +168,6 @@ local function create(parent: Instance, props: Props.Props, hero: boolean): Butt
 		plate = plate,
 		badge = nil :: GuiObject?,
 		hero = hero,
-		halftone = props.halftone,
 		tone = kind,
 		text = props.text or "",
 		down = false,
@@ -222,7 +214,7 @@ function Button.new(parent: Instance, props: Props.Props): Button
 	return create(parent, props, false)
 end
 
--- The big slanted one. Give Size in offsets. Extra option: halftone.
+-- The big slanted one. Give Size in offsets.
 function Button.hero(parent: Instance, props: Props.Props): Button
 	return create(parent, props, true)
 end

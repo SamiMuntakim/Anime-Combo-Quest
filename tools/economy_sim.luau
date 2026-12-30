@@ -469,6 +469,7 @@ local function newPlayer(cohort: Cohort, seed: number): ({ Row }, Row, { Day })
 			chases = out.chases,
 			alliesLost = out.alliesLost,
 			rounds = out.rounds,
+			team = table.clone(team()),
 		})
 		battles += 1
 		losses += if out.won then 0 else 1

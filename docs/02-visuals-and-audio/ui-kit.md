@@ -97,7 +97,8 @@ also have `onOpen` and `onClose`. Flags and unlocks per screen are in `GATES` in
   `secondary` where it needs to be found. What is chosen (tabs, filters, one of several) is `picked`
   (teal), never gold.
 - More than four choices, or two rows of controls: one `picker`, or one button with a window.
-- The dots (`halftone`) belong to the gold button and the title of a screen or window. The kit does that by itself.
+- Buttons and titles are flat, with no dots behind the words. Words on gold are dark (`Theme.inkOn`), light on everything else.
+- No words in all capitals. `heading` shows "PICK A TEAM" as "Pick a Team" by itself (`UI/Casing`); abbreviations such as HP and ATK stay. In tests, ask for such words in capitals.
 - No box around something that is already in a box, and none around a single number.
 
 ## The kit
@@ -110,7 +111,7 @@ one is an error. Windows, toasts, tips and rewards take no parent.
 
 | Piece | Options and result |
 |---|---|
-| `heading(parent, text, props)` | Pixel font, outlined, centred. `TextSize`: `SMALL` 15, `LABEL` 22, `HEADING` 29, `TITLE` 44, `HUGE` 59. Other sizes blur. `outline`, `fit` (shrink to fit) |
+| `heading(parent, text, props)` | Slim font (Oswald), centred. `TextSize`: `SMALL` 20, `LABEL` 26, `HEADING` 34, `TITLE` 50, `HUGE` 68, and never more than the height of its box. `outline` (only over pictures), `fit` (shrink to fit), `raw` (a player's name: leave its capitals) |
 | `body(parent, text, props)` | Sentences. `BODY` 18, `NOTE` 16. Left aligned, wraps. `fit` |
 | `explained(parent, text, props)` | `body` for text about a move, passive or item: keywords such as Burn or Lifeline are coloured, underlined and explained on a hover or tap. `ink` on paper. Needs a `Size` that is known at once. New keywords go in `Battle/Keywords.luau`; the data writes them with a capital. For a tip about a move, pass `true` as the last value of `tip` |
 | `icon(parent, name, props)`, `setIcon` | 16×16 art: use 32 or 48. Names are in `tools/ui/draw_menu_icons.py`; resource, element and combo state ids work too |
@@ -120,7 +121,7 @@ one is an error. Windows, toasts, tips and rewards take no parent.
 | `petFace(parent, petId, props)` | A pet's face as an icon: 32 or 48 |
 
 **Layout:** `group`, `stack` (`gap across alignX alignY wrap`), `panel` (`tone edge title`), `plate`
-(`text tone width height textSize halftone icon`), `grid`.
+(`text tone width height textSize icon`), `grid`.
 `grid` takes `cell gap items columns render(parent, item, index)`, draws only what is visible, and returns
 `set(items, keepPlace) refresh() scrollTo(i) count()`. `render` returns the tile's root.
 

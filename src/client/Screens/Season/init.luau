@@ -75,7 +75,6 @@ local function drawProgress(parent: Frame, view: Season.View, tone: string)
 		Position = UDim2.fromOffset(0, 24),
 		Size = UDim2.new(1, 0, 0, 48),
 		TextSize = Theme.TITLE,
-		outline = 3,
 		fit = true,
 	})
 	local full = view.tier >= #view.tiers

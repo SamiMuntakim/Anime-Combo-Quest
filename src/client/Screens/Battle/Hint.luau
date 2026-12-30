@@ -24,7 +24,7 @@ function Hint.arrow(parent: Frame, rig: Rig.Rig, stageId: string)
 	end
 	local root = Kit.group(parent, { Name = "Hint", Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 4 })
 	local pill = Kit.panel(root, { tone = "gold", AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(150, 40) })
-	local word = Kit.heading(pill, "TAP HERE", { Size = UDim2.fromScale(1, 1), TextSize = Kit.Theme.SMALL })
+	local word = Kit.heading(pill, "TAP HERE", { Size = UDim2.fromScale(1, 1), TextColor3 = Kit.Theme.INK, TextSize = Kit.Theme.SMALL })
 	local arrow = Kit.icon(root, "ARROW_DOWN", { AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(48, 48) })
 	local waitingFor: any, since = nil, 0
 	local suggestion: any = nil
@@ -69,7 +69,7 @@ local TIPS: { [string]: string } = {
 	["s1-01"] = "Your team fights by itself. Long chains do the most damage!",
 	["s1-02"] = "Tap a small icon over a fighter to see what it does.",
 	["s1-03"] = "Tap an enemy: your whole team will focus it.",
-	["s1-04"] = "Turn AUTO off to pick a move yourself, then tap an enemy.",
+	["s1-04"] = "Turn Auto off to pick a move yourself, then tap an enemy.",
 	["s1-05"] = "The faces under an enemy show who will chase.",
 	["s1-06"] = "Hold a fighter to see its moves and when it can use them.",
 	["s2-01"] = "They all go for your front row. Put your toughest unit there!",

@@ -13,7 +13,6 @@ local Kit = require("../UI")
 local Manifests = require("../Battle/Manifests")
 local Net = require("./Net")
 local Overlay = require("../UI/Overlay")
-local PixelText = require("../Battle/PixelText")
 local Plaza = require("./Plaza")
 local RaidNews = require("./RaidNews")
 local Router = require("./Router")
@@ -86,8 +85,8 @@ function Shell.start()
 
 	makeRoom()
 
-	-- Before any other picture, so that the words and icons are never the ones left out.
-	local drawn = PixelText.load() and Icon.load()
+	-- Before any other picture, so that the icons are never the ones left out.
+	local drawn = Icon.load()
 	local splash = mounted.layer("Splash", 60)
 	Kit.backdrop(splash, "PLAZA")
 	Kit.loading(splash, { text = "GETTING READY" })

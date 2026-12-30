@@ -130,7 +130,7 @@ function Bought.show(skuId: string, options: Options?)
 		Size = UDim2.fromOffset(800, 60),
 		TextSize = Theme.TITLE,
 		TextColor3 = Theme.GOLD,
-		outline = 4,
+		outline = 2,
 		ZIndex = 5,
 	})
 	local card = Kit.panel(root, {

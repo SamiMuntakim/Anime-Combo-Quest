@@ -284,7 +284,6 @@ function Credits.play(): boolean
 			Size = UDim2.fromOffset(CANVAS.X - 160, 60),
 			TextSize = Theme.TITLE,
 			TextColor3 = Theme.GOLD,
-			outline = 3,
 			fit = true,
 		})
 		local names = {}

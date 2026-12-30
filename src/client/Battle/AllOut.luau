@@ -5,7 +5,7 @@
 
 local Clock = require("./Clock")
 local Icons = require("./Icons")
-local PixelText = require("./PixelText")
+local Lettering = require("./Lettering")
 local Theme = require("./Theme")
 
 local AllOut = {}
@@ -382,7 +382,7 @@ function AllOut.blast(d: any, targets: { any }, total: number, land: () -> ())
 		local label = Theme.label(top, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromOffset(Theme.CANVAS.X / 2, y),
-			Size = UDim2.fromOffset(PixelText.measure(text, size) + 40, size + 10),
+			Size = UDim2.fromOffset(Lettering.measure(text, size) + 40, size + 10),
 			Text = text,
 			TextSize = size,
 			TextColor3 = color,

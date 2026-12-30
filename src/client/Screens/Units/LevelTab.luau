@@ -74,7 +74,18 @@ function LevelTab.draw(view: Parts.View)
 		TextXAlignment = Enum.TextXAlignment.Right,
 	})
 	local after = if room > 0 then Snapshot.fromProfile(p, unitId, { level = unit.level + levels }).stats else nil
-	Parts.stats(area, 40, now, after)
+	if room > 0 then
+		Kit.bar(area, {
+			Name = "FightXp",
+			Position = UDim2.fromOffset(0, 34),
+			Size = UDim2.new(1, 0, 0, 16),
+			value = unit.xp or 0,
+			max = Upgrades.levelXp(unit.level),
+			tone = "green",
+			text = "",
+		})
+	end
+	Parts.stats(area, if room > 0 then 54 else 40, now, after)
 	if room == 0 then
 		local done = Kit.panel(area, {
 			Name = "Top",
@@ -89,7 +100,7 @@ function LevelTab.draw(view: Parts.View)
 
 	Kit.cycle(area, {
 		Name = "Amount",
-		Position = UDim2.fromOffset(0, 194),
+		Position = UDim2.fromOffset(0, 204),
 		Size = UDim2.fromOffset(344, 46),
 		icon = "SWAP",
 		options = {
@@ -103,13 +114,13 @@ function LevelTab.draw(view: Parts.View)
 			LevelTab.draw(view)
 		end,
 	})
-	local costs = Upgrades.levelCost(unit.level, levels)
-	Parts.costs(area, 248, costs)
+	local costs = Upgrades.levelCost(unit.level, levels, unit.xp)
+	Parts.costs(area, 256, costs)
 	local short = Parts.short(costs)
 	local atTop = unit.level + levels >= Upgrades.levelCap(Store.profile)
 	local go = Kit.hero(area, {
 		Name = "LevelUp",
-		Position = UDim2.fromOffset(-4, 304),
+		Position = UDim2.fromOffset(-4, 308),
 		Size = UDim2.fromOffset(352, 92),
 		kind = if short then "secondary" else "primary",
 		text = if short then "GET MORE" else "LEVEL UP",

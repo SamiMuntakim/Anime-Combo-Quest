@@ -276,10 +276,9 @@ function Tiles.unit(parent: Instance, props: Props.Props): Tile
 	Label.heading(strip, rarity, {
 		Name = "Rarity",
 		Position = UDim2.fromOffset(0, 0),
-		Size = UDim2.new(1, 0, 0, 16),
-		TextSize = 14,
+		Size = UDim2.new(1, 0, 0, 18),
+		TextSize = 18,
 		TextColor3 = Theme.tone(rarity).light,
-		outline = 0,
 	})
 	Tiles.chase(strip, props.unitId, {
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -313,6 +312,7 @@ function Tiles.unit(parent: Instance, props: Props.Props): Tile
 			Size = UDim2.fromOffset(60, 18),
 			TextSize = Theme.SMALL,
 			TextXAlignment = Enum.TextXAlignment.Right,
+			outline = 1,
 			ZIndex = 3,
 		})
 	end
@@ -337,7 +337,11 @@ function Tiles.unit(parent: Instance, props: Props.Props): Tile
 		badge.ZIndex = 5
 		badge.Parent = root
 		Shapes.box(badge, { tone = "gold" })
-		Label.heading(badge, tostring(props.slot), { Size = UDim2.fromScale(1, 1), TextSize = Theme.LABEL })
+		Label.heading(badge, tostring(props.slot), {
+			Size = UDim2.fromScale(1, 1),
+			TextSize = Theme.LABEL,
+			TextColor3 = Theme.INK,
+		})
 	end
 	return finish(root, props, parent, function(on)
 		local shown = picture(on)

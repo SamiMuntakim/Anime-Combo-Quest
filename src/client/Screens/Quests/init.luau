@@ -147,7 +147,6 @@ local function drawTrack(parent: Frame, track: Quests.Track, what: string)
 			Position = UDim2.fromOffset(124, 18),
 			Size = UDim2.fromOffset(146, 46),
 			TextSize = Theme.TITLE,
-			outline = 3,
 		})
 		Kit.heading(prize, "GEMS", {
 			Position = UDim2.fromOffset(124, 64),

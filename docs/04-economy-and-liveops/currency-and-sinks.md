@@ -64,6 +64,8 @@ What `tools/economy_sim` measures: 20 battles on day 1, then 12 a day, all quest
 - **Repeats:** the first 50 wins a day on something already won pay in full, the next 50 pay half and no gear, and after that nothing until 00:00 UTC. First wins and new waves always pay, and quests go on counting. Without this a script could earn a month of Gold in half an hour. The numbers (`REPEATS_FULL`, `REPEATS_HALF`) are a proposal; a normal day has 12 to 20 battles.
 - **Grades are never needed:** a player whose grades never count can clear the same story, chapter 10 about 8 days later (2 of 6 needed more than 60 days).
 
+- **Fight XP** isn't in the table: units get it directly (see [progression](../01-gameplay/progression-gear-pets.md)). In `tools/economy_sim` with 4 free players it moved the median day of chapter 10 from 35 to 26, of team level 40 from 29 to 21 and of 50 from 49 to 35. `Economy.FIGHT_XP` is the dial; at 0.5 chapter 10 falls on day 28.
+
 ### 3.3 What Passes Change
 
 Same simulation, day 30:

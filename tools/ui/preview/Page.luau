@@ -188,15 +188,25 @@ local function wordsOf(node: any): string
 	return (string.gsub(string.gsub(string.gsub(plain, "&lt;", "<"), "&gt;", ">"), "&amp;", "&"))
 end
 
--- Everything on screen with this name ("Play"), path end ("Left.Back") or exact
--- text, from the bottom up.
+-- Everything on screen with this name ("Play"), path end ("Left.Back") or exact text, from the
+-- bottom up. The kit shows words in capitals as "Normal Words" (UI/Casing), so ask for those in
+-- capitals: "PLAY" is the word, and "Play" the button with that name.
 local function matches(self: Page, query: string): { any }
 	local found = {}
+	local words = string.gsub(query, "%s+", " ")
+	local shouted = not string.find(query, "%l")
+	local isName = string.find(query, "^%u%l+$") ~= nil
 	for _, node in self.world.gui:GetDescendants() do
 		if node:IsA("GuiObject") and shown(node) then
 			local path = "." .. Instances.path(node)
-			local byText = Layout.TEXT[node.ClassName]
-				and (node.Text == query or wordsOf(node) == string.gsub(query, "%s+", " "))
+			local byText = false
+			if Layout.TEXT[node.ClassName] then
+				local text = string.gsub(wordsOf(node), "%s+", " ")
+				byText = if shouted
+					then string.upper(text) == words
+					elseif isName then text == words and not string.find(tostring(node.Font), "Oswald")
+					else string.lower(text) == string.lower(words)
+			end
 			if byText or string.sub(path, -#query - 1) == "." .. query then
 				table.insert(found, node)
 			end

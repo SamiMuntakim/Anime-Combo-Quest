@@ -24,13 +24,14 @@ local function levelUp(p: Profile, ctx: Ctx, args: any): Result
 	elseif unit.level + levels > cap then
 		return { ok = false, err = "MAX_LEVEL" }
 	end
-	local costs = Upgrades.levelCost(unit.level, levels)
+	local costs = Upgrades.levelCost(unit.level, levels, unit.xp)
 	local short = Upgrades.shortOf(p, costs)
 	if short then
 		return { ok = false, err = short }
 	end
 	Ledger.spend(p, ctx, costs, "level_up")
 	unit.level += levels
+	unit.xp = nil -- the first of these levels used it up
 	-- One per level, so +5 counts the same as +1 five times.
 	Counters.add(p, "UNITS_LEVELED", levels)
 	Counters.add(p, "UPGRADES_DONE", levels)

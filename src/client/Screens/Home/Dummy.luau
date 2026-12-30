@@ -73,6 +73,7 @@ function Dummy.new(world: Frame, floor: number, onTap: () -> ()): Dummy
 	local numbers: { Number } = {}
 	for i = 1, NUMBERS do
 		local label = Kit.heading(root, "", {
+			outline = 2,
 			Name = "Damage",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Size = UDim2.fromOffset(160, 32),
@@ -83,13 +84,13 @@ function Dummy.new(world: Frame, floor: number, onTap: () -> ()): Dummy
 		numbers[i] = { label = label, from = -10, side = 0 }
 	end
 	local combo = Kit.heading(root, "", {
+		outline = 2,
 		Name = "Combo",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 0.5, -TOP - 62),
 		Size = UDim2.fromOffset(280, 34),
 		TextSize = Theme.HEADING,
 		TextColor3 = Theme.GOLD,
-		outline = 3,
 		ZIndex = 6,
 	})
 	combo.Visible = false

@@ -89,7 +89,6 @@ function BattleMode.result(
 		TextSize = Theme.TITLE,
 		TextColor3 = if data.change >= 0 then Theme.GOOD else Theme.BAD,
 		TextXAlignment = Enum.TextXAlignment.Right,
-		outline = 3,
 		fit = true,
 	})
 	Kit.heading(panel, if rose then "NEW TIER!" elseif fell then "TIER" else "RATING", {
@@ -106,7 +105,6 @@ function BattleMode.result(
 		Size = UDim2.fromOffset(220, 36),
 		TextSize = Theme.HEADING,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		outline = 3,
 		fit = true,
 	})
 	local name = string.upper(Data.TIERS[data.tier].name)

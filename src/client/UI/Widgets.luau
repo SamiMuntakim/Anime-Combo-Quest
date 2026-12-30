@@ -66,7 +66,7 @@ function Widgets.panel(parent: Instance, props: Props.Props): Frame
 end
 
 -- A slanted plate with words on it, for section titles and names.
--- Options: text, tone, width, height, textSize, halftone, icon.
+-- Options: text, tone, width, height, textSize, icon.
 function Widgets.plate(parent: Instance, props: Props.Props): ImageLabel
 	local width, height = props.width or 240, props.height or 40
 	local textSize = props.textSize or Theme.LABEL
@@ -81,7 +81,6 @@ function Widgets.plate(parent: Instance, props: Props.Props): ImageLabel
 		width = width,
 		height = height,
 		lip = 2,
-		halftone = props.halftone == true, -- only for the title of a screen
 	}, own)
 	plate.Name = own.Name or "Plate"
 	local left = height / 2 + 4
@@ -98,6 +97,7 @@ function Widgets.plate(parent: Instance, props: Props.Props): ImageLabel
 		Position = UDim2.fromOffset(left, 0),
 		Size = UDim2.new(1, -left - height / 2 + 4, 1, -4),
 		TextSize = textSize,
+		TextColor3 = Theme.inkOn(props.tone or "blue"),
 		TextXAlignment = if props.icon then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center,
 		fit = true,
 	})
@@ -158,7 +158,8 @@ function Widgets.bar(parent: Instance, props: Props.Props): Bar
 	shine.BackgroundColor3 = tone.light
 	shine.Size = UDim2.fromScale(1, 0.4)
 	shine.Parent = fill
-	local label = Label.heading(root, "", { Size = UDim2.fromScale(1, 1), TextSize = Theme.SMALL, ZIndex = 3 })
+	local label =
+		Label.heading(root, "", { Size = UDim2.fromScale(1, 1), TextSize = Theme.SMALL, outline = 1, ZIndex = 3 })
 	local shown = -1
 	local bar: Bar = {
 		root = root,

@@ -124,7 +124,6 @@ function Overlay.window(options: WindowOptions): Window
 			width = width,
 			height = 44,
 			lip = 2,
-			halftone = true,
 		}, { Name = "TitlePlate", Position = UDim2.fromOffset(-10, -10) })
 		Label.heading(plate, options.title, {
 			Name = "Title",

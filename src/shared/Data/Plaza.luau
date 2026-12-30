@@ -40,7 +40,7 @@ Plaza.STATIONS = table.freeze({
 	{ id = "Quests", x = 1434, lane = 14, screen = "Quests", name = "QUESTS" },
 	{ id = "Altar", x = 1958, lane = 14, screen = "Summon", name = "SUMMON" },
 	{ id = "Gate", x = 2333, lane = 14, screen = "Stages", name = "BATTLE" },
-	{ id = "Leaders", x = 3109, lane = 14, screen = "Leaders", name = "BEST PLAYERS" },
+	{ id = "Leaders", x = 3109, lane = 14, screen = "Leaders", name = "TOP PLAYERS" },
 	{ id = "Arena", x = 4277, lane = 14, screen = "Arena", name = "ARENA" },
 }) :: { Station }
 

@@ -248,7 +248,6 @@ function Altar.new(parent: Instance, banner: Banners.Banner, position: UDim2): F
 			tone = star.rarity,
 			width = math.max(220, #star.name * 14 + 72),
 			height = 38,
-			halftone = false,
 		})
 		if moving then
 			Kit.Motion.slide(fresh, 26, 0, 0.3)

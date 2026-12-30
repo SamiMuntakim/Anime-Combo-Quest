@@ -8,7 +8,7 @@
 local Actor = require("./Actor")
 local Clock = require("./Clock")
 local Fx = require("./Fx")
-local PixelText = require("./PixelText")
+local Lettering = require("./Lettering")
 local Stage = require("./Stage")
 local Theme = require("./Theme")
 
@@ -50,7 +50,7 @@ end
 
 local function measure(callout: Callout)
 	local label = callout.label
-	callout.half = PixelText.measure(label.Text, label.TextSize) / 2 + (if callout.icon then ICON else 4)
+	callout.half = Lettering.measure(label.Text, label.TextSize) / 2 + (if callout.icon then ICON else 4)
 end
 
 local function drop(self: Callouts, index: number)

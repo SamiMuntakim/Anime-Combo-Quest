@@ -109,7 +109,6 @@ function Offer.draw(root: Frame, run: State.Run)
 		Size = UDim2.new(1, -24, 0, 40),
 		TextSize = Theme.HEADING,
 		TextColor3 = Theme.GOLD,
-		outline = 3,
 	})
 	local gap = 16
 	local left = (960 - #offer * (CARD.X + gap) + gap) / 2

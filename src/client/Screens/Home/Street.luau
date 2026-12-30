@@ -78,7 +78,7 @@ local LOOKS: { [string]: StationLook } = {
 	Quests = { art = "quests", sign = 206, tone = "blue" },
 	Altar = { art = "altar", sign = 222, tone = "pink" },
 	Gate = { art = "gate", sign = 230, tone = "gold" },
-	Leaders = { art = "leaders", sign = 222, tone = "gold" },
+	Leaders = { art = "leaders", sign = 238, tone = "gold" },
 	Arena = { art = "arena", sign = 230, tone = "blue" },
 }
 

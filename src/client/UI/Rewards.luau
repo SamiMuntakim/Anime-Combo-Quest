@@ -68,10 +68,14 @@ function Rewards.show(entries: { Tiles.RewardEntry }, options: Options?)
 	local title = opts.title or "YOU GOT"
 	local plate = Shapes.slant(
 		box,
-		{ tone = "gold", width = math.max(#title * 20 + 90, 260), height = 52, lip = 2, halftone = true },
+		{ tone = "gold", width = math.max(#title * 20 + 90, 260), height = 52, lip = 2 },
 		{ Name = "TitlePlate", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0) }
 	)
-	Label.heading(plate, title, { Size = UDim2.new(1, 0, 1, -4), TextSize = Theme.HEADING, outline = 3 })
+	Label.heading(plate, title, {
+		Size = UDim2.new(1, 0, 1, -4),
+		TextSize = Theme.HEADING,
+		TextColor3 = Theme.INK,
+	})
 
 	for i, entry in entries do
 		if i > PER_ROW * 2 then

@@ -3,15 +3,18 @@ preview wraps and measures text like Roblox does. Needs fontTools and an
 installed Roblox Studio (the fonts themselves are not copied).
 
     python tools/ui/preview/font_metrics.py
+
+Outside a Mac, set FONTS to the content/fonts folder of Roblox.
 """
 
+import os
 from pathlib import Path
 
 from fontTools.ttLib import TTFont
 
-FONTS = Path("/Applications/RobloxStudio.app/Contents/Resources/content/fonts")
+FONTS = Path(os.environ.get("FONTS", "/Applications/RobloxStudio.app/Contents/Resources/content/fonts"))
 FILES = {
-    "Arcade": "PressStart2P-Regular.ttf",
+    "Oswald": "Oswald-Regular.ttf",
     "BuilderSans": "BuilderSans-Regular.otf",
     "BuilderSansMedium": "BuilderSans-Medium.otf",
     "BuilderSansBold": "BuilderSans-Bold.otf",

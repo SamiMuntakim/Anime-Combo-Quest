@@ -62,7 +62,8 @@ local function person(parent: Frame, member: Protocol.RaidMember, room: Protocol
 			end,
 		})
 	end
-	Kit.heading(parent, if mine then "YOU" else member.name, {
+	Kit.heading(parent, if mine then "You" else member.name, {
+		raw = true,
 		Name = "Who",
 		Position = UDim2.fromOffset(6, 162),
 		Size = UDim2.new(1, -12, 0, 20),

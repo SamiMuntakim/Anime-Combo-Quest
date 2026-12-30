@@ -7,7 +7,7 @@ local BattleStats = require("./BattleStats")
 local Clock = require("./Clock")
 local Icons = require("./Icons")
 local Manifests = require("./Manifests")
-local PixelText = require("./PixelText")
+local Lettering = require("./Lettering")
 local Stage = require("./Stage")
 local Theme = require("./Theme")
 
@@ -428,10 +428,10 @@ function Hud.setField(self: Hud, field: { name: string, text: string }?)
 	self.field.hit.Visible = field ~= nil
 	self.field.label.Text = if field then field.name else ""
 	if field then
-		local lines = PixelText.wrap(field.text, 15, FIELD_WIDTH - 24)
-		local height = PixelText.height(#lines, 15)
+		local lines = Lettering.wrap(field.text, 15, FIELD_WIDTH - 24)
+		local height = Lettering.height(#lines, 15)
 		self.fieldText.Text = field.text
-		local width = if #lines > 1 then FIELD_WIDTH - 24 else PixelText.measure(field.text, 15) + 2
+		local width = if #lines > 1 then FIELD_WIDTH - 24 else Lettering.measure(field.text, 15) + 2
 		self.fieldText.Size = UDim2.fromOffset(width, height)
 		self.fieldCard.Size = UDim2.fromOffset(math.ceil(width / 2) * 2 + 24, height + 22)
 	end
@@ -468,7 +468,7 @@ function Hud.setTitle(self: Hud, text: string, color: Color3, room: number?)
 	self.titles += 1
 	local mine = self.titles
 	self.title.Text, self.title.TextColor3 = text, color
-	local half = PixelText.measure(text, self.title.TextSize) / 2
+	local half = Lettering.measure(text, self.title.TextSize) / 2
 	self.titleHalf = half
 	self.title.Position =
 		UDim2.fromOffset(Theme.CANVAS.X / 2 - math.max(0, half - (room or half)), self.title.Position.Y.Offset)
@@ -875,7 +875,7 @@ local function summaryRow(parent: Frame, unit: UnitInfo, line: BattleStats.Line,
 	-- As many on a line as fit.
 	local left, down = 10, 40
 	for _, part in parts do
-		local long = PixelText.measure(part.text, 15)
+		local long = Lettering.measure(part.text, 15)
 		if left > 10 and left + long > COLUMN - 10 then
 			left, down = 10, down + 15
 		end

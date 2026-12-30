@@ -124,7 +124,7 @@ local function faceBand(parent: Frame, unitId: string): (Frame, (number) -> ())
 		Size = UDim2.fromOffset(440, 70),
 		TextSize = Theme.HUGE,
 		TextColor3 = rarity.shine,
-		outline = 5,
+		outline = 2,
 		ZIndex = 5,
 	})
 	return root,
@@ -158,7 +158,7 @@ local function nameplate(parent: Frame, unitId: string): Frame
 		Size = UDim2.new(1, 0, 0, 76),
 		TextSize = Theme.HUGE,
 		TextColor3 = Theme.tone(def.rarity).shine,
-		outline = 5,
+		outline = 2,
 		fit = true,
 	})
 	Kit.plate(spot, {
@@ -329,7 +329,7 @@ function Cutscene.play(parent: Frame, unitId: string, done: () -> ())
 				Size = UDim2.fromScale(1, 1),
 				TextSize = Theme.HEADING,
 				TextXAlignment = Enum.TextXAlignment.Left,
-				outline = 4,
+				outline = 2,
 				fit = true,
 			})
 			Kit.Motion.slide(card, -200, 0, 0.2)

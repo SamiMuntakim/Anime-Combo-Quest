@@ -230,6 +230,7 @@ return function(t)
 			finish(page)
 			t.expect(host.replays[1].won).toBe(false)
 			t.expect(page:has("Tip")).toBe(true)
+			t.expect(page:has("Learned4")).toBe(true) -- a defeat teaches a little too
 			t.expect(page:has("Next")).toBe(false)
 			for _, text in page:texts() do
 				t.expect(string.match(string.lower(text), "shop") or string.match(string.lower(text), "robux"))

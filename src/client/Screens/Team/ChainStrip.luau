@@ -51,6 +51,7 @@ local function face(parent: Frame, unitId: string, x: number, number: number, ti
 		Size = UDim2.fromOffset(20, 20),
 		TextColor3 = Theme.GOLD,
 		TextSize = Theme.SMALL,
+		outline = 1,
 		ZIndex = 3,
 	})
 	button.Activated:Connect(function()
@@ -83,7 +84,7 @@ function ChainStrip.draw(parent: Frame, slots: { string }, onWanted: (state: str
 			card,
 			if #filled < 2
 				then "Add more units. They jump in after each other's hits!"
-				else "Nobody follows up yet. Swap the order, or tap BUILD A CHAIN.",
+				else "Nobody follows up yet. Swap the order, or tap Build a Chain.",
 			{
 				Name = "Hint",
 				Position = UDim2.fromOffset(16, 46),
@@ -177,7 +178,7 @@ function ChainStrip.draw(parent: Frame, slots: { string }, onWanted: (state: str
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.fromOffset(LEFT + #play.links * pitch + FACE + 28, 93),
 			Size = UDim2.fromOffset(60, 16),
-			TextSize = 13,
+			TextSize = 16,
 			TextColor3 = Theme.MUTED,
 		})
 		state(ends, LEFT + #play.links * pitch + FACE + 28, function()
@@ -194,7 +195,7 @@ function ChainStrip.draw(parent: Frame, slots: { string }, onWanted: (state: str
 		Size = UDim2.fromOffset(RIGHT - 8, 56),
 		TextSize = Theme.TITLE,
 		TextColor3 = Theme.GOLD,
-		outline = 4,
+		outline = 2,
 	})
 	Kit.heading(card, "HITS", {
 		Name = "HitsWord",

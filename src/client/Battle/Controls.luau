@@ -13,7 +13,7 @@ local Icons = require("./Icons")
 local KeywordSpots = require("./KeywordSpots")
 local Manifests = require("./Manifests")
 local MoveText = require("./MoveText")
-local PixelText = require("./PixelText")
+local Lettering = require("./Lettering")
 local Sfx = require("./Sfx")
 local Stage = require("./Stage")
 local StatusChips = require("./StatusChips")
@@ -122,7 +122,7 @@ local function makeCard(parent: Frame, slot: string, x: number): Card
 	}, Theme.panelSkin(ACCENTS[slot]))
 	local face = made.plaque.root
 	Theme.label(face, {
-		Position = UDim2.fromOffset(CARD_TEXT, 8),
+		Position = UDim2.fromOffset(CARD_TEXT, 6),
 		Size = UDim2.fromOffset(80, 14),
 		Text = slot,
 		TextColor3 = ACCENTS[slot],
@@ -154,7 +154,7 @@ local function makeCard(parent: Frame, slot: string, x: number): Card
 		cooldown = Theme.label(shade, { Size = UDim2.fromScale(1, 1), Text = "", TextSize = 30 }),
 		silence = Icons.glyph(shade, "SILENCE", { Size = Icons.GLYPH, Visible = false }),
 		name = Theme.label(face, {
-			Position = UDim2.fromOffset(CARD_TEXT, 24),
+			Position = UDim2.fromOffset(CARD_TEXT, 25),
 			Size = UDim2.fromOffset(CARD.X - CARD_TEXT - 6, 32),
 			LineHeight = 8 / 9,
 			TextWrapped = true,
@@ -712,7 +712,7 @@ end
 function Controls.say(self: Controls, text: string)
 	text = string.gsub(text, " +", " ")
 	KeywordSpots.write(self.info, self.words, text, INFO.X, function(lines)
-		return INFO.Y - PixelText.height(lines, TEXT)
+		return INFO.Y - Lettering.height(lines, TEXT)
 	end)
 end
 

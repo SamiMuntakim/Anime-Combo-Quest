@@ -5,7 +5,7 @@
 local Clock = require("./Clock")
 local PetFigure = require("../UI/PetFigure")
 local PetText = require("./PetText")
-local PixelText = require("./PixelText")
+local Lettering = require("./Lettering")
 local Stage = require("./Stage")
 local Theme = require("./Theme")
 
@@ -36,7 +36,7 @@ local function makePlate(hud: Frame, side: string, info: Info): Frame
 	local lines = PetText.team(info.id, info.level)
 	local text = 0
 	for _, line in lines do
-		text = math.max(text, PixelText.measure(line, 15))
+		text = math.max(text, Lettering.measure(line, 15))
 	end
 	local plate = Theme.plaque(hud, {
 		Name = "Pet" .. side,

@@ -532,16 +532,17 @@ export type Fight = {
 	stopAfter: number?, -- seconds: come back in the middle of it
 }
 
+-- In capitals, whatever the screen makes of them.
 function Playthrough.label(self: Bot, query: string): string
 	local node = self:find(query)
 	if not node then
 		return ""
 	elseif Layout.TEXT[node.ClassName] and node.Text ~= "" then
-		return node.Text
+		return string.upper(node.Text)
 	end
 	for _, inner in node:GetDescendants() do
 		if inner:IsA("TextLabel") and inner.Text ~= "" then
-			return inner.Text
+			return string.upper(inner.Text)
 		end
 	end
 	return ""

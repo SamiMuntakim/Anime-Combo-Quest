@@ -6,6 +6,7 @@ local fs = require("@lune/fs")
 
 local roblox = require("@lune/roblox")
 
+local Casing = require("../../src/client/UI/Casing")
 local Page = require("../../tools/ui/preview/Page")
 
 local UDim2, Vector2 = roblox.UDim2, roblox.Vector2
@@ -211,6 +212,38 @@ return function(t)
 			}, false)
 			page:step(0.6)
 			t.expect((page:module("App/Router").current())).toBe("Home")
+		end)
+	end)
+
+	t.describe("Words in capitals", function()
+		t.it("are shown as normal words", function()
+			for given, shown in
+				{
+					["PICK A TEAM"] = "Pick a Team",
+					["TAKE IT OFF"] = "Take It Off",
+					["CREASE'S SECRET NOTE"] = "Crease's Secret Note",
+					["NEXT: TIER 4"] = "Next: Tier 4",
+					["2X XP, HELPS ATK"] = "2X XP, Helps ATK",
+					["1.2M"] = "1.2M",
+					["+4% HP and ATK"] = "+4% HP and ATK",
+					['<font color="#FFAABB">BIG HIT</font> NOW'] = '<font color="#FFAABB">Big Hit</font> Now',
+				}
+			do
+				t.expect(Casing.title(given)).toBe(shown)
+				t.expect(Casing.title(shown)).toBe(shown)
+			end
+		end)
+
+		t.it("also when they are set later, but not in a player's name", function()
+			local page, Kit, body = blank()
+			local label, name
+			build(page, function()
+				label = Kit.heading(body, "GO", {})
+				label.Text = "TRY AGAIN"
+				name = Kit.heading(body, "SKY KOI", { raw = true })
+			end)
+			t.expect(label.Text).toBe("Try Again")
+			t.expect(name.Text).toBe("SKY KOI")
 		end)
 	end)
 

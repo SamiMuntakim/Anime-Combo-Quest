@@ -13,6 +13,7 @@ local Tips = require("./Tips")
 local Unlocks = require("../../App/Unlocks")
 
 local Economy = require(ReplicatedStorage.Shared.Data.Economy)
+local FightXp = require(ReplicatedStorage.Shared.Meta.FightXp)
 local StageData = require(ReplicatedStorage.Shared.Data.Stages)
 local Stages = require(ReplicatedStorage.Shared.Meta.Domains.Stages)
 local Units = require(ReplicatedStorage.Shared.Data.Units)
@@ -237,6 +238,56 @@ local function rewards(parent: Frame, data: any, y: number)
 	end
 end
 
+-- What each of the team learned, in a row under their feet.
+local function learned(parent: Frame, gains: { FightXp.Gain })
+	local up = false
+	for i, gain in gains do
+		local cell = Kit.group(parent, {
+			Name = "Learned" .. i,
+			Position = UDim2.fromOffset(14 + (i - 1) * 102, 424),
+			Size = UDim2.fromOffset(98, 38),
+		})
+		local skin = Store.profile.roster[gain.unitId].skin
+		Kit.portrait(cell, gain.unitId, { Size = UDim2.fromOffset(36, 36) }, Kit.skin(skin))
+		Kit.heading(
+			cell,
+			if gain.levels > 0 then `LV {gain.level}!` elseif gain.xp > 0 then `+{gain.xp} XP` else "TOP",
+			{
+				Name = "Xp",
+				Position = UDim2.fromOffset(40, 0),
+				Size = UDim2.fromOffset(58, 20),
+				TextSize = Theme.NOTE,
+				TextColor3 = if gain.levels > 0 then Theme.GOLD elseif gain.xp > 0 then Theme.GOOD else Theme.MUTED,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				outline = 1,
+				fit = true,
+			}
+		)
+		local full = gain.need == 0
+		local before = if gain.levels > 0 then 0 else gain.have - gain.xp
+		local bar = Kit.bar(cell, {
+			Position = UDim2.fromOffset(40, 21),
+			Size = UDim2.fromOffset(58, 15),
+			value = if full then 1 else math.max(0, before),
+			max = if full then 1 else gain.need,
+			tone = if full then "gold" else "green",
+			text = "",
+		})
+		task.delay(0.4 + i * 0.1, function()
+			if cell.Parent and not full then
+				bar.set(gain.have, gain.need, "")
+			end
+		end)
+		if gain.levels > 0 then
+			up = true
+			Kit.Motion.pop(cell, 1.4, 0.3)
+		end
+	end
+	if up then
+		Kit.Sound.play("levelup")
+	end
+end
+
 local function starters(parent: Frame, data: any)
 	for i, unit in data.granted.units do
 		local tile = Kit.unitTile(parent, {
@@ -370,7 +421,6 @@ function Results.open(parent: Frame, view: View): Results
 		width = 640,
 		height = 300,
 		lip = 0,
-		halftone = true,
 	}, { Name = "Wall", Position = UDim2.fromOffset(-150, 112), ZIndex = 1 })
 	Kit.Motion.slide(wall, -500, 0, 0.3)
 	local title = Kit.heading(
@@ -388,7 +438,7 @@ function Results.open(parent: Frame, view: View): Results
 			Size = UDim2.fromOffset(400, 70),
 			TextSize = Theme.HUGE,
 			TextColor3 = if good then Theme.GOLD else Theme.TEXT,
-			outline = 4,
+			outline = 2,
 			ZIndex = 6,
 			fit = true,
 		}
@@ -490,7 +540,7 @@ function Results.open(parent: Frame, view: View): Results
 				onPress = choice.onPress,
 			}
 			local button = if choice.main then Kit.hero(buttons, props) else Kit.button(buttons, props)
-			x -= if choice.main then -14 else 8
+			x -= 8
 			if i == 1 then
 				Kit.focus(button.root)
 			end
@@ -538,6 +588,9 @@ function Results.open(parent: Frame, view: View): Results
 			if data.granted then
 				rewards(column, data, y)
 				y += 156
+			end
+			if data.fightXp then
+				learned(column, data.fightXp)
 			end
 			if view.plain then
 				return

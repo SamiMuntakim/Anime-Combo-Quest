@@ -104,7 +104,7 @@ function Waves.draw(parent: Frame, chosen: string, onChoose: (stageId: string) -
 			Size = UDim2.fromOffset(180, 80),
 			TextSize = Theme.HUGE,
 			TextColor3 = Theme.GOLD,
-			outline = 4,
+			outline = 2,
 		}),
 		1.4,
 		0.25

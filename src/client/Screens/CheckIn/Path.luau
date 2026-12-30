@@ -65,7 +65,6 @@ local function dayPlate(parent: Frame, day: CheckIn.DayView, width: number, tone
 		height = 30,
 		textSize = Theme.SMALL,
 		tone = tone,
-		halftone = false,
 		text = `DAY {day.day}`,
 	})
 end

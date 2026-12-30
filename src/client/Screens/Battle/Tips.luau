@@ -108,7 +108,7 @@ function Tips.afterDefeat(p: Types.Profile, slots: { string }): Tip
 	local stage = StageData.get(again) :: StageData.StageDef
 	local xp = (stage.reward.resources :: { [string]: number }).UNIT_XP
 	return {
-		text = `Replay {stage.chapter}-{stage.index} {stage.name}. Every win gives {xp} Training XP for level ups.`,
+		text = `Replay {stage.chapter}-{stage.index} {stage.name}. Every win gives {xp} Training XP, and your team learns by fighting.`,
 		button = "STAGES",
 		screen = "Stages",
 		params = { stageId = again },

@@ -50,7 +50,6 @@ function Rank.draw(parent: Frame, onNewDay: () -> ())
 		Size = UDim2.new(1, -20, 0, 28),
 		TextSize = Theme.HEADING,
 		TextColor3 = Theme.tone(tier.tone).light,
-		outline = 3,
 		ZIndex = 3,
 		fit = true,
 	})

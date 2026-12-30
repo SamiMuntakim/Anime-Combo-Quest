@@ -66,7 +66,6 @@ function BattleMode.result(
 		TextSize = Theme.TITLE,
 		TextColor3 = Theme.GOLD,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		outline = 3,
 		fit = true,
 	})
 	local bar = Kit.bar(panel, {

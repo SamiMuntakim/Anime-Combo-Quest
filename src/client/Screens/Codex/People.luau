@@ -45,7 +45,7 @@ end
 function People.hint(id: string): string
 	local entry = Data.byId[id]
 	if entry.world == Data.RAIDS then
-		return "A raid boss. Meet it in RAIDS, alone or with friends!"
+		return "A raid boss. Meet it in Raids, alone or with friends!"
 	end
 	if not People.worldOpen(entry.world) then
 		return `Somewhere in {People.worldName(entry.world)}. We can't get there yet.`

@@ -83,7 +83,9 @@ local function person(parent: Frame, index: number, member: Protocol.RaidMember,
 	box.Size = UDim2.fromOffset(44, 44)
 	box.Parent = root
 	Kit.portrait(box, member.unitId, { Size = UDim2.fromScale(1, 1) }, Kit.skin(member.skin))
-	Kit.heading(root, if mine then "YOU" else member.name, {
+	Kit.heading(root, if mine then "You" else member.name, {
+		outline = 1,
+		raw = true,
 		Name = "Who",
 		Position = UDim2.fromOffset(64, 10),
 		Size = UDim2.fromOffset(150, 20),
@@ -114,6 +116,7 @@ local function person(parent: Frame, index: number, member: Protocol.RaidMember,
 		return root
 	end
 	Kit.heading(root, Text.number(member.damage), {
+		outline = 1,
 		Name = "Damage",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -14, 0, 8),
@@ -122,6 +125,7 @@ local function person(parent: Frame, index: number, member: Protocol.RaidMember,
 		fit = true,
 	})
 	Kit.heading(root, "DAMAGE", {
+		outline = 1,
 		Name = "Word",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -14, 0, 32),
@@ -209,7 +213,7 @@ local function headline(root: Frame, room: Protocol.RaidView)
 		Size = UDim2.fromOffset(340, 64),
 		TextSize = Theme.HUGE,
 		TextColor3 = if room.won then Theme.GOLD else Theme.TEXT,
-		outline = 4,
+		outline = 2,
 		ZIndex = 6,
 		fit = true,
 	})

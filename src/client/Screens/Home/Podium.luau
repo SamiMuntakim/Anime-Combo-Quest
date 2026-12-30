@@ -56,7 +56,7 @@ function Podium.new(world: Frame, board: string, x: number, base: number, onTap:
 		text = Ranks.BOARDS[board].title,
 		icon = Ranks.BOARDS[board].icon,
 		tone = "gold",
-		width = 220,
+		width = 200, -- clear of the sign between the two podiums
 		height = 36,
 		textSize = Theme.SMALL,
 		ZIndex = 3,

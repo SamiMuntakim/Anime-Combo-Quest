@@ -7,7 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BattleTheme = require("../../Battle/Theme")
 local Kit = require("../../UI")
-local PixelText = require("../../Battle/PixelText")
+local Lettering = require("../../Battle/Lettering")
 local Rig = require("./Rig")
 
 local StageData = require(ReplicatedStorage.Shared.Data.Stages)
@@ -96,7 +96,7 @@ function Goals.draw(self: Goals)
 			Position = UDim2.fromOffset(x, (HEIGHT - 2 - STAR) / 2),
 			Size = UDim2.fromOffset(STAR, STAR),
 		})
-		local wide = PixelText.measure(line.short, 15) + 2
+		local wide = Lettering.measure(line.short, 15) + 2
 		BattleTheme.label(face, {
 			Name = "GoalText" .. i,
 			Position = UDim2.fromOffset(x + STAR + 4, 0),

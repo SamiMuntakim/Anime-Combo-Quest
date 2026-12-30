@@ -72,7 +72,6 @@ local function announce(parent: Frame, title: string, tone: string, note: string
 		Position = UDim2.fromOffset(50, if note then 6 else 0),
 		Size = UDim2.new(1, -100, 0, if note then 46 else 80),
 		TextSize = Kit.Theme.HEADING,
-		outline = 3,
 		fit = true,
 	})
 	if note then

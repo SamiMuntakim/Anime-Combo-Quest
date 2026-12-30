@@ -8,7 +8,7 @@ local Icons = require("./Icons")
 local KeywordSpots = require("./KeywordSpots")
 local Manifests = require("./Manifests")
 local MoveText = require("./MoveText")
-local PixelText = require("./PixelText")
+local Lettering = require("./Lettering")
 local Stage = require("./Stage")
 local Theme = require("./Theme")
 
@@ -112,7 +112,7 @@ local function parts(unit: any): { Part }
 end
 
 local function heightOf(part: Part, width: number): number
-	local lines = if part.text == "" then 0 else #PixelText.wrap(part.text, 15, width - PAD * 2 - ICON - 10)
+	local lines = if part.text == "" then 0 else #Lettering.wrap(part.text, 15, width - PAD * 2 - ICON - 10)
 	return math.max(ICON, 18 + lines * KeywordSpots.LINE) + 8
 end
 
@@ -185,7 +185,7 @@ function UnitCard.open(self: UnitCard, unit: any, actor: Actor.Actor)
 		Icons.setMove(Icons.image(inside, { Size = UDim2.fromScale(1, 1) }), unit.defId, part.slot)
 		local room = width - PAD * 2 - ICON - 10
 		local note, tone = when(unit, part.slot)
-		local kind = PixelText.measure(part.slot, 15) + 10
+		local kind = Lettering.measure(part.slot, 15) + 10
 		Theme.label(row, {
 			Name = "Kind",
 			Position = UDim2.fromOffset(ICON + 10, 0),
@@ -197,7 +197,7 @@ function UnitCard.open(self: UnitCard, unit: any, actor: Actor.Actor)
 		Theme.label(row, {
 			Name = "MoveName",
 			Position = UDim2.fromOffset(ICON + 10 + kind, 0),
-			Size = UDim2.fromOffset(room - kind - PixelText.measure(note, 15) - 8, 14),
+			Size = UDim2.fromOffset(room - kind - Lettering.measure(note, 15) - 8, 14),
 			Text = part.name,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
@@ -205,7 +205,7 @@ function UnitCard.open(self: UnitCard, unit: any, actor: Actor.Actor)
 			Name = "When",
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.fromScale(1, 0),
-			Size = UDim2.fromOffset(PixelText.measure(note, 15) + 2, 14),
+			Size = UDim2.fromOffset(Lettering.measure(note, 15) + 2, 14),
 			Text = note,
 			TextColor3 = tone,
 			TextXAlignment = Enum.TextXAlignment.Right,

@@ -10,7 +10,7 @@ local Actor = require("./Actor")
 local Clock = require("./Clock")
 local Icons = require("./Icons")
 local Keywords = require("./Keywords")
-local PixelText = require("./PixelText")
+local Lettering = require("./Lettering")
 local Stage = require("./Stage")
 local StatusChips = require("./StatusChips")
 local Theme = require("./Theme")
@@ -349,7 +349,7 @@ function StatusTips.place(self: StatusTips, target: Target, chip: Frame, text: s
 	self.body.Text = Keywords.rich(text, Keywords.find(text), function(word, id)
 		return Keywords.colored(word, Keywords.info(id).color)
 	end)
-	local bodyHeight = PixelText.height(#PixelText.wrap(text, TEXT, WIDTH - 20), TEXT)
+	local bodyHeight = Lettering.height(#Lettering.wrap(text, TEXT, WIDTH - 20), TEXT)
 	local height = 56 + bodyHeight + 12
 	self.body.Size = UDim2.fromOffset(WIDTH - 20, bodyHeight)
 	if from ~= "" then

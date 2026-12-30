@@ -177,7 +177,7 @@ local function shelf(root: Frame, section: Section, others: { Section }, open: (
 			TextSize = Theme.NOTE,
 			endsAt = section.endsAt,
 			now = Store.now,
-			prefix = "Every skin stays in SKINS. New picks in ",
+			prefix = "Every skin stays in Skins. New picks in ",
 			doneText = "New picks are here!",
 		})
 	elseif section.id == "GEMS" then

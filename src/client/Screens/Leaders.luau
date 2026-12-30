@@ -88,7 +88,7 @@ local function drawRow(parent: Instance, row: Row, place: number, icon: string):
 end
 
 return {
-	title = "BEST PLAYERS",
+	title = "TOP PLAYERS",
 	tone = "gold",
 	backdrop = "CROWN",
 	wallet = {},
@@ -187,7 +187,6 @@ return {
 				TextSize = Theme.TITLE,
 				TextColor3 = Theme.GOLD,
 				fit = true,
-				outline = 3,
 			})
 		end
 

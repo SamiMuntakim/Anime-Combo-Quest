@@ -340,7 +340,6 @@ local function ending(root: Frame, last: State.Last)
 		Size = UDim2.new(1, -24, 0, 50),
 		TextSize = Theme.TITLE,
 		TextColor3 = if last.won then Theme.GOLD else Theme.TEXT,
-		outline = 3,
 		fit = true,
 	})
 	Kit.body(

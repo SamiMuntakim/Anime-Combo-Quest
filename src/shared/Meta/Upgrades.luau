@@ -42,17 +42,32 @@ function Upgrades.nextCap(p: Profile): (number?, number)
 	return nil, 0
 end
 
--- From `level` up by `levels`.
-function Upgrades.levelCost(level: number, levels: number): Costs
+-- The XP from `level` to the next one.
+function Upgrades.levelXp(level: number): number
+	local late = level - Economy.LEVEL_LATE
+	return Economy.LEVEL_XP_BASE
+		+ Economy.LEVEL_XP_STEP * level
+		+ (if late >= 0 then Economy.LEVEL_XP_LATE + Economy.LEVEL_XP_LATE_STEP * late else 0)
+end
+
+-- From `level` up by `levels`. `have` is the XP the unit already has towards the next
+-- one: that part of the level is done, so neither its XP nor its Gold is paid.
+function Upgrades.levelCost(level: number, levels: number, have: number?): Costs
 	local xp, gold = 0, 0
 	for l = level, level + levels - 1 do
-		xp += Economy.LEVEL_XP_BASE + Economy.LEVEL_XP_STEP * l
-		gold += Economy.LEVEL_GOLD_BASE + Economy.LEVEL_GOLD_STEP * l
+		local needXp = Upgrades.levelXp(l)
+		local needGold = Economy.LEVEL_GOLD_BASE + Economy.LEVEL_GOLD_STEP * l
 		local late = l - Economy.LEVEL_LATE
 		if late >= 0 then
-			xp += Economy.LEVEL_XP_LATE + Economy.LEVEL_XP_LATE_STEP * late
-			gold += Economy.LEVEL_GOLD_LATE + Economy.LEVEL_GOLD_LATE_STEP * late
+			needGold += Economy.LEVEL_GOLD_LATE + Economy.LEVEL_GOLD_LATE_STEP * late
 		end
+		if l == level and have then
+			local left = math.max(0, needXp - have)
+			needGold = math.ceil(needGold * left / needXp)
+			needXp = left
+		end
+		xp += needXp
+		gold += needGold
 	end
 	return { UNIT_XP = xp, GOLD = gold }
 end
@@ -74,7 +89,7 @@ function Upgrades.affordableLevels(p: Profile, unitId: string): number
 		return 0
 	end
 	local levels, cap = 0, Upgrades.levelCap(p)
-	while unit.level + levels < cap and not Upgrades.shortOf(p, Upgrades.levelCost(unit.level, levels + 1)) do
+	while unit.level + levels < cap and not Upgrades.shortOf(p, Upgrades.levelCost(unit.level, levels + 1, unit.xp)) do
 		levels += 1
 	end
 	return levels

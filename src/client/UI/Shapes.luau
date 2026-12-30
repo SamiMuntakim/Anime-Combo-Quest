@@ -95,7 +95,6 @@ export type SlantStyle = {
 	height: number,
 	lip: number?,
 	drop: number?,
-	halftone: boolean?, -- manga dots across the right half
 	flat: boolean?, -- no bevel or shine: for name plates and tab marks
 	straight: ("left" | "right")?, -- keep this side upright
 }
@@ -104,7 +103,7 @@ export type SlantStyle = {
 function Shapes.slantPicture(style: SlantStyle): Paint.Picture
 	local w, h = math.round(style.width / PIXEL), math.round(style.height / PIXEL)
 	local lip, drop = style.lip or 0, style.drop or 0
-	local key = `slant:{style.tone}:{w}:{h}:{lip}:{drop}:{style.halftone}:{style.flat}:{style.straight}`
+	local key = `slant:{style.tone}:{w}:{h}:{lip}:{drop}:{style.flat}:{style.straight}`
 	return Paint.picture(key, w, h, function(canvas)
 		local tone = Theme.tone(style.tone)
 		local tall = h - drop
@@ -115,7 +114,6 @@ function Shapes.slantPicture(style: SlantStyle): Paint.Picture
 		for i = 0, 5 do
 			steps[i] = pack(tone.light:Lerp(tone.base, math.min(i / 3, 1)))
 		end
-		local dots = pack(tone.light:Lerp(tone.shine, 0.35))
 		local base = pack(tone.base)
 		for row = 0, tall - 1 do
 			local shift = (tall - 1 - row) // 2
@@ -144,12 +142,6 @@ function Shapes.slantPicture(style: SlantStyle): Paint.Picture
 						index += 1
 					end
 					color = steps[math.min(index, 5)]
-					if style.halftone then
-						local along = (x - from) / (to - from)
-						if Paint.halftone(x + shift, row, (along - 0.35) * 0.85, 6) then
-							color = dots
-						end
-					end
 				end
 				Paint.set(canvas, x, row + drop, color)
 			end

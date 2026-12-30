@@ -12,6 +12,8 @@ local Drops = require("../../Data/Drops")
 local Economy = require("../../Data/Economy")
 local Errands = require("../Errands")
 local Events = require("./Events")
+local FightXp = require("../FightXp")
+local Ftue = require("./Ftue")
 local Gear = require("../../Data/Gear")
 local Ledger = require("../Ledger")
 local Pets = require("./Pets")
@@ -299,6 +301,8 @@ local function settle(p: Profile, ctx: Ctx, args: any): Result
 		return { ok = true, data = data }
 	end
 
+	-- Not in the fight that opens leveling: the guide shows Training first.
+	local learns = Ftue.unlocked(p, "LEVELING")
 	local enemies = {}
 	for i, enemy in stage.enemies do
 		enemies[i] = enemy.unitId
@@ -391,6 +395,10 @@ local function settle(p: Profile, ctx: Ctx, args: any): Result
 		end
 		data.granted, data.xpBonus = pay(p, ctx, stage, first, data.share)
 	end
+	if learns then
+		local training = (stage.reward.resources :: { [string]: number }).UNIT_XP or 0
+		data.fightXp = FightXp.give(p, args.team or {}, FightXp.pot(p, training, args.won, data.share or 0))
+	end
 	table.insert(ctx.log, {
 		name = "battle_settled",
 		fields = {
@@ -474,7 +482,7 @@ local actions: { [string]: Types.Action } = {
 			chases = "number",
 			alliesLost = "number",
 			rounds = "number",
-			team = "strings?", -- unit ids; this and `links` are for errands
+			team = "strings?", -- unit ids, for fight XP; this and `links` are for errands
 			links = "strings?",
 		},
 		internal = true,

@@ -309,7 +309,7 @@ local function oneResult(parent: Frame, pull: Pull): { Instance }
 		Size = UDim2.fromOffset(700, 52),
 		TextSize = Theme.TITLE,
 		TextColor3 = Theme.tone(pull.rarity).shine,
-		outline = 4,
+		outline = 2,
 		ZIndex = 9,
 		fit = true,
 	})
@@ -572,7 +572,6 @@ function Reveal.play(pulls: { Pull }, options: Options): Handle
 			tone = pull.rarity,
 			width = 380,
 			height = 48,
-			halftone = false,
 			ZIndex = 9,
 		})
 		shown = { made.root, name }
