@@ -125,7 +125,7 @@ local function drawMeaning(parent: Instance, y: number, meaning: Goods.Meaning)
 		TextXAlignment = Enum.TextXAlignment.Left,
 		fit = true,
 	})
-	Kit.body(box, meaning.text, {
+	Kit.explained(box, meaning.text, {
 		Name = "Text",
 		Position = UDim2.fromOffset(52, 25),
 		Size = UDim2.new(1, -62, 1, -29),
@@ -210,6 +210,7 @@ function Offer.draw(parent: Instance, card: Card, userId: number, onDone: () -> 
 		Kit.chase(parent, item.id, {
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.fromOffset(Offer.SIZE.X - 12, 216),
+			explain = true,
 		})
 	end
 	drawMeaning(parent, 243, Goods.meaning(p, item))

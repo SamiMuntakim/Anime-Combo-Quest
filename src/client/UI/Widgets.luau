@@ -208,16 +208,22 @@ function Widgets.cycle(parent: Instance, props: Props.Props): Button.Button
 	return Button.new(parent, all)
 end
 
-export type Tab = { id: string, text: string, icon: string?, ready: boolean? }
+-- `width`: for one that needs more or less than the others.
+export type Tab = { id: string, text: string, icon: string?, ready: boolean?, width: number? }
 export type Tabs = { root: Frame, select: (id: string) -> (), setReady: (id: string, ready: boolean) -> () }
 
 -- A row of tabs. Options: tabs, selected, onSelect(id), tabWidth, height.
 function Widgets.tabs(parent: Instance, props: Props.Props): Tabs
 	local list: { Tab } = props.tabs
-	local width, height = props.tabWidth or 150, props.height or 44
+	local height = props.height or 44
 	local lean = height / 2
-	local pitch = width - lean + 6
-	local root = clear(nil, "Tabs", { Size = UDim2.fromOffset(pitch * #list + lean, height) }, {})
+	local widths: { [string]: number } = {}
+	local total = lean
+	for _, tab in list do
+		widths[tab.id] = tab.width or props.tabWidth or 150
+		total += widths[tab.id] - lean + 6
+	end
+	local root = clear(nil, "Tabs", { Size = UDim2.fromOffset(total, height) }, {})
 	Props.apply(root, props, { "tabs", "selected", "onSelect", "tabWidth", "height" })
 	local buttons: { [string]: { button: TextButton, plate: ImageLabel, label: TextLabel, dot: Frame? } } = {}
 	local selected = props.selected or list[1].id
@@ -226,7 +232,7 @@ function Widgets.tabs(parent: Instance, props: Props.Props): Tabs
 		local on = id == selected
 		return {
 			tone = if on then "gold" else "quiet",
-			width = width,
+			width = widths[id],
 			height = height,
 			lip = 2,
 			halftone = on,
@@ -243,10 +249,12 @@ function Widgets.tabs(parent: Instance, props: Props.Props): Tabs
 			tab.button.ZIndex = if id == selected then 2 else 1
 		end
 	end
+	local x = 0
 	for i, tab in list do
 		local button = Press.button(tab.id)
-		button.Position = UDim2.fromOffset((i - 1) * pitch, 0)
-		button.Size = UDim2.fromOffset(width, height)
+		button.Position = UDim2.fromOffset(x, 0)
+		button.Size = UDim2.fromOffset(widths[tab.id], height)
+		x += widths[tab.id] - lean + 6
 		button.LayoutOrder = i
 		button.Parent = root
 		local plate = Shapes.slant(button, look(tab.id), { ZIndex = 0 })

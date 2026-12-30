@@ -2,6 +2,7 @@
 -- Which screen is showing. `open` goes forward, `back` closes the top window or
 -- returns to the screen before. App/Shell gives it somewhere to draw.
 
+local EarnGuide = require("./EarnGuide")
 local Header = require("./Header")
 local Kit = require("../UI")
 local Overlay = require("../UI/Overlay")
@@ -189,6 +190,8 @@ function Router.current(): (string?, { [string]: any }?)
 	end
 	return nil, nil
 end
+
+EarnGuide.router = Router
 
 -- Opens a screen module as a window over the current one, `size` big. Going
 -- back or tapping outside closes it.

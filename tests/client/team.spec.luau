@@ -75,7 +75,7 @@ return function(t)
 			local page = open({
 				state = "rich",
 				edit = function(state) -- two units, a short chain
-					state.profile.teams.presets[1].slots = { "yellow_flash", "crimson_crow", "", "" }
+					state.profile.teams.presets[1].slots = { "yellow_flash", "lightning_avenger", "", "" }
 				end,
 			})
 			local before = table.clone(saved(page))

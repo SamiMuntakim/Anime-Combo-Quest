@@ -32,6 +32,7 @@ local Walker = require("./Walker")
 local PlazaData = require(ReplicatedStorage.Shared.Data.Plaza)
 
 local HALF = 480 -- half the canvas
+local BUTTONS = 146 -- from the edge of the screen: a column of Hud's buttons and half a sign
 local SIGHT = 240 -- from the edge of the screen to where nobody is seen
 local FOLLOW = 5 -- how quickly the camera catches up, per second
 local REACH = 90 -- this close to a station counts as being there
@@ -637,7 +638,9 @@ function View.new(parent: Frame, scope: Kit.Scope): View
 		for i, walker in near do
 			walker:update(t, Street.FLOOR, i <= SMOOTH or (frame + i) % 3 == 0)
 		end
+		local clear = HALF + Screen.side() - BUTTONS
 		for id, one in folk do
+			one:setView(camera - clear, camera + clear)
 			one:update(t, me.x, one == beside or Overlay.top() ~= nil, crowded[id], (frame + #id) % 2 == 0)
 		end
 		dummy:update(t)

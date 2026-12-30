@@ -103,6 +103,7 @@ one is an error. Windows, toasts, tips and rewards take no parent.
 |---|---|
 | `heading(parent, text, props)` | Pixel font, outlined, centred. `TextSize`: `SMALL` 15, `LABEL` 22, `HEADING` 29, `TITLE` 44, `HUGE` 59. Other sizes blur. `outline`, `fit` (shrink to fit) |
 | `body(parent, text, props)` | Sentences. `BODY` 18, `NOTE` 16. Left aligned, wraps. `fit` |
+| `explained(parent, text, props)` | `body` for text about a move, passive or item: keywords such as Burn or Lifeline are coloured, underlined and explained on a hover or tap. `ink` on paper. Needs a `Size` that is known at once. New keywords go in `Battle/Keywords.luau`; the data writes them with a capital. For a tip about a move, pass `true` as the last value of `tip` |
 | `icon(parent, name, props)`, `setIcon` | 16×16 art: use 32 or 48. Names are in `tools/ui/draw_menu_icons.py`; resource, element and combo state ids work too |
 | `portrait(parent, unitId, props, Kit.skin(id))` | A unit's head |
 | `figure` | `unitId skin scale look aura trail still shadow` (`aura` and `trail` are cosmetic ids); `:play("ATTACK", done)`. Position is its feet |
@@ -123,7 +124,7 @@ one is an error. Windows, toasts, tips and rewards take no parent.
 | `iconButton(parent, icon, props)` | 48×48 |
 | `priceButton` | `price` is the live price from `Shop.prices`; the button waits while it is nil. `owned`, `setPrice(price, owned)` |
 | `cycle` | A button that goes through choices, one a tap (sorting, short filters): `options = { { id, text } }`, `selected onPick(id)`, and a button's options |
-| `tabs` | `tabs = { { id, text, icon, ready } }`, `selected onSelect(id) tabWidth height`; `select setReady` |
+| `tabs` | `tabs = { { id, text, icon, ready, width } }` (`width` only for one that differs), `selected onSelect(id) tabWidth height`; `select setReady` |
 | `toggle` | `on onChange(on)`; `set` |
 | `slider` | `value steps onChange onDone(value)`; save in `onDone` |
 | `textInput` | `placeholder text limit upper onSubmit(text)`; `text() clear()` |
@@ -142,7 +143,7 @@ one is an error. Windows, toasts, tips and rewards take no parent.
 | `itemTile` | `resource amount have done dim selected ready onPress` |
 | `cosmeticTile` | `cosmeticId done dim selected ready onPress` |
 | `rewardTile` | `entry done dim ready onPress` |
-| `grades`, `chase` | `(parent, unitId, props)`: HP/ATK/DEF/CRIT badges; what the chase needs and leaves |
+| `grades`, `chase` | `(parent, unitId, props)`: HP/ATK/DEF/CRIT badges; what the chase needs and leaves. The mouse over `chase` says it in words; with `explain = true` a tap does too, so use that wherever it isn't on a card |
 | `rewardEntries(reward)`, `grantedEntries(granted, gear)` | Lists for `rewardTile` and `Kit.rewards`: what could be won, what was given |
 
 **Over the screen**
@@ -157,7 +158,7 @@ one is an error. Windows, toasts, tips and rewards take no parent.
 
 **Motion:** `Kit.Motion.run pop slide loop`. Reduced motion is handled there, so don't use TweenService or
 Heartbeat. **Sound:** buttons already tap; `Kit.Sound.confirm deny reward play(cue)`.
-**Guide:** `Kit.anchor("Home.Summon", button.root)` lets the first-session guide point at something.
+**Guide:** `Kit.anchor("Home.Summon", button.root)` lets the first-session guide point at something. Two more arguments: where "Skip tips" goes, and `true` to point from the side.
 
 ## Looks
 

@@ -3,8 +3,8 @@
 -- one acts and starts over. Rounds are a clock beside it: one lasts as long as a unit with
 -- Config.BASE_SPEED needs for a turn, whatever happens to the bars.
 --
--- A bar goes from 0 to 1. With the head start slot 1 begins further along than slot 4, so
--- teams of the same speed take turns by slot, the opener's side first.
+-- A bar goes from 0 to 1. All begin at Config.BAR_START, so the fastest unit acts first; units
+-- of the same speed take turns by slot, the opener's side first.
 
 local Config = require("./Config")
 local Log = require("./Log")
@@ -20,15 +20,6 @@ local Bars = {}
 local CLOSE = 1e-9 -- times this near to each other are the same
 Bars.SHOWN = 9 -- entries in the list of who comes next
 Bars.ROUND = "ROUND" -- stands in that list where a new round begins
-
--- Where a slot's bar begins.
-function Bars.start(state: BattleState, slot: number): number
-	local on = state.options.headStart
-	if on == nil then
-		on = Config.HEAD_START
-	end
-	return if on then Config.HEAD_START_FIRST - Config.HEAD_START_STEP * (slot - 1) else 0
-end
 
 -- Rounds until this bar is full.
 local function wait(unit: Unit, bar: number): number

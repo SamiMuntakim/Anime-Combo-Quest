@@ -160,7 +160,7 @@ local function enemies(parent: Frame, stage: Info.StageDef, team: { string })
 			if trick and trick.text then
 				table.insert(lines, 1, `{trick.name}: {trick.text}`)
 			end
-			Kit.tip(tile, def.name, table.concat(lines, " "))
+			Kit.tip(tile, def.name, table.concat(lines, " "), true)
 		end)
 	end
 end
@@ -229,7 +229,8 @@ local function dropRow(parent: Frame, stage: Info.StageDef, drop: StageData.Drop
 				row.root,
 				item.name,
 				`{item.text} If it drops: {GearText.odds(Drops.ODDS[drop.odds])}. `
-					.. `Only your first {Economy.REPEATS_FULL} repeat wins a day can drop it.`
+					.. `Only your first {Economy.REPEATS_FULL} repeat wins a day can drop it.`,
+				true
 			)
 		end,
 	})
@@ -253,9 +254,9 @@ local function goals(parent: Frame, stage: Info.StageDef)
 	if stage.star then
 		local met = Store.profile.story.stars[stage.id] or 0
 		for i, text in { "Win the fight", "Nobody is knocked out", stage.star.text } do
-			-- Only the number of stars is kept. The win is always one of them; with
-			-- two, nobody knows which the other was, so the count says it instead.
-			local on = met == 3 or (i == 1 and met > 0)
+			-- The win is always one of the stars; with two, `goal` says which the other
+			-- was. Saves from before that was kept only know the count.
+			local on = met == 3 or (i == 1 and met > 0) or (met == 2 and Store.profile.story.goal[stage.id] == i)
 			Kit.icon(parent, if on then "STAR" else "STAR_EMPTY", {
 				Name = "Goal" .. i,
 				Position = UDim2.fromOffset(14, 146 + i * 24),
@@ -291,7 +292,7 @@ local function goals(parent: Frame, stage: Info.StageDef)
 	Kit.icon(box, if modifier then "BOLT" elseif stage.kind == "EVENT" then "EVENT" else "WAVES", {
 		Position = UDim2.fromOffset(12, 14),
 	})
-	Kit.body(
+	Kit.explained(
 		box,
 		if modifier
 			then `{modifier.name}: {modifier.text}`
@@ -339,7 +340,7 @@ local function fieldChip(parent: Frame, field: { name: string, text: string }, y
 		note = "Battlefield",
 		kind = "secondary",
 		onPress = function()
-			Kit.tip(chip.root, field.name, field.text)
+			Kit.tip(chip.root, field.name, field.text, true)
 		end,
 	})
 end
@@ -393,6 +394,12 @@ local function myTeam(parent: Frame, stage: Info.StageDef, slots: { string })
 	})
 end
 
+-- How many more wins pay today, on the button that wins again.
+local function repeatNote(p: any): string
+	local full, half = Stages.repeatsLeft(p, math.floor(Store.now()))
+	return if full > 0 then `Full pay x{full}` elseif half > 0 then `Half pay x{half}` else "No pay today"
+end
+
 -- Why a stage can't be played yet, or nil.
 function Detail.locked(stage: Info.StageDef): string?
 	local p = Store.profile
@@ -428,7 +435,7 @@ function Detail.draw(parent: Frame, stage: Info.StageDef)
 		elseif stage.text ~= "" then stage.text -- its battlefield has a chip below
 		elseif stage.field then `{stage.field.name}: {stage.field.text}`
 		else "A special fight for this event."
-	Kit.body(card, about, {
+	Kit.explained(card, about, {
 		Name = "About",
 		Position = UDim2.fromOffset(14, 44),
 		Size = UDim2.fromOffset(WIDE - 28, 40),
@@ -491,8 +498,9 @@ function Detail.draw(parent: Frame, stage: Info.StageDef)
 		end,
 	})
 	-- The guide goes on from the hub's PLAY button. Its "Skip tips" would cover the map
-	-- here, so it goes in the empty middle of the title row.
-	Kit.anchor("Home.Stages", fight.root, Vector2.new(330, 10))
+	-- here, so it goes in the empty middle of the title row. The arrow points from the
+	-- left: over the button it would cover the team's power.
+	Kit.anchor("Home.Stages", fight.root, Vector2.new(330, 10), true)
 	if cleared and #team > 0 then
 		Kit.button(parent, {
 			Name = "Repeat",
@@ -502,7 +510,7 @@ function Detail.draw(parent: Frame, stage: Info.StageDef)
 			kind = "secondary",
 			text = "REPEAT",
 			textSize = Theme.SMALL,
-			note = "Until I stop",
+			note = repeatNote(p),
 			onPress = function()
 				Router.open("Battle", { stageId = stage.id, repeating = true })
 			end,

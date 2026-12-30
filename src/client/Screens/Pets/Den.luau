@@ -106,7 +106,7 @@ local function drawOffer(parent: Instance, index: number, view: Pets.DenView, of
 		TextColor3 = Theme.GOOD,
 		fit = true,
 	})
-	Kit.body(card, PetText.start(offer.petId, 1), {
+	Kit.explained(card, PetText.start(offer.petId, 1), {
 		Name = "Start",
 		Position = UDim2.fromOffset(14, 220),
 		Size = UDim2.new(1, -28, 0, 40),

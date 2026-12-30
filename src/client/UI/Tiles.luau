@@ -3,6 +3,7 @@
 -- rewards and cosmetics.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local BattleSprites = require("../Battle/Sprites")
 local Button = require("./Button")
@@ -10,6 +11,7 @@ local CosmeticArt = require("./CosmeticArt")
 local Icon = require("./Icon")
 local Label = require("./Label")
 local MoveText = require("../Battle/MoveText")
+local Overlay = require("./Overlay")
 local PetFigure = require("./PetFigure")
 local Press = require("./Press")
 local Props = require("./Props")
@@ -130,8 +132,20 @@ function Tiles.grades(parent: Instance, unitId: string, props: Props.Props): Fra
 	return root
 end
 
--- What sets a unit's chase off, and what the chase leaves behind: [KD] > [KB].
--- Options: size (icon size, default 24).
+-- The arrows of `Tiles.chase` in words.
+function Tiles.chaseText(unitId: string): string
+	local move = Moves[Units.byId[unitId].kit.CHASE]
+	local text = if MoveText.followsAll(move)
+		then "Jumps in by itself after any launch."
+		else `Jumps in by itself when a teammate's hit leaves the enemy in {MoveText.waitsFor(move)}.`
+	local result = MoveText.applies(move)
+	return if result
+		then `{text} Its own hit ends in {Theme.STATE_LABEL[result]}, for the next one to follow.`
+		else text
+end
+
+-- What sets a unit's chase off, and what the chase leaves behind: [KD] > [KB]. The mouse
+-- over it explains it. Options: size (icon size, default 24), explain (a tap does too).
 function Tiles.chase(parent: Instance, unitId: string, props: Props.Props): Frame
 	local size = props.size or 24
 	local root = Instance.new("Frame")
@@ -159,8 +173,39 @@ function Tiles.chase(parent: Instance, unitId: string, props: Props.Props): Fram
 		x += wide
 	end
 	root.Size = UDim2.fromOffset(x, size)
-	Props.apply(root, props, { "size" })
+	Props.apply(root, props, { "size", "explain" })
 	root.Parent = parent
+	local function hover(on: boolean)
+		if not on then
+			Overlay.unhint(root)
+		elseif UserInputService:GetLastInputType() ~= Enum.UserInputType.Touch then
+			Overlay.hint(root, "CHASE", Tiles.chaseText(unitId))
+		end
+	end
+	if props.explain then
+		local tap = Press.button("ExplainChase")
+		tap.AnchorPoint = Vector2.new(0.5, 0.5)
+		tap.Position = UDim2.fromScale(0.5, 0.5)
+		tap.Size = UDim2.new(1, 12, 1, 16) -- for a thumb
+		tap.Selectable = false
+		tap.ZIndex = 5
+		tap.Parent = root
+		Press.bind(tap, {
+			hover = hover,
+			press = function()
+				Overlay.unhint(root)
+				Overlay.tip(root, "CHASE", Tiles.chaseText(unitId))
+			end,
+		})
+	else
+		-- On a card: the card itself is what a tap is for.
+		root.MouseEnter:Connect(function()
+			hover(true)
+		end)
+		root.MouseLeave:Connect(function()
+			hover(false)
+		end)
+	end
 	return root
 end
 

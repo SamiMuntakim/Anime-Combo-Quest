@@ -10,7 +10,6 @@ local MoveText = require("../../Battle/MoveText")
 local Parts = require("./Parts")
 local Press = require("../../UI/Press")
 local Store = require("../../App/Store")
-local Text = require("../../App/Text")
 
 local Config = require(ReplicatedStorage.Shared.BattleSim.Config)
 local Snapshot = require(ReplicatedStorage.Shared.Content.Snapshot)
@@ -32,16 +31,14 @@ local function rest(move: any, slot: string): string
 	return if turns then `Rests {turns} turns` elseif slot == "ATTACK" then "Any time" else "By itself"
 end
 
--- When it can be used again, and the statuses in it in plain words.
+-- What it does, in the words of the moves themselves.
+local function does(move: any, slot: string): string
+	return if slot == "PASSIVE" then move.text else MoveText.describe(move)
+end
+
+-- When it can be used again, and what it does; the tip explains the keywords.
 local function about(move: any, slot: string): string
-	local lines = { rest(move, slot) .. "." }
-	for _, effect in move.effects or {} do
-		local line = if effect.status then Text.status(effect.status) else nil
-		if line and not table.find(lines, line) then
-			table.insert(lines, line)
-		end
-	end
-	return table.concat(lines, " ")
+	return `{rest(move, slot)}. {does(move, slot)}`
 end
 
 function KitTab.draw(view: Parts.View)
@@ -87,7 +84,7 @@ function KitTab.draw(view: Parts.View)
 			TextXAlignment = Enum.TextXAlignment.Right,
 		})
 		local chase = slot == "CHASE"
-		Kit.body(row, if slot == "PASSIVE" then move.text else MoveText.describe(move), {
+		Kit.explained(row, does(move, slot), {
 			Name = "Does",
 			Position = UDim2.fromOffset(72, 27),
 			Size = UDim2.new(1, if chase then -130 else -82, 0, if chase then 24 else 46),
@@ -99,10 +96,10 @@ function KitTab.draw(view: Parts.View)
 			-- The states it waits for, and the one it leaves.
 			local icons = Kit.chase(row, unitId, { Position = UDim2.fromOffset(72, 51), size = 22 })
 			local left = 80 + icons.Size.X.Offset
-			Kit.body(row, `After {string.lower(MoveText.waitsFor(move))}`, {
+			Kit.explained(row, `After {string.lower(MoveText.waitsFor(move))}`, {
 				Name = "When",
-				Position = UDim2.fromOffset(left, 51),
-				Size = UDim2.new(1, -58 - left, 0, 22),
+				Position = UDim2.fromOffset(left, 50),
+				Size = UDim2.new(1, -58 - left, 0, 24),
 				TextSize = 14,
 				TextColor3 = Theme.MUTED,
 				TextYAlignment = Enum.TextYAlignment.Center,
@@ -125,7 +122,7 @@ function KitTab.draw(view: Parts.View)
 				if slot ~= "PASSIVE" then
 					view.play(slot)
 				end
-				Kit.tip(row, move.name, about(move, slot))
+				Kit.tip(row, move.name, about(move, slot), true)
 			end,
 		})
 	end

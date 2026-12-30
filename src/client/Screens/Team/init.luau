@@ -199,9 +199,15 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		Kit.heading(card, `POWER {Text.number(Snapshot.unitPower(Store.profile, unitId))}`, {
 			Name = "HeldPower",
 			Position = UDim2.fromOffset(14, 42),
-			Size = UDim2.fromOffset(220, 20),
+			Size = UDim2.fromOffset(120, 20),
 			TextSize = Theme.SMALL,
 			TextXAlignment = Enum.TextXAlignment.Left,
+			fit = true,
+		})
+		Kit.chase(card, unitId, {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromOffset(234, 40),
+			explain = true,
 		})
 		Kit.body(card, if held.slot then "Tap a unit to swap it in." else "Now tap a place.", {
 			Name = "Hint",

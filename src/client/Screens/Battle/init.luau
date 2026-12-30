@@ -12,6 +12,7 @@ local Bar = require("@self/Bar")
 local BattleStats = require("../Battle/BattleStats")
 local ChapterDone = require("@self/ChapterDone")
 local Credits = require("./Stages/Credits")
+local Goals = require("@self/Goals")
 local Guide = require("./Codex/Guide")
 local Hint = require("@self/Hint")
 local Info = require("./Stages/Info")
@@ -150,12 +151,13 @@ local function build(ctx: Screens.Ctx): Screens.Built
 	local results: Results.Results? = nil
 	local fought = false -- to the end
 	local run: Results.RepeatRun? = nil
+	local stars: Goals.Goals? = nil -- of the story stage being fought
 	local stopCountdown: (() -> ())? = nil
 	local bar: Bar.Bar
 	local fight: (stageId: string) -> ()
 
 	if ctx.params.repeating then
-		run = { wins = 0, resources = {} }
+		run = { wins = 0, resources = {}, gear = 0, tokens = 0 }
 	end
 
 	-- Asks again when the server only needs a moment.
@@ -257,19 +259,27 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			elseif wave then "This ends your run. You can start again from your last checkpoint."
 			else nil
 		local chosen: (() -> ())? = nil
+		local wide = if stars then 300 else 0 -- room for the star goals beside the buttons
 		local window = Kit.window({
 			title = "PAUSED",
-			size = Vector2.new(380, if first or wave or (special and not special.restart) then 360 else 432),
+			size = Vector2.new(380 + wide, if first or wave or (special and not special.restart) then 360 else 432),
 			onClose = function()
 				task.defer(chosen or resume)
 			end,
 		})
+		if stars then
+			stars:panel(window.body, {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.fromScale(1, 0),
+				Size = UDim2.fromOffset(wide - 16, 250),
+			})
+		end
 		local y = 0
 		local function add(name: string, text: string, kind: string, onPress: () -> ())
 			Kit.button(window.body, {
 				Name = name,
 				Position = UDim2.fromOffset(0, y),
-				Size = UDim2.new(1, 0, 0, 60),
+				Size = UDim2.new(1, -wide, 0, 60),
 				text = text,
 				kind = kind,
 				onPress = onPress,
@@ -438,7 +448,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 						(results :: Results.Results).setChoices(choices(stage, true))
 						return
 					end
-					run = { wins = 0, resources = {} }
+					run = { wins = 0, resources = {}, gear = 0, tokens = 0 }
 					start(if stage.kind == "WAVE" and nextId then nextId else stage.id)
 				end,
 			})
@@ -574,9 +584,12 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		local held = run
 		if held and data.won then
 			held.wins += 1
-			for id, amount in (data.granted or {}).resources or {} do
+			local got = data.granted or {}
+			for id, amount in got.resources or {} do
 				held.resources[id] = (held.resources[id] or 0) + amount
 			end
+			held.gear += #(got.gear or {})
+			held.tokens += got.eventTokens or 0
 		elseif held then
 			endRun() -- runs on until a defeat
 		end
@@ -636,6 +649,10 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		ctx.params.stageId = stageId
 		over:ClearAllChildren()
 		results, live, fought = nil, nil, false
+		if stars then
+			stars:destroy()
+			stars = nil
+		end
 		local special = Modes.find(stageId)
 		mode, ticket = special, nil
 		setGuard(false)
@@ -761,6 +778,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		rig.player:play({ table.remove(opening, 1) :: any })
 		arrive()
 		rig.controls:setActors(rig.player.actors)
+		rig.controls.state = battle.state -- so a fighter can be looked up before the first turn
 		-- A repeat run plays itself.
 		bar.setAuto(run ~= nil or Store.profile.settings.autoBattle)
 		if special and special.follow then
@@ -785,9 +803,21 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		if generation ~= mine then
 			return
 		end
+		local tipped = 0
 		if stage and not Info.cleared(stage) and not Store.profile.ftue.skipped then
-			Hint.tip(over, stage.id)
+			tipped = Hint.tip(over, stage.id)
 			Hint.arrow(over, rig, stage.id)
+		end
+		-- Nothing to go for once all three stars are won.
+		if stage and stage.star and not run and Stages.stars(Store.profile, stage.id) < 3 then
+			local mineStars = Goals.new(rig, stage.star, pauseMenu)
+			stars = mineStars
+			mineStars:count(opening, battle.state)
+			task.delay(tipped, function() -- the tip is in the same place
+				if stars == mineStars then
+					mineStars:show()
+				end
+			end)
 		end
 
 		while not battle:over() do
@@ -807,6 +837,9 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				return
 			end
 			rig.controls:refresh()
+			if stars then
+				stars:count(events, battle.state)
+			end
 			if following and following.watch(events, battle.state) then
 				task.wait(DECIDED_PAUSE)
 				if generation ~= mine then
@@ -891,6 +924,10 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			open = false
 			generation += 1
 			endRun()
+			if stars then
+				stars:destroy()
+				stars = nil
+			end
 			-- One that was fought to the end isn't given up, even if its answer got lost.
 			if live and not fought and not watching then
 				task.spawn(Net.request, "Battle.abandon", { battleId = live.battleId })

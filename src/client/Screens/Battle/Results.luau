@@ -12,7 +12,9 @@ local Text = require("../../App/Text")
 local Tips = require("./Tips")
 local Unlocks = require("../../App/Unlocks")
 
+local Economy = require(ReplicatedStorage.Shared.Data.Economy)
 local StageData = require(ReplicatedStorage.Shared.Data.Stages)
+local Stages = require(ReplicatedStorage.Shared.Meta.Domains.Stages)
 local Units = require(ReplicatedStorage.Shared.Data.Units)
 
 local Theme = Kit.Theme
@@ -40,7 +42,8 @@ export type Choice = {
 	onPress: (button: Kit.Button) -> (),
 }
 
-export type RepeatRun = { wins: number, resources: { [string]: number } }
+-- What a repeat run has brought in so far.
+export type RepeatRun = { wins: number, resources: { [string]: number }, gear: number, tokens: number }
 
 export type Results = {
 	root: Frame,
@@ -179,6 +182,14 @@ local function rewards(parent: Frame, data: any, y: number)
 			tone = "green",
 			text = "FIRST WIN BONUS",
 		})
+	elseif data.share == 1 then
+		local full = Stages.repeatsLeft(Store.profile, math.floor(Store.now()))
+		Kit.pill(panel, {
+			Name = "FullLeft",
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -12, 0, 8),
+			text = `FULL PAY X{full} LEFT TODAY`,
+		})
 	elseif (data.share or 1) < 1 and #entries > 0 then
 		Kit.pill(panel, {
 			Name = "Late",
@@ -279,6 +290,49 @@ local function line(parent: Frame, name: string, text: string, y: number, color:
 		TextYAlignment = Enum.TextYAlignment.Center,
 		fit = true,
 	})
+end
+
+-- Everything a repeat run has brought in: an icon and a number each.
+local function runLine(parent: Frame, run: RepeatRun, y: number)
+	local bar = Kit.panel(parent, {
+		Name = "Run",
+		Position = UDim2.fromOffset(RIGHT, y),
+		Size = UDim2.fromOffset(WIDE, 40),
+	})
+	Kit.heading(bar, `{run.wins} WINS`, {
+		Name = "Wins",
+		Position = UDim2.fromOffset(12, 0),
+		Size = UDim2.new(0, 92, 1, -2),
+		TextSize = Theme.SMALL,
+		TextColor3 = Theme.GOOD,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		fit = true,
+	})
+	local all: { { icon: string, count: number } } = {}
+	for _, id in Economy.RESOURCES do
+		table.insert(all, { icon = id, count = run.resources[id] or 0 })
+	end
+	table.insert(all, { icon = "EVENT", count = run.tokens })
+	table.insert(all, { icon = "WEAPON", count = run.gear })
+	local shown = {}
+	for _, item in all do
+		if item.count > 0 then
+			table.insert(shown, item)
+		end
+	end
+	local pitch = math.min(100, (WIDE - 116) / math.max(1, #shown))
+	for i, item in shown do
+		local x = 110 + (i - 1) * pitch
+		Kit.icon(bar, item.icon, { Position = UDim2.fromOffset(x, 8), Size = UDim2.fromOffset(24, 24) })
+		Kit.heading(bar, Text.short(item.count), {
+			Name = "Run_" .. item.icon,
+			Position = UDim2.fromOffset(x + 27, 0),
+			Size = UDim2.new(0, pitch - 31, 1, -2),
+			TextSize = Theme.SMALL,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			fit = true,
+		})
+	end
 end
 
 local function row(parent: Frame, y: number): Frame
@@ -534,13 +588,7 @@ function Results.open(parent: Frame, view: View): Results
 				y += 46
 			end
 			if run and run.wins > 1 then
-				local parts = {}
-				for _, id in { "GOLD", "UNIT_XP" } do
-					if run.resources[id] then
-						table.insert(parts, `{Text.number(run.resources[id])} {Text.resource(id)}`)
-					end
-				end
-				line(column, "Run", `Repeat run: {run.wins} wins, {table.concat(parts, " and ")}.`, y, Theme.GOOD)
+				runLine(column, run, y)
 			end
 		end,
 		trouble = function(text, choices)

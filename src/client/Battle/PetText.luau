@@ -66,7 +66,7 @@ local STATUS: { [string]: (who: string, amount: string) -> string } = {
 	end,
 }
 -- These have no turns to count.
-local LOST_TURN: { [string]: string } = { FREEZE = "freeze", SLEEP = "put to sleep" }
+local LOST_TURN: { [string]: string } = { FREEZE = "Freeze", SLEEP = "put to Sleep" }
 
 -- What comes on top for the same ones, kept short: there is room for two lines.
 local EXTRA: { [string]: (effect: any) -> string } = {
@@ -81,7 +81,7 @@ local EXTRA: { [string]: (effect: any) -> string } = {
 local function sentence(effect: any, who: string): string
 	local op, status = effect.op, effect.status or ""
 	if op == "SHIELD" then
-		return `Gives {who} a shield worth {percent(effect.mult or 0)} of their HP.`
+		return `Gives {who} a Shield worth {percent(effect.mult or 0)} of their HP.`
 	elseif op == "DAMAGE" then
 		return `Hits {who} with {percent(effect.mult or 0)} of your team's Attack.`
 	elseif op == "CLEANSE" then

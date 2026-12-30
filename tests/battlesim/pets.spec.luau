@@ -120,7 +120,7 @@ return function(t)
 				table.insert(logs, F.serialize(log))
 			end
 			-- Taken from the sim when turn bars came in. Retake it when the rules change.
-			t.expect(digest(table.concat(logs, "\n"))).toBe(2529284552)
+			t.expect(digest(table.concat(logs, "\n"))).toBe(2348231562)
 		end)
 
 		-- The state right after the pets acted, and the log so far.

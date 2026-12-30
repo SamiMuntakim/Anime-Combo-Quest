@@ -251,6 +251,37 @@ return function(t)
 			t.expect(Stages.stars(p, "s1-02")).toBe(0)
 		end)
 
+		t.it("remember which goal the second star came from", function()
+			local p, ctx = setup()
+			settle(p, ctx, "s1-01", { alliesLost = 1, maxCombo = 0, chases = 0, rounds = 99 })
+			t.expect(p.story.goal["s1-01"]).toBe(nil)
+			settle(p, ctx, "s1-01") -- nobody lost
+			t.expect({ p.story.stars["s1-01"], p.story.goal["s1-01"] }).toEqual({ 2, 2 })
+			local all = { alliesLost = 1, maxCombo = 99, chases = 99, rounds = 1 }
+			settle(p, ctx, "s1-01", all)
+			t.expect(p.story.goal["s1-01"]).toBe(3) -- the latest such win
+			settle(p, ctx, "s1-01", { won = false })
+			t.expect(p.story.goal["s1-01"]).toBe(3)
+			all.alliesLost = 0
+			settle(p, ctx, "s1-01", all)
+			t.expect({ p.story.stars["s1-01"] :: any, p.story.goal["s1-01"] or "none" }).toEqual({ 3, "none" })
+		end)
+
+		t.it("tell how many repeats still pay today", function()
+			local p, ctx = setup()
+			local function left(): { number }
+				return { Stages.repeatsLeft(p, ctx.now) }
+			end
+			settle(p, ctx, "s1-01")
+			t.expect(left()).toEqual({ Economy.REPEATS_FULL, Economy.REPEATS_HALF - Economy.REPEATS_FULL })
+			for _ = 1, Economy.REPEATS_FULL + 1 do
+				settle(p, ctx, "s1-01")
+			end
+			t.expect(left()).toEqual({ 0, Economy.REPEATS_HALF - Economy.REPEATS_FULL - 1 })
+			ctx.now += 86400 -- before the server has started the new day
+			t.expect(left()[1]).toBe(Economy.REPEATS_FULL)
+		end)
+
 		t.it("count what quests read", function()
 			local p, ctx = setup()
 			settle(p, ctx, "s1-01", { chases = 4, maxCombo = 12 })
@@ -669,8 +700,8 @@ return function(t)
 				end
 				return total
 			end
-			local good = needs({ "jade_empress", "gale_ronin", "crimson_crow", "shrine_tyrant" })
-			local bad = needs({ "crimson_crow", "jade_empress", "shrine_tyrant", "gale_ronin" })
+			local good = needs({ "jade_empress", "crimson_crow", "gale_ronin", "shrine_tyrant" })
+			local bad = needs({ "crimson_crow", "jade_empress", "gale_ronin", "shrine_tyrant" })
 			if bad / good < 1.1 then
 				error(`only {bad / good}`)
 			end

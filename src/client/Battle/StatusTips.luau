@@ -1,6 +1,6 @@
 --!strict
--- The card that explains a status icon: hover it with a mouse, or tap it on a
--- touch screen. Numbers come from the battle events and the combat config, so
+-- The card that explains a status icon, or a keyword in the line about a move: hover it
+-- with a mouse, or tap it on a touch screen. A status' numbers come from the battle events and the combat config, so
 -- they always match what the status really does.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local Actor = require("./Actor")
 local Clock = require("./Clock")
 local Icons = require("./Icons")
+local Keywords = require("./Keywords")
 local PixelText = require("./PixelText")
 local Stage = require("./Stage")
 local StatusChips = require("./StatusChips")
@@ -26,9 +27,10 @@ local GAP = 6 -- between the icon and the card
 local MOUSE_SLACK, TOUCH_SLACK = 2, 10
 local TOUCH_SECONDS = 5
 
--- A row of status icons and the unit they belong to.
-export type Row = { chips: Frame, actor: Actor.Actor }
-type Target = { row: Row, status: string }
+-- A row of status icons and the unit they belong to, or of keywords, which are nobody's.
+-- Each is a frame named after its status or keyword.
+export type Row = { chips: Frame, actor: Actor.Actor? }
+type Target = { row: Row, status: string, chip: Frame }
 
 local StatusTips = {}
 StatusTips.__index = StatusTips
@@ -182,6 +184,7 @@ function StatusTips.new(clock: Clock.Clock, stage: Stage.Stage, getRows: () -> {
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			TextWrapped = true,
+			RichText = true,
 			Text = "",
 		}),
 		source = Theme.label(card, {
@@ -229,12 +232,17 @@ function StatusTips.find(self: StatusTips, point: Vector2, slack: number): Targe
 					Vector2.new(math.clamp(point.X, low.X, low.X + size.X), math.clamp(point.Y, low.Y, low.Y + size.Y))
 				local distance = (point - nearest).Magnitude
 				if distance <= bestDistance then
-					best, bestDistance = { row = row, status = chip.Name }, distance
+					best, bestDistance = { row = row, status = chip.Name, chip = chip }, distance
 				end
 			end
 		end
 	end
 	return best
+end
+
+-- Whether a tap at this screen point is about an icon or a keyword, or puts one away.
+function StatusTips.touches(self: StatusTips, point: Vector2): boolean
+	return self:find(point, TOUCH_SLACK) ~= nil
 end
 
 -- Tapping the same icon again, or anywhere else, closes the card.
@@ -270,20 +278,43 @@ function StatusTips.update(self: StatusTips)
 	if not target and self.pointer then
 		target = self:find(self.pointer, MOUSE_SLACK)
 	end
+	if target and not target.row.actor then
+		self:light(nil)
+		if target.chip.Parent then
+			self:showWord(target)
+		else -- the line says something else now
+			self.tapped = nil
+			self.card.Visible = false
+		end
+		return
+	end
+	local actor = if target then target.row.actor else nil
 	local chip = if target then target.row.chips:FindFirstChild(target.status) :: Frame? else nil
-	local status = if target then target.row.actor.statuses[target.status] else nil
+	local status = if target and actor then actor.statuses[target.status] else nil
 	-- The status may have just ended.
-	if not target or not chip or not status then
+	if not target or not actor or not chip or not status then
 		self.card.Visible = false
 		self:light(nil)
 		return
 	end
 	self:light(chip)
-	self:show(target, status, chip)
+	self:show(target, actor, status, chip)
 end
 
-function StatusTips.show(self: StatusTips, target: Target, status: StatusChips.Status, chip: Frame)
-	local actor = target.row.actor
+-- What a keyword means, for anybody.
+function StatusTips.showWord(self: StatusTips, target: Target)
+	local info = Keywords.info(target.status)
+	local status = Theme.STATUS[target.status]
+	Theme.paint(self.plaque, Theme.panelSkin(info.color))
+	self.iconBox.BackgroundColor3 = if not status then Theme.PANEL elseif status.buff then Theme.BUFF else Theme.DEBUFF
+	Icons.setGlyph(self.icon, info.icon)
+	self.title.Text = info.title
+	self.title.TextColor3 = info.color
+	self.turns.Text = if not status then "" elseif status.buff then "Buff" else "Debuff"
+	self:place(target, target.chip, info.text, "")
+end
+
+function StatusTips.show(self: StatusTips, target: Target, actor: Actor.Actor, status: StatusChips.Status, chip: Frame)
 	local info = Theme.STATUS[target.status]
 	local text = DESCRIBE[target.status](status, actor)
 	Theme.paint(self.plaque, Theme.panelSkin(info.color))
@@ -295,7 +326,6 @@ function StatusTips.show(self: StatusTips, target: Target, status: StatusChips.S
 		elseif status.stacks > 1 then `{info.label} x{status.stacks}`
 		else info.label
 	self.title.TextColor3 = info.color
-	self.body.Text = text
 
 	local kind = if mob then "Its trick" elseif info.buff then "Buff" else "Debuff"
 	local unit = if target.status == "LIFELINE" then "round" else "turn"
@@ -310,8 +340,15 @@ function StatusTips.show(self: StatusTips, target: Target, status: StatusChips.S
 	if status.allyName then
 		from = `Protecting {status.allyName}`
 	end
-	self.source.Text = from
+	self:place(target, chip, text, from)
+end
 
+-- Fills in the text and puts the card next to what it is about.
+function StatusTips.place(self: StatusTips, target: Target, chip: Frame, text: string, from: string)
+	self.source.Text = from
+	self.body.Text = Keywords.rich(text, Keywords.find(text), function(word, id)
+		return Keywords.colored(word, Keywords.info(id).color)
+	end)
 	local bodyHeight = PixelText.height(#PixelText.wrap(text, TEXT, WIDTH - 20), TEXT)
 	local height = 56 + bodyHeight + 12
 	self.body.Size = UDim2.fromOffset(WIDTH - 20, bodyHeight)

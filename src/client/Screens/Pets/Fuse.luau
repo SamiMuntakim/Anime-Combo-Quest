@@ -73,7 +73,7 @@ local function drawResult(parent: Instance, uid: string, uids: { string }, done:
 			fit = true,
 		})
 	end
-	Kit.body(card, `{def.start.name}: {PetText.start(pet.petId, fusion.level)}`, {
+	Kit.explained(card, `{def.start.name}: {PetText.start(pet.petId, fusion.level)}`, {
 		Name = "Start",
 		Position = UDim2.fromOffset(16, 178),
 		Size = UDim2.new(1, -32, 0, 72),

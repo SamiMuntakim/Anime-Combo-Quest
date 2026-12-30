@@ -154,7 +154,7 @@ function Odd.result(root: Frame, run: State.Run)
 		})
 		local each = 124 / math.max(2, #lines)
 		for i, line in lines do
-			Kit.body(panel, line.text, {
+			Kit.explained(panel, line.text, {
 				Name = "Line" .. i,
 				Position = UDim2.fromOffset(18, 6 + (i - 1) * each),
 				Size = UDim2.new(1, -36, 0, each),
@@ -258,7 +258,7 @@ function Odd.rest(root: Frame, run: State.Run)
 					TextYAlignment = Enum.TextYAlignment.Center,
 					fit = true,
 				})
-				Kit.body(row, def.texts[boon.level + 1], {
+				Kit.explained(row, def.texts[boon.level + 1], {
 					Name = "What",
 					Position = UDim2.fromOffset(50, 26),
 					Size = UDim2.fromOffset(390, 38),

@@ -5,6 +5,7 @@
 
 local Button = require("./Button")
 local Icon = require("./Icon")
+local Keywords = require("../Battle/Keywords")
 local Label = require("./Label")
 local Motion = require("./Motion")
 local Press = require("./Press")
@@ -28,7 +29,7 @@ export type Window = {
 local layer: Frame? = nil
 local windows: { Window } = {}
 local toasts: { Frame } = {}
-local tip: { root: Frame, owner: Instance }? = nil
+local tip: { root: Frame, owner: Instance, pinned: boolean }? = nil
 
 local TITLE_BAR = 52
 
@@ -290,20 +291,24 @@ function Overlay.hideTip()
 	end
 end
 
--- Explains something in a small box beside `target`. Tapping the same thing
--- again, or anywhere else, hides it.
-function Overlay.tip(target: GuiObject, title: string, text: string)
-	if tip and tip.owner == target then
-		Overlay.hideTip()
-		return
-	end
+-- Draws the box beside `target`. `pinned` ones stay until the next tap.
+local function show(target: GuiObject, title: string, text: string, explain: boolean, pinned: boolean)
 	Overlay.hideTip()
 	local canvas = surface()
 	local scale = canvas.AbsoluteSize.X / Theme.CANVAS.X
 	local at = (target.AbsolutePosition - canvas.AbsolutePosition) / scale
 	local size = target.AbsoluteSize / scale
-	local width = 280
-	local lines = math.ceil(#text * 8.4 / (width - 28))
+	if explain then
+		local about = Keywords.lines(text)
+		if #about > 0 then
+			text = `{text}\n\n{table.concat(about, "\n")}`
+		end
+	end
+	local width = if explain and #text > 260 then 400 else 280
+	local lines = 0
+	for _, line in string.split(text, "\n") do
+		lines += math.max(1, math.ceil(#line * 8.4 / (width - 28)))
+	end
 	local height = 44 + lines * 18
 
 	local root = Instance.new("Frame")
@@ -311,12 +316,14 @@ function Overlay.tip(target: GuiObject, title: string, text: string)
 	root.BackgroundTransparency = 1
 	root.Size = UDim2.fromScale(1, 1)
 	root.ZIndex = 90
-	local catcher = Press.button("Catcher")
-	catcher.Size = UDim2.fromScale(3, 3)
-	catcher.Position = UDim2.fromScale(-1, -1)
-	catcher.Selectable = false
-	catcher.Parent = root
-	Press.bind(catcher, { quiet = true, press = Overlay.hideTip })
+	if pinned then
+		local catcher = Press.button("Catcher")
+		catcher.Size = UDim2.fromScale(3, 3)
+		catcher.Position = UDim2.fromScale(-1, -1)
+		catcher.Selectable = false
+		catcher.Parent = root
+		Press.bind(catcher, { quiet = true, press = Overlay.hideTip })
+	end
 
 	local below = at.Y + size.Y + 8 + height < Theme.CANVAS.Y
 	local x = math.clamp(at.X + size.X / 2 - width / 2, 8, Theme.CANVAS.X - width - 8)
@@ -334,20 +341,52 @@ function Overlay.tip(target: GuiObject, title: string, text: string)
 		TextColor3 = Theme.GOLD,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	})
-	Label.body(box, text, {
+	-- Its keywords are coloured; what they do stands below, or in the menu the text is from.
+	local rich = Keywords.rich(text, if explain then Keywords.find(text) else {}, function(word, id)
+		return Keywords.colored(word, Keywords.info(id).color)
+	end, function(part)
+		return if explain then (string.gsub(string.gsub(part, "&", "&amp;"), "<", "&lt;")) else part
+	end)
+	Label.body(box, rich, {
+		RichText = explain,
 		Position = UDim2.fromOffset(14, 32),
 		Size = UDim2.new(1, -28, 1, -40),
 		TextSize = Theme.NOTE,
 		TextYAlignment = Enum.TextYAlignment.Top,
 	})
 	root.Parent = canvas
-	tip = { root = root, owner = target }
+	tip = { root = root, owner = target, pinned = pinned }
 	target.Destroying:Once(function()
 		if tip and tip.root == root then
 			Overlay.hideTip()
 		end
 	end)
 	Motion.slide(box, 0, if below then -8 else 8, 0.12)
+end
+
+-- Explains something in a small box beside `target`. Tapping the same thing
+-- again, or anywhere else, hides it. `explain`: the text is about a move or an item, so
+-- its keywords are coloured and what they do is added.
+function Overlay.tip(target: GuiObject, title: string, text: string, explain: boolean?)
+	if tip and tip.owner == target then
+		Overlay.hideTip()
+		return
+	end
+	show(target, title, text, explain == true, true)
+end
+
+-- The same box while the mouse is over `target`. A tip that was tapped open stays.
+function Overlay.hint(target: GuiObject, title: string, text: string)
+	if tip and tip.pinned then
+		return
+	end
+	show(target, title, text, false, false)
+end
+
+function Overlay.unhint(target: GuiObject)
+	if tip and tip.owner == target and not tip.pinned then
+		Overlay.hideTip()
+	end
 end
 
 return Overlay

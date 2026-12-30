@@ -48,7 +48,7 @@ function Pieces.face(
 		if unit.passive and unit.passive.text then
 			table.insert(lines, `{unit.passive.name}: {unit.passive.text}`)
 		end
-		Kit.tip(face, unit.name, table.concat(lines, "\n"))
+		Kit.tip(face, unit.name, table.concat(lines, "\n"), true)
 	end)
 	Kit.portrait(face, unit.defId, { Position = UDim2.fromOffset(4, 3), Size = UDim2.fromOffset(size - 8, size - 8) })
 	return face

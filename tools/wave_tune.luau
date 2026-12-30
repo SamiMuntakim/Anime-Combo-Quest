@@ -51,7 +51,8 @@ local function tune(n: number): string
 			high = middle
 		end
 	end
-	return string.format('\t["%s"] = %.2f,', WaveCrews.key(n, lineup.entries), (low + high) / 2)
+	-- Rounded down: a little stronger can turn a sure win into a sure loss.
+	return string.format('\t["%s"] = %.2f,', WaveCrews.key(n, lineup.entries), math.floor(low * 100) / 100)
 end
 
 local function write(lines: { string })

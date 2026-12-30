@@ -22,6 +22,7 @@ Folk.__index = Folk
 
 local HEAD = 122 -- over the feet
 local SPEED = 70 -- a stroll
+local SLIP = 130 -- how far a sign may be from its person, to get out from under the HUD
 local FRONT = 1500 -- over every person on the plaza, under the speech bubbles
 local SIGNS: { [string]: { icon: string, tone: string } } = {
 	READY = { icon = "GIFT", tone = "gold" },
@@ -52,7 +53,9 @@ export type Folk = typeof(setmetatable(
 		restUntil: number,
 		turn: number, -- counts the walks, so that each is a little different
 		seconds: number,
-		shown: { x: number, top: number, hop: number, lift: number }, -- written last
+		shown: { x: number, top: number, hop: number, lift: number, over: number }, -- written last
+		from: number, -- see setView
+		to: number,
 		onTap: () -> (),
 	},
 	Folk
@@ -141,7 +144,9 @@ function Folk.new(world: Frame, place: Place, floor: number, onTap: () -> ()): F
 		restUntil = #person.name % 5 + 1,
 		turn = #person.name,
 		seconds = 0,
-		shown = { x = -1, top = -1, hop = -1, lift = -1 },
+		shown = { x = -1, top = -1, hop = -1, lift = -1, over = -1 },
+		from = -math.huge,
+		to = math.huge,
 		onTap = onTap,
 	}, Folk)
 	if flies then
@@ -198,6 +203,12 @@ function Folk.setSign(self: Folk, sign: Town.Sign?)
 	self.shown.hop = -1
 end
 
+-- `from`, `to`: the part of the street no HUD button covers. A sign stays in it as long as
+-- its person is close to it, and then leaves with them.
+function Folk.setView(self: Folk, from: number, to: number)
+	self.from, self.to = from, to
+end
+
 -- `near`: the player is beside them, so they stop and look at them. `crowded`: another
 -- name is in the way, so theirs goes above it. `animate` false skips the sprite.
 function Folk.update(self: Folk, t: number, playerX: number, near: boolean, crowded: boolean, animate: boolean)
@@ -232,8 +243,13 @@ function Folk.update(self: Folk, t: number, playerX: number, near: boolean, crow
 	if x ~= shown.x then
 		self.root.Position = UDim2.fromOffset(x, self.y)
 	end
-	if x ~= shown.x or top ~= shown.top then
-		self.over.Position = UDim2.fromOffset(x, top)
+	local over = if x < self.from
+		then math.min(self.from, x + SLIP)
+		elseif x > self.to then math.max(self.to, x - SLIP)
+		else x
+	over = math.round(over)
+	if over ~= shown.over or top ~= shown.top then
+		self.over.Position = UDim2.fromOffset(over, top)
 	end
 	if self.mark and hop ~= shown.hop then
 		self.mark.Position = UDim2.fromOffset(0, -20 - hop)
@@ -241,7 +257,7 @@ function Folk.update(self: Folk, t: number, playerX: number, near: boolean, crow
 	if self.pet and lift ~= shown.lift then
 		self.pet.root.Position = UDim2.new(0.5, 0, 0.5, lift - place.up)
 	end
-	shown.x, shown.top, shown.hop, shown.lift = x, top, hop, lift
+	shown.x, shown.top, shown.hop, shown.lift, shown.over = x, top, hop, lift, over
 	if animate then
 		if self.figure then
 			self.figure:setStance(if walking then "DASH" else "IDLE", self.facing)

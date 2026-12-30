@@ -76,7 +76,7 @@ function Pieces.tag(parent: Instance, boon: State.Boon, props: { [string]: any }
 	})
 	Press.bind(root, {
 		press = function()
-			Kit.tip(root, def.name, def.texts[boon.level])
+			Kit.tip(root, def.name, def.texts[boon.level], true)
 		end,
 	})
 	return root
@@ -106,7 +106,7 @@ function Pieces.openBoons(boons: { State.Boon })
 		render = function(parent: Instance, boon: any): GuiObject
 			local row = Kit.panel(parent, { Name = "Row_" .. boon.id, Size = UDim2.new(1, -8, 0, 60) })
 			Pieces.tag(row, boon, { Position = UDim2.fromOffset(10, 10), width = 216 })
-			Kit.body(row, Data.boons.byId[boon.id].texts[boon.level], {
+			Kit.explained(row, Data.boons.byId[boon.id].texts[boon.level], {
 				Name = "What",
 				Position = UDim2.fromOffset(238, 6),
 				Size = UDim2.new(1, -250, 1, -12),

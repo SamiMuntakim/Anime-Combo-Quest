@@ -115,6 +115,7 @@ function Card.new(
 			Name = "ItemName",
 			Position = UDim2.fromOffset(x, 38),
 			Size = UDim2.fromOffset(room, 30),
+			TextSize = if #card.name > 13 then Theme.SMALL else Theme.LABEL, -- "SCARLET THUNDER"
 			TextXAlignment = Enum.TextXAlignment.Left,
 			fit = true,
 		})

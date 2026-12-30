@@ -64,7 +64,7 @@ Secondary loops: trading on the auction house, PvP seasons, events/banners.
 
 - Teams have **4 slots**. Position does **not** affect targeting or damage.
 - Every unit has a **Speed** and a **turn bar**. All bars fill at the same time, each at its unit's Speed. Whoever is full acts, then starts again from 0. Speed 120 acts six times while speed 100 acts five times.
-- **Head start:** bars begin at 80 / 60 / 40 / 20% for slots 1 to 4, so in the first round slots still count. `Config.HEAD_START` turns it off; then everybody begins at 0.
+- **The start:** every bar begins half full (`Config.BAR_START`), whatever the slot, so the fastest unit always acts first and even the slowest acts in round 1.
 - Two bars full at the same moment: the lower slot goes first, the opener's side before the other.
 - **Rounds** are a steady clock beside the bars: one lasts as long as a unit of Speed 100 needs for a turn. Stage goals, round limits, "every 2nd round" rules and once-per-round passives count these. Nothing that moves a bar changes them.
 - The side whose first turn comes later starts with a small Shield where a mode asks for it (Arena).

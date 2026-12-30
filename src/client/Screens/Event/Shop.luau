@@ -140,7 +140,7 @@ local function drawView(parent: Frame, view: Events.View, entry: Events.ShopView
 		then def.text
 		elseif petId then `A pet for your whole team: {table.concat(PetText.team(petId, 1), ", ")}.`
 		else `{Text.number(Kit.rewardEntries(item.reward)[1].amount)} {Kit.rewardEntries(item.reward)[1].name} in each pack.`
-	Kit.body(card, text, {
+	Kit.explained(card, text, {
 		Name = "Text",
 		Position = UDim2.fromOffset(16, 38),
 		Size = UDim2.new(1, -32, 0, 44),

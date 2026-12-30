@@ -30,7 +30,7 @@ return {
 	["t4-01"] = { order = "213", line = "AB1AB1SB1" },
 	["t4-02"] = { order = "123", line = "AB2SB2SB1UB1" },
 	["t4-03"] = { order = "123", line = "AB2" },
-	["t4-04"] = { order = "123", line = "AB2AB1AB1SB1SB1" },
+	["t4-04"] = { order = "123", line = "AB2UB1AB1AB2SB1" },
 	["t4-05"] = { order = "123", line = "SB1AB2SB1UB2UB2" },
 	["t4-06"] = { order = "123", line = "AB1SB1AB1AB1AB1UB1" },
 	["t4-07"] = { order = "123", line = "AB2AB2AB2UB1UB2" },

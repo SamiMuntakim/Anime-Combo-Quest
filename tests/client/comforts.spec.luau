@@ -1,0 +1,136 @@
+--!strict
+-- Small helps in and around a battle: a fighter's card, the star goals, the speed that is
+-- kept, the ways to earn something, and the arrows that say when a unit chases.
+
+local BattleHost = require("../lib/BattleHost")
+local Instances = require("../../tools/ui/preview/Instances")
+local Page = require("../../tools/ui/preview/Page")
+
+return function(t)
+	local function clean(page: Page.Page)
+		t.expect(table.concat(page:problems(), "\n")).toBe("")
+	end
+	local function battle(stageId: string, edit: ((any) -> ())?): (Page.Page, any)
+		local page = BattleHost.page({
+			state = "everything",
+			edit = function(state: any)
+				state.profile.settings.autoBattle = false
+				state.profile.settings.storyScenes = false
+				if edit then
+					edit(state.profile)
+				end
+			end,
+		})
+		page:open("Battle", { stageId = stageId })
+		page:step(6)
+		return page, page:module("Screens/Battle/Rig")
+	end
+
+	t.describe("Comforts", function()
+		t.it("holding a fighter shows its card, and a tap is still a tap", function()
+			local page, Rig = battle("s1-05")
+			local controls = Rig.mount(page:find("Battle")).controls
+			local target = controls.boxes.B1.button
+			local touch = { UserInputType = Instances.Enum.UserInputType.Touch, Position = { X = 0, Y = 0, Z = 0 } }
+			Instances.fire(target, "InputBegan", touch)
+			page:step(0.1)
+			Instances.fire(target, "InputEnded", touch)
+			page:step(1)
+			t.expect(controls.card.id).toBe(nil)
+			Instances.fire(target, "InputBegan", touch)
+			page:step(1)
+			t.expect(controls.card.id).toBe("B1")
+			t.expect(controls.held).toBe(true) -- so letting go picks no target
+			t.expect(page:has("CAN USE NOW")).toBe(true)
+			clean(page)
+			Instances.fire(page:find("UnitCardCatcher"), "InputBegan", touch) -- the same finger
+			page:step(0.1)
+			t.expect(controls.card.id).toBe("B1")
+			Instances.fire(page:find("UnitCardCatcher"), "InputBegan", table.clone(touch))
+			page:step(0.1)
+			t.expect(controls.card.id).toBe(nil)
+		end)
+
+		t.it("star goals are on screen until all three are won", function()
+			local page = battle("s1-05", function(p)
+				p.story.stars["s1-05"] = 1
+			end)
+			page:step(5)
+			t.expect(page:find("Goals").Visible).toBe(true)
+			clean(page)
+			page:click("Goals")
+			page:step(0.5)
+			t.expect(page:has("STAR GOALS")).toBe(true)
+			t.expect(page:has("Nobody is knocked out")).toBe(true)
+			clean(page)
+			local done = battle("s1-05", function(p)
+				p.story.stars["s1-05"] = 3
+			end)
+			t.expect(done:has("NO KO")).toBe(false)
+		end)
+
+		t.it("battles start at the speed that was chosen last, and a new one is kept", function()
+			local page, Rig = battle("s1-05", function(p)
+				p.settings.battleSpeed = "2"
+			end)
+			t.expect(Rig.speed).toBe(2)
+			page:click("Speed")
+			page:step(2)
+			local sent
+			for _, request in page.server.requests do
+				if request.name == "Loadout.setSetting" then
+					sent = request.args
+				end
+			end
+			t.expect(sent).toEqual({ key = "battleSpeed", choice = tostring(Rig.speed) })
+		end)
+
+		t.it("the ways to earn something lead there", function()
+			local page = Page.new({ state = "everything" })
+			page:open("Quests", {})
+			page:module("App/EarnGuide").open("GOLD")
+			page:step(0.5)
+			clean(page)
+			page:click("Way2.Go")
+			page:step(1)
+			local id, params = page:module("App/Router").current()
+			t.expect(id).toBe("Stages")
+			t.expect(string.sub((params :: any).stageId, 1, 5)).toBe("wave-")
+			-- Real money is never one tap away from here.
+			page:module("App/EarnGuide").open("PAID_GEMS")
+			page:step(0.5)
+			t.expect(page:has("Go")).toBe(false)
+		end)
+
+		t.it("the arrows on a card say what they mean under the mouse", function()
+			local page = Page.new({ state = "everything" })
+			page:open("Units", { unitId = "crimson_crow" })
+			local card = page:find("Unit_crimson_crow")
+			local arrows = card:FindFirstChild("Chase", true)
+			Instances.fire(arrows, "MouseEnter", 0, 0)
+			page:step(0.1)
+			t.expect(page:has("Tip")).toBe(true)
+			Instances.fire(arrows, "MouseLeave", 0, 0)
+			page:step(0.1)
+			t.expect(page:has("Tip")).toBe(false)
+		end)
+
+		t.it("the gear bag sorts, tags what is new and upgrades several levels", function()
+			local page = Page.new({
+				state = "everything",
+				edit = function(state: any)
+					state.profile.gearSeen = { WEAPON = 0, CHARM = 0 }
+				end,
+			})
+			page:open("Units", { unitId = "crimson_crow" })
+			page:click("Bag")
+			page:step(0.5)
+			t.expect(page:has("NEW")).toBe(true)
+			clean(page)
+			page:click("Sort")
+			page:step(0.5)
+			t.expect(page:has("LEVEL")).toBe(true)
+			clean(page)
+		end)
+	end)
+end

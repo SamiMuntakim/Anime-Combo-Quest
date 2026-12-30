@@ -137,7 +137,7 @@ function GearTab.draw(view: Parts.View)
 		Size = UDim2.new(1, 0, 0, if note then 80 else 62),
 	})
 	if note then
-		Kit.body(total, note, {
+		Kit.explained(total, note, {
 			Name = "Effects",
 			Position = UDim2.fromOffset(16, 28),
 			Size = UDim2.new(1, -32, 0, 48),
@@ -157,12 +157,12 @@ function GearTab.draw(view: Parts.View)
 	local best = Kit.hero(area, {
 		Name = "EquipBest",
 		Position = UDim2.fromOffset(-4, 308),
-		Size = UDim2.fromOffset(352, 92),
+		Size = UDim2.fromOffset(230, 92),
 		kind = "primary",
 		text = "EQUIP BEST",
-		textSize = Theme.HEADING,
+		textSize = Theme.LABEL,
 		icon = "WEAPON",
-		iconSize = 40,
+		iconSize = 32,
 		note = "Uses only free gear",
 		onPress = function(button)
 			local result = Act.run(button, "Gear.equipBest", { unitId = unitId })
@@ -174,6 +174,26 @@ function GearTab.draw(view: Parts.View)
 		end,
 	})
 	Kit.anchor("Home.Units", best.root)
+	Kit.button(area, {
+		Name = "EquipTeam",
+		Position = UDim2.fromOffset(230, 314),
+		Size = UDim2.fromOffset(114, 78),
+		kind = "secondary",
+		text = "TEAM",
+		textSize = Theme.SMALL,
+		icon = "TEAM",
+		iconSize = 26,
+		note = "Best for all",
+		onPress = function(button)
+			local result = Act.run(button, "Gear.equipTeam")
+			if result.ok and result.data.changed then
+				view.cheer()
+				Kit.toast("Your team shares out its best gear.", "good")
+			elseif result.ok then
+				Kit.toast("Your team already wears its best gear.", "good")
+			end
+		end,
+	})
 end
 
 return GearTab

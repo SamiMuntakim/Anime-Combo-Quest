@@ -44,8 +44,10 @@ local LOAD_TIME = 0.012 -- seconds of drawing sheets in one frame
 -- Sounds the "impact" slider is for.
 local IMPACTS = { "hit", "heavy", "crit", "launch", "slam", "blast", "ko", "ult_slash", "ult_blast", "ult_smash" }
 
--- The player's choices for this visit.
+-- How fast battles play: what the player chose last. Read from the save when the first
+-- battle of a visit starts.
 Rig.speed = 1
+local speedKnown = false
 
 -- 1x and 2x are free; 3x comes with its pass.
 function Rig.topSpeed(): number
@@ -191,6 +193,10 @@ function Rig.reset(rig: Rig, stageId: string?, tint: { number }?, ownTeam: boole
 	table.clear(rig.player.actors)
 	rig.controls:setActors({}) -- or the next reset looks for units that are gone
 	rig.player:clearPets()
+	if not speedKnown then
+		speedKnown = true
+		Rig.speed = tonumber(Store.profile.settings.battleSpeed) or 1
+	end
 	Rig.speed = math.min(Rig.speed, Rig.topSpeed()) -- a trial may have ended
 	rig.clock.timeScale = Rig.speed
 	Rig.applySettings(rig)

@@ -10,7 +10,7 @@ local Theme = {}
 
 Theme.CANVAS = Vector2.new(852, 480)
 Theme.PIXEL = 2 -- canvas pixels per art pixel
-Theme.GROUND_Y = 324 -- leaves room for the move bar
+Theme.GROUND_Y = 336 -- leaves room for the move bar
 
 -- Distance from the centre on the narrowest screens; slot 1 stands closest to it. Slots 2 and 4 form a back row.
 Theme.SLOT_X = { 110, 194, 278, 362 }
@@ -296,6 +296,15 @@ end
 function Theme.selectedSkin(color: Color3): Skin
 	return skin(color:Lerp(Color3.new(), 0.15), color, rgb(90, 36, 80), rgb(70, 28, 66))
 end
+
+-- The colour of each part of a kit.
+Theme.MOVE = {
+	ATTACK = rgb(255, 119, 105),
+	SKILL = rgb(98, 204, 255),
+	ULT = Theme.GOLD,
+	CHASE = Theme.MINT,
+	PASSIVE = rgb(199, 155, 255),
+} :: { [string]: Color3 }
 
 -- A name as the battle calls it out: "BEHIND ME!". Some names end with their own mark.
 function Theme.shout(name: string): string

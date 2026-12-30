@@ -16,7 +16,7 @@
 
 ## 2. Locked Foundations (from `GAME_DESIGN.md` §5)
 
-- **4-slot formation, Speed and turn bars** ([GAME_DESIGN.md](../../GAME_DESIGN.md) §5.1, code in `src/shared/BattleSim/Bars.luau`): bars fill at each unit's Speed (80 to 120), a full bar acts and starts over at 0. Slots give a head start of 80/60/40/20% (`Config.HEAD_START`). Rounds are a steady clock: one turn of a unit with Speed 100. Position does not affect targeting or damage.
+- **4-slot formation, Speed and turn bars** ([GAME_DESIGN.md](../../GAME_DESIGN.md) §5.1, code in `src/shared/BattleSim/Bars.luau`): bars fill at each unit's Speed (80 to 120), a full bar acts and starts over at 0. Every bar begins half full (`Config.BAR_START`), so the fastest unit acts first; slots only break ties. Rounds are a steady clock: one turn of a unit with Speed 100. Position does not affect targeting or damage.
 - **Who opens:** PvE = Player; Async PvP = Defender; Real-time PvP (later) = loser of coin flip gets first draft pick, other opens.
 - **Fixed 5-part kit:** `Attack` (CD 0), `Skill` (CD ~3, ready turn 1), `Ult` (CD ~5, starts on CD), `Chase` (auto-trigger), `Passive` (always on, never applies combo states). Cooldown-only (no mana/energy/rage).
 - **Primary target rule:** Player selects primary target. AoE hits all valid enemies, but **only the primary target** receives combo states and chases (*Naruto Online* rule).

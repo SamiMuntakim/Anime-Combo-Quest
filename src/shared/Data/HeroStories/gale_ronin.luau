@@ -19,8 +19,8 @@ local story: Types.Draft = {
 			place = "HARBOR",
 			team = { "gale_ronin", "venom_shade", "iron_monk", "lotus_sage" },
 			enemies = { "redwake_deckhand", "redwake_corsair", "redwake_tempest" },
-			hp = 1.189,
-			atk = 2.206,
+			hp = 1.414,
+			atk = 2.25,
 			field = {
 				id = "tale_tailwind",
 				name = "Tailwind",
@@ -92,8 +92,8 @@ local story: Types.Draft = {
 				},
 				"duskveil_trainee",
 			},
-			hp = 0.977,
-			atk = 2.991,
+			hp = 1.189,
+			atk = 2.094,
 			before = {
 				{ who = "duskveil_trainee", text = "Halt! Are you lost?" },
 				{ who = "gale_ronin", text = "Never! Well. Maybe. A little. Which way is the harbor?" },

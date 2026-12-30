@@ -100,7 +100,7 @@ function Boss.column(parent: Frame, boss: Raids.BossDef)
 			Position = UDim2.fromOffset(10, y + 6),
 			Size = UDim2.fromOffset(32, 32),
 		})
-		Kit.body(panel, text, {
+		Kit.explained(panel, text, {
 			Name = "Line" .. i,
 			Position = UDim2.fromOffset(50, y),
 			Size = UDim2.new(1, -62, 0, 44),

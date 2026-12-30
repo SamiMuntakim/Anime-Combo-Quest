@@ -57,6 +57,7 @@ function Bar.new(rig: Rig.Rig, scope: Kit.Scope, onPause: () -> (), onStop: () -
 	end)
 	local repeating = false
 	drawSpeed()
+	local turns = 0 -- taps on the speed button
 
 	press(pause, onPause)
 	press(stop, function()
@@ -70,6 +71,15 @@ function Bar.new(rig: Rig.Rig, scope: Kit.Scope, onPause: () -> (), onStop: () -
 		Rig.speed = if Rig.speed >= Rig.topSpeed() then 1 else Rig.speed + 1
 		rig.clock.timeScale = Rig.speed
 		drawSpeed()
+		-- Kept for the next visit, once the player has settled on one.
+		turns += 1
+		local mine = turns
+		task.delay(AUTO_SAVE_AFTER, function()
+			local choice = tostring(Rig.speed)
+			if mine == turns and Store.profile.settings.battleSpeed ~= choice then
+				Net.request("Loadout.setSetting", { key = "battleSpeed", choice = choice })
+			end
+		end)
 	end)
 
 	local open = true
@@ -80,6 +90,7 @@ function Bar.new(rig: Rig.Rig, scope: Kit.Scope, onPause: () -> (), onStop: () -
 	local bar: Bar = {
 		root = hud.root,
 		setAuto = function(on)
+			drawSpeed() -- the saved one is known by now
 			rig.controls:setAuto(on)
 			auto.label.Text = if on then "AUTO ON" else "AUTO"
 			hud:light(auto, on)

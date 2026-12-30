@@ -38,6 +38,11 @@ local function build(ctx: Screens.Ctx): Screens.Built
 	local tabs = Kit.group(root, { Name = "TabRow", Position = UDim2.fromOffset(8, 2), ZIndex = 5 })
 	local draw: () -> ()
 
+	-- From a button elsewhere that is about the waves.
+	if ctx.params.tab == "waves" and not ctx.params.stageId then
+		ctx.params.stageId = Info.wave()
+	end
+
 	local function choose(stageId: string)
 		if ctx.params.stageId ~= stageId then
 			ctx.params.stageId = stageId

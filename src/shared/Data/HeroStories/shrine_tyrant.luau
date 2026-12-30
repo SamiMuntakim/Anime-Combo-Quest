@@ -37,7 +37,7 @@ local story: Types.Draft = {
 			team = { "gale_ronin", "shrine_tyrant", "jade_empress", "iron_monk" },
 			enemies = { "duskveil_trainee", "duskveil_trainee", "duskveil_trainee", "duskveil_trainee" },
 			hp = 1.21,
-			atk = 2.168,
+			atk = 2.537,
 			field = {
 				id = "tale_seats",
 				name = "Front Row Seats",
@@ -93,7 +93,7 @@ local story: Types.Draft = {
 				"duskveil_trainee",
 			},
 			hp = 1.026,
-			atk = 1.346,
+			atk = 1.508,
 			before = {
 				{ who = "duskveil_umbra", text = "You want a throne? Take mine. It's cold, and nobody visits." },
 				{ who = "shrine_tyrant", text = "FINALLY! Step aside, everyone!", mood = "SHOUT" },

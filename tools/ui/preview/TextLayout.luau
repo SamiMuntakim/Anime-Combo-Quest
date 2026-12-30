@@ -4,7 +4,7 @@
 
 local FontMetrics = require("./FontMetrics")
 
-export type Run = { text: string, color: string?, size: number?, bold: boolean, italic: boolean }
+export type Run = { text: string, color: string?, size: number?, bold: boolean, italic: boolean, underlined: boolean? }
 export type Line = { runs: { Run }, width: number }
 export type Laid = { lines: { Line }, width: number, height: number, lineHeight: number }
 
@@ -54,6 +54,7 @@ local function parse(text: string, rich: boolean): { Run }
 			run.size = tonumber(string.match(attributes :: string, 'size="(%d+)"')) or run.size
 			run.bold = run.bold or tag == "b"
 			run.italic = run.italic or tag == "i"
+			run.underlined = run.underlined or tag == "u"
 			table.insert(stack, run)
 		end
 		at = (to :: number) + 1

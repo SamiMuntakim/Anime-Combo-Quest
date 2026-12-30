@@ -62,7 +62,7 @@ local function effect(parent: Instance, y: number, height: number, icon: string,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		fit = true,
 	})
-	Kit.body(row, text, {
+	Kit.explained(row, text, {
 		Name = "Text",
 		Position = UDim2.fromOffset(54, 23),
 		Size = UDim2.new(1, -66, 1, -28),

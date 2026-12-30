@@ -117,10 +117,31 @@ function Upgrades.duplicate(p: Profile, unitId: string): Duplicate
 end
 
 -- For the next + of an item at `level`; nil at the cap.
-function Upgrades.gearCost(defId: string, level: number): Costs?
-	local step = Economy.GEAR_UPGRADE[level + 1]
+-- `levels` of them at once, 1 by default; nil when there aren't that many left.
+function Upgrades.gearCost(defId: string, level: number, levels: number?): Costs?
 	local times = Gear.QUALITY[Gear.byId[defId].quality].upgrade or 1
-	return if step then { GEAR_ORE = step.ore * times, GOLD = step.gold * times } else nil
+	local ore, gold = 0, 0
+	for at = level + 1, level + (levels or 1) do
+		local step = Economy.GEAR_UPGRADE[at]
+		if not step then
+			return nil
+		end
+		ore += step.ore * times
+		gold += step.gold * times
+	end
+	return { GEAR_ORE = ore, GOLD = gold }
+end
+
+-- How many levels of this piece the player can pay for right now.
+function Upgrades.affordableGear(p: Profile, defId: string, level: number): number
+	local levels = 0
+	while true do
+		local costs = Upgrades.gearCost(defId, level, levels + 1)
+		if not costs or Upgrades.shortOf(p, costs) then
+			return levels
+		end
+		levels += 1
+	end
 end
 
 function Upgrades.salvageOre(defId: string): number

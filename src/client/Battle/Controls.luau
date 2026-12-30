@@ -10,6 +10,7 @@ local Actor = require("./Actor")
 local Clock = require("./Clock")
 local HealthBar = require("./HealthBar")
 local Icons = require("./Icons")
+local KeywordSpots = require("./KeywordSpots")
 local Manifests = require("./Manifests")
 local MoveText = require("./MoveText")
 local PixelText = require("./PixelText")
@@ -18,6 +19,7 @@ local Stage = require("./Stage")
 local StatusChips = require("./StatusChips")
 local StatusTips = require("./StatusTips")
 local Theme = require("./Theme")
+local UnitCard = require("./UnitCard")
 
 local BattleSim = require(ReplicatedStorage.Shared.BattleSim)
 local Query = require(ReplicatedStorage.Shared.BattleSim.Query)
@@ -25,27 +27,30 @@ local Targeting = require(ReplicatedStorage.Shared.BattleSim.Targeting)
 
 local KEYS = { [Enum.KeyCode.One] = "ATTACK", [Enum.KeyCode.Two] = "SKILL", [Enum.KeyCode.Three] = "ULT" }
 
--- The two parts of a kit that work on their own; tapping them only explains them.
-local AUTOMATIC = { "CHASE", "PASSIVE" }
+-- The moves a player picks from: the cards.
+local MOVES = { "ATTACK", "SKILL", "ULT" }
+-- The two parts of a kit that work on their own. They are lines on the unit's plate, not
+-- cards, so nobody takes them for moves; tapping them only explains them.
+local TRAITS = { "PASSIVE", "CHASE" }
 
-local PLATE = Vector2.new(168, 84) -- the active unit, on the left
-local CARD = Vector2.new(132, 84)
-local GAP = 2
--- About 10 letters fit beside a card's icon; where to split a word longer than that.
-local SPLITS: { [string]: string } = { Heartstring = "Heart- string" }
-local DOCK_WIDTH = PLATE.X + 4 + 5 * CARD.X + 4 * GAP
+local PLATE = Vector2.new(288, 84) -- the active unit, on the left
+local TRAITS_X = 184 -- where the traits start on the plate; every name fits left of them in two lines
+local CARD = Vector2.new(180, 84)
+local CARD_TEXT = 64 -- where a card's words start, right of the icon
+local GAP = 4
+local DOCK_WIDTH = PLATE.X + #MOVES * (GAP + CARD.X)
+local CHIPS = 142 -- room for the statuses over the plate; the info line starts after them
 local DOCK_MARGIN = 4 -- under the cards
 local TARGET = Vector2.new(68, 124) -- tap box around a unit
 local CHASER = 24 -- size of the chaser faces under a target
+local CHASERS_Y = -8 -- they start at its toes, so the damage under them stays clear of the info line
 local TEXT = 15 -- TextSize
+local INFO = Vector2.new(DOCK_WIDTH - CHIPS - 34, 32) -- the line about a move
+-- An explained part stays this long after the mouse left it, to reach the keywords in its text.
+local LINGER = 0.5
+local HOLD = 0.4 -- seconds a fighter is held before its card opens
 
-local ACCENTS: { [string]: Color3 } = {
-	ATTACK = Color3.fromRGB(255, 119, 105),
-	SKILL = Color3.fromRGB(98, 204, 255),
-	ULT = Theme.GOLD,
-	CHASE = Theme.MINT,
-	PASSIVE = Color3.fromRGB(199, 155, 255),
-}
+local ACCENTS = Theme.MOVE
 
 type Card = {
 	button: TextButton,
@@ -58,6 +63,8 @@ type Card = {
 	name: TextLabel,
 	tag: Frame,
 }
+-- `lit` is the light behind it while it is explained or goes off.
+type Trait = { button: TextButton, lit: Frame, iconBox: Frame, icon: ImageLabel }
 type Plate = {
 	box: Frame,
 	picture: ImageLabel,
@@ -80,7 +87,9 @@ export type Controls = typeof(setmetatable(
 		dock: Frame,
 		plate: Plate,
 		info: TextLabel,
+		words: Frame, -- over the keywords in `info`
 		cards: { [string]: Card },
+		traits: { [string]: Trait },
 		targetLayer: Frame,
 		boxes: { [string]: TargetBox },
 		actors: { [string]: Actor.Actor },
@@ -93,12 +102,18 @@ export type Controls = typeof(setmetatable(
 		shownId: string?, -- whose kit the bar shows
 		selected: string?,
 		inspect: string?, -- kit part being explained instead of the selected move
+		leaves: number?, -- when that ends, as the mouse is gone
+		reading: boolean, -- the mouse is on the line about it
 		thread: thread?,
+		card: UnitCard.UnitCard, -- about one fighter
+		holding: string?, -- a fighter being held down
+		holdUntil: number, -- when that opens its card
+		held: boolean, -- it did, so letting go is no tap
 	},
 	Controls
 ))
 
--- Icon, kind, name and the combo states involved. Shared by every kit part.
+-- A move to press: icon, kind, name and the combo state it starts.
 local function makeCard(parent: Frame, slot: string, x: number): Card
 	local made = Theme.button(parent, "", {
 		Name = slot,
@@ -107,7 +122,7 @@ local function makeCard(parent: Frame, slot: string, x: number): Card
 	}, Theme.panelSkin(ACCENTS[slot]))
 	local face = made.plaque.root
 	Theme.label(face, {
-		Position = UDim2.fromOffset(44, 8),
+		Position = UDim2.fromOffset(CARD_TEXT, 8),
 		Size = UDim2.fromOffset(80, 14),
 		Text = slot,
 		TextColor3 = ACCENTS[slot],
@@ -116,11 +131,11 @@ local function makeCard(parent: Frame, slot: string, x: number): Card
 	})
 	local outside = Theme.frame(face, {
 		Name = "IconBox",
-		Position = UDim2.fromOffset(6, 8),
-		Size = UDim2.fromOffset(36, 36),
+		Position = UDim2.fromOffset(8, 14),
+		Size = UDim2.fromOffset(52, 52),
 		BackgroundColor3 = Theme.OUTLINE,
 	})
-	local iconBox = Theme.frame(outside, { Position = UDim2.fromOffset(2, 2), Size = UDim2.fromOffset(32, 32) })
+	local iconBox = Theme.frame(outside, { Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -4) })
 	local icon = Icons.image(iconBox, { Size = UDim2.fromScale(1, 1) })
 	local shade = Theme.frame(iconBox, {
 		Name = "Shade",
@@ -139,8 +154,8 @@ local function makeCard(parent: Frame, slot: string, x: number): Card
 		cooldown = Theme.label(shade, { Size = UDim2.fromScale(1, 1), Text = "", TextSize = 30 }),
 		silence = Icons.glyph(shade, "SILENCE", { Size = Icons.GLYPH, Visible = false }),
 		name = Theme.label(face, {
-			Position = UDim2.fromOffset(44, 24),
-			Size = UDim2.fromOffset(CARD.X - 50, 48),
+			Position = UDim2.fromOffset(CARD_TEXT, 24),
+			Size = UDim2.fromOffset(CARD.X - CARD_TEXT - 6, 32),
 			LineHeight = 8 / 9,
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -149,28 +164,71 @@ local function makeCard(parent: Frame, slot: string, x: number): Card
 		}),
 		tag = Theme.frame(face, {
 			Name = "Tag",
-			Position = UDim2.fromOffset(8, 58),
-			Size = UDim2.fromOffset(CARD.X - 12, 18),
+			Position = UDim2.fromOffset(CARD_TEXT, 58),
+			Size = UDim2.fromOffset(CARD.X - CARD_TEXT - 6, 18),
 			BackgroundTransparency = 1,
 		}),
 	}
 end
 
--- A run of small icons, e.g. [knockdown] > [knockback], then a word if there is room.
-local function drawTag(tag: Frame, glyphs: { string }, word: string?)
+-- What works on its own: an icon and a word on the plate, with no frame of its own.
+-- Together they fill the plate's height, so fingers find them.
+local function makeTrait(plateBox: Frame, slot: string, index: number): Trait
+	local button = Instance.new("TextButton")
+	button.Name = slot
+	button.BackgroundTransparency = 1
+	button.AutoButtonColor = false
+	button.Text = ""
+	button.Position = UDim2.fromOffset(TRAITS_X, (index - 1) * PLATE.Y / 2)
+	button.Size = UDim2.fromOffset(PLATE.X - TRAITS_X, PLATE.Y / 2)
+	button.Parent = plateBox
+	local row = Theme.frame(button, {
+		Name = "Row",
+		Position = UDim2.fromOffset(6, if index == 1 then 8 else 0),
+		Size = UDim2.new(1, -12, 0, 32),
+		BackgroundTransparency = 1,
+	})
+	local lit = Theme.frame(row, {
+		Name = "Lit",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = ACCENTS[slot],
+		BackgroundTransparency = 1,
+	})
+	local iconBox = Theme.frame(row, {
+		Name = "IconBox",
+		Position = UDim2.fromOffset(2, 2),
+		Size = UDim2.fromOffset(28, 28),
+	})
+	Theme.label(row, {
+		Position = UDim2.fromOffset(34, 8),
+		Size = UDim2.new(1, -34, 0, 14),
+		Text = slot:sub(1, 1) .. slot:sub(2):lower(),
+		TextColor3 = Theme.GLANCE,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	})
+	return {
+		button = button,
+		lit = lit,
+		iconBox = iconBox,
+		icon = Icons.image(iconBox, { Size = UDim2.fromScale(1, 1) }),
+	}
+end
+
+-- The combo state a move starts: its small icon and its name.
+local function drawTag(tag: Frame, state: string?)
 	tag:ClearAllChildren()
-	for i, glyph in glyphs do
-		Icons.mini(tag, glyph, { Position = UDim2.fromOffset((i - 1) * 22, 0) })
+	if not state then
+		return
 	end
-	if word then
-		Theme.label(tag, {
-			Position = UDim2.fromOffset(#glyphs * 22 + 2, 2),
-			Size = UDim2.fromOffset(90, 14),
-			Text = word,
-			TextColor3 = Theme.GOLD,
-			TextXAlignment = Enum.TextXAlignment.Left,
-		})
-	end
+	Icons.mini(tag, state, {})
+	local label = Theme.STATE_LABEL[state]
+	Theme.label(tag, {
+		Position = UDim2.fromOffset(22, 2),
+		Size = UDim2.fromOffset(90, 14),
+		Text = label:sub(1, 1) .. label:sub(2):lower(),
+		TextColor3 = Theme.GOLD,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	})
 end
 
 function Controls.new(clock: Clock.Clock, stage: Stage.Stage, sfx: Sfx.Sfx): Controls
@@ -210,7 +268,7 @@ function Controls.new(clock: Clock.Clock, stage: Stage.Stage, sfx: Sfx.Sfx): Con
 		element = Icons.image(plateBox, { Position = UDim2.fromOffset(-6, -8), Size = Icons.GLYPH, ZIndex = 2 }),
 		name = Theme.label(plateBox, {
 			Position = UDim2.fromOffset(66, 10),
-			Size = UDim2.fromOffset(PLATE.X - 68, 32),
+			Size = UDim2.fromOffset(TRAITS_X - 68, 32),
 			LineHeight = 8 / 9,
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -219,29 +277,40 @@ function Controls.new(clock: Clock.Clock, stage: Stage.Stage, sfx: Sfx.Sfx): Con
 		}),
 		bar = HealthBar.new(clock, plateBox, false, true, {
 			Position = UDim2.fromOffset(66, 54),
-			Size = UDim2.fromOffset(PLATE.X - 72, 22),
+			Size = UDim2.fromOffset(TRAITS_X - 72, 22),
 		}),
 		-- Above the plate, stacking up if there are many.
 		chips = Theme.frame(plateBox, {
 			Name = "Statuses",
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.fromOffset(26, -4),
-			Size = UDim2.fromOffset(PLATE.X - 26, 24),
+			Size = UDim2.fromOffset(CHIPS, 24),
 			BackgroundTransparency = 1,
 		}),
 	}
+
+	-- Between the unit and what works on its own.
+	Theme.frame(plateBox, {
+		Name = "Divider",
+		Position = UDim2.fromOffset(TRAITS_X, 10),
+		Size = UDim2.fromOffset(2, PLATE.Y - 22),
+		BackgroundColor3 = Theme.EDGE,
+		BackgroundTransparency = 0.5,
+	})
 
 	-- What the chosen move does, over the cards. A second line grows upwards.
 	local info = Theme.label(dock, {
 		Name = "Info",
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromOffset(PLATE.X + 8, -8),
-		Size = UDim2.fromOffset(DOCK_WIDTH - PLATE.X - 8, 32),
+		Position = UDim2.fromOffset(CHIPS + 34, -8),
+		Size = UDim2.fromOffset(INFO.X, INFO.Y),
 		TextWrapped = true,
+		RichText = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Bottom,
 		Text = "",
 	})
+	local words = Theme.frame(info, { Name = "Keywords", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 
 	local self = setmetatable({
 		clock = clock,
@@ -250,7 +319,9 @@ function Controls.new(clock: Clock.Clock, stage: Stage.Stage, sfx: Sfx.Sfx): Con
 		dock = dock,
 		plate = plate,
 		info = info,
+		words = words,
 		cards = {},
+		traits = {},
 		targetLayer = targetLayer,
 		boxes = {},
 		actors = {} :: { [string]: Actor.Actor },
@@ -263,14 +334,41 @@ function Controls.new(clock: Clock.Clock, stage: Stage.Stage, sfx: Sfx.Sfx): Con
 		shownId = nil :: string?,
 		selected = nil :: string?,
 		inspect = nil :: string?,
+		leaves = nil :: number?,
+		reading = false,
 		thread = nil :: thread?,
+		card = nil :: any,
+		holding = nil :: string?,
+		holdUntil = 0,
+		held = false,
 	}, Controls)
 
-	for i, slot in { "ATTACK", "SKILL", "ULT", "CHASE", "PASSIVE" } do
-		local card = makeCard(dock, slot, PLATE.X + 4 + (i - 1) * (CARD.X + GAP))
+	-- Hovering explains a part without choosing it.
+	local function explainOnHover(button: TextButton, slot: string)
+		local function hover(inside: boolean)
+			if UserInputService:GetLastInputType() == Enum.UserInputType.Touch then
+				return
+			end
+			if inside then
+				self.inspect, self.leaves = slot, nil
+				self:lightTraits()
+				self:refreshInfo()
+			elseif self.inspect == slot then
+				self.leaves = clock.real + LINGER
+			end
+		end
+		button.MouseEnter:Connect(function()
+			hover(true)
+		end)
+		button.MouseLeave:Connect(function()
+			hover(false)
+		end)
+	end
+
+	for i, slot in MOVES do
+		local card = makeCard(dock, slot, PLATE.X + GAP + (i - 1) * (CARD.X + GAP))
 		self.cards[slot] = card
-		local automatic = table.find(AUTOMATIC, slot) ~= nil
-		if not automatic and UserInputService.KeyboardEnabled then
+		if UserInputService.KeyboardEnabled then
 			-- Keyboard shortcut.
 			Theme.label(card.plaque.root, {
 				Name = "Key",
@@ -283,43 +381,42 @@ function Controls.new(clock: Clock.Clock, stage: Stage.Stage, sfx: Sfx.Sfx): Con
 			})
 		end
 		card.button.Activated:Connect(function()
-			if automatic or self.thread then
+			if self.thread then
 				sfx:play("tap") -- a tap before the turn does nothing, so it's silent
 			end
-			if automatic then
-				self.inspect = if self.inspect == slot
-						and UserInputService:GetLastInputType() == Enum.UserInputType.Touch
-					then nil
-					else slot
-				self:refresh()
-			else
-				self:tapMove(slot)
-			end
+			self:tapMove(slot)
 		end)
-		-- Hovering explains a part without choosing it.
-		card.button.MouseEnter:Connect(function()
-			if UserInputService:GetLastInputType() == Enum.UserInputType.Touch then
-				return
-			end
-			self.inspect = slot
-			if automatic then
-				card.plaque.glow.Visible = true
-			end
-			self:refreshInfo()
-		end)
-		card.button.MouseLeave:Connect(function()
-			if UserInputService:GetLastInputType() == Enum.UserInputType.Touch then
-				return
-			end
-			if self.inspect == slot then
-				self.inspect = nil
-				if automatic then
-					card.plaque.glow.Visible = false
-				end
-				self:refreshInfo()
-			end
-		end)
+		explainOnHover(card.button, slot)
 	end
+
+	for i, slot in TRAITS do
+		local trait = makeTrait(plateBox, slot, i)
+		self.traits[slot] = trait
+		trait.button.Activated:Connect(function()
+			sfx:play("tap")
+			local again = self.inspect == slot and UserInputService:GetLastInputType() == Enum.UserInputType.Touch
+			self.inspect, self.leaves = if again then nil else slot, nil
+			self:refresh()
+		end)
+		explainOnHover(trait.button, slot)
+	end
+
+	info.MouseEnter:Connect(function()
+		self.reading = true
+	end)
+	info.MouseLeave:Connect(function()
+		self.reading = false
+		if self.leaves then
+			self.leaves = clock.real + LINGER
+		end
+	end)
+	table.insert(clock.onStep, function()
+		if self.leaves and not self.reading and clock.real >= self.leaves then
+			self.leaves, self.inspect = nil, nil
+			self:lightTraits()
+			self:refreshInfo()
+		end
+	end)
 
 	UserInputService.InputBegan:Connect(function(input, processed)
 		local slot = KEYS[input.KeyCode]
@@ -328,9 +425,17 @@ function Controls.new(clock: Clock.Clock, stage: Stage.Stage, sfx: Sfx.Sfx): Con
 		end
 	end)
 
-	-- Every status icon explains itself: over the units and on the plate.
-	StatusTips.new(clock, stage, function()
+	-- Every status icon explains itself, over the units and on the plate, and so does every
+	-- keyword in the line about a move and on a fighter's card.
+	local tips = StatusTips.new(clock, stage, function()
 		local rows: { StatusTips.Row } = {}
+		if self.card.id then -- it covers the rest
+			for _, spots in self.card.spots do
+				table.insert(rows, { chips = spots })
+			end
+			return rows
+		end
+		table.insert(rows, { chips = words })
 		for _, actor in self.actors do
 			if actor.alive and actor.overlay.Visible then
 				table.insert(rows, { chips = actor.chips, actor = actor })
@@ -341,6 +446,17 @@ function Controls.new(clock: Clock.Clock, stage: Stage.Stage, sfx: Sfx.Sfx): Con
 			table.insert(rows, { chips = plate.chips, actor = shown })
 		end
 		return rows
+	end)
+
+	self.card = UnitCard.new(stage, function(point)
+		return tips:touches(point)
+	end)
+	table.insert(clock.onStep, function()
+		if self.holding and clock.real >= self.holdUntil then
+			local id = self.holding
+			self.holding, self.held = nil, true
+			self:openCard(id)
+		end
 	end)
 
 	-- Target boxes follow their units, and the plate follows the shown unit's health.
@@ -374,7 +490,8 @@ function Controls.setActors(self: Controls, actors: { [string]: Actor.Actor })
 	self.targetLayer:ClearAllChildren()
 	table.clear(self.boxes)
 	self.actors = actors
-	self.shownId = nil
+	self.shownId, self.holding = nil, nil
+	self.card:close()
 	for id, actor in actors do
 		local b = Instance.new("TextButton")
 		b.Name = id
@@ -389,7 +506,7 @@ function Controls.setActors(self: Controls, actors: { [string]: Actor.Actor })
 			-- Both under the feet, so they never cover names and HP bars.
 			chain = Theme.frame(b, {
 				Name = "Chain",
-				Position = UDim2.new(0, 0, 1, 2),
+				Position = UDim2.new(0, 0, 1, CHASERS_Y),
 				Size = UDim2.new(1, 0, 0, CHASER),
 				BackgroundTransparency = 1,
 			}),
@@ -400,7 +517,28 @@ function Controls.setActors(self: Controls, actors: { [string]: Actor.Actor })
 				RichText = true,
 			}),
 		}
+		b.InputBegan:Connect(function(input)
+			local kind = input.UserInputType
+			if kind == Enum.UserInputType.Touch or kind == Enum.UserInputType.MouseButton1 then
+				self.holding, self.holdUntil, self.held = id, self.clock.real + HOLD, false
+				self.card.finger = input
+			elseif kind == Enum.UserInputType.MouseButton2 then
+				self:openCard(id)
+			end
+		end)
+		b.InputEnded:Connect(function(input)
+			if input.UserInputType ~= Enum.UserInputType.MouseMovement then
+				self.holding = nil
+			end
+		end)
+		b.MouseLeave:Connect(function()
+			self.holding = nil
+		end)
 		b.Activated:Connect(function()
+			if self.held then
+				self.held = false
+				return
+			end
 			self:tapUnit(id)
 		end)
 	end
@@ -438,6 +576,15 @@ function Controls.tapUnit(self: Controls, id: string)
 	elseif self.auto and string.sub(id, 1, 1) == "B" and self.actors[id].alive then
 		self.focusId = if self.focusId == id then nil else id
 		self:refresh()
+	end
+end
+
+-- Everything about one fighter, friend or enemy.
+function Controls.openCard(self: Controls, id: string)
+	local unit, actor = if self.state then self.state.units[id] else nil, self.actors[id]
+	if unit and actor and actor.alive then
+		self.sfx:play("tap")
+		self.card:open(unit, actor)
 	end
 end
 
@@ -491,6 +638,8 @@ end
 -- Forgets a pending request (battle restarted).
 function Controls.cancel(self: Controls)
 	self.thread, self.awaiting, self.selected, self.focusId = nil, nil, nil, nil
+	self.state, self.holding = nil, nil
+	self.card:close()
 	self.shownId, self.inspect = nil, nil
 	self:refresh()
 end
@@ -510,17 +659,19 @@ function Controls.showUnit(self: Controls, unit: any)
 		self.chipsVersion = -1
 	end
 
+	for slot, trait in self.traits do
+		trait.iconBox.BackgroundColor3 = backdrop
+		Icons.setMove(trait.icon, unit.defId, slot)
+		trait.button.Visible = slot ~= "PASSIVE" or unit.passive ~= nil
+	end
+
 	for slot, card in self.cards do
 		card.iconBox.BackgroundColor3 = backdrop
 		Icons.setMove(card.icon, unit.defId, slot)
-		if slot == "PASSIVE" then
-			card.name.Text = if unit.passive then unit.passive.name else "-"
-			continue
-		end
 		local move = unit.kit[slot]
-		card.name.Text = SPLITS[move.name] or move.name
-		local cooldown = if slot == "CHASE" then 0 else unit.cooldowns[slot]
-		local silenced = unit.statuses.SILENCE ~= nil and (slot == "SKILL" or slot == "ULT")
+		card.name.Text = move.name
+		local cooldown = unit.cooldowns[slot]
+		local silenced = unit.statuses.SILENCE ~= nil and slot ~= "ATTACK"
 		-- The battlefield may allow no Ults yet: the round they open in, if that comes later.
 		local state = self.state
 		local field = if slot == "ULT" and state then state.options.field else nil
@@ -530,37 +681,38 @@ function Controls.showUnit(self: Controls, unit: any)
 		card.cooldown.TextSize = if closed then TEXT else 30
 		card.cooldown.Text = if closed then `R{opens}` elseif cooldown > 0 then tostring(cooldown) else ""
 		card.silence.Visible = silenced and cooldown <= 0 and not closed
-		local result = MoveText.applies(move)
-		local glyphs: { string } = {}
-		if slot == "CHASE" then
-			for _, trigger in if MoveText.followsAll(move) then {} else move.triggers do
-				table.insert(glyphs, trigger)
-			end
-			if result then
-				table.insert(glyphs, "THEN")
-				table.insert(glyphs, result)
-			end
-			drawTag(card.tag, glyphs)
-		elseif result then
-			local label = Theme.STATE_LABEL[result]
-			-- A three-line name needs the space.
-			local short = #PixelText.wrap(move.name, TEXT, card.name.Size.X.Offset) < 3
-			drawTag(card.tag, { result }, if short then label:sub(1, 1) .. label:sub(2):lower() else nil)
-		else
-			drawTag(card.tag, {})
-		end
+		drawTag(card.tag, MoveText.applies(move))
 	end
 end
 
--- Flashes the passive card when the shown unit's passive goes off.
+-- Lights the trait being explained.
+function Controls.lightTraits(self: Controls)
+	for slot, trait in self.traits do
+		trait.lit.BackgroundColor3 = ACCENTS[slot]
+		trait.lit.BackgroundTransparency = if self.inspect == slot then 0.6 else 1
+	end
+end
+
+-- Flashes the passive when the shown unit's passive goes off.
 function Controls.pulsePassive(self: Controls, unitId: string)
 	if unitId ~= self.shownId then
 		return
 	end
-	local card = self.cards.PASSIVE
+	local lit = self.traits.PASSIVE.lit
 	self.clock:animate(0.7, "outQuad", function(a)
-		card.plaque.fill.BackgroundColor3 = Theme.GOLD:Lerp(Theme.PANEL, a)
-		card.plaque.low.BackgroundColor3 = Theme.GOLD:Lerp(Theme.PANEL_LOW, a)
+		lit.BackgroundColor3 = Theme.GOLD
+		lit.BackgroundTransparency = a
+		if a >= 1 then
+			self:lightTraits()
+		end
+	end)
+end
+
+-- Writes the line over the cards, with its keywords coloured and underlined.
+function Controls.say(self: Controls, text: string)
+	text = string.gsub(text, " +", " ")
+	KeywordSpots.write(self.info, self.words, text, INFO.X, function(lines)
+		return INFO.Y - PixelText.height(lines, TEXT)
 	end)
 end
 
@@ -572,19 +724,19 @@ function Controls.refreshInfo(self: Controls)
 	end
 	local slot = self.inspect or self.selected
 	if slot == "PASSIVE" then
-		self.info.Text = `PASSIVE: {if unit.passive then unit.passive.text or unit.passive.name else "none"}`
+		self:say(`PASSIVE: {if unit.passive then unit.passive.text or unit.passive.name else "none"}`)
 	elseif slot == "CHASE" then
 		local chase = unit.kit.CHASE
-		self.info.Text = `CHASE, automatic on {MoveText.waitsFor(chase)}: {MoveText.describe(chase)}`
+		self:say(`CHASE, automatic on {MoveText.waitsFor(chase)}: {MoveText.describe(chase)}`)
 	elseif slot then
 		local action = self:action(slot)
 		local prompt = if not action or slot ~= self.selected
 			then ""
 			elseif #action.targets == 0 then "   > TAP AGAIN TO USE"
 			else "   > TAP A TARGET"
-		self.info.Text = MoveText.describe(unit.kit[slot]) .. prompt
+		self:say(MoveText.describe(unit.kit[slot]) .. prompt)
 	else
-		self.info.Text = if self.auto then "AUTO: tap an enemy to focus it" else ""
+		self:say(if self.auto then "AUTO: tap an enemy to focus it" else "")
 	end
 end
 
@@ -599,12 +751,12 @@ function Controls.refresh(self: Controls)
 
 	for slot, card in self.cards do
 		local selected = slot == self.selected
-		if table.find(AUTOMATIC, slot) then
-			card.plaque.glow.Visible = self.inspect == slot
-			continue
-		end
 		local legal = self:action(slot) ~= nil
-		card.plaque.glow.Visible = selected
+		-- An Ult that can be used has a soft gold edge until it is chosen.
+		local ready = slot == "ULT" and legal and waiting
+		card.plaque.glow.Visible = selected or ready
+		card.plaque.glow.BackgroundColor3 = if selected then Theme.SKIN.GOLD.light else Theme.GOLD
+		card.plaque.glow.BackgroundTransparency = if selected then 0 else 0.35
 		Theme.paint(card.plaque, (if selected then Theme.selectedSkin else Theme.panelSkin)(ACCENTS[slot]))
 		card.button.Position = UDim2.fromOffset(card.button.Position.X.Offset, if selected then -4 else 0)
 		-- Faded while nobody is asked: the cards are still those of the last unit, and a
@@ -613,6 +765,7 @@ function Controls.refresh(self: Controls)
 		card.name.TextTransparency = if idle then 0.6 elseif waiting and not legal then 0.35 else 0
 		card.icon.ImageTransparency = if idle then 0.6 else 0
 	end
+	self:lightTraits()
 	self:refreshInfo()
 
 	for id, box in self.boxes do
@@ -626,7 +779,7 @@ function Controls.refresh(self: Controls)
 		if isTarget and unit then
 			rows = self:drawForecast(box, unit, self.state.units[id])
 		end
-		box.tag.Position = UDim2.new(0.5, 0, 1, 4 + rows * CHASER)
+		box.tag.Position = UDim2.new(0.5, 0, 1, if rows > 0 then CHASERS_Y + rows * CHASER else 4)
 	end
 end
 

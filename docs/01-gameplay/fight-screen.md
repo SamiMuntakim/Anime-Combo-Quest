@@ -17,6 +17,7 @@
 ## 2. Locked Foundations
 
 - **The chain as it grows**: once somebody chases, a small strip over the move cards shows who started, each launch and who jumped in on it; it turns gold for a team combo.
+- **Only what you can press looks like a button**: the bar has three equal cards, Attack, Skill and Ult (a soft gold edge when it can be used). Passive and Chase work on their own, so they are plain lines on the hero's plate; tap or hover to read them.
 - **Turn track always visible** (a track: every face stands where its turn bar is, your team over the line and the enemy under it; whoever acts stands big at the end; a small bar under the round number shows how much of the round is over), and a thin gold turn bar under every HP bar.
 - **Combo states clearly animated on screen** (`High Float`, `Low Float`, `Knockdown`, `Knockback`) with chasers dashing/teleporting to the target's live position.
 - **Big escalating Combo Counter** during chains (e.g., `16 HITS!`), escalating VFX/audio intensity at **10 hits** and **20 hits**.
@@ -39,7 +40,9 @@ Define the exact spatial map (landscape 16:9 mobile + desktop):
 ### 3.2 Targeting & Input Ergonomics *(TBD)*
 - [ ] **Manual Targeting Flow:** Tap move → valid targets highlight with **Element Advantage/Disadvantage arrow** AND a **"CHAIN READY (x3)"** badge if the move's combo state links into available ally chases! Tap enemy (or tap move twice for default target) to execute.
 - [ ] **Auto Focus-Target Flow:** Single tap on any enemy places a crosshair reticle; tapping again clears it.
-- [ ] **Inspecting Units Mid-Battle:** Tap-and-hold (mobile) or hover (PC) on any unit to inspect active buffs/debuffs, cooldowns, and Super Armor without leaving combat.
+- [x] **Inspecting Units Mid-Battle:** hold a fighter (or right-click it) for a card with its HP, moves, cooldowns, chase and passive (`Battle/UnitCard`). A tap anywhere closes it. Hovering only explains status icons and keywords, since the mouse is over fighters all the time while aiming.
+- [x] **Star goals:** while a story stage has fewer than three stars, a chip at the top left shows how the two harder goals stand; a tap on it, or PAUSE, shows all three in words (`Screens/Battle/Goals`).
+- [x] **Speed** is saved (`settings.battleSpeed`) and used from the next battle on.
 - [ ] **Taunt Feedback:** Visual lock icon + dim non-taunt enemies so players instantly understand why they must hit the Tank.
 
 ### 3.3 Chase Chain Playback Pacing & Escalation *(TBD)*

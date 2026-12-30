@@ -103,6 +103,7 @@ export type Hud = typeof(setmetatable(
 		summary: Frame,
 		skins: { [Theme.Button]: Theme.Skin },
 		units: { [string]: UnitInfo },
+		aside: number, -- how wide the chip at the top left is, 0 without one
 		dead: { [string]: boolean },
 		forms: { [string]: string }, -- units that are in another form
 		onChain: ((shown: boolean) -> ())?, -- the chain covers the line over the move cards
@@ -372,6 +373,7 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 			[soundButton] = Theme.SKIN.ORANGE,
 		},
 		units = {},
+		aside = 0,
 		dead = {},
 		forms = {},
 		onChain = nil :: ((boolean) -> ())?,
@@ -402,6 +404,9 @@ function Hud.floor(self: Hud, x: number, half: number, words: boolean?): number
 		floor = top + 116 -- speed and AUTO
 	elseif aside < PLATE.X / 2 then
 		floor = top + PLATE.Y
+	end
+	if self.aside > 0 and x - half < safe.Min.X + MARGIN + self.aside then
+		floor = math.max(floor, top + 106)
 	end
 	if x + half > safe.Max.X - MARGIN - 152 then
 		floor = math.max(floor, top + (if self.field.hit.Visible then 106 else 66))

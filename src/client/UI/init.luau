@@ -6,6 +6,7 @@ local Anchors = require("@self/Anchors")
 local Backdrop = require("@self/Backdrop")
 local Button = require("@self/Button")
 local Dialogue = require("@self/Dialogue")
+local Explained = require("@self/Explained")
 local Figure = require("@self/Figure")
 local Grid = require("@self/Grid")
 local Icon = require("@self/Icon")
@@ -34,6 +35,7 @@ export type Tile = Tiles.Tile
 export type RewardEntry = Tiles.RewardEntry
 export type Window = Overlay.Window
 export type Bar = Widgets.Bar
+export type Tab = Widgets.Tab
 export type Tabs = Widgets.Tabs
 export type Strip = Widgets.Strip
 
@@ -47,6 +49,7 @@ return table.freeze({
 	-- Words and pictures
 	heading = Label.heading,
 	body = Label.body,
+	explained = Explained.body,
 	icon = Icon.new,
 	setIcon = Icon.set,
 	portrait = Icon.portrait,

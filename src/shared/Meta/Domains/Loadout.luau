@@ -215,12 +215,17 @@ local function equipSkin(p: Profile, ctx: Ctx, args: any): Result
 	return { ok = true, data = { unitId = args.unitId, cosmeticId = args.cosmeticId } }
 end
 
-local QUALITY = { LOW = true, MED = true, HIGH = true }
+local CHOICES: { [string]: { [string]: boolean } } = {
+	vfxQuality = { LOW = true, MED = true, HIGH = true },
+	-- 3 needs its pass, but that may end: the battle checks it (Screens/Battle/Rig).
+	battleSpeed = { ["1"] = true, ["2"] = true, ["3"] = true },
+}
 local SETTINGS: { [string]: "level" | "on" | "choice" } = {
 	music = "level",
 	sfx = "level",
 	impact = "level",
 	vfxQuality = "choice",
+	battleSpeed = "choice",
 	reducedMotion = "on",
 	autoBattle = "on",
 	skipSummonReveal = "on",
@@ -236,7 +241,11 @@ local function setSetting(p: Profile, ctx: Ctx, args: any): Result
 		return fail("UNKNOWN_SETTING")
 	end
 	local value = args[kind]
-	if value == nil or (kind == "level" and (value < 0 or value > 1)) or (kind == "choice" and not QUALITY[value]) then
+	if
+		value == nil
+		or (kind == "level" and (value < 0 or value > 1))
+		or (kind == "choice" and not CHOICES[args.key][value])
+	then
 		return fail("BAD_VALUE")
 	elseif args.key == "skipSummonReveal" and value and not ctx.passes.PASS_SKIP_SUMMON then
 		return fail("NEEDS_PASS")

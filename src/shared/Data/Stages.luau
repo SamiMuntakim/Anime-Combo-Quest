@@ -238,19 +238,19 @@ local WAVE_TEAMS = {
 	{ strength = 1.1, units = { "duskveil_trainee", "duskveil_smoke", "duskveil_trainee", "duskveil_sealer" } },
 	{ strength = 1, units = { "redwake_guard", "redwake_tempest", "redwake_brute", "redwake_surgeon" } },
 	{ strength = 0.78, units = { "redwake_brute", "gale_ronin", "redwake_corsair", "redwake_marksman" } },
-	{ strength = 0.93, units = { "duskveil_twin", "duskveil_thorn", "duskveil_twin", "duskveil_smoke" } },
-	{ strength = 1, units = { "redwake_guard", "redwake_marksman", "redwake_corsair", "redwake_tempest" } },
+	{ strength = 0.81, units = { "duskveil_twin", "duskveil_thorn", "duskveil_twin", "duskveil_smoke" } },
+	{ strength = 0.92, units = { "redwake_guard", "redwake_marksman", "redwake_corsair", "redwake_tempest" } },
 	{ strength = 1, units = { "duskveil_boulder", "duskveil_medic", "duskveil_thorn", "duskveil_sealer" } },
-	{ strength = 0.93, units = { "duskveil_twin", "venom_shade", "duskveil_boulder", "duskveil_medic" } },
-	{ strength = 1, units = { "redwake_brute", "redwake_viper", "redwake_brute", "redwake_surgeon" } },
+	{ strength = 0.85, units = { "duskveil_twin", "venom_shade", "duskveil_boulder", "duskveil_medic" } },
+	{ strength = 0.93, units = { "redwake_brute", "redwake_viper", "redwake_brute", "redwake_surgeon" } },
 }
 local WAVE_BOSSES = { -- the boss stands in the middle, with extra HP
 	{ strength = 1.05, units = { "redwake_deckhand", "redwake_headsman", "redwake_corsair" } },
 	{ strength = 1.05, units = { "redwake_guard", "redwake_captain", "redwake_marksman" } },
-	{ strength = 0.78, units = { "duskveil_twin", "lightning_avenger", "duskveil_thorn" } },
-	{ strength = 0.87, units = { "duskveil_smoke", "duskveil_cleaver", "duskveil_twin" } },
-	{ strength = 0.82, units = { "duskveil_boulder", "duskveil_umbra", "duskveil_twin" } },
-	{ strength = 0.8, units = { "redwake_viper", "shrine_tyrant", "redwake_brute" } },
+	{ strength = 0.7, units = { "duskveil_twin", "lightning_avenger", "duskveil_thorn" } },
+	{ strength = 0.77, units = { "duskveil_smoke", "duskveil_cleaver", "duskveil_twin" } },
+	{ strength = 0.76, units = { "duskveil_boulder", "duskveil_umbra", "duskveil_twin" } },
+	{ strength = 0.76, units = { "redwake_viper", "shrine_tyrant", "redwake_brute" } },
 }
 -- Units hit many times a turn and mobs once, so a rival needs less ATK and more HP
 -- than the crew around them to be worth the name.

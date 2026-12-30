@@ -156,11 +156,11 @@ return function(t)
 			t.expect(math.abs(turns.A1 - 2 * turns.B1) <= 2).toBe(true)
 		end)
 
-		t.it("without the head start everybody begins at zero, and the faster side opens", function()
+		t.it("every bar begins at the same place, so the fastest acts first from any slot", function()
 			local slow, fast = F.unit(), F.unit({ stats = { spd = 120 } })
-			local state = BattleSim.new({ slow, slow }, { slow, fast }, 1, { headStart = false })
+			local state = BattleSim.new({ slow, slow }, { slow, fast }, 1)
 			for _, unit in state.units do
-				t.expect(unit.bar).toBe(0)
+				t.expect(unit.bar).toBe(BattleSim.Config.BAR_START)
 			end
 			t.expect(string.sub(turnOrder(runRound(state)), 1, 2)).toBe("B2")
 		end)

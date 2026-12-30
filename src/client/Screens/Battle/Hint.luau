@@ -71,6 +71,7 @@ local TIPS: { [string]: string } = {
 	["s1-03"] = "Tap an enemy: your whole team will focus it.",
 	["s1-04"] = "Turn AUTO off to pick a move yourself, then tap an enemy.",
 	["s1-05"] = "The faces under an enemy show who will chase.",
+	["s1-06"] = "Hold a fighter to see its moves and when it can use them.",
 	["s2-01"] = "They all go for your front row. Put your toughest unit there!",
 	["s2-02"] = "Smoke dodges one move. Hit it with a small one first.",
 	["s2-04"] = "Silence stops Skills and Ults for a turn. Attacks still work.",
@@ -85,10 +86,11 @@ for _, world in Worlds do
 	end
 end
 
-function Hint.tip(parent: Frame, stageId: string)
+-- Returns for how many seconds it is up.
+function Hint.tip(parent: Frame, stageId: string): number
 	local text = TIPS[stageId]
 	if not text then
-		return
+		return 0
 	end
 	local panel = Kit.panel(parent, {
 		Name = "StageTip",
@@ -110,6 +112,7 @@ function Hint.tip(parent: Frame, stageId: string)
 	task.delay(TIP_SECONDS, function()
 		panel:Destroy()
 	end)
+	return TIP_SECONDS
 end
 
 return Hint

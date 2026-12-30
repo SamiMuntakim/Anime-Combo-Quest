@@ -7,6 +7,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BattleTheme = require("../../Battle/Theme")
+local Keywords = require("../../Battle/Keywords")
 local Kit = require("../../UI")
 local MoveText = require("../../Battle/MoveText")
 local Paper = require("./Paper")
@@ -143,34 +144,7 @@ end
 -- Statuses
 ---------------------------------------------------------------------------
 
--- Everything that can hang over a fighter, except the chip for an enemy's own trick.
-local STATUS: { [string]: string } = {
-	PREY = "Somebody hunts it, and every hit from them hurts more than the last.",
-	BURN = `Hurts at the start of every turn, usually for {percent(Config.BURN_ATK_MULT)} of the Attack of whoever lit it.`,
-	POISON = `Hurts at the start of every turn, for {percent(Config.POISON_MAX_HP_PCT)} of max HP. Stacks up to {Config.POISON_MAX_STACKS} times.`,
-	STUN = "Loses the next turn. No chases either.",
-	CHARM = "Loses the next turn, but can still chase.",
-	FREEZE = `Loses the next turn. The hit that breaks the ice does {percent(Config.SHATTER_BONUS)} more damage.`,
-	SLEEP = `Sleeps for {Config.SLEEP_DURATION} turns, or until any hit.`,
-	SILENCE = "No Skill and no Ult. Attacks and chases still work.",
-	PROVOKE = "Has to aim at whoever taunted it.",
-	MARK = `The next chase does {percent(Config.MARK_BONUS)} more damage.`,
-	ATTACK_DOWN = `Usually {percent(Config.ATTACK_MOD)} less Attack.`,
-	DEFENSE_DOWN = `Usually {percent(Config.DEFENSE_MOD)} less Defense.`,
-	SHIELD = "Takes the damage before any HP is lost.",
-	DODGE = "The next enemy move misses.",
-	COUNTERATTACK = `Strikes back when attacked, with {percent(Config.COUNTER_MULT)} of an Attack.`,
-	ATTACK_UP = `Usually {percent(Config.ATTACK_MOD)} more Attack.`,
-	DEFENSE_UP = `Usually {percent(Config.DEFENSE_MOD)} more Defense.`,
-	SPEED_UP = `Usually fills the turn bar {percent(Config.SPEED_MOD)} faster.`,
-	SPEED_DOWN = `Usually fills the turn bar {percent(Config.SPEED_MOD)} slower.`,
-	REGEN = `Usually heals {percent(Config.REGEN_MAX_HP_PCT)} of max HP at the start of every turn.`,
-	TAUNT = "Enemies have to aim here.",
-	GUARD = `Takes {percent(Config.GUARD_SHARE)} of the damage aimed at a friend.`,
-	BRACE = `Takes {percent(Config.BRACE_MOD)} less damage from moves.`,
-	LIFELINE = "The next enemy hit that would knock it out hits a rock instead. Lasts until the end of the next round, or until whoever tied it falls.",
-	TIDE = "Holds stitches. Every chase of the team uses one to heal its weakest member.",
-}
+local STATUS = Keywords.STATUS
 Guide.STATUS = STATUS
 
 local function statuses(flow: Paper.Flow)

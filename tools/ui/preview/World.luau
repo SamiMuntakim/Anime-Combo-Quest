@@ -11,6 +11,7 @@ local Api = require("../../roblox_check_lib")
 local Instances = require("./Instances")
 local Layout = require("./Layout")
 local Signal = require("./Signal")
+local TextLayout = require("./TextLayout")
 
 type Timer = { at: number, order: number, run: () -> () }
 
@@ -303,7 +304,12 @@ local function buildServices(self: World)
 		SetCoreGuiEnabled = function() end,
 		SetCore = function() end,
 	})
-	service("TextService")
+	service("TextService", {
+		GetTextSize = function(_, text: string, size: number, font: any): any
+			local laid = TextLayout.lay(text, TextLayout.fontName(font), size, nil, false)
+			return roblox.Vector2.new(laid.width, laid.height)
+		end,
+	})
 	service("TextChatService", {
 		WaitForChild = function(): any
 			return Instances.new(host, "ChatWindowConfiguration")

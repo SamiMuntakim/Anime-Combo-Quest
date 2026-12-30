@@ -323,13 +323,15 @@ return {
 		local body = Kit.group(root, { Name = "Rows", Size = UDim2.fromScale(1, 1), ZIndex = 3 })
 		local rows: Kit.Grid? = nil
 
-		local list = {
+		local list: { Kit.Tab } = {
 			{ id = "daily", text = "DAILY" },
 			{ id = "weekly", text = "WEEKLY" },
 			{ id = "achievements", text = "ACHIEVEMENTS" },
 		}
 		if #Town.view(Store.profile, Store.ctx()) > 0 then
 			table.insert(list, { id = "town", text = "TOWN" })
+			-- Four are a squeeze: the long word gets the room the short ones can spare.
+			list[1].width, list[3].width, list[4].width = 140, 222, 140
 		elseif tab == "town" then
 			tab = "daily"
 		end

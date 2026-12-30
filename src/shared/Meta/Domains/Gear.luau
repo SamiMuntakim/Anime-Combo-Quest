@@ -2,6 +2,7 @@
 -- Equip, upgrade, salvage, favorite.
 
 local Counters = require("../Counters")
+local Economy = require("../../Data/Economy")
 local GearData = require("../../Data/Gear")
 local Ledger = require("../Ledger")
 local Snapshot = require("../../Content/Snapshot")
@@ -134,12 +135,143 @@ local function equipBest(p: Profile, _ctx: Ctx, args: any): Result
 	}
 end
 
+-- The active team's units, in turn order.
+local function teamOf(p: Profile): { string }
+	local out = {}
+	for _, id in p.teams.presets[p.teams.active].slots do
+		if p.roster[id] then
+			table.insert(out, id)
+		end
+	end
+	return out
+end
+
+-- How strong these units are together; each unique item counts once.
+local function teamWorth(p: Profile, team: { string }): number
+	local total = 0
+	local seen: { [string]: boolean } = {}
+	for _, id in team do
+		local worth = Snapshot.unitPower(p, id)
+		for _, slot in { "WEAPON", "CHARM" } do
+			local uid = worn(p.roster[id], slot)
+			local item = if uid then GearData.byId[p.gear[uid].defId].item else nil
+			if item and not seen[item] then
+				seen[item] = true
+				worth *= ITEM_WORTH
+			end
+		end
+		total += worth
+	end
+	return total
+end
+
+-- Lays the free gear and the team's own on one pile, and hands out what helps most first.
+local function dealOut(p: Profile, team: { string }, wearers: { [string]: string })
+	for _, id in team do
+		wear(p.roster[id], "WEAPON", nil)
+		wear(p.roster[id], "CHARM", nil)
+	end
+	type Offer = { unitId: string, slot: string, uid: string, gain: number, extra: number, item: string? }
+	local offers: { Offer } = {}
+	local uids = Table.sortedKeys(p.gear)
+	for _, id in team do
+		local bare = Snapshot.unitPower(p, id)
+		local known: { [string]: number } = {} -- the bag is full of equal pieces
+		for _, uid in uids do
+			local piece = p.gear[uid]
+			local def = GearData.byId[piece.defId]
+			if wearers[uid] == nil or table.find(team, wearers[uid]) then
+				local key = `{piece.defId}:{piece.level}:{piece.secondary}`
+				local power = known[key]
+					or Snapshot.unitPower(p, id, if def.slot == "WEAPON" then { weapon = uid } else { charm = uid })
+				known[key] = power
+				table.insert(offers, {
+					unitId = id,
+					slot = def.slot,
+					uid = uid,
+					gain = power - bare,
+					extra = if def.item then power * (ITEM_WORTH - 1) else 0,
+					item = def.item,
+				})
+			end
+		end
+	end
+	local gone: { [string]: boolean } = {} -- pieces, and unique items the team has
+	while true do
+		local pick: Offer?, most = nil, 0
+		for _, offer in offers do
+			if not gone[offer.uid] and not worn(p.roster[offer.unitId], offer.slot) then
+				local worth = offer.gain + (if offer.item and gone[offer.item] then 0 else offer.extra)
+				if worth > most then
+					pick, most = offer, worth
+				end
+			end
+		end
+		if not pick then
+			return
+		end
+		wear(p.roster[pick.unitId], pick.slot, pick.uid)
+		gone[pick.uid] = true
+		if pick.item then
+			gone[pick.item] = true
+		end
+	end
+end
+
+-- The same for the whole active team. Its units may swap among themselves; gear that anyone
+-- else wears stays where it is. Never leaves the team weaker than it was.
+local function equipTeam(p: Profile, _ctx: Ctx, _args: any): Result
+	local team = teamOf(p)
+	if #team == 0 then
+		return { ok = false, err = "EMPTY_TEAM" }
+	end
+	local before: { [string]: { weapon: string?, charm: string? } } = {}
+	for _, id in team do
+		before[id] = { weapon = p.roster[id].weapon, charm = p.roster[id].charm }
+	end
+	local wearers = Gear.wearers(p)
+	local old = teamWorth(p, team)
+	dealOut(p, team, wearers)
+	if teamWorth(p, team) <= old then
+		for _, id in team do
+			p.roster[id].weapon, p.roster[id].charm = before[id].weapon, before[id].charm
+		end
+		-- Handing out anew didn't help; a free piece for one of them still may.
+		for _, id in team do
+			equipBest(p, _ctx, { unitId = id })
+		end
+	end
+	local changed = false
+	for _, id in team do
+		local unit = p.roster[id]
+		changed = changed or unit.weapon ~= before[id].weapon or unit.charm ~= before[id].charm
+	end
+	return { ok = true, data = { changed = changed } }
+end
+
+-- The player saw their weapons, their charms, or all of it: nothing there is NEW any more.
+local function look(p: Profile, ctx: Ctx, args: any): Result
+	if args.slot and args.slot ~= "WEAPON" and args.slot ~= "CHARM" then
+		return { ok = false, err = "BAD_ARGS" }
+	end
+	for _, slot in { "WEAPON", "CHARM" } do
+		if not args.slot or args.slot == slot then
+			p.gearSeen[slot] = ctx.now
+		end
+	end
+	return { ok = true, data = {} }
+end
+
 local function upgrade(p: Profile, ctx: Ctx, args: any): Result
 	local item = p.gear[args.uid]
 	if not item then
 		return { ok = false, err = "GEAR_NOT_FOUND" }
 	end
-	local costs = Upgrades.gearCost(item.defId, item.level)
+	local levels: number = args.levels or 1
+	if levels < 1 or levels > Economy.GEAR_MAX_LEVEL or levels ~= math.floor(levels) then
+		return { ok = false, err = "BAD_ARGS" }
+	end
+	local costs = Upgrades.gearCost(item.defId, item.level, levels)
 	if not costs then
 		return { ok = false, err = "MAX_LEVEL" }
 	end
@@ -148,9 +280,10 @@ local function upgrade(p: Profile, ctx: Ctx, args: any): Result
 		return { ok = false, err = short }
 	end
 	Ledger.spend(p, ctx, costs, "gear_upgrade")
-	item.level += 1
-	Counters.add(p, "GEAR_UPGRADED")
-	Counters.add(p, "UPGRADES_DONE")
+	item.level += levels
+	-- One per level, so +5 counts the same as +1 five times.
+	Counters.add(p, "GEAR_UPGRADED", levels)
+	Counters.add(p, "UPGRADES_DONE", levels)
 	return { ok = true, data = { uid = args.uid, level = item.level } }
 end
 
@@ -193,7 +326,9 @@ local actions: { [string]: Types.Action } = {
 	equip = { args = { unitId = "string", uid = "string" }, run = equip },
 	unequip = { args = { unitId = "string", slot = "string" }, run = unequip },
 	equipBest = { args = { unitId = "string" }, run = equipBest },
-	upgrade = { args = { uid = "string" }, run = upgrade },
+	equipTeam = { args = {}, run = equipTeam },
+	look = { args = { slot = "string?" }, run = look },
+	upgrade = { args = { uid = "string", levels = "number?" }, run = upgrade },
 	salvage = { args = { uids = "strings" }, run = salvage },
 	favorite = { args = { uid = "string", on = "boolean" }, run = favorite },
 }

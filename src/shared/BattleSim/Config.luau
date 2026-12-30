@@ -12,11 +12,9 @@ local Config = {
 	-- Turn bars (Bars): a unit with BASE_SPEED gets one turn a round
 	BASE_SPEED = 100,
 	SPEED_MOD = 0.2, -- Speed Up and Slow
-	-- The head start: slot 1 begins at 80% of its bar, slot 2 at 60%, and so on. Set
-	-- HEAD_START to false and every bar begins empty, so the fastest unit always goes first.
-	HEAD_START = true,
-	HEAD_START_FIRST = 0.8,
-	HEAD_START_STEP = 0.2,
+	-- Where every bar begins, whatever the slot: the fastest unit always goes first. Half full,
+	-- so that also the slowest acts in round 1 and goals that count rounds are fair.
+	BAR_START = 0.5,
 
 	-- The whole team strikes once more when this many heroes were part of a combo, whoever
 	-- started it included: multiplier of the last chaser's ATK by how many. Only a full team

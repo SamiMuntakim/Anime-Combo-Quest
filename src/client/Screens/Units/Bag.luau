@@ -8,6 +8,7 @@ local Act = require("../../App/Act")
 local EarnGuide = require("../../App/EarnGuide")
 local GearText = require("./GearText")
 local Kit = require("../../UI")
+local Net = require("../../App/Net")
 local Parts = require("./Parts")
 local ShopLink = require("../../App/ShopLink")
 local Store = require("../../App/Store")
@@ -27,6 +28,13 @@ local Theme = Kit.Theme
 
 local Bag = {}
 
+type Sort = "BEST" | "LEVEL" | "NEWEST"
+local SORTS = { { id = "BEST", text = "BEST" }, { id = "LEVEL", text = "LEVEL" }, { id = "NEWEST", text = "NEWEST" } }
+
+-- As the player left them, for as long as they are here.
+local sort: Sort = "BEST"
+local amount = "1" -- levels at once: "1", "5" or "MAX"
+
 export type Options = { unitId: string?, slot: string? } -- both, or neither
 
 local SIZE = Vector2.new(900, 480)
@@ -37,8 +45,8 @@ local function rank(defId: string): number
 	return table.find(GearData.QUALITIES, GearData.byId[defId].quality) :: number
 end
 
--- Gear for a slot (or all of it): the best first, then by name.
-function Bag.list(slot: string?): { string }
+-- Gear for a slot (or all of it): the best first, then by name, unless `by` says otherwise.
+function Bag.list(slot: string?, by: Sort?): { string }
 	local gear = Store.profile.gear
 	local out: { string } = {}
 	for uid, item in gear do
@@ -50,7 +58,11 @@ function Bag.list(slot: string?): { string }
 	table.sort(out, function(a: string, b: string): boolean
 		local x, y = gear[a], gear[b]
 		local p, q = rank(x.defId), rank(y.defId)
-		if p ~= q then
+		if by == "NEWEST" and x.createdAt ~= y.createdAt then
+			return x.createdAt > y.createdAt
+		elseif by == "LEVEL" and x.level ~= y.level then
+			return x.level > y.level
+		elseif p ~= q then
 			return p > q
 		elseif x.level ~= y.level then
 			return x.level > y.level
@@ -120,6 +132,18 @@ function Bag.open(options: Options)
 	local many: { [string]: boolean }? = nil -- salvaging many: what is picked
 	local wearers = GearDomain.wearers(p)
 	local grid: Kit.Grid
+	-- What came since the last look is NEW, for as long as the window is open.
+	local seen = table.clone(p.gearSeen)
+	local function isNew(uid: string): boolean
+		local item = p.gear[uid]
+		return item.createdAt > (seen[GearData.byId[item.defId].slot] or 0)
+	end
+	for _, uid in Bag.list(slot) do
+		if isNew(uid) then
+			task.spawn(Net.request, "Gear.look", { slot = slot })
+			break
+		end
+	end
 	local draw: (keepPlace: boolean) -> ()
 
 	if unitId then
@@ -136,7 +160,11 @@ function Bag.open(options: Options)
 		local def = GearData.byId[item.defId]
 		local owner = wearers[uid]
 		local canUpgrade = Ftue.unlocked(p, "GEAR_UPGRADE")
-		local cost = if canUpgrade then Upgrades.gearCost(item.defId, item.level) else nil
+		local left = Economy.GEAR_MAX_LEVEL - item.level
+		local levels = if amount == "MAX"
+			then math.max(1, Upgrades.affordableGear(p, item.defId, item.level))
+			else math.clamp(tonumber(amount) or 1, 1, math.max(1, left))
+		local cost = if canUpgrade then Upgrades.gearCost(item.defId, item.level, levels) else nil
 		Kit.gearTile(detail, { defId = item.defId, level = item.level, favorite = item.favorite, equippedBy = owner })
 		Kit.body(detail, def.name, {
 			Name = "PieceName",
@@ -176,11 +204,11 @@ function Bag.open(options: Options)
 		})
 		heart.root.LayoutOrder = 2
 
-		lines(detail, 104, GearText.lines(item, if cost then item.level + 1 else nil))
+		lines(detail, 104, GearText.lines(item, if cost then item.level + levels else nil))
 		local y = 158
 		local effect = GearText.effect(item.defId)
 		if effect then
-			Kit.body(detail, `{effect} Only one per team works.`, {
+			Kit.explained(detail, `{effect} Only one per team works.`, {
 				Name = "Effect",
 				Position = UDim2.fromOffset(0, 150),
 				Size = UDim2.new(1, 0, 0, 34),
@@ -193,21 +221,35 @@ function Bag.open(options: Options)
 		end
 		if cost then
 			local short = Parts.short(cost)
-			local full = item.level + 1 >= Economy.GEAR_MAX_LEVEL
+			local full = item.level + levels >= Economy.GEAR_MAX_LEVEL
 			local prices = Kit.group(detail, { Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, 44) })
 			Parts.costs(prices, 0, cost)
+			local toggle = if left > 1 then 82 else 0
+			if left > 1 then
+				Kit.cycle(detail, {
+					Name = "Amount",
+					Position = UDim2.fromOffset(0, y + 48),
+					Size = UDim2.fromOffset(toggle - 6, 56),
+					options = { { id = "1", text = "+1" }, { id = "5", text = "+5" }, { id = "MAX", text = "MAX" } },
+					selected = amount,
+					onPick = function(id: string)
+						amount = id
+						draw(true)
+					end,
+				})
+			end
 			Kit.button(detail, {
 				Name = "Upgrade",
-				Position = UDim2.fromOffset(0, y + 48),
-				Size = UDim2.new(1, 0, 0, 56),
+				Position = UDim2.fromOffset(toggle, y + 48),
+				Size = UDim2.new(1, -toggle, 0, 56),
 				kind = if short then "quiet" elseif unitId then "secondary" else "primary",
-				text = if short then "GET MORE" else `UPGRADE TO +{item.level + 1}`,
+				text = if short then "GET MORE" else `UPGRADE TO +{item.level + levels}`,
 				textSize = Theme.SMALL,
 				note = if short then nil else "Always works",
 				onPress = function(button)
 					if short then
 						EarnGuide.open(short)
-					elseif Act.run(button, "Gear.upgrade", { uid = uid }).ok then
+					elseif Act.run(button, "Gear.upgrade", { uid = uid, levels = levels }).ok then
 						Kit.Sound.play(if full then "breakthrough" else "upgrade")
 					end
 				end,
@@ -426,6 +468,19 @@ function Bag.open(options: Options)
 				end,
 			})
 		end
+		Kit.cycle(top, {
+			Name = "Sort",
+			Position = UDim2.fromOffset(if unitId then 352 else 316, 0),
+			Size = UDim2.fromOffset(if unitId then 150 else 88, 44),
+			options = SORTS,
+			selected = sort,
+			icon = if unitId then "ARROW_DOWN" else nil,
+			textSize = if unitId then nil else 14,
+			onPick = function(id: string)
+				sort = id :: Sort
+				draw(false)
+			end,
+		})
 		if unitId then
 			return
 		end
@@ -448,11 +503,11 @@ function Bag.open(options: Options)
 		end
 		Kit.button(top, {
 			Name = "Many",
-			Position = UDim2.fromOffset(332, 0),
-			Size = UDim2.fromOffset(170, 44),
+			Position = UDim2.fromOffset(408, 0),
+			Size = UDim2.fromOffset(94, 44),
 			kind = if many then "primary" else "quiet",
 			text = "SALVAGE",
-			textSize = Theme.SMALL,
+			textSize = 14,
 			onPress = function()
 				many = if many then nil else {}
 				draw(true)
@@ -491,6 +546,16 @@ function Bag.open(options: Options)
 					draw(true)
 				end,
 			}).root
+			if isNew(uid) then
+				Kit.pill(root, {
+					Name = "New",
+					tone = "pink",
+					text = "NEW",
+					AnchorPoint = Vector2.new(0.5, 0),
+					Position = UDim2.new(0.5, 0, 0, -6),
+					ZIndex = 4,
+				})
+			end
 			if picked and picked[uid] then
 				Kit.icon(root, "CHECK", {
 					AnchorPoint = Vector2.new(0.5, 0.5),
@@ -506,7 +571,7 @@ function Bag.open(options: Options)
 	function draw(keepPlace: boolean)
 		p = Store.profile
 		wearers = GearDomain.wearers(p)
-		local list = Bag.list(filter)
+		local list = Bag.list(filter, sort)
 		if many then
 			-- What can be salvaged comes first, plainest first.
 			local free, safe = {}, {}

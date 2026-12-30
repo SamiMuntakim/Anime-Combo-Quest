@@ -177,6 +177,16 @@ local function shown(node: any): boolean
 	return at ~= nil
 end
 
+-- The words of a label as a player reads them. Those with keywords in them (UI/Explained)
+-- have colour tags, and line breaks of their own.
+local function wordsOf(node: any): string
+	if not node.RichText then
+		return node.Text
+	end
+	local plain = string.gsub(string.gsub(node.Text, "<[^>]+>", ""), "%s+", " ")
+	return (string.gsub(string.gsub(string.gsub(plain, "&lt;", "<"), "&gt;", ">"), "&amp;", "&"))
+end
+
 -- Everything on screen with this name ("Play"), path end ("Left.Back") or exact
 -- text, from the bottom up.
 local function matches(self: Page, query: string): { any }
@@ -184,7 +194,8 @@ local function matches(self: Page, query: string): { any }
 	for _, node in self.world.gui:GetDescendants() do
 		if node:IsA("GuiObject") and shown(node) then
 			local path = "." .. Instances.path(node)
-			local byText = Layout.TEXT[node.ClassName] and node.Text == query
+			local byText = Layout.TEXT[node.ClassName]
+				and (node.Text == query or wordsOf(node) == string.gsub(query, "%s+", " "))
 			if byText or string.sub(path, -#query - 1) == "." .. query then
 				table.insert(found, node)
 			end
@@ -208,7 +219,7 @@ function Page.texts(self: Page): { string }
 	local out = {}
 	for _, node in self.world.gui:GetDescendants() do
 		if Layout.TEXT[node.ClassName] and shown(node) and node.Text ~= "" then
-			table.insert(out, node.Text)
+			table.insert(out, wordsOf(node))
 		end
 	end
 	return out

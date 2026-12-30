@@ -136,7 +136,9 @@ function Filters.draw(row: Frame, params: { [string]: any }, onChange: () -> ())
 		}, function()
 			pickUnit(params, onChange)
 		end)
-		button.label.TextTruncate = Enum.TextTruncate.AtEnd
+		if picked then
+			button.label.TextTruncate = Enum.TextTruncate.AtEnd
+		end
 	else
 		option("slot", "WEAPON", 42, { icon = "WEAPON" })
 		option("slot", "CHARM", 42, { icon = "CHARM" })

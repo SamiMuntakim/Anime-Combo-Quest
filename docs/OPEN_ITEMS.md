@@ -44,8 +44,6 @@
 | Three balance tools use small seeds, which skews luck | [endgame](./build-log/endgame.md) |
 | Hero Stories and Trials with little slack: check them after any balance change | [herostories](./build-log/herostories.md), [trials](./build-log/trials.md) |
 | The Margins: teams without tank or healer win far less on Auto; `stain_yawn` too harsh; run length only estimated | [gauntlet](./build-log/gauntlet.md) |
-| "TAP HERE" covers the team's power on the stage page | [loosends](./build-log/loosends.md) |
-| The TOWN tab touches CLAIM ALL; on phones, buttons can cover townsfolk's signs | [plaza](./build-log/plaza.md) |
 | Event screens are slow to open the first time | [performance](./build-log/performance.md) |
 | A giant can't fight beside friends yet: they would hide each other, or its HP bar or the PAUSE button would get in the way | [The Last Rampart](./worlds/lastrampart.md), [world6](./build-log/world6.md) |
 

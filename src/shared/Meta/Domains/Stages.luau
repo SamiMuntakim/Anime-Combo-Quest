@@ -5,6 +5,7 @@
 -- own replay of the battle (Meta/Replay), never from the client.
 
 local Boosts = require("../Boosts")
+local Calendar = require("../Calendar")
 local Codex = require("./Codex")
 local Counters = require("../Counters")
 local Drops = require("../../Data/Drops")
@@ -221,6 +222,14 @@ local function repeatShare(p: Profile): number
 	return if wins <= Economy.REPEATS_FULL then 1 elseif wins <= Economy.REPEATS_HALF then 0.5 else 0
 end
 
+-- How many more of those wins pay today: in full, and then half.
+function Stages.repeatsLeft(p: Profile, now: number): (number, number)
+	local today = p.counters.day.key == `d{Calendar.day(now)}`
+	local wins = if today then Counters.get(p, "day", "REPEAT_WINS") else 0
+	local full = math.max(0, Economy.REPEATS_FULL - wins)
+	return full, math.max(0, Economy.REPEATS_HALF - wins) - full
+end
+
 -- The part of a stage's reward a late repeat pays. Gear can't be halved.
 local function shareOf(reward: Types.Reward, share: number): Types.Reward
 	local resources = {}
@@ -337,6 +346,9 @@ local function settle(p: Profile, ctx: Ctx, args: any): Result
 		if stars > before then
 			p.story.stars[stage.id] = stars
 			Counters.add(p, "STARS_EARNED", stars - before)
+		end
+		if args.won and stars >= before then
+			p.story.goal[stage.id] = if stars ~= 2 then nil elseif met[2] then 2 else 3
 		end
 		data.firstClear = args.won and before == 0
 		if args.won then

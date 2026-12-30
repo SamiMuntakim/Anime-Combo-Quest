@@ -119,6 +119,7 @@ export type Settings = {
 	sfx: number,
 	impact: number,
 	vfxQuality: "LOW" | "MED" | "HIGH",
+	battleSpeed: "1" | "2" | "3",
 	reducedMotion: boolean,
 	autoBattle: boolean,
 	skipSummonReveal: boolean,
@@ -134,12 +135,20 @@ export type Profile = {
 	roster: { [string]: RosterUnit },
 	copies: { [string]: CopyInstance }, -- by uid
 	gear: { [string]: GearInstance },
+	gearSeen: { [string]: number }, -- by GearSlot: when the player last looked; what came later is NEW
 	cosmetics: { [string]: Entitlement },
 	equipped: { [string]: string }, -- CosmeticKind -> cosmetic id (skins live on the unit)
 	teams: { active: number, presets: { TeamPreset }, showcase: string },
 	-- `scene`: how far the story has been told, see Domains/Story
 	-- `dry`: wins in a row over a boss without its unique item, by stage (Data/Drops)
-	story: { stars: { [string]: number }, chests: { [string]: boolean }, scene: number, dry: { [string]: number } },
+	-- `goal`: for a stage with two stars, which one came with the win: 2 or 3
+	story: {
+		stars: { [string]: number },
+		chests: { [string]: boolean },
+		scene: number,
+		dry: { [string]: number },
+		goal: { [string]: number },
+	},
 	-- `run`: last wave won in the current run, 0 without one. `revives`: used in it.
 	-- `lost`: the wave that ended the last run, until a new one starts
 	-- `tries`: how often the next wave of the run was begun and not finished

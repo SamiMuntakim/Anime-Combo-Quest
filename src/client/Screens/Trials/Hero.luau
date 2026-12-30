@@ -76,7 +76,7 @@ function Hero.show(unit: any, note: string)
 			TextXAlignment = Enum.TextXAlignment.Right,
 		})
 		local chase = slot == "CHASE"
-		Kit.body(row, if slot == "PASSIVE" then move.text else MoveText.describe(move), {
+		Kit.explained(row, if slot == "PASSIVE" then move.text else MoveText.describe(move), {
 			Name = "Does",
 			Position = UDim2.fromOffset(72, 24),
 			Size = UDim2.new(1, -82, 0, if chase then 20 else 42),
@@ -87,7 +87,7 @@ function Hero.show(unit: any, note: string)
 		if chase then
 			local icons = Kit.chase(row, unitId, { Position = UDim2.fromOffset(72, 45), size = 22 })
 			local left = 80 + icons.Size.X.Offset
-			Kit.body(row, `After {string.lower(MoveText.waitsFor(move))}`, {
+			Kit.explained(row, `After {string.lower(MoveText.waitsFor(move))}`, {
 				Name = "When",
 				Position = UDim2.fromOffset(left, 45),
 				Size = UDim2.new(1, -10 - left, 0, 22),

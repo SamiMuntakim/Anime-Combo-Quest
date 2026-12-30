@@ -41,7 +41,7 @@ local SKIP = Vector2.new(104, 40)
 
 -- The hub's objective line already says why; this only says where. It sits
 -- above a button in the bottom row, else beside it, towards the middle.
-local function point(target: GuiObject, skipSpot: Vector2?)
+local function point(target: GuiObject, skipSpot: Vector2?, fromSide: boolean)
 	local parent = layer :: Frame
 	local scale = parent.AbsoluteSize.X / Kit.Theme.CANVAS.X
 	local at = (target.AbsolutePosition - parent.AbsolutePosition) / scale
@@ -60,7 +60,7 @@ local function point(target: GuiObject, skipSpot: Vector2?)
 	-- In the Play grid, pointing from the side covers the next mode. Use
 	-- Story's illustration instead, leaving its name and progress readable.
 	local insideStory = target.Name == "STORY" and Router.current() == "Modes"
-	local beside = not insideStory and at.Y < 400
+	local beside = not insideStory and (at.Y < 400 or fromSide)
 	local left = at.X > 320 -- the tip is on the left of the button
 	local onLeft = beside and not left -- its arrow is on the left
 	local tipAt = if insideStory
@@ -122,7 +122,7 @@ function Guide.update()
 	if key ~= shownFor then
 		hide()
 		shownFor = key
-		point(target, Anchors.skipAt((step :: Ftue.StepView).target))
+		point(target, Anchors.skipAt(step.target), Anchors.beside(step.target))
 	end
 end
 

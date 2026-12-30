@@ -40,6 +40,7 @@ function ProfileModule.new(now: number): Profile
 		roster = {},
 		copies = {},
 		gear = {},
+		gearSeen = { WEAPON = now, CHARM = now },
 		cosmetics = {},
 		equipped = {},
 		teams = {
@@ -51,7 +52,7 @@ function ProfileModule.new(now: number): Profile
 			},
 			showcase = "",
 		},
-		story = { stars = {}, chests = {}, scene = 0, dry = {} },
+		story = { stars = {}, chests = {}, scene = 0, dry = {}, goal = {} },
 		waves = { best = 0, checkpoint = 0, run = 0, revives = 0, lost = 0, tries = 0, claimed = {} },
 		pity = {},
 		counters = {
@@ -92,6 +93,7 @@ function ProfileModule.new(now: number): Profile
 			sfx = 0.8,
 			impact = 0.8,
 			vfxQuality = "HIGH",
+			battleSpeed = "1",
 			reducedMotion = false,
 			autoBattle = true,
 			skipSummonReveal = false,

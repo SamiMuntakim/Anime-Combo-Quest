@@ -104,7 +104,7 @@ return function(t)
 		t.it("Sovereign Vow shields the team and fills its bars by 15%, whatever the Charm rolls", function()
 			local charmed = 0
 			for seed = 1, 60 do
-				local state = start({ jade, F.unit() }, F.dummies(4), seed)
+				local state = start({ jade, F.unit({ stats = { spd = 60 } }) }, F.dummies(4), seed)
 				state.units.A1.cooldowns.ULT = 0
 				local before = state.units.A2.bar
 				local events = BattleSim.step(state, { slot = "ULT", targetId = "B1" })

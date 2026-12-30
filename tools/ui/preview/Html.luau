@@ -174,6 +174,9 @@ local function lineHtml(line: TextLayout.Line, font: string, scale: number, plai
 		if run.italic then
 			css ..= "font-style:italic;"
 		end
+		if run.underlined and not plain then
+			css ..= "text-decoration:underline;"
+		end
 		local seen, hidden = cut(run.text, shown)
 		shown -= utf8.len(run.text) or #run.text
 		local html = escape(seen)

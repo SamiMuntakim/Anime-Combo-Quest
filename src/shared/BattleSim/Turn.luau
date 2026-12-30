@@ -180,7 +180,7 @@ function Turn.new(
 			local unit = makeUnit(snapshot, side, slot, pets[side], field, Boons.of(state, side))
 			state.units[unit.id] = unit
 			state.sides[side][slot] = unit.id
-			unit.bar = Bars.start(state, slot)
+			unit.bar = Config.BAR_START
 		end
 	end
 	state.turnOrder = Bars.order(state)

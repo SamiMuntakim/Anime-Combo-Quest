@@ -76,7 +76,7 @@ return function(t)
 
 		t.it("shows one unit chasing off its own launch, and nothing for an empty team", function()
 			t.expect(TeamChain.best({})).toBe(nil)
-			local play: any = TeamChain.best(Snapshot.team({ "yellow_flash" }))
+			local play: any = TeamChain.best(Snapshot.team({ "shrine_tyrant" }))
 			t.expect(#play.links).toBe(1)
 			t.expect(play.slot).toBe(1)
 		end)

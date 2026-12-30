@@ -467,7 +467,7 @@ local TRICKY_COMPANY: { Draft } = {
 		goal = { text = "Break a Shield and beat that enemy in the same chain", shatter = true },
 		hints = {
 			"Iron Monk will put up a new Shield. Get the HP down before you crack that one.",
-			"Round 1: hit Salve with Gale Ronin, the Monk with the others. Round 2: Crosswind, then Riptide Barrage.",
+			"Round 1: Breaker Cannon and Shrine Tyrant on the Monk. Gale Ronin hits Salve in both rounds. Then Riptide Barrage.",
 		},
 	},
 	{

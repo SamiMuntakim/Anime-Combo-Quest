@@ -61,5 +61,5 @@ Eleven people move to the plaza as the story is won. Tapping one plays a short s
 - **Borrowed art:** the townsfolk use mob sheets, so an enemy in a battle can look like a neighbor. Their names differ. Pemberton, for one, is a Cursebound Smudge.
 - **Somebody far into the story hears one talk per tap.** After an update an old account has up to ten waiting per person; they stay in order.
 - **The TOWN tab is crowded on the right:** it touches CLAIM ALL. Fix: narrower tabs in `Screens/Quests/init.luau`.
-- **HUD buttons cover signs** of people at the edge of the screen on a phone. A step to the side shows them.
+- ~~HUD buttons cover signs of people at the edge of the screen.~~ Fixed 2026-12-30: a sign moves up to 130 px inwards, out from under the buttons (`Folk.setView`).
 - **VIP lounge** is still not built.

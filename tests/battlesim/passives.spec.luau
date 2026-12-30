@@ -151,6 +151,7 @@ return function(t)
 
 		t.it("Already There: chases extra states on marked targets only, and the preview agrees", function()
 			local launcher = F.unit({
+				stats = { spd = 200 }, -- so it acts before the Flash
 				kit = {
 					ATTACK = F.move(
 						"ATTACK",

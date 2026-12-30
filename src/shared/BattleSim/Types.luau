@@ -430,7 +430,6 @@ export type BattleOptions = {
 	maxRounds: number?,
 	-- Share of max HP that the side whose first turn comes later starts shielded for.
 	secondSideShield: number?,
-	headStart: boolean?, -- turn bars begin further along in the front slots; default Config.HEAD_START
 	pets: { [Side]: PetSnapshot }?,
 	field: FieldDef?,
 	boons: { [Side]: { Boon } }?,

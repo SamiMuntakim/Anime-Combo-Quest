@@ -95,7 +95,7 @@ local function drawFacts(parent: Frame, unitId: string)
 	Kit.pill(row, { text = def.element, icon = def.element, LayoutOrder = 2 })
 	Kit.pill(row, { text = def.role, LayoutOrder = 3 })
 	Kit.grades(parent, unitId, { Position = UDim2.fromOffset(0, 71) })
-	Kit.chase(parent, unitId, { Position = UDim2.fromOffset(0, 109) })
+	Kit.chase(parent, unitId, { Position = UDim2.fromOffset(0, 109), explain = true })
 	local chase = Moves[def.kit.CHASE]
 	Kit.body(parent, `Joins a combo with {chase.name}`, {
 		Position = UDim2.fromOffset(100, 107),

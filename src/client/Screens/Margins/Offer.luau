@@ -62,7 +62,7 @@ local function card(root: Frame, run: State.Run, id: string, at: number, x: numb
 		TextSize = Theme.SMALL,
 		TextColor3 = Theme.tone(tone).light,
 	})
-	Kit.body(face, def.texts[1], {
+	Kit.explained(face, def.texts[1], {
 		Name = "What",
 		Position = UDim2.fromOffset(16, 138),
 		Size = UDim2.new(1, -32, 0, 72),

@@ -9,6 +9,7 @@ local Meta = require("../../src/shared/Meta")
 local Profile = require("../../src/shared/Meta/Profile")
 local Snapshot = require("../../src/shared/Content/Snapshot")
 local Table = require("../../src/shared/Meta/Table")
+local Upgrades = require("../../src/shared/Meta/Upgrades")
 
 return function(t)
 	-- A player with the given items; returns their uids in the same order.
@@ -148,6 +149,55 @@ return function(t)
 			fails(p, ctx, "Gear.upgrade", { uid = uids[1] }, "MAX_LEVEL")
 			local plain = GearData.bonuses("weapon_common", 0, "CRIT_RATE")
 			t.expect(GearData.bonuses("weapon_common", 10, "CRIT_RATE").ATK).toBeCloseTo(plain.ATK * 2)
+		end)
+
+		t.it("upgrades several levels at once for the same price, or none of them", function()
+			local p, ctx, uids = setup({ "weapon_common" }, { GEAR_ORE = 400, GOLD = 3500 })
+			for _, levels in { 0, -1, 1.5, 11 } do
+				fails(p, ctx, "Gear.upgrade", { uid = uids[1], levels = levels }, "BAD_ARGS")
+			end
+			t.expect(Upgrades.affordableGear(p, "weapon_common", 0)).toBe(10)
+			run(p, ctx, "Gear.upgrade", { uid = uids[1] })
+			fails(p, ctx, "Gear.upgrade", { uid = uids[1], levels = 10 }, "MAX_LEVEL")
+			t.expect(run(p, ctx, "Gear.upgrade", { uid = uids[1], levels = 9 }).data.level).toBe(10)
+			t.expect({ p.wallet.GEAR_ORE, p.wallet.GOLD }).toEqual({ 0, 0 })
+			t.expect(Counters.get(p, "life", "GEAR_UPGRADED")).toBe(10)
+			t.expect(Upgrades.affordableGear(p, "weapon_common", 10)).toBe(0)
+		end)
+
+		t.it("shares out the best gear in the whole team, and leaves others theirs", function()
+			local p, ctx, uids = setup({
+				"weapon_astral",
+				"weapon_masterwork",
+				"weapon_refined",
+				"weapon_common",
+				"charm_hp_refined",
+			})
+			local team = { "yellow_flash", "crimson_crow", "", "" }
+			p.teams.presets[p.teams.active].slots = team
+			run(p, ctx, "Gear.equip", { unitId = "lightning_avenger", uid = uids[1] })
+			run(p, ctx, "Gear.equip", { unitId = "yellow_flash", uid = uids[4] })
+			local before = Snapshot.teamPower(p, team)
+			t.expect(run(p, ctx, "Gear.equipTeam", {}).data.changed).toBe(true)
+			t.expect(Snapshot.teamPower(p, team) > before).toBe(true)
+			t.expect(p.roster.lightning_avenger.weapon).toBe(uids[1])
+			local worn = { p.roster.yellow_flash.weapon, p.roster.crimson_crow.weapon }
+			table.sort(worn)
+			local best = { uids[2], uids[3] }
+			table.sort(best)
+			t.expect(worn).toEqual(best)
+			t.expect((p.roster.yellow_flash.charm or p.roster.crimson_crow.charm)).toBe(uids[5])
+			t.expect(run(p, ctx, "Gear.equipTeam", {}).data.changed).toBe(false)
+		end)
+
+		t.it("remembers when the player last looked at each kind", function()
+			local p, ctx = setup({})
+			ctx.now += 100
+			run(p, ctx, "Gear.look", { slot = "WEAPON" })
+			t.expect(p.gearSeen).toEqual({ WEAPON = ctx.now, CHARM = ctx.now - 100 })
+			run(p, ctx, "Gear.look", {})
+			t.expect(p.gearSeen.CHARM).toBe(ctx.now)
+			fails(p, ctx, "Gear.look", { slot = "HAT" }, "BAD_ARGS")
 		end)
 
 		t.it("salvages loose items and protects the rest", function()

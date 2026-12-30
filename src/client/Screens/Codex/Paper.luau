@@ -187,7 +187,12 @@ function Paper.flow(parent: Instance, position: UDim2, size: Vector2): Flow
 		for key, value in props do
 			all[key] = value
 		end
-		return Paper.words(on, text, all)
+		all.TextColor3 = all.TextColor3 or Paper.INK
+		if all.Name == "ItemTitle" then
+			return Paper.words(on, text, all)
+		end
+		all.ink = true
+		return Kit.explained(on, text, all)
 	end
 	local width = size.X - 14
 	return {

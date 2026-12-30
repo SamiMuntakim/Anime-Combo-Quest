@@ -108,7 +108,7 @@ function AwakenTab.draw(view: Parts.View)
 			fit = true,
 		})
 		if open then
-			Kit.body(card, tier.text, {
+			Kit.explained(card, tier.text, {
 				Name = "Gives",
 				Position = UDim2.fromOffset(42, 30),
 				Size = UDim2.new(1, -54, 0, 38),

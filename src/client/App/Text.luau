@@ -245,63 +245,58 @@ function Text.resource(id: string): string
 	return RESOURCES[id] or id
 end
 
--- What a status does, for someone who reads about it in a menu. In a battle a tap on
--- it says more, with the real numbers (Battle/StatusTips).
-local STATUSES: { [string]: string } = {
-	BURN = "Burn: hurts at the start of every turn.",
-	POISON = "Poison: hurts every turn, and it stacks.",
-	STUN = "Stun: skips the next turn.",
-	CHARM = "Charm: skips the next turn, but still chases.",
-	FREEZE = "Freeze: loses the next turn, and the next hit shatters the ice for extra damage.",
-	SLEEP = "Sleep: can't do anything until somebody hits it.",
-	MARK = "Mark: the next chase on it hits a lot harder.",
-	SILENCE = "Silence: no Skill and no Ult.",
-	PROVOKE = "Taunt: it has to aim at whoever taunted it.",
-}
+-- Where to get more of something: by playing, except for Paid Gems.
+-- A way to earn something, and the screen where it is done, if that is one place.
+export type Way = { text: string, screen: string?, params: { [string]: any }?, waves: boolean? }
 
-function Text.status(id: string): string?
-	return STATUSES[id]
+local function story(text: string): Way
+	return { text = text, screen = "Stages" }
+end
+local function waves(text: string): Way
+	return { text = text, screen = "Stages", params = { tab = "waves" }, waves = true }
+end
+local function quests(text: string, tab: string?): Way
+	return { text = text, screen = "Quests", params = { tab = tab } }
 end
 
--- Where to get more of something: by playing, except for Paid Gems.
-local EARN: { [string]: { string } } = {
+local EARN: { [string]: { Way } } = {
 	GOLD = {
-		"Win Story stages. You can replay them any time.",
-		"Clear Infinite Waves. Boss waves pay the most.",
-		"Finish daily and weekly quests.",
+		story("Win Story stages. You can replay them any time."),
+		waves("Clear Infinite Waves. Boss waves pay the most."),
+		quests("Finish daily and weekly quests."),
 	},
 	FREE_GEMS = {
-		"Beat Story bosses for the first time.",
-		"Finish daily and weekly quests.",
-		"Check in on any day you play.",
-		"Reach new best waves in Infinite Waves.",
+		story("Beat Story bosses for the first time."),
+		quests("Finish daily and weekly quests."),
+		{ text = "Check in on any day you play.", screen = "CheckIn" },
+		waves("Reach new best waves in Infinite Waves."),
 	},
 	SUMMON_POINTS = {
-		"Every summon with Gems gives you 1 point.",
+		{ text = "Every summon with Gems gives you 1 point.", screen = "Summon" },
 	},
 	PAID_GEMS = {
-		"The shop sells them for Robux.",
-		"They only work for the Paid Summon.",
+		{ text = "The shop sells them for Robux." }, -- never leads there
+		{ text = "They only work for the Paid Summon." },
 	},
 	AWAKEN_MAT = {
-		"Finish weekly quests. The weekly track pays the most.",
-		"Reach new best waves in Infinite Waves.",
-		"Beat chapter bosses and collect stars.",
+		quests("Finish weekly quests. The weekly track pays the most.", "weekly"),
+		waves("Reach new best waves in Infinite Waves."),
+		story("Beat chapter bosses and collect stars."),
 	},
 	GEAR_ORE = {
-		"Win new Story stages, or replay Hard Mode.",
-		"Beat boss waves in Infinite Waves.",
-		"Break gear you don't need in your gear bag.",
+		story("Win new Story stages, or replay Hard Mode."),
+		waves("Beat boss waves in Infinite Waves."),
+		{ text = "Break gear you don't need in your gear bag.", screen = "Units" },
 	},
 	EVENT_TOKENS = {
-		"Win event stages. You can replay them any time.",
-		"Beat an event stage for the first time.",
-		"Finish the event's quests.",
+		{ text = "Win event stages. You can replay them any time.", screen = "Event", params = { tab = "stages" } },
+		{ text = "Beat an event stage for the first time.", screen = "Event", params = { tab = "stages" } },
+		{ text = "Finish the event's quests.", screen = "Event", params = { tab = "quests" } },
 	},
 }
 
-function Text.earn(id: string): { string }
-	return EARN[id] or { "Play Story stages and finish quests." }
+function Text.earn(id: string): { Way }
+	return EARN[id] or { story("Play Story stages and finish quests.") }
 end
 
 -- What a unit the player already had turned into, short enough for a badge.
