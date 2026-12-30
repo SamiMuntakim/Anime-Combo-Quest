@@ -851,7 +851,7 @@ function Playthrough.tip(self: Bot)
 		self:home()
 	elseif screen == "Stages" then
 		self:scene(false)
-		self:tap("Detail.Repeat")
+		self:tap(if self:has("Detail.Repeat") then "Detail.Repeat" else "Detail.AutoNext")
 		self:repeats(5)
 		self:home()
 		self:grow()
@@ -872,8 +872,8 @@ function Playthrough.repeats(self: Bot, wins: number)
 	self.stats.battles += wins
 	self.stats.wins += wins
 	self:settle()
-	if self:has("Results.Buttons.Repeat") then
-		self:tap("Results.Buttons.Repeat")
+	if self:has("Results.Buttons.StopRun") then
+		self:tap("Results.Buttons.StopRun")
 	elseif self:has("Corner.Stop") then
 		self:tap("Corner.Stop")
 	end
@@ -1245,7 +1245,10 @@ function Playthrough.modes(self: Bot, fights: number?): { string }
 		end
 	end
 	for _, tile in { "Season", "Pets", "Auction" } do
-		local button = if tile == "Pets" then "HeroTabs.Pets" else `Menu.{tile}`
+		local button = if tile == "Pets"
+			then "HeroTabs.Pets"
+			elseif tile == "Auction" then "Small.Auction"
+			else `Menu.{tile}`
 		if tile == "Pets" then
 			self:open("Main.Heroes")
 		else

@@ -126,7 +126,7 @@ return function(t)
 
 		t.it("says something with two taps", function()
 			local page = Page.new()
-			page:click("Corner.Menu")
+			page:click("Say.Emotes")
 			page:click("Emotes.LOVE")
 			page:step(0.5)
 			t.expect(heard(page, "EMOTE")[1].value).toBe("LOVE")
@@ -188,7 +188,9 @@ return function(t)
 			t.expect(all:has("Menu.Pets")).toBe(false) -- behind HEROES
 			t.expect(new:has("Corner.Settings")).toBe(true)
 			local canOpen = all:module("Screens").canOpen
-			for _, id in { "CheckIn", "Auction", "Season", "Leaders", "Codes" } do
+			t.expect(all:has("Small.Auction")).toBe(canOpen("Auction"))
+			t.expect(all:has("Menu.Auction")).toBe(false)
+			for _, id in { "CheckIn", "Season", "Leaders", "Codes" } do
 				t.expect(all:has("Menu." .. id)).toBe(canOpen(id))
 			end
 			for _, id in { "Event", "Raid", "Trials", "HeroStories", "Arena" } do -- behind PLAY
@@ -209,7 +211,7 @@ return function(t)
 			page:click("Corner.Menu")
 			t.expect(page:has("Menu.Codes")).toBe(true)
 			t.expect(page:has("Menu.Leaders")).toBe(false)
-			t.expect(page:has("Emotes.LOVE")).toBe(false)
+			t.expect(page:has("Say.Emotes")).toBe(false)
 			t.expect(clean(page)).toBe("")
 		end)
 

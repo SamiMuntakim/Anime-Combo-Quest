@@ -266,7 +266,7 @@ return function(t)
 			t.expect(#page.world.errors).toBe(0)
 		end)
 
-		t.it("repeats waves upward until told to stop", function()
+		t.it("Auto Next climbs the waves until told to stop", function()
 			local page, host = start({
 				state = "midgame",
 				edit = function(state: any)
@@ -274,7 +274,7 @@ return function(t)
 						unit.level = 30
 					end
 				end,
-			}, "wave-11", { repeating = true })
+			}, "wave-11", { autoNext = true })
 			finish(page)
 			page:step(3)
 			for _ = 1, 60 do
@@ -285,9 +285,75 @@ return function(t)
 			end
 			t.expect(host.tickets[2].stageId).toBe("wave-12")
 			page:step(1.5)
-			page:click("Repeat")
+			page:click("StopRun")
 			page:step(6)
 			t.expect(#host.tickets).toBe(2)
+		end)
+
+		-- Steps until the results of battle number `count` are up.
+		local function results(page: Page.Page, host: BattleHost.Host, count: number)
+			for _ = 1, 600 do
+				page:step(0.5)
+				if #host.replays == count and page:has("Results") then
+					page:step(1)
+					return
+				end
+			end
+			error(`battle {count} never ended`)
+		end
+
+		local function strong(cleared: number, level: number): (any) -> ()
+			return function(state: any)
+				state.profile.settings.storyScenes = false
+				for i, id in STORY do
+					state.profile.story.stars[id] = if i <= cleared then 1 else nil
+				end
+				for _, unit in state.profile.roster do
+					unit.level = level
+				end
+			end
+		end
+
+		t.it("Auto Next goes from stage to stage and into the next world", function()
+			local page, host = start({ state = "midgame", edit = strong(7, 60) }, "s1-08")
+			finish(page)
+			t.expect(table.concat(page:problems(), "\n")).toBe("")
+			page:click("AutoNext")
+			results(page, host, 2)
+			t.expect(host.tickets[2].stageId).toBe("s1-09")
+			t.expect(page:has("Auto Next is on")).toBe(true)
+			t.expect(table.concat(page:problems(), "\n")).toBe("")
+			for _ = 1, 600 do
+				page:step(0.5)
+				if page:has("ChapterDone") then
+					page:step(3)
+					page:click("ChapterDone.Continue")
+				end
+				if host.tickets[4] then
+					break
+				end
+			end
+			t.expect(host.tickets[3].stageId).toBe("s1-10")
+			t.expect(host.tickets[4].stageId).toBe("s2-01")
+			t.expect(#page.world.errors).toBe(0)
+		end)
+
+		t.it("a defeat ends an Auto Next run", function()
+			local page, host = start({ state = "midgame", edit = strong(9, 1) }, "s1-10", { autoNext = true })
+			finish(page)
+			t.expect(host.replays[1].won).toBe(false)
+			t.expect(page:has("StopRun")).toBe(false)
+			page:step(6)
+			t.expect(#host.tickets).toBe(1)
+		end)
+
+		t.it("Auto Next leaves the story's end and the last event stage alone", function()
+			local page = Page.new({ state = "rich" })
+			local Info = page:module("Screens/Stages/Info")
+			local last = StageData.chapters[#StageData.chapters].stages
+			t.expect(Info.onward(Info.find(last[#last]))).toBe(nil)
+			t.expect(Info.onward(Info.find("s1-10"))).toBe("s2-01")
+			t.expect(Info.onward(Info.find("wave-3"))).toBe("wave-4")
 		end)
 
 		t.it("a repeat run on a cleared stage stays on it", function()

@@ -144,7 +144,7 @@ return {
 
 - Each side holds one person; the next one to speak there takes the place. Crease has a place of their own beside it, so Crease, `LEAD` and one enemy can all be seen at once. Whoever isn't speaking is darker.
 - `before` and `after` are both optional. A written chapter has an intro, scenes at both bosses, and 4 to 6 stages with scenes. Coming straight from the last boss, players see `intro` and the first stage's `before` in one go: keep the two under 7 lines together.
-- Chapter 1 has at most 3 lines before stage 1-3 is fought. The prologue, Hard Mode, waves and events have no scenes, and Auto Repeat never shows one.
+- Chapter 1 has at most 3 lines before stage 1-3 is fought. The prologue, Hard Mode, waves and events have no scenes, and Repeat never shows one. Auto Next shows the new ones.
 - Check with `lune run tests/run story`: lengths, speakers, a small blocklist (`tests/content/story`), and every line drawn on a phone (`tests/client/story`).
 
 ### How it works

@@ -60,6 +60,14 @@ function Info.after(stage: StageDef): string?
 	return nil
 end
 
+-- Where an Auto Next run goes after this one. It ends with the story, because a lost
+-- wave costs something: the player starts those on purpose.
+function Info.onward(stage: StageDef): string?
+	local nextId = Info.after(stage)
+	local nextStage = if nextId then Info.find(nextId) else nil
+	return if nextStage and nextStage.kind == stage.kind then nextId else nil
+end
+
 -- The most useful stage to play now: the story, then the waves.
 function Info.default(): string
 	return Stages.nextStory(Store.profile) or Info.wave()

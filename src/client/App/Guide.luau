@@ -97,7 +97,16 @@ local function point(target: GuiObject, skipSpot: Vector2?, fromSide: boolean)
 		text = "Skip tips",
 		textSize = Kit.Theme.SMALL,
 		onPress = function()
-			Net.request("Ftue.skip")
+			local sure = Kit.confirm({
+				title = "SKIP TIPS?",
+				text = "The arrows that show you what to do next will go away. You can turn them on again in Settings.",
+				yes = "SKIP TIPS",
+				no = "KEEP TIPS",
+				icon = "INFO",
+			})
+			if sure then
+				Net.request("Ftue.skip")
+			end
 		end,
 	})
 	Kit.Motion.loop(root, function(t)

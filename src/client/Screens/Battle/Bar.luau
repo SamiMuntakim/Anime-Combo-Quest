@@ -1,6 +1,6 @@
 --!strict
 -- Wires up the battle HUD's own buttons (Battle/Hud): Auto and speed under
--- the turn order, pause in the corner, and beside it the marker that a repeat run is on.
+-- the turn order, pause in the corner, and beside it the marker that a run is on.
 -- Settings are in the pause menu.
 
 local Icons = require("../../Battle/Icons")
@@ -15,7 +15,7 @@ local Bar = {}
 export type Bar = {
 	root: Frame,
 	setAuto: (on: boolean) -> (),
-	setRepeat: (wins: number?) -> (), -- nil: not repeating
+	setRepeat: (wins: number?) -> (), -- nil: no run
 }
 
 local AUTO_SAVE_AFTER = 1.5 -- seconds without another tap
@@ -24,7 +24,7 @@ local function setGlyph(button: Theme.Button, name: string)
 	Icons.setGlyph(button.plaque.root:FindFirstChildWhichIsA("ImageLabel") :: ImageLabel, name)
 end
 
--- `onPause` and `onStop` (end the repeat run) are button presses.
+-- `onPause` and `onStop` (end the run) are button presses.
 function Bar.new(rig: Rig.Rig, scope: Kit.Scope, onPause: () -> (), onStop: () -> ()): Bar
 	local hud = rig.hud
 	local auto, speed, pause, stop = hud.autoButton, hud.speedButton, hud.replayButton, hud.soundButton

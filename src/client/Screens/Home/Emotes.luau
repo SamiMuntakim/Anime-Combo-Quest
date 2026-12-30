@@ -1,8 +1,13 @@
 --!strict
 -- The little pictures people can say on the plaza, drawn in code.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Kit = require("../../UI")
 local Paint = require("../../UI/Paint")
 local Pen = require("../../UI/Scenes/Plaza/Pen")
+
+local PlazaData = require(ReplicatedStorage.Shared.Data.Plaza)
 
 local Emotes = {}
 
@@ -118,6 +123,36 @@ function Emotes.set(label: ImageLabel, id: string)
 	end)
 	if picture.content then
 		label.ImageContent = picture.content
+	end
+end
+
+local BUTTON = Vector2.new(64, 56)
+local GAP = 10
+
+-- Asks which picture to say.
+function Emotes.open(say: (string) -> ())
+	local wide = #PlazaData.EMOTES * (BUTTON.X + GAP) - GAP
+	local window = Kit.window({ title = "EMOTES", size = Vector2.new(wide + 40, BUTTON.Y + 92) })
+	local row = Kit.group(window.body, {
+		Name = "Emotes",
+		Position = UDim2.fromOffset(0, 4),
+		Size = UDim2.fromOffset(wide, BUTTON.Y),
+	})
+	for i, id in PlazaData.EMOTES do
+		local button = Kit.button(row, {
+			Name = id,
+			Position = UDim2.fromOffset((i - 1) * (BUTTON.X + GAP), 0),
+			Size = UDim2.fromOffset(BUTTON.X, BUTTON.Y),
+			kind = "quiet",
+			onPress = function()
+				window.close()
+				say(id)
+			end,
+		})
+		Emotes.show(button.face, id, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+		})
 	end
 end
 

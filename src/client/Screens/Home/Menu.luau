@@ -1,18 +1,12 @@
 --!strict
--- Behind the hub's Menu button: everything that isn't needed every time, and the
--- pictures to say.
+-- Behind the hub's Menu button: everything that isn't needed every time.
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local Emotes = require("./Emotes")
 local Kit = require("../../UI")
 local Ready = require("../../App/Ready")
 local Router = require("../../App/Router")
 local Screens = require("../../Screens")
 local Store = require("../../App/Store")
 local Unlocks = require("../../App/Unlocks")
-
-local PlazaData = require(ReplicatedStorage.Shared.Data.Plaza)
 
 local Theme = Kit.Theme
 
@@ -21,18 +15,16 @@ local Menu = {}
 local ITEMS = {
 	{ id = "CheckIn", text = "Check-in", icon = "CALENDAR" },
 	{ id = "Season", text = "Season", icon = "SEASON" },
-	{ id = "Auction", text = "Auction", icon = "AUCTION" },
 	{ id = "Leaders", text = "Top Players", icon = "TROPHY" },
 	{ id = "Codes", text = "Codes", icon = "CODES" },
 }
 
 -- What can change the tiles, or their red dots.
-Menu.WATCH = { "auction", "checkIn", "commerce", "counters", "ftue", "hub", "season", "session", "story", "wallet" }
+Menu.WATCH = { "checkIn", "commerce", "counters", "ftue", "hub", "season", "session", "story", "wallet" }
 
-local COLUMNS = 3
+local COLUMNS = 2
 local TILE = Vector2.new(132, 92)
 local GAP = 10
-local SAY = 48
 
 -- Is something in here waiting to be collected? A check-in gift has its own button on
 -- the hub for as long as it waits.
@@ -55,7 +47,7 @@ function Menu.has(screen: string): boolean
 	return false
 end
 
-function Menu.open(say: ((string) -> ())?)
+function Menu.open()
 	local shown = {}
 	for _, item in ITEMS do
 		if Screens.visible(item.id) then
@@ -66,7 +58,7 @@ function Menu.open(say: ((string) -> ())?)
 	local tall = math.ceil(#shown / COLUMNS) * (TILE.Y + GAP) - GAP
 	local window = Kit.window({
 		title = "MENU",
-		size = Vector2.new(wide + 40, tall + 88 + (if say then SAY + 18 else 0)),
+		size = Vector2.new(wide + 40, tall + 88),
 	})
 	local tiles = Kit.group(
 		window.body,
@@ -131,31 +123,6 @@ function Menu.open(say: ((string) -> ())?)
 		end
 	end
 	window.scope:add(Store.watch(Menu.WATCH, draw))
-	if not say then
-		return
-	end
-	local row = Kit.group(window.body, {
-		Name = "Emotes",
-		Position = UDim2.fromOffset(0, tall + 22),
-		Size = UDim2.fromOffset(wide, SAY),
-	})
-	local pitch = (wide + GAP) / #PlazaData.EMOTES
-	for i, id in PlazaData.EMOTES do
-		local button = Kit.button(row, {
-			Name = id,
-			Position = UDim2.fromOffset(math.floor((i - 1) * pitch), 0),
-			Size = UDim2.fromOffset(math.floor(pitch) - GAP, SAY),
-			kind = "quiet",
-			onPress = function()
-				window.close()
-				say(id)
-			end,
-		})
-		Emotes.show(button.face, id, {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-		})
-	end
 end
 
 return Menu

@@ -1,10 +1,11 @@
 --!strict
 -- A battle from start to pay-out: ask the server for a ticket, play it here,
 -- send the moves back, show what it paid and what to do next. AGAIN, NEXT and
--- repeat runs start the next battle without leaving the screen. Battles that
+-- runs start the next battle without leaving the screen: a repeat run stays on its
+-- stage, an Auto Next run goes on to the next one until a defeat. Battles that
 -- aren't stages (Arena) go through Modes. A story stage may have a scene before
 -- its first fight and one after its first win (App/Story), and so may a mode's battle.
--- Params: stageId, repeating (start a repeat run).
+-- Params: stageId, repeating (start a repeat run), autoNext (start an Auto Next run).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -45,7 +46,7 @@ local RETRIES = 5
 local WAIT_FOR: { [string]: number } = { TOO_FAST = 1.5, RATE_LIMITED = 1.2, BUSY = 0.6 }
 -- The battle itself is fine; only the answer got lost.
 local LOST = { TIMEOUT = true, NOT_READY = true, TRY_AGAIN = true, INTERNAL = true }
-local REPEAT_PAUSE = 3 -- seconds to look at the rewards
+local RUN_PAUSE = 3 -- seconds to look at the rewards
 local DECIDED_PAUSE = 0.7 -- seconds to take in the hit that decided a mode's battle
 
 local PLATE_SECONDS = 1.2 -- the name of the stage stays
@@ -135,6 +136,10 @@ local function curtain(parent: Frame, text: string, choices: { Results.Choice })
 	Kit.Motion.pop(shade, 0.8)
 end
 
+local function newRun(onward: boolean): Results.Run
+	return { onward = onward, auto = true, wins = 0, resources = {}, gear = 0, tokens = 0 }
+end
+
 local function build(ctx: Screens.Ctx): Screens.Built
 	local root = Kit.group(nil :: any, { Name = "Battle", Size = UDim2.fromScale(1, 1) })
 	local rig = Rig.mount(root)
@@ -148,14 +153,14 @@ local function build(ctx: Screens.Ctx): Screens.Built
 	local watching = false -- a replay
 	local results: Results.Results? = nil
 	local fought = false -- to the end
-	local run: Results.RepeatRun? = nil
+	local run: Results.Run? = nil
 	local stars: Goals.Goals? = nil -- of the story stage being fought
 	local stopCountdown: (() -> ())? = nil
 	local bar: Bar.Bar
 	local fight: (stageId: string) -> ()
 
-	if ctx.params.repeating then
-		run = { wins = 0, resources = {}, gear = 0, tokens = 0 }
+	if ctx.params.repeating or ctx.params.autoNext then
+		run = newRun(ctx.params.autoNext == true)
 	end
 
 	-- Asks again when the server only needs a moment.
@@ -357,6 +362,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				name = "Again",
 				text = "AGAIN",
 				main = main,
+				width = if main then nil else 98, -- so that the longest row fits
 				icon = if main then "PLAY" else nil,
 				onPress = function()
 					start(stage.id)
@@ -379,24 +385,23 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		end
 
 		local out: { Results.Choice } = {}
-		-- A repeat run stays on its stage; waves go up.
-		local stays = run ~= nil and stage.kind ~= "WAVE"
+		local stays = run ~= nil and not run.onward
 		local nextId = if won and not stays then Info.after(stage) else nil
 		local nextStage = if nextId then Info.find(nextId) else nil
 		if nextId and nextStage then
 			local waves, story = nextStage.kind == "WAVE", stage.kind == "STORY"
-			local onward = story and nextStage.chapter ~= stage.chapter -- to look around first
+			local leaves = story and nextStage.chapter ~= stage.chapter -- to look around first
 			table.insert(out, {
 				name = "Next",
-				text = if onward and waves
+				text = if leaves and waves
 					then "THE WAVES"
-					elseif onward then "NEXT WORLD"
+					elseif leaves then "NEXT WORLD"
 					elseif waves then "NEXT WAVE"
 					else "NEXT STAGE",
-				note = if onward and not waves then StageData.chapterOf(nextStage).name else Info.title(nextStage),
+				note = if leaves and not waves then StageData.chapterOf(nextStage).name else Info.title(nextStage),
 				main = true,
 				onPress = function()
-					if onward then
+					if leaves and not run then
 						go("Stages", { stageId = nextId })
 					else
 						start(nextId)
@@ -431,23 +436,44 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				table.insert(out, revive)
 			end
 		end
-		if won and Info.cleared(stage) then
+		if won and run then
 			table.insert(out, {
-				name = "Repeat",
-				text = if run then "STOP" else "REPEAT",
-				note = if run then "Repeat is on" else "Until I stop",
+				name = "StopRun",
+				text = "STOP",
+				note = if run.onward then "Auto Next is on" else "Repeat is on",
 				width = 132,
 				onPress = function()
-					if run then
-						endRun()
-						ctx.params.repeating = nil
-						(results :: Results.Results).setChoices(choices(stage, true))
-						return
-					end
-					run = { wins = 0, resources = {}, gear = 0, tokens = 0 }
-					start(if stage.kind == "WAVE" and nextId then nextId else stage.id)
+					endRun()
+					ctx.params.repeating, ctx.params.autoNext = nil, nil
+					(results :: Results.Results).setChoices(choices(stage, true))
 				end,
 			})
+		elseif won then
+			local onwardId = Info.onward(stage)
+			if onwardId then
+				table.insert(out, {
+					name = "AutoNext",
+					text = "AUTO NEXT",
+					note = "Until you lose",
+					width = 120,
+					onPress = function()
+						run = newRun(true)
+						start(onwardId)
+					end,
+				})
+			end
+			if stage.kind ~= "WAVE" and Info.cleared(stage) then
+				table.insert(out, {
+					name = "Repeat",
+					text = "REPEAT",
+					note = "Until I stop",
+					width = 116,
+					onPress = function()
+						run = newRun(false)
+						start(stage.id)
+					end,
+				})
+			end
 		end
 		table.insert(out, TEAM)
 		if won and stage.kind == "STORY" then
@@ -602,6 +628,16 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		elseif held then
 			endRun() -- runs on until a defeat
 		end
+		-- An Auto Next run goes on whatever the stages pay. A repeat run stops by itself
+		-- once its stage pays nothing more today.
+		local nextId = if not held or not data.won
+			then nil
+			elseif held.onward then Info.onward(stage)
+			elseif data.share ~= 0 then stage.id
+			else nil
+		if held and held.onward and not nextId then
+			endRun() -- that was the last one
+		end
 		page.fill(data, choices(stage, data.won), held)
 		if data.firstClear and stage.kind == "STORY" then
 			local last = stage.index == #StageData.chapterOf(stage).stages
@@ -633,14 +669,10 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				go(tip.screen or "Stages", tip.params)
 			end)
 		end
-		-- Stops by itself once a stage pays nothing more today; waves may still get to new ones.
-		if held and data.won and (stage.kind == "WAVE" or data.share ~= 0) then
-			local nextId = if stage.kind == "WAVE" then Info.after(stage) else stage.id
-			if nextId then
-				stopCountdown = page.countdown(REPEAT_PAUSE, function()
-					start(nextId)
-				end)
-			end
+		if nextId then
+			stopCountdown = page.countdown(RUN_PAUSE, function()
+				start(nextId)
+			end)
 		end
 	end
 
@@ -679,7 +711,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		rig.hud.root.Visible = false
 		if special and special.before then
 			special.before(stageId)
-		elseif stage and not run then
+		elseif stage and not (run and not run.onward) then
 			Story.tell(StoryRules.before(Store.profile, stage))
 		end
 		if generation ~= mine then
@@ -788,18 +820,18 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		arrive()
 		rig.controls:setActors(rig.player.actors)
 		rig.controls.state = battle.state -- so a fighter can be looked up before the first turn
-		-- A repeat run plays itself. The very first fight waits for the player, who can still
+		-- A run plays itself; in Auto Next, a player who turned Auto off keeps choosing. The very first fight waits for the player, who can still
 		-- turn Auto on; the setting stays as it is for the battles after it.
 		local first = stage ~= nil and stage.kind == "PROLOGUE"
-		bar.setAuto(run ~= nil or (Store.profile.settings.autoBattle and not first))
+		bar.setAuto(if run then run.auto else (Store.profile.settings.autoBattle and not first))
 		if special and special.follow then
 			following = special.follow(over, answer.data)
 			-- It is about the player's own moves, or there are none to make.
 			bar.setAuto(false)
 			rig.hud.autoButton.hit.Visible = not (following :: Modes.Follow).alone
 		end
-		-- Not each time in a repeat run: the player knows where they are.
-		if not (run and run.wins > 0) then
+		-- Not each time on the same stage or from wave to wave: the player knows where they are.
+		if not (run and run.wins > 0 and (not run.onward or (stage and stage.kind == "WAVE"))) then
 			if stage then
 				local boss = stage.boss
 				announce(over, title, if boss then "red" else "blue", if boss then "BOSS FIGHT" else nil)
@@ -820,7 +852,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			Hint.arrow(over, rig, stage.id)
 		end
 		-- Nothing to go for once all three stars are won.
-		if stage and stage.star and not run and Stages.stars(Store.profile, stage.id) < 3 then
+		if stage and stage.star and not (run and not run.onward) and Stages.stars(Store.profile, stage.id) < 3 then
 			local mineStars = Goals.new(rig, stage.star, pauseMenu)
 			stars = mineStars
 			mineStars:count(opening, battle.state)
@@ -869,6 +901,9 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			end
 		end
 
+		if run and run.onward then
+			run.auto = rig.controls.auto
+		end
 		bar.root.Visible = false
 		setGuard(false)
 		over:ClearAllChildren()
@@ -882,7 +917,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		fought = true
 		local ending: (() -> ())? = nil
 		if (view :: Results.View).won then
-			local scene = if stage and not run then StoryRules.after(Store.profile, stage) else nil
+			local scene = if stage and not (run and not run.onward) then StoryRules.after(Store.profile, stage) else nil
 			local told, chapterOver = Story.isNew(scene), stage ~= nil and ChapterDone.due(stage)
 			if told or chapterOver then
 				ending = function()

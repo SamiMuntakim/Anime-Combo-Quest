@@ -1,11 +1,13 @@
 --!strict
 -- The buttons around the plaza, as few as possible so that the town stays visible.
 -- Below the three big menus and PLAY, with Story and the other modes. On the left what
--- is waiting for the player, on the right Settings and the Menu with everything else.
+-- is waiting for the player and the pictures to say, on the right Settings and the Menu
+-- with everything else.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Emotes = require("./Emotes")
 local Guide = require("../../App/Guide")
 local Kit = require("../../UI")
 local Menu = require("./Menu")
@@ -19,7 +21,8 @@ local PlazaData = require(ReplicatedStorage.Shared.Data.Plaza)
 
 local Theme = Kit.Theme
 
-type Destination = { id: string, text: string, icon: string }
+type Label = { id: string, text: string }
+type Destination = Label & { icon: string }
 
 local MAIN: { Destination } = {
 	{ id = "Heroes", text = "HEROES", icon = "TEAM" },
@@ -29,12 +32,14 @@ local MAIN: { Destination } = {
 local LEFT: { Destination } = {
 	{ id = "Quests", text = "Quests", icon = "QUESTS" },
 	{ id = "Inbox", text = "Inbox", icon = "INBOX" },
+	{ id = "Auction", text = "Auction", icon = "AUCTION" },
 	{ id = "CheckIn", text = "Check-in", icon = "CALENDAR" }, -- only while a gift waits; also in the Menu
 }
 local HERO_SCREENS = { "Units", "Pets" } -- behind HEROES, with a dot of their own
 
 -- What can change the small buttons, or their red dots.
 local WATCH = table.clone(Menu.WATCH)
+table.insert(WATCH, "auction")
 table.insert(WATCH, "event")
 
 local KEYS = { "One", "Two", "Three", "Four", "Five", "Six" }
@@ -56,12 +61,16 @@ local function openList(list: { Destination }): { Destination }
 	return open
 end
 
--- Something new is behind the Menu button or HEROES, or else behind PLAY.
+-- Something new is behind the Menu button, HEROES or Auction, or else behind PLAY.
 local function isNew(where: string): boolean
 	local news = Unlocks.news()
 	return news ~= nil
 		and where
-			== (if Menu.has(news.screen) then "Menu" elseif news.screen == "Pets" then "Heroes" else "Modes")
+			== (if Menu.has(news.screen)
+				then "Menu"
+				elseif news.screen == "Pets" then "Heroes"
+				elseif news.screen == "Auction" then "Auction"
+				else "Modes")
 end
 
 local function heroesReady(): boolean
@@ -167,17 +176,13 @@ local function mainButtons(root: Frame, scope: Kit.Scope)
 	)
 end
 
--- A small button with its name under the picture.
-local function tile(parent: Frame, item: Destination, x: number, y: number, props: { [string]: any }): Kit.Button
+-- A small button with its name under the picture. The caller draws the picture.
+local function blankTile(parent: Frame, item: Label, x: number, y: number, props: { [string]: any }): Kit.Button
 	props.Name = item.id
 	props.Position = UDim2.fromOffset(x, y)
 	props.Size = UDim2.fromOffset(TILE.X, TILE.Y)
 	props.kind = "quiet"
 	local button = Kit.button(parent, props)
-	Kit.icon(button.face, item.icon, {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0),
-	})
 	Kit.body(button.face, item.text, {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.5, 1),
@@ -185,6 +190,15 @@ local function tile(parent: Frame, item: Destination, x: number, y: number, prop
 		TextSize = Theme.NOTE,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		fit = true,
+	})
+	return button
+end
+
+local function tile(parent: Frame, item: Destination, x: number, y: number, props: { [string]: any }): Kit.Button
+	local button = blankTile(parent, item, x, y, props)
+	Kit.icon(button.face, item.icon, {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0),
 	})
 	return button
 end
@@ -214,13 +228,36 @@ local function waiting(root: Frame, scope: Kit.Scope)
 					"LOCK",
 					{ Size = UDim2.fromOffset(23, 23), Position = UDim2.new(1, -24, 0, 1), ZIndex = 9 }
 				)
+			elseif isNew(item.id) then
+				Kit.pill(button.root, {
+					Name = "New",
+					tone = "pink",
+					text = "NEW",
+					AnchorPoint = Vector2.new(0, 0.5),
+					Position = UDim2.new(1, -8, 0.5, 0), -- beside it: other buttons are above and below
+					ZIndex = 9,
+				})
 			end
 			Kit.anchor("Home." .. item.id, button.root)
 		end
 	end))
 end
 
-local function menu(root: Frame, scope: Kit.Scope, say: ((string) -> ())?)
+-- The pictures to say, in the bottom corner and level with PLAY.
+local function emotes(root: Frame, say: (string) -> ())
+	local panel = Kit.group(root, { Name = "Say", Size = UDim2.fromScale(1, 1), ZIndex = 6 })
+	local button = blankTile(panel, { id = "Emotes", text = "Emotes" }, 12, PLAY.y + PLAY.h - TILE.Y, {
+		onPress = function()
+			Emotes.open(say)
+		end,
+	})
+	Emotes.show(button.face, "SMILE", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0),
+	})
+end
+
+local function menu(root: Frame, scope: Kit.Scope)
 	local panel = Kit.group(root, { Name = "Corner", Size = UDim2.fromScale(1, 1), ZIndex = 6 })
 	scope:add(Store.watch(WATCH, function()
 		panel:ClearAllChildren()
@@ -232,9 +269,7 @@ local function menu(root: Frame, scope: Kit.Scope, say: ((string) -> ())?)
 		local item = { id = "Menu", text = "Menu", icon = "MODES" }
 		local button = tile(panel, item, 960 - 12 - TILE.X, 68, {
 			ready = Menu.ready(),
-			onPress = function()
-				Menu.open(say)
-			end,
+			onPress = Menu.open,
 		})
 		if isNew("Menu") then
 			Kit.pill(button.root, {
@@ -253,11 +288,11 @@ end
 function Hud.build(left: Frame, right: Frame, scope: Kit.Scope, say: (string) -> ())
 	waiting(left, scope)
 	mainButtons(right, scope)
+	menu(right, scope)
 	if not Store.flag("HUB") then
-		menu(right, scope)
 		return
 	end
-	menu(right, scope, say)
+	emotes(left, say)
 	scope:add(UserInputService.InputBegan:Connect(function(key, processed)
 		for i, name in KEYS do
 			if not processed and key.KeyCode == (Enum.KeyCode :: any)[name] then

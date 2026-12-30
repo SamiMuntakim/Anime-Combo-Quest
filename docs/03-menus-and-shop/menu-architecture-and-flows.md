@@ -16,7 +16,7 @@
 
 ## 2. The Hub and the Screen Graph — built
 
-**The hub shows as few buttons as it can:** the big row (HEROES, SUMMON, SHOP and PLAY), what waits for the player on the left (Quests, Inbox, and Check-in while its gift waits), **Settings** and one **Menu** at the top right (Check-in, Season, Auction, Top Players, Codes and the emotes; it wears a red dot when something in it is waiting), and one line at the top left that always says what to do next and goes there. Events, raids and every other mode are behind PLAY, so the town stays visible.
+**The hub shows as few buttons as it can:** the big row (HEROES, SUMMON, SHOP and PLAY), what waits for the player on the left (Quests, Inbox, Auction, and Check-in while its gift waits), **Emotes** at the bottom left, **Settings** and one **Menu** at the top right (Check-in, Season, Top Players and Codes; it wears a red dot when something in it is waiting), and one line at the top left that always says what to do next and goes there. Events, raids and every other mode are behind PLAY, so the town stays visible.
 
 ```text
 Hub ─┬─ PLAY ► Modes ► CONTINUE 2-6 ► Stages ─┬─ tab STORY: map ─┬─ world's name ► WORLDS (all ten: stars, locks, chests)
@@ -34,10 +34,11 @@ Hub ─┬─ PLAY ► Modes ► CONTINUE 2-6 ► Stages ─┬─ tab STORY: ma
 Battle ► (scene ► CHAPTER COMPLETE) ► results ─┬─ NEXT STAGE (the next battle)
                                                ├─ NEXT WORLD (its map) after a chapter's last boss
                                                ├─ NEW: ... SHOW ME, if the win opened something
-                                               └─ AGAIN, REPEAT, TEAM, and MAP after a story win or else HOME
+                                               └─ AGAIN, AUTO NEXT, REPEAT, TEAM, and MAP after a story win or else HOME
 ```
 
 - **Back is one tap everywhere:** the arrow at the top left, B or Backspace. It closes the top window first. The history never holds the same screen twice in a row (`Router.replace`).
+- **AUTO NEXT** (stage card and results; story, Hard Mode, waves, events) plays itself and starts the next stage 3 seconds after each win, until a defeat, STOP, or the last stage. It crosses into the next world, but not from the story into the waves. New scenes still play. **REPEAT** stays on one stage.
 - **PLAY** and the town's Battle gate open Modes. Its Story card names the next stage and opens the map there.
 - **Quests** opens on the first tab with something to claim, **Profile** on STATS.
 - **Red dot** = something can be collected or done now (`App/Ready.luau`). Units shows it only for the active team, or nearly every unit would wear one. Modes wears the dots of Event, Arena and Raid. Being able to afford something is no reason for a dot, and neither is a party that is open. The signs in town have none.

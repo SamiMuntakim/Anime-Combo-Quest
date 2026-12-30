@@ -475,13 +475,16 @@ function Detail.draw(parent: Frame, stage: Info.StageDef)
 	myTeam(card, stage, slots)
 
 	local locked = Detail.locked(stage)
-	local cleared = not locked and Info.cleared(stage)
+	-- Beside FIGHT: REPEAT on a stage won before, AUTO NEXT on a new one and on waves.
+	-- Neither for a player's very first stage, where the guide points at FIGHT.
+	local ready = not locked and #team > 0
+	local repeats = ready and stage.kind ~= "WAVE" and Info.cleared(stage)
+	local autoNext = ready and not repeats and Info.onward(stage) ~= nil and Stages.stars(p, "s1-01") > 0
 	local fight = Kit.hero(parent, {
 		Name = "Fight",
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.fromScale(1, 1),
-		-- Under the card, and beside REPEAT.
-		Size = UDim2.fromOffset(if cleared then WIDE - 120 else WIDE, 66),
+		Size = UDim2.fromOffset(if repeats or autoNext then WIDE - 120 else WIDE, 66),
 		kind = "primary",
 		text = if locked then "LOCKED" elseif #team == 0 then "PICK A TEAM" else "FIGHT",
 		textSize = if #team == 0 and not locked then Theme.LABEL else Theme.TITLE,
@@ -503,18 +506,18 @@ function Detail.draw(parent: Frame, stage: Info.StageDef)
 	-- here, so it goes in the empty middle of the title row. The arrow points from the
 	-- left: over the button it would cover the team's power.
 	Kit.anchor("Home.Stages", fight.root, Vector2.new(330, 10), true)
-	if cleared and #team > 0 then
+	if repeats or autoNext then
 		Kit.button(parent, {
-			Name = "Repeat",
+			Name = if repeats then "Repeat" else "AutoNext",
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.fromScale(0, 1),
 			Size = UDim2.fromOffset(112, 66),
 			kind = "secondary",
-			text = "REPEAT",
+			text = if repeats then "REPEAT" else "AUTO NEXT",
 			textSize = Theme.SMALL,
-			note = repeatNote(p),
+			note = if repeats then repeatNote(p) else "Until you lose",
 			onPress = function()
-				Router.open("Battle", { stageId = stage.id, repeating = true })
+				Router.open("Battle", { stageId = stage.id, repeating = repeats, autoNext = autoNext })
 			end,
 		})
 	end

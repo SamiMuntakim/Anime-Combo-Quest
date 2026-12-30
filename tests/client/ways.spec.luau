@@ -69,10 +69,9 @@ return function(t)
 			t.expect(page:has("Small.Quests")).toBe(true)
 			page:click("Corner.Menu")
 			page:step(0.3)
-			for _, id in { "Menu.Season", "Menu.Auction" } do
-				t.expect(page:has(id)).toBe(true)
-			end
-			page:click("Menu.Auction")
+			t.expect(page:has("Menu.Season")).toBe(true)
+			page:run(page:module("UI/Overlay").closeAll)
+			page:click("Small.Auction")
 			hint("4-4")
 			t.expect(screen(page)).toBe("Home")
 			page:open("Units")

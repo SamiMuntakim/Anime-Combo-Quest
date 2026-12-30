@@ -43,13 +43,20 @@ export type Choice = {
 	onPress: (button: Kit.Button) -> (),
 }
 
--- What a repeat run has brought in so far.
-export type RepeatRun = { wins: number, resources: { [string]: number }, gear: number, tokens: number }
+-- Battles that start by themselves, and what they have brought in so far.
+export type Run = {
+	onward: boolean, -- Auto Next: on to the next stage. Otherwise the same one again
+	auto: boolean, -- the moves are picked by Auto
+	wins: number,
+	resources: { [string]: number },
+	gear: number,
+	tokens: number,
+}
 
 export type Results = {
 	root: Frame,
 	-- `data` is the settlement. Yields nothing.
-	fill: (data: any, choices: { Choice }, run: RepeatRun?) -> (),
+	fill: (data: any, choices: { Choice }, run: Run?) -> (),
 	setChoices: (choices: { Choice }) -> (),
 	wait: () -> (), -- back to "counting"
 	-- The result didn't arrive; the buttons say what can be done.
@@ -343,8 +350,8 @@ local function line(parent: Frame, name: string, text: string, y: number, color:
 	})
 end
 
--- Everything a repeat run has brought in: an icon and a number each.
-local function runLine(parent: Frame, run: RepeatRun, y: number)
+-- Everything a run has brought in: an icon and a number each.
+local function runLine(parent: Frame, run: Run, y: number)
 	local bar = Kit.panel(parent, {
 		Name = "Run",
 		Position = UDim2.fromOffset(RIGHT, y),
@@ -683,6 +690,10 @@ function Results.open(parent: Frame, view: View): Results
 			end
 		end,
 		news = function(item, onPress)
+			local held = column:FindFirstChild("Run")
+			if held then
+				held:Destroy() -- the news takes its place
+			end
 			local panel = Kit.panel(column, {
 				Name = "News",
 				tone = item.tone,
