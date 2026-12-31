@@ -61,6 +61,7 @@ export type Beat = {
 type Shot = { a: Actor.Actor, b: Actor.Actor?, zoom: number, aside: boolean? }
 
 local ASIDE = 205 -- canvas pixels
+local CRIT_SPARK = Color3.fromRGB(255, 130, 50)
 -- Half as wide as a bar, less what may stick under a button; and how much may from below.
 local BAR_HALF, BAR_SLACK = 46, 8
 local CALLOUT = 18
@@ -94,6 +95,8 @@ export type Player = typeof(setmetatable(
 		quietUntil: number, -- a knockout makes no sound of its own before this real time
 		immuneAt: { [Actor.Actor]: number }, -- when IMMUNE was last said over a unit
 		boonAt: { [string]: number }, -- when a boon's name was last said
+		critBeat: Beat?, -- the last move with a critical hit,
+		critOn: { [Actor.Actor]: boolean }, -- and on whom it has shown that
 		favored: string?, -- whose passive just went off in this move, for the healing that follows
 		clones: { Actor.Actor },
 		tallies: { [Actor.Actor]: Fx.Tally }, -- damage totals for the move playing now
@@ -151,6 +154,8 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 		quietUntil = 0,
 		immuneAt = {},
 		boonAt = {},
+		critBeat = nil :: Beat?,
+		critOn = {},
 		favored = nil :: string?,
 		clones = {},
 		tallies = {},
@@ -536,6 +541,25 @@ function Player.closeTallies(self: Player)
 	table.clear(self.tallies)
 end
 
+-- The first critical hit a move lands on somebody cuts through them, whoever drew the move.
+function Player.critImpact(self: Player, beat: Beat, target: Actor.Actor, impact: Vector2)
+	if self.critBeat ~= beat then
+		self.critBeat = beat
+		table.clear(self.critOn)
+	end
+	if self.critOn[target] or beat.kind == "TEAM_FINISH" then -- that one blows everything up anyway
+		return
+	end
+	self.critOn[target] = true
+	self.fx:slash(impact, beat.caster.facing * -35, 130, Theme.CRIT)
+	self.fx:burst(impact, { Theme.CRIT, CRIT_SPARK, Color3.new(1, 1, 1) }, {
+		count = 9,
+		speed = 460,
+		life = 0.35,
+		size = 9,
+	})
+end
+
 -- `beat` is nil for hits that aren't part of a move: a pet's.
 function Player.applyHit(self: Player, beat: Beat?, e: Event)
 	if e.type == "ALLY_RESCUED" then
@@ -562,6 +586,9 @@ function Player.applyHit(self: Player, beat: Beat?, e: Event)
 	-- Moves with their own art bring their own impact effects.
 	if not beat or not beat.clip then
 		self.fx:spark(impact, if e.isCrit then Theme.CRIT else Color3.new(1, 1, 1), if e.isCrit then 34 else 24)
+	end
+	if beat and e.isCrit then
+		self:critImpact(beat, target, impact)
 	end
 	local finish = beat ~= nil and beat.kind == "TEAM_FINISH"
 	self:tally(target):add(

@@ -176,7 +176,7 @@ function Fx.tally(self: Fx): Tally
 			else Theme.DAMAGE
 		-- Pop on every hit, then settle at a size where pixels are whole.
 		self.clock:animate(0.12, "outQuad", function(a)
-			local pop = if kind == "finish" then 1 else 0.35
+			local pop = if kind == "finish" then 1 elseif kind == "crit" then 0.8 else 0.35
 			scale.Scale = 1 + pop * (1 - a)
 		end)
 	end

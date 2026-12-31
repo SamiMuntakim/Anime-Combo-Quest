@@ -37,6 +37,7 @@ One pass over the battles of all ten chapters: borrowed art moves like its owner
 - **The end of a chain takes the counter's place** ([ChainEnd.luau](../../src/client/Battle/ChainEnd.luau)): hits in gold and the damage of the whole chain, from the log. It stays 1.2 s while the battle goes on, so the pause at `CHAIN_END` is still 0.35 s. No total after a team combo, which has its own; an enemy's chain is one red line without a sound.
 - **The battlefield's rule is one line under the fighters' feet** for 4.5 s. On the right, where it was, it covered the enemies' back row.
 - **At a phase the camera puts the boss to the side** so that the title has room. The closing zoom of a battle is only for an enemy who falls; when heroes fall the whole arena stays in view, so the Editor's *The End* can be read.
+- **The first critical hit of a move cuts through its target** (`Player.critImpact`: a slash and nine sparks, once per target), also when the move has its own art, and its number pops twice as far.
 - **The Blank Page's colour is in the palette:** 10% of it in 10-1, a tenth more per stage, all of it in 10-10, the same in Hard Mode. It is mixed when the picture is decoded, so it costs no image memory. Raising `tint` was rejected, it only darkens.
 - **Red Pen is all red and the Last King black and gold.** Both borrow Lord Umbra.
 - **Image memory was left as it is.** Recolours of one sheet each need a body (1.05 MB, elites up to 2.62 MB); white shapes and effects are already shared, and the same enemy twice shares all.
