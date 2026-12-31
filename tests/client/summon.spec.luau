@@ -102,6 +102,52 @@ return function(t)
 			end
 		end)
 
+		t.it("gives a Legendary among ten its moment, and a tap still moves on", function()
+			local rare = { unitId = "gale_ronin", rarity = "RARE", new = false, copy = "c1" }
+			local gold = { unitId = "yellow_flash", rarity = "LEGENDARY", new = true }
+			local function play(legendary: number?): (Page.Page, number)
+				local page = altar(5000)
+				local pulls: { any } = table.create(10, rare)
+				if legendary then
+					pulls[legendary] = gold
+				end
+				page:module("Screens/Summon/Reveal").play(pulls, {})
+				local seconds = 0
+				while not page:has("Done") and seconds < 10 do
+					page:step(0.1)
+					seconds += 0.1
+				end
+				page:step(0.5) -- the cards have popped up
+				clean(t, page)
+				return page, seconds
+			end
+			local _, plain = play()
+			for _, place in { 1, 5, 10 } do
+				local _, long = play(place)
+				t.expect(math.abs(long - plain - 0.9) < 0.25).toBe(true)
+			end
+
+			local page = altar(5000)
+			local pulls: { any } = table.create(10, rare)
+			pulls[3] = gold
+			page:module("Screens/Summon/Reveal").play(pulls, {})
+			page:step(0.8 + 0.36 * 2 + 0.2) -- the white shape
+			t.expect(page:has("YELLOW FLASH")).toBe(false)
+			page:step(0.4)
+			t.expect(page:has("YELLOW FLASH")).toBe(true)
+			t.expect(page:has("RarityPlate")).toBe(true)
+			page:step(0.4)
+			t.expect(page:has("RarityPlate")).toBe(true)
+			page:click("Hurry")
+			page:step(0.1)
+			t.expect(page:has("RarityPlate")).toBe(false)
+			t.expect(page:has("GALE RONIN")).toBe(true)
+			page:click("SKIP")
+			page:step(0.1)
+			t.expect(page:has("Pull10")).toBe(true)
+			clean(t, page)
+		end)
+
 		t.it("hurries along with a tap anywhere", function()
 			local page = altar(5000)
 			page:click("Pull1")

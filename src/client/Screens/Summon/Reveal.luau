@@ -47,6 +47,7 @@ local BURST = 0.8 -- seconds: when the light breaks
 local ONE_COLOR, ONE_DONE = 1.3, 2 -- one unit: colours in, all words up
 local CUT = 0.36 -- ten units: seconds each
 local CUT_COLOR = 0.12 -- of which it is a white shape
+local HOLD, HOLD_COLOR = 0.9, 0.35 -- a Legendary among ten stays this much longer; when its light breaks
 local LAND = 0.22 -- one unit: from above to the ground
 local TEN_DONE = BURST + CUT * 10 + 0.25
 
@@ -87,7 +88,12 @@ local function ringPicture(): any
 	end).content
 end
 
-type Light = { step: (t: number) -> (), color: (tone: string) -> (), stop: () -> () }
+type Light = {
+	step: (t: number) -> (),
+	color: (tone: string) -> (),
+	burst: (tone: string) -> (), -- the colour of the next burst
+	stop: () -> (),
+}
 
 -- Speed lines, gathering squares, the core and the burst ring.
 local function light(parent: Frame, rarity: string): Light
@@ -162,6 +168,13 @@ local function light(parent: Frame, rarity: string): Light
 			local new = Theme.tone(name)
 			for _, line in lines do
 				line.BackgroundColor3 = new.base
+			end
+		end,
+		burst = function(name)
+			local new = Theme.tone(name)
+			ring.ImageColor3, flash.BackgroundColor3 = new.shine, new.shine
+			for i, dot in dots do
+				dot.BackgroundColor3 = if i % 3 == 0 then new.shine else new.light
 			end
 		end,
 		stop = function()
@@ -532,7 +545,65 @@ function Reveal.play(pulls: { Pull }, options: Options): Handle
 			})
 			table.insert(shown, spot)
 		end
-		Kit.Sound.play(if RANK[pull.rarity] >= 3 then "crit" else "hit", 0.9 + index * 0.03)
+		if pull.rarity ~= "LEGENDARY" then
+			Kit.Sound.play(if RANK[pull.rarity] >= 3 then "crit" else "hit", 0.9 + index * 0.03)
+		end
+	end
+
+	-- A Legendary among ten: the shape waits, then the light breaks once more in its colour.
+	-- `at` stands still meanwhile, so the rest of the summon only starts later.
+	local held: { from: number, at: number, plates: { GuiObject } }? = nil
+	local calm = false -- its burst was the last one: only the lines still move
+	local function legendary(from: number, at: number)
+		Kit.Sound.play("slam")
+		fx.burst("LEGENDARY")
+		local rank = Kit.plate(stage, {
+			Name = "RarityPlate",
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.fromOffset(CENTER.X, 40),
+			text = "LEGENDARY",
+			tone = "LEGENDARY",
+			width = 280,
+			height = 48,
+			ZIndex = 9,
+		})
+		table.insert(shown, rank)
+		local plates: { GuiObject } = {}
+		for i, thing in shown do
+			if i > 1 then -- the first is the unit itself
+				(thing :: GuiObject).Visible = false
+				table.insert(plates, thing :: GuiObject)
+			end
+		end
+		held = { from = from, at = at, plates = plates }
+		calm = true
+	end
+	-- Draws it `t` seconds into the reveal; false when it has had its moment.
+	local function holding(t: number): boolean
+		local moment = held
+		if not moment then
+			return false
+		end
+		local since = t - moment.from
+		if since >= HOLD then
+			held = nil
+			return false
+		end
+		if since >= HOLD_COLOR then
+			if colorIn then
+				colorIn()
+				colorIn = nil
+				for _, plate in moment.plates do
+					plate.Visible = true
+					Kit.Motion.pop(plate, 1.7, 0.3)
+				end
+				Kit.Sound.reveal("EPIC") -- a short one: its own plays with the result
+			end
+			fx.step(BURST + since - HOLD_COLOR)
+		else
+			fx.step(BURST + HOLD + t)
+		end
+		return true
 	end
 
 	-- Taps move `ahead` forward, and cutscenes hold it back.
@@ -543,6 +614,7 @@ function Reveal.play(pulls: { Pull }, options: Options): Handle
 	Press.bind(hurry, {
 		quiet = true,
 		press = function()
+			held = nil
 			local at = now + ahead
 			if at < BURST then
 				jump(BURST)
@@ -563,7 +635,11 @@ function Reveal.play(pulls: { Pull }, options: Options): Handle
 			fx.step(t + 10)
 			return
 		end
-		fx.step(at)
+		if held and holding(t) then
+			ahead = held.at - t
+			return
+		end
+		fx.step(if calm then BURST + HOLD + t else at)
 		if single then
 			if at >= BURST and waiting(1) then
 				cutscenes(1, function()
@@ -604,6 +680,9 @@ function Reveal.play(pulls: { Pull }, options: Options): Handle
 		elseif index ~= current then
 			current = index
 			cut(index)
+			if pulls[index].rarity == "LEGENDARY" then
+				legendary(t, at)
+			end
 		elseif colorIn and (at - BURST) % CUT > CUT_COLOR then
 			colorIn()
 			colorIn = nil
