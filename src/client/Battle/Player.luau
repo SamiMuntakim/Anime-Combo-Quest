@@ -941,7 +941,7 @@ function Player.handle(self: Player, e: Event)
 			actor:setTurn(e.bars[id] or 0)
 		end
 		self.hud:setRound(e.round, e.clock - e.round + 1)
-		self.hud:startTurn(e.unit, e.bars)
+		self.hud:startTurn(e.unit, e.bars, e.order)
 		self.actors[e.unit]:countDownStatuses()
 		self.combo, self.links = 0, 0
 		table.clear(self.team)
@@ -1047,7 +1047,7 @@ function Player.handle(self: Player, e: Event)
 	elseif t == "BAR_CHANGED" then
 		local actor = self.actors[e.target]
 		actor:setTurn(e.bar)
-		self.hud:moveTurn(e.target, e.bar)
+		self.hud:moveTurn(e.target, e.bar, e.order)
 		local up = e.amount > 0
 		self:callout(
 			actor,

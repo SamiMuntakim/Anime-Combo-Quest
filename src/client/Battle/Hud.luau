@@ -34,7 +34,7 @@ local PLATE = Vector2.new(400, 80) -- round and the turn track
 local FROM, TO = 100, 324
 local FACE, NOW = 28, 48
 local LINE_Y = 37 -- the middle of the line
-local APART = 12 -- faces of a team keep at least this far from each other, so nobody is hidden
+local APART = 30 -- faces of a team stand at least this far from each other: side by side
 local SLIDE_SECONDS = 0.3
 local ROUND_BAR = 56 -- how wide the round's own little bar is
 local COLOR_ALLY = Theme.HP
@@ -69,6 +69,7 @@ export type Hud = typeof(setmetatable(
 		tokens: { [string]: Token },
 		acting: string?, -- who stands at the end of the track
 		now: Token?, -- and the big face there
+		order: { string }, -- who comes next, from the log: whoever acts first, "ROUND" where one begins
 		slides: number, -- started so far; a new one takes over from the last
 		words: Frame, -- the counter and the banner
 		chain: Frame, -- who has chased whom so far
@@ -340,6 +341,7 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		tokens = {},
 		acting = nil :: string?,
 		now = nil :: Token?,
+		order = {},
 		slides = 0,
 		words = words,
 		chain = chain,
@@ -525,6 +527,7 @@ function Hud.setUnits(self: Hud, units: { UnitInfo })
 	table.clear(self.units)
 	table.clear(self.dead)
 	table.clear(self.forms)
+	self.order = {}
 	for _, u in units do
 		self.units[u.id] = u
 		self.tokens[u.id] = face(self, u.id, u.id, FACE)
@@ -544,6 +547,25 @@ end
 function Hud.setRound(self: Hud, round: number, passed: number?)
 	self.roundLabel.Text = tostring(round)
 	self.roundFill.Size = UDim2.fromScale(math.clamp(passed or 0, 0, 1), 1)
+end
+
+-- A gold edge for whoever acts next, on either team. If that is the unit acting now, its big face is golden already.
+local function markNext(self: Hud, order: { string }?)
+	self.order = order or self.order
+	local nextId: string? = nil
+	for i = 2, #self.order do
+		local id = self.order[i]
+		if self.tokens[id] and not self.dead[id] then
+			nextId = id
+			break
+		end
+	end
+	for id, token in self.tokens do
+		local own = if string.sub(id, 1, 1) == "A" then COLOR_ALLY else COLOR_ENEMY
+		-- Twice as thick as the others: the outline is gold, too.
+		token.edge.BackgroundColor3 = if id == nextId then Theme.GOLD else own
+		token.root.BackgroundColor3 = if id == nextId then Theme.GOLD else Theme.OUTLINE
+	end
 end
 
 -- Where everybody's middle belongs. Faces of a team that would cover each other make room
@@ -599,9 +621,10 @@ local function slide(self: Hud, after: (() -> ())?)
 end
 
 -- A turn begins: everybody moves up to their turn bar (`bars`, living units only), and
--- whoever acts steps off the end of the track.
-function Hud.startTurn(self: Hud, unitId: string, bars: { [string]: number })
+-- whoever acts steps off the end of the track. `order` as in the event.
+function Hud.startTurn(self: Hud, unitId: string, bars: { [string]: number }, order: { string }?)
 	clearNow(self)
+	markNext(self, order)
 	self.acting = unitId
 	for id, token in self.tokens do
 		local bar = bars[id]
@@ -624,7 +647,8 @@ function Hud.startTurn(self: Hud, unitId: string, bars: { [string]: number })
 end
 
 -- A boost, push or steal. Whoever acts right now stays where they are until the turn is over.
-function Hud.moveTurn(self: Hud, id: string, bar: number)
+function Hud.moveTurn(self: Hud, id: string, bar: number, order: { string }?)
+	markNext(self, order)
 	local token = self.tokens[id]
 	if id ~= self.acting and token.shown then
 		token.bar = bar
@@ -660,6 +684,7 @@ end
 -- Takes it off the track.
 function Hud.markDead(self: Hud, id: string)
 	self.dead[id] = true
+	markNext(self)
 	local token = self.tokens[id]
 	token.shown = false
 	token.root.Visible = false
