@@ -509,6 +509,7 @@ local list: { MoveDef } = {
 			{ op = "STATUS", status = "STUN" },
 			-- One turn longer than usual, because the stun uses up the first one.
 			{ op = "STATUS", status = "ATTACK_DOWN", duration = 3 },
+			{ op = "COMBO", state = "KNOCKDOWN" },
 		},
 	},
 	{
@@ -823,6 +824,7 @@ local list: { MoveDef } = {
 		template = "SWORD_SLASHES",
 		effects = {
 			{ op = "DAMAGE", mult = 1.55 },
+			{ op = "COMBO", state = "KNOCKBACK" },
 		},
 	},
 	{
@@ -854,6 +856,7 @@ local list: { MoveDef } = {
 			{ op = "STATUS", status = "SPEED_UP", duration = 3, scope = "SELF" },
 			{ op = "DAMAGE", mult = 3.5, scope = "PRIMARY" },
 			{ op = "DAMAGE", mult = 0.66, scope = "OTHERS" },
+			{ op = "COMBO", state = "KNOCKBACK" },
 		},
 	},
 	{
@@ -1045,8 +1048,9 @@ local list: { MoveDef } = {
 		hits = 6,
 		template = "PROJECTILE_VOLLEY",
 		effects = {
-			{ op = "DAMAGE", mult = 1.8 },
+			{ op = "DAMAGE", mult = 1.6 },
 			{ op = "STATUS", status = "BURN", amount = 0.12, chance = 0.3, perHit = true, extends = true },
+			{ op = "COMBO", state = "HIGH_FLOAT" },
 		},
 	},
 	{
