@@ -361,7 +361,8 @@ local function build(ctx: Screens.Ctx): Screens.Built
 	local HOME: Results.Choice = { name = "Home", text = "HOME", width = 92, onPress = Router.home }
 	local TEAM: Results.Choice = { name = "Team", text = "TEAM", width = 92, onPress = toTeam }
 
-	local function choices(stage: StageData.StageDef, won: boolean): { Results.Choice }
+	-- `first`: this stage was won for the first time.
+	local function choices(stage: StageData.StageDef, won: boolean, first: boolean?): { Results.Choice }
 		local function again(main: boolean): Results.Choice
 			return {
 				name = "Again",
@@ -450,11 +451,16 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				onPress = function()
 					endRun()
 					ctx.params.repeating, ctx.params.autoNext = nil, nil
-					(results :: Results.Results).setChoices(choices(stage, true))
+					(results :: Results.Results).setChoices(choices(stage, true, first))
 				end,
 			})
 		elseif won then
-			local onwardId = Info.onward(stage)
+			-- One kind of run at a time, so that there is less to read: on from a new stage, the
+			-- same one again after a replay. Neither after the very first stage.
+			local wave = stage.kind == "WAVE"
+			local onwardId = if (first or wave) and stage.id ~= StageData.chapters[1].stages[1]
+				then Info.onward(stage)
+				else nil
 			if onwardId then
 				table.insert(out, {
 					name = "AutoNext",
@@ -467,7 +473,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 					end,
 				})
 			end
-			if stage.kind ~= "WAVE" and Info.cleared(stage) then
+			if not wave and not first and Info.cleared(stage) then
 				table.insert(out, {
 					name = "Repeat",
 					text = "REPEAT",
@@ -660,7 +666,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		if held and held.onward and not nextId then
 			endRun() -- that was the last one
 		end
-		page.fill(data, choices(stage, data.won), held)
+		page.fill(data, choices(stage, data.won, data.firstClear), held)
 		if data.firstClear and stage.kind == "STORY" then
 			local last = stage.index == #StageData.chapterOf(stage).stages
 			local item = Unlocks.at(stage.id)

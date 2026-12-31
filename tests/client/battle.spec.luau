@@ -470,6 +470,23 @@ return function(t)
 			t.expect(Info.onward(Info.find("wave-3"))).toBe("wave-4")
 		end)
 
+		t.it("a new stage offers AUTO NEXT, a replay REPEAT, and 1-1 neither", function()
+			for _, case in
+				{
+					{ id = "s1-05", cleared = 4, onward = true, again = false },
+					{ id = "s1-05", cleared = 6, onward = false, again = true },
+					{ id = "s1-01", cleared = 0, onward = false, again = false },
+				}
+			do
+				local page = start({ state = "midgame", edit = strong(case.cleared, 60) }, case.id)
+				finish(page)
+				t.expect(page:has("AutoNext")).toBe(case.onward)
+				t.expect(page:has("Repeat")).toBe(case.again)
+				t.expect(page:has("Again")).toBe(true)
+				t.expect(table.concat(page:problems(), "\n")).toBe("")
+			end
+		end)
+
 		t.it("a repeat run on a cleared stage stays on it", function()
 			local page, host = start({ state = "rich" }, "s1-03", { repeating = true })
 			finish(page)

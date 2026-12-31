@@ -34,7 +34,7 @@ Hub ─┬─ PLAY ► Modes ► CONTINUE 2-6 ► Stages ─┬─ tab STORY: ma
 Battle ► (scene ► CHAPTER COMPLETE) ► results ─┬─ NEXT STAGE (the next battle)
                                                ├─ NEXT WORLD (its map) after a chapter's last boss
                                                ├─ NEW: ... SHOW ME, if the win opened something
-                                               └─ AGAIN, AUTO NEXT, REPEAT, TEAM, and MAP after a story win or else HOME
+                                               └─ AGAIN, AUTO NEXT (a first win) or REPEAT (a replay), TEAM, and MAP after a story win or else HOME
 ```
 
 - **Back is one tap everywhere:** the arrow at the top left, B or Backspace. It closes the top window first. The history never holds the same screen twice in a row (`Router.replace`).
