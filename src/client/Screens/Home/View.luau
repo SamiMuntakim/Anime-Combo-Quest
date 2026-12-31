@@ -618,7 +618,7 @@ function View.new(parent: Frame, scope: Kit.Scope): View
 				table.insert(row, one)
 			end
 		end
-		table.sort(row, function(a, b)
+		table.sort(row, function(a: Folk.Folk, b: Folk.Folk): boolean
 			return if a.x == b.x then a.id < b.id else a.x < b.x
 		end)
 		for i = #row - 1, 1, -1 do
