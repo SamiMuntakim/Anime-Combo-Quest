@@ -40,6 +40,26 @@ local function levelUp(p: Profile, ctx: Ctx, args: any): Result
 	return { ok = true, data = { unitId = args.unitId, level = unit.level } }
 end
 
+-- Levels the active team evenly with everything there is to spend (Upgrades.teamPlan).
+local function trainTeam(p: Profile, ctx: Ctx, _args: any): Result
+	local plan = Upgrades.teamPlan(p)
+	if plan.short then
+		return { ok = false, err = plan.short }
+	end
+	Ledger.spend(p, ctx, plan.costs, "level_up")
+	for id, level in plan.levels do
+		local unit = p.roster[id]
+		if level > unit.level then
+			unit.level = level
+			unit.xp = nil -- the first of its levels used it up
+		end
+	end
+	-- One per level, as in levelUp.
+	Counters.add(p, "UNITS_LEVELED", plan.gained)
+	Counters.add(p, "UPGRADES_DONE", plan.gained)
+	return { ok = true, data = { levels = plan.levels, gained = plan.gained } }
+end
+
 local function awaken(p: Profile, ctx: Ctx, args: any): Result
 	local unit = p.roster[args.unitId]
 	if not unit then
@@ -107,6 +127,7 @@ end
 
 local actions: { [string]: Types.Action } = {
 	levelUp = { args = { unitId = "string", levels = "number" }, run = levelUp },
+	trainTeam = { args = {}, run = trainTeam },
 	awaken = { args = { unitId = "string" }, run = awaken },
 	useCopy = { args = { unitId = "string" }, run = useCopy },
 	exchange = { args = { unitId = "string" }, run = exchange },

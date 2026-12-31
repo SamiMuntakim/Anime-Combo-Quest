@@ -32,6 +32,7 @@
 - [x] **The level cap grows with the story:** 30 at the start, +5 for beating the boss of each chapter. So 75 when chapter 10 opens and 80 at the end. Nothing saves it: `Upgrades.levelCap` works it out from the story stars and is the only place that knows it (`Economy.LEVEL_CAP_START`, `LEVEL_CAP_GAIN`). A unit at the top is told which boss raises it.
 - [x] From level L to L+1: `10 + 5L` Training XP and `20 + 10L` Gold. From level 22 on, `450 + 45(L-22)` XP and `1,300 + 135(L-22)` Gold come on top: 570 XP and 1,540 Gold at 22, 970 and 2,700 at 30, 2,920 and 8,355 at 69. Level 1 to 30 costs 7,325 XP and 19,110 Gold. The higher cap is a goal for weeks, not for one evening.
 - [x] Level +1 / +5 / Max, with the new stats shown first.
+- [x] **TEAM** beside it levels the active team evenly with all the XP and Gold there is: always the lowest hero first (`Upgrades.teamPlan`). A window shows what everyone gets before anything is spent.
 - [x] **Fight XP** (`Meta/FightXp`): units also learn by fighting, on top of the Training XP a win pays. The team shares as much XP as the stage pays Training XP for a win, so 50 in chapter 1 and up to 300 in chapter 10 (`Economy.FIGHT_XP`).
   - It is split evenly between the units that can still level up. Fewer units, or some at the top level, means more for each of the rest: strong units can carry new ones.
   - Knocked out units learn too. A defeat teaches a quarter, 10 times a day. Repeats follow the daily limits of rewards: full, half, nothing.

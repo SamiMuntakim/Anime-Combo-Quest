@@ -55,6 +55,47 @@ return function(t)
 			fails(p, ctx, "Roster.levelUp", { unitId = "yellow_flash", levels = 1 }, "NOT_ENOUGH_GOLD")
 		end)
 
+		t.it("trains the team evenly, for the price of single levels", function()
+			local p, ctx = setup({ GOLD = 5100, UNIT_XP = 950 })
+			local team = { "yellow_flash", "crimson_crow" }
+			p.teams.presets[p.teams.active].slots = { team[1], "", team[2], "" }
+			p.roster.yellow_flash.level, p.roster.crimson_crow.level = 7, 4
+			p.roster.yellow_flash.xp = 20
+			local single = Table.clone(p)
+			local plan = Upgrades.teamPlan(p)
+			local result: any = Meta.run(p, ctx, "Roster.trainTeam", {}, true)
+			t.expect(result.data).toEqual({ levels = plan.levels, gained = plan.gained })
+			t.expect(math.abs(p.roster.yellow_flash.level - p.roster.crimson_crow.level) <= 1).toBe(true)
+			t.expect(p.roster.yellow_flash.xp).toBe(nil)
+			t.expect(Counters.get(p, "life", "UNITS_LEVELED")).toBe(plan.gained)
+			t.expect(Counters.get(p, "life", "UPGRADES_DONE")).toBe(plan.gained)
+			-- The same levels one tap at a time cost the same.
+			for _, id in team do
+				while single.roster[id].level < p.roster[id].level do
+					local args = { unitId = id, levels = 1 }
+					t.expect((Meta.run(single, ctx, "Roster.levelUp", args, true)).ok).toBe(true)
+				end
+			end
+			t.expect(single.wallet).toEqual(p.wallet)
+			-- Nothing is left that would buy another level.
+			local after = Upgrades.teamPlan(p)
+			t.expect(after.gained).toBe(0)
+			fails(p, ctx, "Roster.trainTeam", {}, after.short :: string)
+		end)
+
+		t.it("trains one hero alone, stops at the cap, and refuses an empty team", function()
+			local p, ctx = setup(RICH)
+			local slots = { "yellow_flash", "", "", "" }
+			p.teams.presets[p.teams.active].slots = slots
+			local result: any = Meta.run(p, ctx, "Roster.trainTeam", {}, true)
+			t.expect(result.data.gained).toBe(29)
+			t.expect(p.roster.yellow_flash.level).toBe(30)
+			t.expect(p.roster.crimson_crow.level).toBe(1) -- not on the team
+			fails(p, ctx, "Roster.trainTeam", {}, "MAX_LEVEL")
+			p.teams.presets[p.teams.active].slots = { "", "", "", "" }
+			fails(p, ctx, "Roster.trainTeam", {}, "EMPTY_TEAM")
+		end)
+
 		t.it("raises the level cap with the story's bosses, and saves nothing", function()
 			local p, ctx = setup(RICH)
 			local before = Table.clone(p)

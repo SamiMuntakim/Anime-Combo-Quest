@@ -95,6 +95,56 @@ function Upgrades.affordableLevels(p: Profile, unitId: string): number
 	return levels
 end
 
+-- What training the active team evenly buys with all the player has: the level each member
+-- ends at, how many levels that is, and the price. The lowest goes up first; when it costs
+-- too much, the next one that doesn't. `short` is the error code when not even one level
+-- can be bought.
+export type TeamPlan = { levels: { [string]: number }, gained: number, costs: Costs, short: string? }
+
+function Upgrades.teamPlan(p: Profile): TeamPlan
+	local cap = Upgrades.levelCap(p)
+	local levels: { [string]: number } = {}
+	local team: { string } = {}
+	for _, id in p.teams.presets[p.teams.active].slots do
+		if p.roster[id] then
+			levels[id] = p.roster[id].level
+			table.insert(team, id)
+		end
+	end
+	local plan: TeamPlan = {
+		levels = levels,
+		gained = 0,
+		costs = { UNIT_XP = 0, GOLD = 0 },
+		short = if #team == 0 then "EMPTY_TEAM" else nil,
+	}
+	while #team > 0 do
+		local pick: string?, price: Costs, short = nil, plan.costs, "MAX_LEVEL"
+		local lowest = math.huge -- of those that can't be paid for: that is the price to name
+		for _, id in team do
+			local level = levels[id]
+			if level < cap then
+				local unit = p.roster[id]
+				local one = Upgrades.levelCost(level, 1, if level == unit.level then unit.xp else nil)
+				local total = { UNIT_XP = plan.costs.UNIT_XP + one.UNIT_XP, GOLD = plan.costs.GOLD + one.GOLD }
+				local err = Upgrades.shortOf(p, total)
+				if err and level < lowest then
+					short, lowest = err, level
+				elseif not err and (not pick or level < levels[pick]) then
+					pick, price = id, total
+				end
+			end
+		end
+		if not pick then
+			plan.short = if plan.gained == 0 then short else nil
+			break
+		end
+		levels[pick] += 1
+		plan.gained += 1
+		plan.costs = price
+	end
+	return plan
+end
+
 -- For the next tier; nil when fully awakened.
 function Upgrades.awakenCost(awakening: number): Costs?
 	local tier = Economy.AWAKEN[awakening + 1]

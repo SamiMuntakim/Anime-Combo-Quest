@@ -56,6 +56,33 @@ return function(t)
 			t.expect(string.find(what, "Chapter 2, Duskveil Village", 1, true) ~= nil).toBe(true) -- what raises it
 		end)
 
+		t.it("TEAM shows what everyone gets before it spends anything", function()
+			local page = open({ state = "midgame" }, { unitId = "yellow_flash", tab = "level" })
+			local p = profile(page)
+			local plan = Upgrades.teamPlan(p)
+			local gold = p.wallet.GOLD
+			t.expect(plan.gained > 0).toBe(true)
+			page:click("TrainTeam")
+			page:step(0.4)
+			for id, level in plan.levels do
+				local now = p.roster[id].level
+				t.expect(page:find("After_" .. id).Text).toBe(if level > now then `{now} > {level}` else `{now}`)
+			end
+			t.expect(p.wallet.GOLD).toBe(gold)
+			clean(page)
+			page:click("Train")
+			page:step(1.5)
+			for id, level in plan.levels do
+				t.expect(profile(page).roster[id].level).toBe(level)
+			end
+			t.expect(page:has("Train")).toBe(false)
+			clean(page)
+			-- With nothing left, it says how to earn more.
+			page:click("TrainTeam")
+			page:step(0.4)
+			t.expect(page:has("Way1")).toBe(true)
+		end)
+
 		t.it("when something is short it says how to earn it, never the shop", function()
 			local page = open({
 				state = "midgame",

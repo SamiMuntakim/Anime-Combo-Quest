@@ -8,6 +8,7 @@ local EarnGuide = require("../../App/EarnGuide")
 local Kit = require("../../UI")
 local Parts = require("./Parts")
 local Store = require("../../App/Store")
+local TrainTeam = require("./TrainTeam")
 
 local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
 local Snapshot = require(ReplicatedStorage.Shared.Content.Snapshot)
@@ -95,6 +96,11 @@ function LevelTab.draw(view: Parts.View)
 			Size = UDim2.new(1, 0, 0, 150),
 		})
 		Kit.empty(done, { icon = "CROWN", title = "TOP LEVEL!", text = whatNext(p, cap) })
+		TrainTeam.button(area, view.cheer, {
+			Position = UDim2.fromOffset(0, 356),
+			Size = UDim2.new(1, 0, 0, 50),
+			text = "TRAIN TEAM",
+		})
 		return
 	end
 
@@ -118,13 +124,19 @@ function LevelTab.draw(view: Parts.View)
 	Parts.costs(area, 256, costs)
 	local short = Parts.short(costs)
 	local atTop = unit.level + levels >= Upgrades.levelCap(Store.profile)
+	local team = TrainTeam.button(area, view.cheer, {
+		Position = UDim2.fromOffset(230, 314),
+		Size = UDim2.fromOffset(114, 78),
+		text = "TEAM",
+		note = "Level all",
+	})
 	local go = Kit.hero(area, {
 		Name = "LevelUp",
 		Position = UDim2.fromOffset(-4, 308),
-		Size = UDim2.fromOffset(352, 92),
+		Size = UDim2.fromOffset(if team then 230 else 352, 92),
 		kind = if short then "secondary" else "primary",
 		text = if short then "GET MORE" else "LEVEL UP",
-		textSize = Theme.HEADING,
+		textSize = if team then Theme.LABEL else Theme.HEADING,
 		icon = if short then short else "ARROW_UP",
 		iconSize = 36,
 		note = if short then "Ways to earn it" else `To level {unit.level + levels}`,
