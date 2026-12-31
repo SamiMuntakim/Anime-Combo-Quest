@@ -94,6 +94,7 @@ export type Player = typeof(setmetatable(
 		hitting: Actor.Actor?, -- whom the move playing now is aimed at
 		quietUntil: number, -- a knockout makes no sound of its own before this real time
 		immuneAt: { [Actor.Actor]: number }, -- when IMMUNE was last said over a unit
+		clangAt: number, -- when something was last heard to bounce off
 		boonAt: { [string]: number }, -- when a boon's name was last said
 		critBeat: Beat?, -- the last move with a critical hit,
 		critOn: { [Actor.Actor]: boolean }, -- and on whom it has shown that
@@ -153,6 +154,7 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 		hitting = nil :: Actor.Actor?,
 		quietUntil = 0,
 		immuneAt = {},
+		clangAt = -1,
 		boonAt = {},
 		critBeat = nil :: Beat?,
 		critOn = {},
@@ -923,8 +925,35 @@ function Player.dropPrey(self: Player, hunter: string)
 	end
 end
 
+-- What stops somebody is heard: a dull knock for a lost turn or move, a clang for what doesn't get
+-- through, a crack for a shield. Buffs, BURN and POISON stay silent, or chains get noisy.
+local STOPPED: { [string]: boolean } = { STUN = true, SILENCE = true, CHARM = true }
+local SKIPPED: { [string]: string } = {
+	STUN_SKIPPED_TURN = "mark",
+	CHARM_SKIPPED_TURN = "mark",
+	FREEZE_SKIPPED_TURN = "freeze",
+	SLEEP_SKIPPED_TURN = "sleep",
+}
+local CLANG: { [string]: boolean } = { STATUS_BLOCKED = true, COMBO_STATE_BLOCKED = true, DAMAGE_BLOCKED = true }
+local CLANG_GAP = 0.4 -- one move can be stopped in three ways, on four units
+
+function Player.hearStop(self: Player, e: Event)
+	local t = e.type
+	if t == "STATUS_APPLIED" and STOPPED[e.status] then
+		self.sfx:play("mark", 0.8)
+	elseif SKIPPED[t] then
+		self.sfx:play(SKIPPED[t], 0.8)
+	elseif t == "SHIELD_BROKEN" then
+		self.sfx:play("shatter")
+	elseif CLANG[t] and self.clock.now - self.clangAt >= CLANG_GAP then
+		self.clangAt = self.clock.now
+		self.sfx:play("shield", 1.6)
+	end
+end
+
 function Player.handle(self: Player, e: Event)
 	local t = e.type
+	self:hearStop(e)
 	if t == "BATTLE_START" then
 		self:setupUnits(e.units, e.pets or {})
 		self.hud:setField(e.field)
@@ -1443,6 +1472,7 @@ function Player.playBeat(self: Player, beat: Beat)
 		end
 		self:pause(0.25)
 	elseif beat.kind == "COUNTERATTACK_TRIGGERED" then
+		self.sfx:play("chase", 0.8)
 		self:callout(beat.caster, "COUNTER!", Theme.STATUS.COUNTERATTACK.color, "COUNTERATTACK")
 	end
 
