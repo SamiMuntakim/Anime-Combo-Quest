@@ -108,7 +108,7 @@ local BUILD: { [string]: (ctx: Types.Ctx) -> Types.Profile } = {
 			level -= 3
 		end
 		giveGear(p, ctx, 14)
-		p.checkIn.days, p.checkIn.lastDay = 4, ctx.now // 86400 - 1
+		p.checkIn.days, p.checkIn.lastDay = 4, ctx.now // 86400 -- taken: a waiting one would open over the town
 		Meta.refresh(p, ctx) -- today's counters
 		local day = p.counters.day.values
 		day.BATTLES_WON, day.CHASES_TRIGGERED, day.UPGRADES_DONE = 3, 8, 1

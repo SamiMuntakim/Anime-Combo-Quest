@@ -7,6 +7,7 @@ local StarterGui = game:GetService("StarterGui")
 local TextChatService = game:GetService("TextChatService")
 local UserInputService = game:GetService("UserInputService")
 
+local DailyGift = require("./DailyGift")
 local Guide = require("./Guide")
 local Icon = require("../UI/Icon")
 local Kit = require("../UI")
@@ -119,6 +120,7 @@ function Shell.start()
 	end
 	Router.changed:connect(Kit.Music.screen)
 	Unlocks.start()
+	DailyGift.start()
 	firstScreen()
 	splash:Destroy()
 	if not drawn then

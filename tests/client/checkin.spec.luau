@@ -50,6 +50,27 @@ return function(t)
 			t.expect(table.concat(page:problems(), "\n")).toBe("")
 		end)
 
+		t.it("opens by itself on the hub, once a day, but not on the very first day", function()
+			for days, opens in { [0] = false, [3] = true } do
+				local page = Page.new({
+					state = "at-1-5",
+					edit = function(state)
+						state.profile.checkIn.days = days
+						state.profile.checkIn.lastDay = if days > 0 then state.now // 86400 - 1 else -1
+					end,
+				})
+				local Router = page:module("App/Router")
+				page:run(page:module("App/DailyGift").start)
+				page:run(Router.home)
+				page:step(0.6)
+				t.expect(Router.current()).toBe(if opens then "CheckIn" else "Home")
+				page:run(Router.home) -- not taken: it doesn't push
+				page:step(0.6)
+				t.expect(Router.current()).toBe("Home")
+				t.expect(page.world.errors).toEqual({})
+			end
+		end)
+
 		t.it("carries on after missed days and says that is fine", function()
 			local page = open(3)
 			local all = string.lower(table.concat(page:texts(), "\n"))
