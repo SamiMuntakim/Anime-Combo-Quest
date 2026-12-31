@@ -400,6 +400,33 @@ return function(t)
 			clean(page)
 		end)
 
+		t.it("uses several copies at once after a question", function()
+			local page = open({
+				state = "midgame",
+				edit = function(state: any)
+					state.profile.roster.yellow_flash.grade = 1
+					for i = 1, 6 do
+						state.profile.copies["c" .. i] =
+							{ unitId = "yellow_flash", paid = false, originSource = "summon", createdAt = 1 }
+					end
+				end,
+			}, { unitId = "yellow_flash" })
+			page:click("Grade")
+			page:step(0.4)
+			t.expect(page:has("USE 4 FOR +5")).toBe(true) -- two stay in the bag
+			page:click("UseMany")
+			page:step(0.4)
+			t.expect(page:has("USE 4 COPIES?")).toBe(true)
+			t.expect(profile(page).roster.yellow_flash.grade).toBe(1)
+			clean(page)
+			page:click("Yes")
+			page:step(0.6)
+			t.expect(profile(page).roster.yellow_flash.grade).toBe(5)
+			t.expect(Upgrades.copies(profile(page), "yellow_flash")).toBe(2)
+			t.expect(page:has("UseMany")).toBe(false)
+			clean(page)
+		end)
+
 		t.it("lists the whole roster", function()
 			local page = open({ state = "rich" })
 			t.expect(#page:module("Screens/Team/Lineup").owned({}, "POWER")).toBe(#Units.roster)

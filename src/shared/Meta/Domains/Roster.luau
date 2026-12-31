@@ -82,29 +82,36 @@ local function awaken(p: Profile, ctx: Ctx, args: any): Result
 	return { ok = true, data = { unitId = args.unitId, awakening = unit.awakening } }
 end
 
--- Spends one extra copy from the bag for +1.
+-- Spends extra copies from the bag for +1 each: `count` of them (1 without it), or none.
 local function useCopy(p: Profile, ctx: Ctx, args: any): Result
 	local unitId: string = args.unitId
-	local unit = p.roster[unitId]
+	local unit, count: number = p.roster[unitId], args.count or 1
 	if not unit then
 		return { ok = false, err = "UNIT_NOT_OWNED" }
-	elseif unit.grade >= Economy.GRADE_MAX then
+	elseif count < 1 or count > Economy.GRADE_MAX or count ~= math.floor(count) then
+		return { ok = false, err = "BAD_ARGS" }
+	elseif unit.grade + count > Economy.GRADE_MAX then
 		return { ok = false, err = "MAX_PLUS" }
 	end
-	-- A paid copy first: the free ones can be sold by more players.
-	local chosen: string? = nil
+	-- Paid copies first: the free ones can be sold by more players.
+	local paid, free = {}, {}
 	for _, uid in Table.sortedKeys(p.copies) do
 		local copy = p.copies[uid]
-		if copy.unitId == unitId and (chosen == nil or (copy.paid and not p.copies[chosen].paid)) then
-			chosen = uid
+		if copy.unitId == unitId then
+			table.insert(if copy.paid then paid else free, uid)
 		end
 	end
-	if not chosen then
+	local uids = table.move(free, 1, #free, #paid + 1, paid)
+	if #uids < count then
 		return { ok = false, err = "NO_COPY" }
 	end
-	Ledger.takeItem(p, ctx, chosen, "unit_plus")
-	unit.grade += 1
-	table.insert(ctx.log, { name = "unit_graded", fields = { unit = unitId, grade = unit.grade, source = "copy" } })
+	for i = 1, count do
+		Ledger.takeItem(p, ctx, uids[i], "unit_plus")
+		unit.grade += 1
+		table.insert(ctx.log, { name = "unit_graded", fields = { unit = unitId, grade = unit.grade, source = "copy" } })
+	end
+	-- One per copy, as with levels.
+	Counters.add(p, "UPGRADES_DONE", count)
 	return { ok = true, data = { unitId = unitId, grade = unit.grade } }
 end
 
@@ -129,7 +136,7 @@ local actions: { [string]: Types.Action } = {
 	levelUp = { args = { unitId = "string", levels = "number" }, run = levelUp },
 	trainTeam = { args = {}, run = trainTeam },
 	awaken = { args = { unitId = "string" }, run = awaken },
-	useCopy = { args = { unitId = "string" }, run = useCopy },
+	useCopy = { args = { unitId = "string", count = "number?" }, run = useCopy },
 	exchange = { args = { unitId = "string" }, run = exchange },
 }
 

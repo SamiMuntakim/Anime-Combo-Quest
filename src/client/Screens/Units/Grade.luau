@@ -118,25 +118,51 @@ function Grade.open(unitId: string, cheer: ((string?) -> ())?)
 		if top then
 			return
 		end
+		-- All that still fit, at once.
+		local many = math.min(copies, Economy.GRADE_MAX - unit.grade)
+		local function use(button: Kit.Button, count: number)
+			if Act.run(button, "Roster.useCopy", { unitId = unitId, count = count }).ok then
+				used = true
+				Kit.Sound.play("levelup")
+				if body.Parent then
+					draw(true)
+				end
+			end
+		end
+		if many > 1 then
+			local to = unit.grade + many
+			Kit.button(body, {
+				Name = "UseMany",
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, 0, 0, 268),
+				Size = UDim2.new(0.5, -6, 0, 60),
+				kind = "primary",
+				text = `USE {many} FOR +{to}`,
+				onPress = function(button)
+					local sure = Kit.confirm({
+						title = `USE {many} COPIES?`,
+						text = `{def.name} goes from +{unit.grade} to +{to}: {Grade.bonus(to)} {stats}. Used copies are gone.`,
+						yes = `USE {many}`,
+					})
+					if sure then
+						use(button, many)
+					end
+				end,
+			})
+		end
 		Kit.button(body, {
 			Name = "UseCopy",
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 268),
-			Size = UDim2.fromOffset(320, 60),
-			kind = "primary",
+			AnchorPoint = Vector2.new(if many > 1 then 0 else 0.5, 0),
+			Position = UDim2.new(if many > 1 then 0 else 0.5, 0, 0, 268),
+			Size = if many > 1 then UDim2.new(0.5, -6, 0, 60) else UDim2.fromOffset(320, 60),
+			kind = if many > 1 then "secondary" else "primary",
 			enabled = copies > 0,
 			onDenied = function()
 				Kit.toast(Text.error("NO_COPY"), "info")
 			end,
 			text = if copies > 0 then `USE 1 COPY FOR +{unit.grade + 1}` else "NO COPIES",
 			onPress = function(button)
-				if Act.run(button, "Roster.useCopy", { unitId = unitId }).ok then
-					used = true
-					Kit.Sound.play("levelup")
-					if body.Parent then
-						draw(true)
-					end
-				end
+				use(button, 1)
 			end,
 		})
 	end

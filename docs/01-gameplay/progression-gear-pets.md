@@ -38,7 +38,7 @@
   - Knocked out units learn too. A defeat teaches a quarter, 10 times a day. Repeats follow the daily limits of rewards: full, half, nothing.
   - The bar on the unit's Level tab shows it: "Fight XP 40 / 90". These levels are free. Training only charges the XP and Gold for the part of the level that is left.
   - Story, Hard Mode, Waves and event stages, from the second story fight on. Not Arena, raids, or modes with borrowed teams.
-- [x] **+1 to +5 (PRD D-05):** getting a unit again puts a copy in the bag, and using it gives the unit +1. Each + gives +2% HP, ATK and DEF. The Units screen shows them as five gems; a tap says what the next one gives and has the button that uses a copy, as does the bag. All content is balanced for +0.
+- [x] **+1 to +5 (PRD D-05):** getting a unit again puts a copy in the bag, and using it gives the unit +1. Each + gives +2% HP, ATK and DEF. The Units screen shows them as five gems; a tap says what the next one gives and has the button that uses a copy, or all that fit after a question, as does the bag. Each used copy counts as an upgrade for quests. All content is balanced for +0.
 
 ### 3.2 Awakening System
 

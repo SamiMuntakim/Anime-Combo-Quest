@@ -198,6 +198,25 @@ return function(t)
 			fails(p, ctx, "Roster.useCopy", { unitId = "yellow_flash" }, "MAX_PLUS")
 		end)
 
+		t.it("uses several copies at once, or none, and counts each as an upgrade", function()
+			local p, ctx = setup()
+			for _ = 1, 3 do
+				Ledger.addUnit(p, ctx, "yellow_flash", "summon")
+			end
+			local paid = Ledger.addUnit(p, ctx, "yellow_flash", "paid_summon").copy :: string
+			for _, count in { 0, -1, 1.5, 6 } do
+				fails(p, ctx, "Roster.useCopy", { unitId = "yellow_flash", count = count }, "BAD_ARGS")
+			end
+			fails(p, ctx, "Roster.useCopy", { unitId = "yellow_flash", count = 5 }, "NO_COPY")
+			local result: any = Meta.run(p, ctx, "Roster.useCopy", { unitId = "yellow_flash", count = 3 }, true)
+			t.expect(result.data.grade).toBe(3)
+			t.expect(p.copies[paid]).toBe(nil)
+			t.expect(Upgrades.copies(p, "yellow_flash")).toBe(1)
+			t.expect(Counters.get(p, "day", "UPGRADES_DONE")).toBe(3)
+			t.expect(Counters.get(p, "life", "UNITS_LEVELED")).toBe(0)
+			fails(p, ctx, "Roster.useCopy", { unitId = "yellow_flash", count = 3 }, "MAX_PLUS")
+		end)
+
 		t.it("uses up a paid copy before one that anybody can sell", function()
 			local p, ctx = setup()
 			local free = Ledger.addUnit(p, ctx, "yellow_flash", "summon").copy :: string
