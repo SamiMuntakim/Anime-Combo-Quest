@@ -49,7 +49,6 @@
 | Event screens are slow to open the first time | [performance](./build-log/performance.md) |
 | A giant can't fight beside friends yet: they would hide each other, or its HP bar or the PAUSE button would get in the way | [The Last Rampart](./worlds/lastrampart.md), [world6](./build-log/world6.md) |
 | Joining and the prologue load 4.7 MB of source against our own limit of 3.5 MB (`client/performance`) | [performance](./build-log/performance.md) |
-| Ore has little use late, and salvaging upgraded gear now gives more of it. Run `economy_sim` with refunds. | [currency and sinks](./04-economy-and-liveops/currency-and-sinks.md) |
 | Raid and Arena results don't offer new gear or finished quests like the other results do | `Battle/Drop.luau`, `Battle/QuestNews.luau` |
 
 ## 5. Not built

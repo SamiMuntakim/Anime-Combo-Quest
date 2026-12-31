@@ -4,6 +4,7 @@
 -- awakening alters is copied first. BattleSim itself never reads Data/.
 
 local Awakening = require("./Awakening")
+local Crests = require("../Data/Crests")
 local Economy = require("../Data/Economy")
 local Gear = require("../Data/Gear")
 local MetaTypes = require("../Meta/Types")
@@ -24,7 +25,7 @@ export type UnitOptions = {
 	level: number?,
 	awakening: number?, -- 0..5
 	grade: number?, -- 0..5, from extra copies
-	gear: { [MetaTypes.StatId]: number }?, -- summed bonuses (Data/Gear.bonuses)
+	gear: { [MetaTypes.StatId]: number }?, -- summed bonuses (Data/Gear.bonuses, and the crest's)
 	items: { Types.ItemEffect }?, -- of the unique items it wears (Data/Gear.effect)
 }
 
@@ -190,8 +191,14 @@ end
 ---------------------------------------------------------------------------
 
 -- A unit as the player has it. `overrides` answers "what if": a higher level or
--- awakening, or another gear item in a slot.
-export type Overrides = { level: number?, awakening: number?, weapon: string?, charm: string? }
+-- awakening, another gear item in a slot, or a higher crest.
+export type Overrides = {
+	level: number?,
+	awakening: number?,
+	weapon: string?,
+	charm: string?,
+	crestLevel: number?,
+}
 
 local function options(p: Profile, unitId: string, overrides: Overrides?): UnitOptions
 	local unit = p.roster[unitId]
@@ -208,6 +215,11 @@ local function options(p: Profile, unitId: string, overrides: Overrides?): UnitO
 			for stat, amount in Gear.bonuses(item.defId, item.level, item.secondary) do
 				gear[stat] = (gear[stat] or 0) + amount
 			end
+		end
+	end
+	if unit and unit.crest then
+		for stat, amount in Crests.bonuses(unit.crest, o.crestLevel or unit.crestLevel) do
+			gear[stat] = (gear[stat] or 0) + amount
 		end
 	end
 	return {

@@ -164,6 +164,17 @@ local ITEMS: { [string]: Item } = {
 		flag = "AUCTION",
 		screen = "Auction",
 	},
+	CRESTS = {
+		id = "CRESTS",
+		name = "Crests",
+		text = "A crest for every hero. Raise it with Forge Ore!",
+		icon = "GEAR_ORE",
+		tone = "gold",
+		screen = "Units",
+		params = function()
+			return { tab = "crest" }
+		end,
+	},
 }
 for _, set in Trials.sets do
 	if set.id > 1 then

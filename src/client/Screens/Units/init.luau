@@ -1,12 +1,13 @@
 --!strict
 -- Every unit: the ones the player has, the ones still to get, and one of them
 -- up close with everything that makes it stronger or prettier.
--- Params: unitId, tab ("level" | "awaken" | "kit" | "gear" | "skins").
+-- Params: unitId, tab ("level" | "awaken" | "kit" | "gear" | "crest" | "skins").
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AwakenTab = require("@self/AwakenTab")
 local CosmeticFx = require("../UI/CosmeticFx")
+local CrestTab = require("@self/CrestTab")
 local Filters = require("./Team/Filters")
 local GearTab = require("@self/GearTab")
 local GetTab = require("@self/GetTab")
@@ -44,6 +45,7 @@ local OWNED = {
 	{ id = "awaken", text = "AWAKEN", feature = "AWAKEN" },
 	{ id = "kit", text = "MOVES" },
 	{ id = "gear", text = "GEAR", feature = "GEAR" },
+	{ id = "crest", text = "CREST", feature = "CRESTS", hidden = true }, -- not there until it opens
 	{ id = "skins", text = "SKINS" },
 }
 local MISSING = { { id = "get", text = "GET" }, { id = "kit", text = "MOVES" } }
@@ -52,6 +54,7 @@ local DRAW: { [string]: (view: Parts.View) -> () } = {
 	awaken = AwakenTab.draw,
 	kit = KitTab.draw,
 	gear = GearTab.draw,
+	crest = CrestTab.draw,
 	skins = function(view)
 		SkinsTab.draw(view)
 	end,
@@ -324,18 +327,22 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		local mark = waiting[chosen]
 		for _, tab: any in if owned then OWNED else MISSING do
 			local locked = tab.feature and not Ftue.unlocked(Store.profile, tab.feature)
+			if locked and tab.hidden then
+				continue
+			end
 			table.insert(list, {
 				icon = if locked then "LOCK" else nil,
 				id = tab.id,
 				text = tab.text,
-				ready = (tab.id == "awaken" and canAwaken(chosen))
+				ready = (tab.id == "crest" and mark ~= nil and mark.crest)
+					or (tab.id == "awaken" and canAwaken(chosen))
 					or (tab.id == "gear" and mark ~= nil and (mark.WEAPON or mark.CHARM)),
 			})
 		end
 		Kit.tabs(tabRow, {
 			tabs = list,
 			selected = current,
-			tabWidth = if owned then 126 else 180,
+			tabWidth = if #list > 5 then 109 elseif owned then 126 else 180,
 			onSelect = function(id: string)
 				local unit = Store.profile.roster[chosen]
 				params.tab = if id == "get" then "level" else id

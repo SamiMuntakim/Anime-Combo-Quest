@@ -174,6 +174,7 @@ local UNLOCKS: { [string]: string } = {
 	RAIDS = "s3-08",
 	MARGINS = "s4-02",
 	AUCTION = "s4-04",
+	CRESTS = "s5-10",
 }
 for _, set in Trials.sets do
 	UNLOCKS[`TRIALS_{set.id}`] = set.after
@@ -213,6 +214,7 @@ local NEWS = {
 	"AUCTION",
 	"TRIALS_3",
 	"TRIALS_4",
+	"CRESTS",
 	"TRIALS_5",
 }
 Ftue.NEWS = NEWS

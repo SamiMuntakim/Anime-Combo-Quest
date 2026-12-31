@@ -5,10 +5,12 @@
 --
 --   yellow_flash:24:2:3:weapon_refined.5.CRIT_RATE:charm_hp_common.0.ATK:skin_yellow_flash_signal
 --   unit, level, awakening, grade, weapon, charm, skin; the last three may be empty
+--   A crest comes after them (:tiger.3), only on a unit that has one.
 --   pet:dewdrop:3
 --   the pet that helps and its level, at the end if there is one
 
 local Arena = require("../Data/Arena")
+local Crests = require("../Data/Crests")
 local Gear = require("../Data/Gear")
 local MetaTypes = require("../Meta/Types")
 local Pets = require("../Data/Pets")
@@ -36,7 +38,11 @@ function ArenaTeam.pack(p: Profile, slots: { string }, pets: boolean?): Packed
 		local unit = p.roster[id]
 		if unit then
 			local weapon, charm = packGear(p, unit.weapon), packGear(p, unit.charm)
-			table.insert(out, `{id}:{unit.level}:{unit.awakening}:{unit.grade}:{weapon}:{charm}:{unit.skin or ""}`)
+			local text = `{id}:{unit.level}:{unit.awakening}:{unit.grade}:{weapon}:{charm}:{unit.skin or ""}`
+			if unit.crest and (unit.crestLevel or 0) > 0 then
+				text ..= `:{unit.crest}.{unit.crestLevel}`
+			end
+			table.insert(out, text)
 		end
 	end
 	local pet = p.pets.owned[p.pets.active]
@@ -54,7 +60,7 @@ end
 
 local function read(text: string): (string?, Snapshot.UnitOptions, string?)
 	local part = string.split(text, ":")
-	if #part ~= 7 or not Units.byId[part[1]] then
+	if #part < 7 or #part > 8 or not Units.byId[part[1]] then
 		return nil, {}, nil
 	end
 	local gear: { [MetaTypes.StatId]: number } = {}
@@ -70,6 +76,10 @@ local function read(text: string): (string?, Snapshot.UnitOptions, string?)
 				gear[stat] = (gear[stat] or 0) + amount
 			end
 		end
+	end
+	local crest, crestLevel = string.match(part[8] or "", "^([%w_]+)%.(%d+)$")
+	for stat, amount in Crests.bonuses(crest, tonumber(crestLevel)) do
+		gear[stat] = (gear[stat] or 0) + amount
 	end
 	local options: Snapshot.UnitOptions = {
 		level = tonumber(part[2]) or 1,

@@ -188,7 +188,7 @@ Chosen by Sami. If another doc disagrees with this section, this section wins.
   - **Highest price for one item:** 1,999 R.
 - [x] **D-05 Duplicates — LOCKED 2026-12-22:** Changed 2026-12-30: extra copies go in the bag, and the player chooses to spend up to 5 on the unit for +1 each, a small stat bonus (starting value +2%, +10% at most). They are a bonus, never needed: all content must be beatable without them, and awakening doesn't use them. Extra **Legendary and Mythic** copies can be sold on the auction house at any time. Rare and Epic copies with no use left turn into Gold. Details: [CONTRACTS.md](./CONTRACTS.md) §2.1.
 - [x] **D-06 Social Hub Scope for MVP — LOCKED 2026-12-21:** The **whole game is 2D**, Anime Pixel Legends-style. The Hub is a 2D side-view pixel plaza where every player appears as their showcase unit sprite, with Summon Altar, Battle Gate, Shop and Leaderboard stations (also on HUD buttons). No 3D world or avatar. See [CONTRACTS.md](./CONTRACTS.md) §6.
-- [x] **D-07 Gear & Pets — LOCKED 2026-12-22:** 2 gear slots per unit, with fixed stats and fixed upgrades (no random stat rolls). Changed 2026-12-25: bosses drop unique items by chance, in a random quality ([power systems §5](./01-gameplay/power-systems.md)). Pets ship in Update 1.
+- [x] **D-07 Gear & Pets — LOCKED 2026-12-22:** 2 gear slots per unit, with fixed stats and fixed upgrades (no random stat rolls). Changed 2026-12-25: bosses drop unique items by chance, in a random quality ([power systems §5](./01-gameplay/power-systems.md)). Pets ship in Update 1. Changed 2026-12-31: every unit can wear one **crest**, chosen by the player and raised with Ore, never rolled ([progression](./01-gameplay/progression-gear-pets.md) §3.6).
 - [x] **D-08 Platform — LOCKED 2026-12-22:** Landscape, phone first, computer supported. Aim for 60 FPS and never drop below 30 on a 4 GB Android phone.
 
 ### 7.1 Anime Pixel Legends price reference
@@ -210,7 +210,7 @@ From fan guides read on 2026-12-22, not the game itself. **They disagree on seve
 | Skin bundle | 1,999 | Their most expensive item |
 | Revive | 49 | PvE only, 3 per run; from one guide only |
 
-Not copied: Instant Crest Roll, because we have no crests.
+Not copied: Instant Crest Roll. Our crests are chosen, never rolled (D-07).
 
 Sources: [Paid Gems](https://allthings.how/anime-pixel-legends-paid-gems-prices-bundles-and-paid-x10-summons/) · [Passes](https://www.animepixel-legends.wiki/game-passes/) · [Shop](https://www.u7buy.com/blog/anime-pixel-legends-shop-guide/) · [Auction house](https://www.u7buy.com/blog/anime-pixel-legends-auction-house-guide/) · [Worlds](https://animepixellegendstierlist.site/wiki/)
 

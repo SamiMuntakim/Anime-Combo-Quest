@@ -51,6 +51,8 @@ export type RosterUnit = {
 	weapon: string?, -- gear uid
 	charm: string?,
 	skin: string?, -- cosmetic id
+	crest: string?, -- Data/Crests
+	crestLevel: number?, -- 0..5, kept when the crest changes
 	obtainedAt: number,
 }
 

@@ -138,6 +138,14 @@ Built, not yet run in Studio: `Data/Pets.luau` (the pets), `Meta/Domains/Pets.lu
 
 ---
 
+### 3.6 Crests *(built 2026-12-31)*
+The late use for Ore. Opens with the boss of chapter 5; a tab on the Units screen (`Data/Crests.luau`, `Domains/Crests.luau`).
+
+- One crest per unit, out of six: Bear (HP), Tiger (ATK), Turtle (DEF), Hawk (crit), Wolf (ATK and DEF), Dragon (HP, ATK and DEF).
+- Five levels for 150, 350, 700, 1,200 and 2,000 Ore: 4,400 for each unit. At the top it is worth 4 to 6% power.
+- The player picks it and may change it for free; the level stays. **Never rolled:** Ore is in Robux bundles, so a roll would be a paid random item.
+- It counts in every battle, the Arena and raids included.
+
 ## 4. Cross-Plan Interfaces
 
 - **Consumes from `combat-system.md`:** Stat definitions & balance envelopes.

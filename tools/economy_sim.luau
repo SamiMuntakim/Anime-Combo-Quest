@@ -23,6 +23,7 @@ local Calendar = require("../src/shared/Meta/Calendar")
 local Economy = require("../src/shared/Data/Economy")
 local Fixtures = require("../tests/lib/MetaFixtures")
 local Flags = require("../src/shared/Meta/Flags")
+local Ftue = require("../src/shared/Meta/Domains/Ftue")
 local Gear = require("../src/shared/Data/Gear")
 local Meta = require("../src/shared/Meta")
 local PetData = require("../src/shared/Data/Pets")
@@ -336,6 +337,20 @@ local function newPlayer(cohort: Cohort, seed: number): ({ Row }, Row, { Day })
 			end
 			if not lowest or not run("Gear.upgrade", { uid = lowest }).ok then
 				break
+			end
+		end
+		if Ftue.unlocked(p, "CRESTS") then
+			for i, id in team() do
+				if not p.roster[id].crest then
+					run("Crests.choose", { unitId = id, crestId = if i == 1 then "bear" else "tiger" })
+				end
+				-- Only with gear done: a crest costs more for what it gives.
+				local gear, done = gearOf(id), true
+				for _, uid in gear do
+					done = done and p.gear[uid].level == Economy.GEAR_MAX_LEVEL
+				end
+				while done and #gear == 2 and run("Crests.raise", { unitId = id }).ok do
+				end
 			end
 		end
 		local cap = Upgrades.levelCap(p)

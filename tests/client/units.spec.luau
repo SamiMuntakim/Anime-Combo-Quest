@@ -34,6 +34,33 @@ return function(t)
 			clean(page)
 		end)
 
+		t.it("has crests once chapter 5 is won: one to pick, Ore to raise it", function()
+			local page = open({ state = "midgame" }, { unitId = "yellow_flash", tab = "level" })
+			t.expect(page:has("Tabs.crest")).toBe(false)
+			page = open({
+				state = "rich",
+				edit = function(state: any)
+					state.profile.roster.yellow_flash.crest = nil
+					state.profile.wallet.GEAR_ORE = 200
+				end,
+			}, { unitId = "yellow_flash", tab = "crest" })
+			t.expect(page:has("PICK A CREST")).toBe(true)
+			t.expect(page:has("Raise")).toBe(false)
+			page:click("Crest_tiger")
+			page:step(0.4)
+			clean(page)
+			page:click("Raise")
+			page:step(0.6)
+			local unit = profile(page).roster.yellow_flash
+			t.expect(unit.crest).toBe("tiger")
+			t.expect(unit.crestLevel).toBe(1)
+			t.expect(page:has("GET MORE")).toBe(true)
+			page:click("Crest_dragon")
+			page:step(0.4)
+			t.expect(profile(page).roster.yellow_flash.crestLevel).toBe(1)
+			clean(page)
+		end)
+
 		t.it("says what the bar under the level is", function()
 			local page = open({
 				state = "midgame",

@@ -2,6 +2,7 @@
 -- Costs of everything that makes a unit or an item stronger. The actions charge
 -- these and the UI shows them, so the two can't disagree.
 
+local Crests = require("../Data/Crests")
 local Economy = require("../Data/Economy")
 local Gear = require("../Data/Gear")
 local StageData = require("../Data/Stages")
@@ -149,6 +150,12 @@ end
 function Upgrades.awakenCost(awakening: number): Costs?
 	local tier = Economy.AWAKEN[awakening + 1]
 	return if tier then { AWAKEN_MAT = tier.shards, GOLD = tier.gold } else nil
+end
+
+-- For a crest's next level; nil at the top.
+function Upgrades.crestCost(level: number?): Costs?
+	local ore = Crests.COSTS[(level or 0) + 1]
+	return if ore then { GEAR_ORE = ore } else nil
 end
 
 -- The level a unit needs before its next tier; nil if it is there already.

@@ -41,6 +41,7 @@ local DOMAINS: { [string]: Types.Domain } = {
 	Trials = require("@self/Domains/Trials"),
 	HeroStories = require("@self/Domains/HeroStories"),
 	Codex = require("@self/Domains/Codex"),
+	Crests = require("@self/Domains/Crests"),
 	Margins = MarginsDomain,
 	Auction = AuctionDomain,
 	Events = require("@self/Domains/Events"),

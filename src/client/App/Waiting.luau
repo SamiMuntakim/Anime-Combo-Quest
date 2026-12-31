@@ -18,6 +18,7 @@ export type Mark = {
 	awaken: boolean?, -- only for the active team, or saved-up Shards would mark nearly all
 	WEAPON: boolean?, -- an empty place and free gear for it; the active team too
 	CHARM: boolean?,
+	crest: boolean?, -- none picked yet, and Ore for its first level; the active team too
 }
 
 local Waiting = {}
@@ -58,12 +59,16 @@ function Waiting.all(p: Types.Profile): { [string]: Mark }
 		end
 	end
 	local awakens = Ftue.unlocked(p, "AWAKEN")
+	local crests = Ftue.unlocked(p, "CRESTS") and not Upgrades.shortOf(p, Upgrades.crestCost(0) :: any)
 	local free: { [string]: boolean } = if Ftue.unlocked(p, "GEAR") then freeGear(p) else {}
 	for _, unitId in Teams.active(p).slots do
 		local unit = p.roster[unitId]
 		if unit then
 			if awakens and Upgrades.canAwaken(p, unitId) then
 				mark(unitId).awaken = true
+			end
+			if crests and not unit.crest then
+				mark(unitId).crest = true
 			end
 			if free.WEAPON and not unit.weapon then
 				mark(unitId).WEAPON = true

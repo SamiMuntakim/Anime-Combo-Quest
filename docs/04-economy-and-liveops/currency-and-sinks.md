@@ -33,7 +33,7 @@
 | `PAID_GEMS` | Yes | Robux Packs, Bundles | Paid 10x summon only | Can't be earned or traded |
 | `UNIT_XP` | Indirect / 2x Boost | Story, Waves, Quests | Unit Leveling (Lv. 1–80, the cap grows with the story) | Raising multiple chase-team builds |
 | `AWAKEN_MAT` | No | Weekly Quests, Story, Star Chests, every 10th wave, Achievements | Unit Awakening tiers | Full roster awakening |
-| `GEAR_ORE` | Only inside bundles | Story, Weekly Quests, Star Chests, Boss Waves, Salvage | Gear Upgrading (fixed results) | High upgrade levels |
+| `GEAR_ORE` | Only inside bundles | Story, Weekly Quests, Star Chests, Boss Waves, Salvage | Gear Upgrading, Crests (fixed results) | Crests: 4,400 for each unit |
 | `SUMMON_POINTS` | No | 1 for every summon with Gems | Point shop: missing units, extra copies, Gold, Training XP, Gems, Arena tickets | Weekly limits; copies stop at +5 |
 | `EVENT_TOKEN` | No | Seasonal Event Stages/Quests | Fixed Event Shop | Leftovers are gone when the event ends |
 
@@ -62,6 +62,7 @@ What `tools/economy_sim` measures: 20 battles on day 1, then 12 a day, all quest
 - **Shards:** 10 for each weekly quest and 40 for the weekly track. The rest are one-time rewards from Story, chests, waves and achievements. Duplicates give none.
 - **What things cost:** one unit to level 30 is 19,110 Gold and 7,325 XP. To level 50 it is 101,000 Gold and 36,000 XP, to 70 240,000 and 85,000. Three awakenings are 375 Shards and 3,500 Gold, all five 1,175 and 20,500. One item to +5 is 100 Ore and 500 Gold, to +10 it is 400 Ore and 3,500 Gold; an Legendary one costs twice that.
 - **Repeats:** the first 50 wins a day on something already won pay in full, the next 50 pay half and no gear, and after that nothing until 00:00 UTC. First wins and new waves always pay, and quests go on counting. Without this a script could earn a month of Gold in half an hour. The numbers (`REPEATS_FULL`, `REPEATS_HALF`) are a proposal; a normal day has 12 to 20 battles.
+- **Crests** (from chapter 5) take the Ore that gear no longer needs: 8 free players had about 530 left on day 60 instead of about 5,200. Chapter 10 stayed where it was (day 34, before 32: within the luck of 8 players).
 - **Grades are never needed:** a player whose grades never count can clear the same story, chapter 10 about 8 days later (2 of 6 needed more than 60 days).
 
 - **Fight XP** isn't in the table: units get it directly (see [progression](../01-gameplay/progression-gear-pets.md)). In `tools/economy_sim` with 4 free players it moved the median day of chapter 10 from 35 to 26, of team level 40 from 29 to 21 and of 50 from 49 to 35. `Economy.FIGHT_XP` is the dial; at 0.5 chapter 10 falls on day 28.

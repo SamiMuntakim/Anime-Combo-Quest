@@ -51,6 +51,7 @@ local ERRORS: { [string]: string } = {
 	MAX_PLUS = "This unit is already +5!",
 	ENOUGH_COPIES = "This unit has all the copies it can use.",
 	TICKETS_FULL = "Your Arena tickets are full. Use one first!",
+	NO_CREST = "Pick a crest first.",
 	NO_COPY = "You need an extra copy of this unit.",
 	MAX_AWAKENING = "This unit is already fully awakened!",
 	BAD_INPUTS = "That didn't work. Please try again.",
