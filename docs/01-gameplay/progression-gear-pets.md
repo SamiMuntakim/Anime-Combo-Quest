@@ -36,7 +36,7 @@
 - [x] **Fight XP** (`Meta/FightXp`): units also learn by fighting, on top of the Training XP a win pays. The team shares as much XP as the stage pays Training XP for a win, so 50 in chapter 1 and up to 300 in chapter 10 (`Economy.FIGHT_XP`).
   - It is split evenly between the units that can still level up. Fewer units, or some at the top level, means more for each of the rest: strong units can carry new ones.
   - Knocked out units learn too. A defeat teaches a quarter, 10 times a day. Repeats follow the daily limits of rewards: full, half, nothing.
-  - These levels are free. Training only charges the XP and Gold for the part of the level that is left.
+  - The bar on the unit's Level tab shows it: "Fight XP 40 / 90". These levels are free. Training only charges the XP and Gold for the part of the level that is left.
   - Story, Hard Mode, Waves and event stages, from the second story fight on. Not Arena, raids, or modes with borrowed teams.
 - [x] **+1 to +5 (PRD D-05):** getting a unit again puts a copy in the bag, and using it gives the unit +1. Each + gives +2% HP, ATK and DEF. The Units screen shows them as five gems; a tap says what the next one gives and has the button that uses a copy, as does the bag. All content is balanced for +0.
 

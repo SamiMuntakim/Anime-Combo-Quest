@@ -78,12 +78,12 @@ function LevelTab.draw(view: Parts.View)
 	if room > 0 then
 		Kit.bar(area, {
 			Name = "FightXp",
-			Position = UDim2.fromOffset(0, 34),
-			Size = UDim2.new(1, 0, 0, 16),
+			Position = UDim2.fromOffset(0, 31),
+			Size = UDim2.new(1, 0, 0, 22),
 			value = unit.xp or 0,
 			max = Upgrades.levelXp(unit.level),
 			tone = "green",
-			text = "",
+			text = `FIGHT XP {unit.xp or 0} / {Upgrades.levelXp(unit.level)}`,
 		})
 	end
 	Parts.stats(area, if room > 0 then 54 else 40, now, after)

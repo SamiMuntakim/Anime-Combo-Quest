@@ -34,6 +34,17 @@ return function(t)
 			clean(page)
 		end)
 
+		t.it("says what the bar under the level is", function()
+			local page = open({
+				state = "midgame",
+				edit = function(state: any)
+					state.profile.roster.yellow_flash.xp = 40
+				end,
+			}, { unitId = "yellow_flash", tab = "level" })
+			t.expect(page:has(`FIGHT XP 40 / {Upgrades.levelXp(profile(page).roster.yellow_flash.level)}`)).toBe(true)
+			clean(page)
+		end)
+
 		t.it("MAX buys all it can and stops at the top", function()
 			local page = open({
 				state = "rich",
