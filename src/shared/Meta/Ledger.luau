@@ -133,7 +133,9 @@ end
 -- Robux may have paid for this unit: it came from a purchase or a paid summon,
 -- or from gems that may include some a bundle gave.
 local function mayBePaid(p: Profile, source: string, purchaseId: string?): boolean
-	return purchaseId ~= nil or source == "paid_summon" or (source == "summon" and p.commerce.robuxGems)
+	return purchaseId ~= nil
+		or source == "paid_summon"
+		or ((source == "summon" or source == "point_shop") and p.commerce.robuxGems)
 end
 
 -- Adds a unit. The first joins the roster; an extra one goes in the bag as a copy

@@ -54,6 +54,15 @@ local Economy = {
 	PAID_RARITY_WEIGHT = { RARE = 0, EPIC = 79, LEGENDARY = 20, MYTHIC = 1 } :: { [string]: number },
 	PAID_PITY = { LEGENDARY = 10, MYTHIC = 50 } :: { [string]: number },
 	EXCHANGE_POINTS = { RARE = 20, EPIC = 60, LEGENDARY = 150, MYTHIC = 300 }, -- pick a missing unit
+	COPY_POINTS = { RARE = 10, EPIC = 30, LEGENDARY = 75, MYTHIC = 150 }, -- an extra copy of a unit you pick
+	-- Supplies for points, `week` of each a week. One pull is one point, so the Gems give
+	-- back a tenth at most. An entry without `resources` is an Arena ticket.
+	POINT_SUPPLIES = {
+		{ id = "GOLD", cost = 5, week = 5, resources = { GOLD = 4000 } },
+		{ id = "UNIT_XP", cost = 5, week = 5, resources = { UNIT_XP = 1500 } },
+		{ id = "FREE_GEMS", cost = 10, week = 2, resources = { FREE_GEMS = 100 } },
+		{ id = "TICKET", cost = 3, week = 5 },
+	} :: { { id: string, cost: number, week: number, resources: { [string]: number }? } },
 
 	-- Extra copies (PRD D-05). They go in the bag, and the player spends up to five on
 	-- the unit for +1 each. A Rare or Epic that could never be used pays Gold instead.

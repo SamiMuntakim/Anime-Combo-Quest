@@ -35,6 +35,7 @@ local DOMAINS: { [string]: Types.Domain } = {
 	CheckIn = require("@self/Domains/CheckIn"),
 	Codes = require("@self/Domains/Codes"),
 	Pets = PetsDomain,
+	Points = require("@self/Domains/Points"),
 	Arena = ArenaDomain,
 	Raid = RaidDomain,
 	Trials = require("@self/Domains/Trials"),

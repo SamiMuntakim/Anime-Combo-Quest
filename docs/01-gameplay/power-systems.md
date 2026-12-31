@@ -131,6 +131,8 @@ The odds are in `Data/Drops.luau`, and the stage page shows them.
 - **Pay is moved, not added:** take about 20% off Gold and XP from repeat wins, and put it here. Total income stays the same; the player decides its shape.
 
 ### Point shop
+**Built (2026-12-31)** with copies and supplies instead of the list below: see [summon](../03-menus-and-shop/summon-and-acquisition.md) §3.3.
+
 Points already come from every normal summon. Today they only buy missing heroes, so they lose their use as the roster fills.
 
 - A duplicate past grade 5 also gives extra points: 1 for a Rare, 2 for an Epic.

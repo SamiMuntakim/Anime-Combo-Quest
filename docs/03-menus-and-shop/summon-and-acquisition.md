@@ -79,6 +79,7 @@ A banner owns its currency, price, odds, pity and allowed counts (`Data/Banners.
 - [ ] Exact pricing table for `RARE`, `EPIC`, `LEGENDARY`, `MYTHIC` units (show both free earnable route AND direct Robux early-unlock option on the same card per `MECHANICS_CATALOG.md` #22!).
 - [ ] Rotating direct featured unit shelf (honest schedule, zero fake scarcity timers).
 - [x] **Point exchange:** every summon with Gems gives 1 Summon Point. Points buy a unit the player doesn't have: Rare 20, Epic 60, Legendary 150, Mythic 300.
+- [x] **Point shop** (2026-12-31, `Domains/Points.luau`): the same window also sells an extra copy of a unit the player has and can still raise (Rare 10, Epic 30, Legendary 75, Mythic 150), and supplies with a weekly limit: 4,000 Gold for 5 (5 a week), 1,500 Training XP for 5 (5 a week), 100 Gems for 10 (2 a week) and an Arena ticket for 3 (5 a week, only when one was used today). Never Shards.
 
 ### 3.4 Summon Presentation & Social Hype *(TBD)*
 - [x] A single reveal takes 2 seconds, ten take under 5. A Legendary among ten stays 0.9 seconds longer, with its own burst of light. Tapping hurries one along and SKIP ends it, free for everyone.

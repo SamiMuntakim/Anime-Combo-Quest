@@ -183,7 +183,7 @@ local USES: { { id: string, text: string } } = {
 	{ id = "GOLD", text = "Pays for levels, awakenings and gear upgrades." },
 	{ id = "FREE_GEMS", text = "Summon new units with them." },
 	{ id = "PAID_GEMS", text = "They only work for the Paid Summon." },
-	{ id = "SUMMON_POINTS", text = "Trade them for a unit you pick yourself." },
+	{ id = "SUMMON_POINTS", text = "Trade them for units, copies and supplies." },
 	{ id = "UNIT_XP", text = "Raises the level of your units." },
 	{ id = "AWAKEN_MAT", text = "Awakens your units and makes them stronger." },
 	{ id = "GEAR_ORE", text = "Upgrades weapons and charms." },

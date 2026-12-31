@@ -184,7 +184,7 @@ local function exchangeCard(parent: Frame, y: number, open: () -> ())
 		kind = "quiet",
 		onPress = open,
 	})
-	Kit.heading(card.face, "POINT EXCHANGE", {
+	Kit.heading(card.face, "POINT SHOP", {
 		Position = UDim2.fromOffset(14, 4),
 		Size = UDim2.new(1, -28, 0, 20),
 		TextSize = Theme.SMALL,
@@ -192,9 +192,10 @@ local function exchangeCard(parent: Frame, y: number, open: () -> ())
 		TextColor3 = Theme.GOLD,
 	})
 	if not goal then
-		Kit.body(card.face, "You have every unit!", {
+		Kit.body(card.face, `{Text.plural(Store.profile.wallet.SUMMON_POINTS, "point")} for copies and supplies`, {
 			Position = UDim2.fromOffset(14, 34),
 			Size = UDim2.new(1, -28, 0, 24),
+			fit = true,
 		})
 		return
 	end

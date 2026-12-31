@@ -34,7 +34,7 @@
 | `UNIT_XP` | Indirect / 2x Boost | Story, Waves, Quests | Unit Leveling (Lv. 1–80, the cap grows with the story) | Raising multiple chase-team builds |
 | `AWAKEN_MAT` | No | Weekly Quests, Story, Star Chests, every 10th wave, Achievements | Unit Awakening tiers | Full roster awakening |
 | `GEAR_ORE` | Only inside bundles | Story, Weekly Quests, Star Chests, Boss Waves, Salvage | Gear Upgrading (fixed results) | High upgrade levels |
-| `SUMMON_POINTS` | No | 1 for every summon with Gems | Point exchange for a missing unit | Runs out when the roster is complete |
+| `SUMMON_POINTS` | No | 1 for every summon with Gems | Point shop: missing units, extra copies, Gold, Training XP, Gems, Arena tickets | Weekly limits; copies stop at +5 |
 | `EVENT_TOKEN` | No | Seasonal Event Stages/Quests | Fixed Event Shop | Leftovers are gone when the event ends |
 
 ### 3.2 Income of a Free Player
