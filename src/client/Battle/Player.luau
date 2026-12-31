@@ -58,7 +58,10 @@ local ASIDE = 205 -- canvas pixels
 -- Half as wide as a bar, less what may stick under a button; and how much may from below.
 local BAR_HALF, BAR_SLACK = 46, 8
 local CALLOUT = 18
-local BAR_WIDTH = 124
+local BAR_WIDTH, BAR_HEIGHT = 124, 34
+local NUMBER_RISE = 74 -- how far over its foot a damage number gets: its height and its way up
+-- Left of the HP in a bar, or right of it for an enemy this close to the hit counter in the middle.
+local NUMBER_LEFT, NUMBER_RIGHT, NUMBER_NEAR = 34, 60, 170
 
 local Player = {}
 Player.__index = Player
@@ -154,6 +157,7 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 		during = nil :: (() -> ())?,
 		ahead = nil :: (() -> ())?,
 	}, Player)
+	fx.front = stage.numbers
 	table.insert(clock.onStep, function()
 		for _, actor in self.actors do
 			actor:updateFrame()
@@ -488,6 +492,18 @@ function Player.finalBlow(self: Player, actor: Actor.Actor)
 	self.clock:slowMotion(0.22, 1.5)
 end
 
+-- Where a damage number goes that belongs at `at`: beside the HP if it would rise over them,
+-- so both can be read.
+function Player.numberSpot(self: Player, actor: Actor.Actor, at: Vector2): Vector2
+	local bar = actor:barTop().Y + actor.lowered
+	local covers = at.Y > bar and at.Y - NUMBER_RISE < bar + BAR_HEIGHT + actor.chipsHeight
+	if not covers then
+		return at
+	end
+	local off = self.stage:toScreen(at).X - Theme.CANVAS.X / 2
+	return at + Vector2.new(if off > 0 and off < NUMBER_NEAR then NUMBER_RIGHT else -NUMBER_LEFT, 0)
+end
+
 function Player.tally(self: Player, actor: Actor.Actor): Fx.Tally
 	local tally = self.tallies[actor]
 	if not tally then
@@ -516,7 +532,7 @@ function Player.applyHit(self: Player, beat: Beat?, e: Event)
 			guardian:setShield(math.max(0, guardian.shield - e.shieldAbsorbed))
 		end
 		guardian:flash()
-		self:tally(guardian):add(guardian.pos - Vector2.new(0, 110), e.damage, "glance")
+		self:tally(guardian):add(self:numberSpot(guardian, guardian.pos - Vector2.new(0, 110)), e.damage, "glance")
 		return
 	end
 	local target = self.actors[e.target]
@@ -533,7 +549,7 @@ function Player.applyHit(self: Player, beat: Beat?, e: Event)
 	end
 	local finish = beat ~= nil and beat.kind == "TEAM_FINISH"
 	self:tally(target):add(
-		impact - Vector2.new(0, 30),
+		self:numberSpot(target, impact - Vector2.new(0, 30)),
 		e.damage,
 		if finish then "finish" elseif e.isCrit then "crit" elseif e.isGlancing then "glance" else "damage"
 	)

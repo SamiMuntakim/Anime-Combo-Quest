@@ -78,6 +78,7 @@ export type Stage = typeof(setmetatable(
 		world: Frame,
 		fx: Frame,
 		overlays: Frame,
+		numbers: Frame, -- damage numbers, in front of the health bars
 		callouts: Frame, -- on the screen, not in the scene
 		hud: Frame,
 		dim: Frame,
@@ -148,6 +149,7 @@ function Stage.new(clock: Clock.Clock, host: Host?): Stage
 	})
 	local fx = layer(camera, "Fx", 20)
 	local overlays = layer(camera, "Overlays", 30)
+	local numbers = layer(camera, "Numbers", 31)
 	local callouts = layer(canvas, "Callouts", 35)
 	local hud = layer(canvas, "Hud", 40)
 
@@ -176,6 +178,7 @@ function Stage.new(clock: Clock.Clock, host: Host?): Stage
 		world = world,
 		fx = fx,
 		overlays = overlays,
+		numbers = numbers,
 		callouts = callouts,
 		hud = hud,
 		dim = dim,
@@ -484,7 +487,7 @@ function Stage.home(self: Stage, side: string, slot: number, height: number?): V
 end
 
 function Stage.clearWorld(self: Stage)
-	for _, layerFrame in { self.world, self.fx, self.overlays } do
+	for _, layerFrame in { self.world, self.fx, self.overlays, self.numbers } do
 		layerFrame:ClearAllChildren()
 	end
 	self.dim.BackgroundTransparency = 1

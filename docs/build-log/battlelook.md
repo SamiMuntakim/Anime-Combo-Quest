@@ -31,6 +31,7 @@ One pass over the battles of all ten chapters: borrowed art moves like its owner
 - **The battle adds "!" to a name only if it doesn't end in `!`, `?` or `.`** (`Theme.shout`). The guide's examples are written without.
 - **The same word on several units of one side within 0.3 s is one callout,** "SHIELD x4", in their middle. A unit has at most three lines. A queue was rejected: it would tell things after they matter.
 - **A bar moves down instead of hiding under the buttons.** An attacker's own bar is gone while it stands at its target.
+- **Damage numbers lie in front of the health bars** (`Stage.numbers`), and start beside the HP where they would rise over it (`Player.numberSpot`), on the side away from the hit counter.
 - **The combo counter sits right under the buttons** and not over the front fighters' bars any more. Callouts go under it.
 - **The battlefield's rule is one line under the fighters' feet** for 4.5 s. On the right, where it was, it covered the enemies' back row.
 - **At a phase the camera puts the boss to the side** so that the title has room. The closing zoom of a battle is only for an enemy who falls; when heroes fall the whole arena stays in view, so the Editor's *The End* can be read.

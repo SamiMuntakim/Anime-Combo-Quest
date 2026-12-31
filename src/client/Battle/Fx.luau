@@ -5,9 +5,9 @@
 
 local Clock = require("./Clock")
 local Icons = require("./Icons")
+local Lettering = require("./Lettering")
 local MoveClip = require("./MoveClip")
 local MoveStaging = require("./MoveStaging")
-local Lettering = require("./Lettering")
 local Sprites = require("./Sprites")
 local Theme = require("./Theme")
 
@@ -20,6 +20,7 @@ export type Fx = typeof(setmetatable(
 		layer: Frame,
 		hud: Frame,
 		numbers: Frame?, -- holds the damage numbers
+		front: Frame?, -- where that goes, if it isn't among the effects
 		labels: number,
 		stack: number,
 		screenWidth: () -> number, -- the whole screen, in canvas pixels
@@ -35,6 +36,7 @@ function Fx.new(clock: Clock.Clock, layer: Frame, hud: Frame, screenWidth: () ->
 		layer = layer,
 		hud = hud,
 		numbers = nil :: Frame?,
+		front = nil :: Frame?,
 		labels = 0,
 		stack = 0,
 		screenWidth = screenWidth,
@@ -47,7 +49,7 @@ function Fx.numberLayer(self: Fx): Frame
 	if known and known.Parent then
 		return known
 	end
-	local frame = Theme.frame(self.layer, {
+	local frame = Theme.frame(self.front or self.layer, {
 		Name = "Numbers",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
