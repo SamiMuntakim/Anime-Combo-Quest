@@ -832,6 +832,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		setGuard(true)
 
 		local title = if stage then Info.title(stage) else (special :: Modes.Mode).title(answer.data)
+		local comboBefore = Store.profile.counters.life.values.MAX_COMBO_REACHED or 0
 		local view: Results.View? = nil
 		local following: Modes.Follow? = nil
 		local stung: boolean? = nil -- which closing song played already
@@ -850,6 +851,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				headline = if special and special.headline then special.headline(won) else nil,
 				plain = special ~= nil and special.plain,
 				stats = stats,
+				comboBefore = comboBefore,
 				team = team,
 				extra = if special
 					then function(parent, data, x, y, width)

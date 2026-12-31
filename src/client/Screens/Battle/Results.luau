@@ -28,6 +28,7 @@ export type View = {
 	plain: boolean?, -- no best combo and chases
 	headline: string?, -- a mode's own word for how it went, always in gold
 	stats: BattleStats.BattleStats,
+	comboBefore: number, -- the player's best combo ever, when the battle began
 	team: { { id: string, unitId: string, skin: string? } }, -- id: "A1"
 	-- A mode's own part of the result, see Modes.Mode.result.
 	extra: ((parent: Frame, data: any, x: number, y: number, width: number) -> number)?,
@@ -348,6 +349,13 @@ local function starters(parent: Frame, data: any)
 			fit = true,
 		})
 	end
+end
+
+-- Whether this battle has the longest combo the player ever landed. Not the very first one,
+-- and only where the server counts it (not with a lent team).
+local function isRecord(view: View, combo: number): boolean
+	local best = Store.profile.counters.life.values.MAX_COMBO_REACHED or 0
+	return view.comboBefore > 0 and combo > view.comboBefore and best >= combo
 end
 
 -- One line of plain text on a bar, so it reads over the wall of colour.
@@ -684,13 +692,23 @@ function Results.open(parent: Frame, view: View): Results
 				return
 			end
 			local facts = row(column, y)
-			Kit.pill(facts, {
+			local record = isRecord(view, data.maxCombo)
+			local combo = Kit.pill(facts, {
 				Name = "Combo",
 				icon = "BOLT",
-				text = `BEST COMBO {data.maxCombo}`,
-				textColor = Theme.GOLD,
+				tone = if record then "gold" else nil,
+				text = if record then `NEW RECORD! {data.maxCombo} HITS` else `BEST COMBO {data.maxCombo}`,
+				textColor = if record then Theme.INK else Theme.GOLD,
 				LayoutOrder = 1,
 			})
+			if record then
+				task.delay(1, function() -- after the stars
+					if combo.Parent then
+						Kit.Motion.pop(combo, 1.5, 0.35)
+						Kit.Sound.play("launch", 1.2)
+					end
+				end)
+			end
 			Kit.pill(facts, {
 				Name = "Chases",
 				text = string.upper(Text.plural(data.chases, "chase")),

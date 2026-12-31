@@ -142,7 +142,12 @@ return function(t)
 
 	t.describe("Battle screen", function()
 		t.it("begins, plays, pays and moves on to the next stage", function()
-			local page, host = start({ state = "midgame" }, "s1-05")
+			local page, host = start({
+				state = "midgame",
+				edit = function(state: any)
+					state.profile.counters.life.values.MAX_COMBO_REACHED = 900 -- no new record
+				end,
+			}, "s1-05")
 			local gold = page.server.state.profile.wallet.GOLD
 			finish(page)
 			t.expect(#host.replays).toBe(1)
@@ -183,6 +188,22 @@ return function(t)
 				t.expect(seen).toBe(true)
 				t.expect(moved).toBe(true)
 				t.expect(page.world.errors).toEqual({})
+			end
+		end)
+
+		t.it("beating your best combo ever is a new record, but not the first one", function()
+			for before, shown in { [0] = false, [1] = true, [900] = false } do
+				local page, host = start({
+					state = "midgame",
+					edit = function(state: any)
+						state.profile.counters.life.values.MAX_COMBO_REACHED = if before > 0 then before else nil
+					end,
+				}, "s1-05")
+				finish(page)
+				local best = host.replays[1].maxCombo
+				t.expect(page:has(`NEW RECORD! {best} HITS`)).toBe(shown)
+				t.expect(page:has(`BEST COMBO {best}`)).toBe(not shown)
+				t.expect(table.concat(page:problems(), "\n")).toBe("")
 			end
 		end)
 

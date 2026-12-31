@@ -57,7 +57,7 @@ Define the exact spatial map (landscape 16:9 mobile + desktop):
 | Super Armor Block | Metallic clang + `"SUPER ARMOR"` text pop (no launch) | `TBD` |
 
 ### 3.4 Battle Results & Retry / Next Loop *(TBD)*
-- [ ] **Victory Screen:** Star rating (`1–3★`?), MVP / Highest Combo achieved badge, Rewards strip (XP, Gold, Gems, Gear drops), **Next Stage** / **Replay** / **Hub** buttons (≤ 1 tap to keep session rolling!).
+- [ ] **Victory Screen:** Star rating (`1–3★`?), MVP / Highest Combo achieved badge (gold NEW RECORD! when it beats the player's best ever), Rewards strip (XP, Gold, Gems, Gear drops), **Next Stage** / **Replay** / **Hub** buttons (≤ 1 tap to keep session rolling!).
 - [ ] **Defeat Screen:** Zero guilt / zero purchase pop-up. Show *why* you lost + 1 actionable tip ("Level up units", "Try linking High Float → Knockdown", "Watch out for Water vs. Fire") + quick jump to Team/Upgrade screen.
 - [ ] **Infinite Waves Continue / Revive UX:** If Revive SKU (49 R, max 3/run, DOORS/APL style) is enabled in Endless/Boss Rush, specify calm non-panicked prompt (≥ 15s, no loss-screen ambush).
 
