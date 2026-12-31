@@ -24,6 +24,66 @@ return function(t)
 			t.expect(math.abs(forecast.damage - dealt) < dealt * 0.5).toBe(true)
 		end)
 
+		t.describe("a team combo is announced only if it would come", function()
+			-- Launches the first of `hps`' enemies with everybody else ready to chase in turn.
+			local function forecast(hps: { number }, chasers: { { string } }, passive: any?)
+				local function kit(slot: string, launch: string?, trigger: string?)
+					local effects: { any } = { { op = "DAMAGE", mult = 1 } }
+					if launch then
+						table.insert(effects, { op = "COMBO", state = launch })
+					end
+					return F.move(slot, { triggers = if trigger then { trigger } else nil, effects = effects })
+				end
+				local team = {}
+				for i, chase in chasers do
+					team[i] = F.unit({
+						kit = { ATTACK = kit("ATTACK", "HIGH_FLOAT"), CHASE = kit("CHASE", chase[2], chase[1]) },
+					})
+				end
+				local enemies = {}
+				for i, hp in hps do
+					enemies[i] = F.unit({ stats = { hp = hp }, passive = if i == 1 then passive else nil })
+				end
+				local state = BattleSim.new(team, enemies, 1, { manual = { A = true } })
+				F.stepUntilAwaiting(state, "A1")
+				local told = BattleSim.forecast(state, "A1", "ATTACK", "B1")
+				local events = BattleSim.step(state, { slot = "ATTACK", targetId = "B1" })
+				t.expect(told.team).toBe(#F.ofType(events, "TEAM_FINISH") > 0)
+				t.expect(#told.chasers).toBe(#F.ofType(events, "CHASE_TRIGGERED"))
+				return told
+			end
+			local FOUR = {
+				{ "LOW_FLOAT" },
+				{ "HIGH_FLOAT", "KNOCKDOWN" },
+				{ "KNOCKDOWN", "KNOCKBACK" },
+				{ "KNOCKBACK" },
+			}
+
+			t.it("with all four in it", function()
+				t.expect(forecast({ 5000, 5000 }, FOUR).team).toBe(true)
+			end)
+
+			t.it("not with three faces, one of them the starter's own", function()
+				local told = forecast(
+					{ 5000, 5000 },
+					{ { "KNOCKBACK" }, { "HIGH_FLOAT", "KNOCKDOWN" }, { "KNOCKDOWN", "KNOCKBACK" }, { "LOW_FLOAT" } }
+				)
+				t.expect(table.concat(told.chasers, ",")).toBe("A2,A3,A1")
+				t.expect(told.team).toBe(false)
+			end)
+
+			t.it("not when the chain is the end of the last enemy", function()
+				t.expect(forecast({ 350 }, FOUR).team).toBe(false)
+			end)
+
+			t.it("and an enemy who can't be launched says so", function()
+				t.expect(forecast({ 5000 }, FOUR).noLaunch).toBe(false)
+				local told = forecast({ 5000 }, FOUR, { id = "p", name = "p", immuneComboStates = { "HIGH_FLOAT" } })
+				t.expect(told.noLaunch).toBe(true)
+				t.expect(told.team).toBe(false)
+			end)
+		end)
+
 		t.it("leaves the battle untouched", function()
 			local function play(peek: boolean): string
 				local state = BattleSim.new(Snapshot.team(TEAM_A), Snapshot.team(TEAM_B), 5, { manual = { A = true } })

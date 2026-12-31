@@ -478,6 +478,8 @@ export type Forecast = {
 	chasers: { string }, -- in order
 	damage: number, -- average over a few rolls, chases included
 	lethal: boolean, -- defeats the target on every roll tried
+	team: boolean, -- that chain ends with the whole team's strike
+	noLaunch: boolean, -- the target can't be launched by this, so nobody chases
 }
 
 export type ChainPreview = {

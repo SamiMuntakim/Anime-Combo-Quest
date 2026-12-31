@@ -11,9 +11,9 @@ local Clock = require("./Clock")
 local HealthBar = require("./HealthBar")
 local Icons = require("./Icons")
 local KeywordSpots = require("./KeywordSpots")
+local Lettering = require("./Lettering")
 local Manifests = require("./Manifests")
 local MoveText = require("./MoveText")
-local Lettering = require("./Lettering")
 local Sfx = require("./Sfx")
 local Stage = require("./Stage")
 local StatusChips = require("./StatusChips")
@@ -783,6 +783,37 @@ function Controls.refresh(self: Controls)
 	end
 end
 
+-- Lights the chasers' faces up in gold when the whole team would strike at the end.
+local function drawTeamCombo(chain: Frame, left: number, width: number)
+	Theme.frame(chain, {
+		Name = "TeamEdge",
+		Position = UDim2.new(0.5, left - 2, 0, -2),
+		Size = UDim2.fromOffset(width + 4, CHASER + 4),
+		BackgroundColor3 = Theme.GOLD,
+		ZIndex = 0,
+	})
+	Theme.label(chain, {
+		Name = "TeamCombo",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 0, -2),
+		Size = UDim2.fromOffset(120, 14),
+		Text = "TEAM COMBO",
+		TextColor3 = Theme.GOLD,
+	})
+end
+
+-- Stands where the faces would be.
+local function drawNoLaunch(chain: Frame)
+	Theme.label(chain, {
+		Name = "NoLaunch",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(120, 14),
+		Text = "NO LAUNCH",
+		TextColor3 = Theme.GLANCE,
+	})
+end
+
 -- What the selected move would do to `target`: who chases, left to right, and
 -- the expected damage. Returns the number of portrait rows drawn.
 function Controls.drawForecast(self: Controls, box: TargetBox, unit: any, target: any): number
@@ -795,6 +826,9 @@ function Controls.drawForecast(self: Controls, box: TargetBox, unit: any, target
 	local count = #forecast.chasers
 	-- Squeezed together when a passive makes the chain longer than usual.
 	local pitch = math.min(CHASER + 2, (TARGET.X + 40) // math.max(count, 1))
+	if forecast.team then
+		drawTeamCombo(box.chain, -((count * pitch) // 4 * 2), (count - 1) * pitch + CHASER)
+	end
 	for i, id in forecast.chasers do
 		local chaser = self.state.units[id]
 		local face = Theme.frame(box.chain, {
@@ -836,6 +870,11 @@ function Controls.drawForecast(self: Controls, box: TargetBox, unit: any, target
 		end
 	end
 	box.tag.Text = table.concat(tags, " ")
+	-- "IMMUNE" already says it all.
+	if forecast.noLaunch and not Query.protector(self.state, target) then
+		drawNoLaunch(box.chain)
+		return 1
+	end
 	return if count > 0 then 1 else 0
 end
 

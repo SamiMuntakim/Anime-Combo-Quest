@@ -17,6 +17,7 @@
 ## 2. Locked Foundations
 
 - **The chain as it grows**: once somebody chases, a small strip over the move cards shows who started, each launch and who jumped in on it; it turns gold for a team combo.
+- **What a move would do, before you pick it** (`BattleSim.forecast`): under every target stand the heroes who would chase, then the damage. When all four would be part of it the faces turn gold and say TEAM COMBO; NO LAUNCH stands there when that enemy can't be launched by the move.
 - **Only what you can press looks like a button**: the bar has three equal cards, Attack, Skill and Ult (a soft gold edge when it can be used). Passive and Chase work on their own, so they are plain lines on the hero's plate; tap or hover to read them.
 - **Turn track always visible** (a track: every face stands where its turn bar is, your team over the line and the enemy under it; whoever acts stands big at the end; a small bar under the round number shows how much of the round is over), and a thin gold turn bar under every HP bar.
 - **Combo states clearly animated on screen** (`High Float`, `Low Float`, `Knockdown`, `Knockback`) with chasers dashing/teleporting to the target's live position.

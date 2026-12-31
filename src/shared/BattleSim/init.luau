@@ -99,26 +99,34 @@ function BattleSim.forecast(
 	targetId: string
 ): Types.Forecast
 	assert(state.phase == "AWAIT_ACTION" and state.activeId == casterId, "forecast needs a unit waiting for input")
-	local damage, defeats = 0, 0
-	local chains: { [string]: { count: number, chasers: { string } } } = {}
-	local usual = { count = 0, chasers = {} :: { string } }
+	local damage, defeats, blocks = 0, 0, 0
+	-- `strikes`: how often the team's strike came after it.
+	local chains: { [string]: { count: number, chasers: { string }, strikes: number } } = {}
+	local usual = { count = 0, chasers = {} :: { string }, strikes = 0 }
 	for roll = 1, FORECAST_ROLLS do
 		local copy = BattleSim.fork(state, roll * 7919)
 		local chasers = {}
+		local blocked, strikes = false, 0
 		for _, e in (Turn.step(copy, { slot = slot, targetId = targetId })) do
 			if e.type == "HIT_LANDED" and e.target == targetId then
 				damage += e.damage
 			elseif e.type == "CHASE_TRIGGERED" then
 				table.insert(chasers, e.chaser)
+			elseif e.type == "TEAM_FINISH" then
+				strikes += 1
+			elseif e.type == "COMBO_STATE_BLOCKED" and e.target == targetId then
+				blocked = true
 			end
 		end
 		if not copy.units[targetId].alive then
 			defeats += 1
 		end
+		blocks += if blocked and #chasers == 0 then 1 else 0
 		local key = table.concat(chasers, ",")
-		local chain = chains[key] or { count = 0, chasers = chasers }
+		local chain = chains[key] or { count = 0, chasers = chasers, strikes = 0 }
 		chains[key] = chain
 		chain.count += 1
+		chain.strikes += strikes
 		if chain.count > usual.count then
 			usual = chain
 		end
@@ -127,6 +135,8 @@ function BattleSim.forecast(
 		chasers = usual.chasers,
 		damage = math.floor(damage / FORECAST_ROLLS + 0.5),
 		lethal = defeats == FORECAST_ROLLS,
+		team = usual.strikes * 2 > usual.count,
+		noLaunch = blocks * 2 > FORECAST_ROLLS,
 	}
 end
 
