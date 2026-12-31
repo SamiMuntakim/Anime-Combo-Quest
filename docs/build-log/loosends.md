@@ -60,6 +60,6 @@ Other tasks were editing the same folder, so the changes were tested on a copy o
 - **Nobody has checked** Studio, a real device, or how the music sounds when it goes on. The whole test suite was not run on the finished shared folder.
 
 ## Known problems and open questions
-- ~~"TAP HERE" covers the team's power on the stage page.~~ Fixed 2026-12-30: it points from the left now (`beside` in `Kit.anchor`), over the star chests.
+- ~~"TAP HERE" covers the team's power on the stage page.~~ Fixed 2026-12-30: it points from the left now (`beside` in `Kit.anchor`), over the star chests. From 1-2 on AUTO NEXT or REPEAT is there, so only the gold brackets stay (`GuideNoLabel`).
 - **A scene left halfway plays again** on the next visit. That is meant.
 - **Not closed, because other work owns it or it needs more than code:** balance, pacing and Gold ([balance](./balance.md), [liveops](./liveops.md)); giants with friends ([world6](./world6.md)), which needs a change in `Stage.home`; the small seeds in three balance tools ([endgame](./endgame.md)), whose fix changes the numbers in the docs.

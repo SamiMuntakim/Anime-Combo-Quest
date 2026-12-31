@@ -31,6 +31,28 @@ return function(t)
 				t.expect(page.server.state.profile.ftue.skipped).toBe(true)
 			end
 		end)
+
+		t.it("points at the first fight in words, later only with brackets beside AUTO NEXT", function()
+			for _, case in { { "new", true }, { "live-1-5", false } } do
+				local page = Page.new({
+					state = case[1] :: string,
+					device = "phone",
+					edit = function(state)
+						state.profile.settings.storyScenes = false
+						if case[2] then
+							state.profile.ftue.step = "STAGE_1"
+							state.profile.counters.life.values.SUMMONS_PERFORMED = 10
+						end
+					end,
+				})
+				page:open("Stages")
+				page:step(1)
+				t.expect(page:has("Guide.Ring")).toBe(true)
+				t.expect(page:has("SkipGuide")).toBe(true)
+				t.expect(page:has("TAP HERE")).toBe(case[2] :: boolean)
+				t.expect(page:has("AutoNext")).toBe(not case[2])
+			end
+		end)
 	end)
 
 	local function title(stageId: string): string

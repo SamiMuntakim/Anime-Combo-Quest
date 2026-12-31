@@ -505,6 +505,8 @@ function Detail.draw(parent: Frame, stage: Info.StageDef)
 	-- The guide goes on from the hub's PLAY button. Its "Skip tips" would cover the map
 	-- here, so it goes in the empty middle of the title row. The arrow points from the
 	-- left: over the button it would cover the team's power.
+	-- With a button on its left there is no place for the label: only the brackets stay.
+	fight.root:SetAttribute("GuideNoLabel", repeats or autoNext)
 	Kit.anchor("Home.Stages", fight.root, Vector2.new(330, 10), true)
 	if repeats or autoNext then
 		Kit.button(parent, {

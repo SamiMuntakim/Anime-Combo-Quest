@@ -85,6 +85,8 @@ local function point(target: GuiObject, skipSpot: Vector2?, fromSide: boolean)
 		Size = UDim2.new(1, -44, 1, 0),
 		TextSize = Kit.Theme.SMALL,
 	})
+	-- Something the player may want lies under it, and the brackets say enough.
+	tip.Visible = not target:GetAttribute("GuideNoLabel")
 	Kit.icon(tip, if not beside then "ARROW_DOWN" elseif left then "ARROW_RIGHT" else "ARROW_LEFT", {
 		AnchorPoint = Vector2.new(if onLeft then 0 else 1, 0.5),
 		Position = UDim2.new(if onLeft then 0 else 1, if onLeft then 6 else -6, 0.5, 0),
