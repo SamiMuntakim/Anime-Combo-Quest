@@ -96,7 +96,9 @@ local function show(entry: Entry, forward: boolean, switchingTab: boolean?)
 	if screen.header ~= false then
 		top = HEADER
 		if HERO_TABS[entry.id] then
-			lastHeroTab = entry.id
+			if entry.id ~= "Pets" then -- the hub has a button of its own for them
+				lastHeroTab = entry.id
+			end
 			-- Keep the existing routes for deep links and guide events. A tab
 			-- switch shares one history entry, with independent filters and selection.
 			Header.new(frame, screen, scope, Router.back, entry.id, function(id)

@@ -6,13 +6,13 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AwakenTab = require("@self/AwakenTab")
-local Bag = require("@self/Bag")
 local CosmeticFx = require("../UI/CosmeticFx")
 local Filters = require("./Team/Filters")
 local GearTab = require("@self/GearTab")
 local GetTab = require("@self/GetTab")
 local Grade = require("@self/Grade")
 local Guide = require("../App/Guide")
+local Inventory = require("@self/Inventory")
 local Kit = require("../UI")
 local KitTab = require("@self/KitTab")
 local LevelTab = require("@self/LevelTab")
@@ -368,7 +368,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				else `GEAR BAG {Ledger.gearCount(Store.profile)}/{Ledger.gearCapacity(Store.ctx())}`,
 			textSize = Theme.SMALL,
 			onPress = function()
-				Bag.open({})
+				Inventory.open("gear")
 			end,
 		})
 	end

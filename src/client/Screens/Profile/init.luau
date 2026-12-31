@@ -351,7 +351,7 @@ return {
 				drawLooks()
 			else
 				side:ClearAllChildren()
-				local draw = if tab == "owned" then Owned else Stats
+				local draw = if tab == "owned" then Owned.draw else Stats
 				draw(side)
 			end
 		end

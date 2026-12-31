@@ -1,14 +1,15 @@
 --!strict
 -- The buttons around the plaza, as few as possible so that the town stays visible.
--- Below the three big menus and PLAY, with Story and the other modes. On the left what
--- is waiting for the player and the pictures to say, on the right Settings and the Menu
--- with everything else.
+-- Below the three big menus and PLAY, with Story and the other modes. On the left
+-- Quests, what the player owns, the Auction and the pictures to say, on the right Settings
+-- and the Menu with everything else.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Emotes = require("./Emotes")
 local Guide = require("../../App/Guide")
+local Inventory = require("../Units/Inventory")
 local Kit = require("../../UI")
 local Menu = require("./Menu")
 local Ready = require("../../App/Ready")
@@ -31,16 +32,15 @@ local MAIN: { Destination } = {
 }
 local LEFT: { Destination } = {
 	{ id = "Quests", text = "Quests", icon = "QUESTS" },
-	{ id = "Inbox", text = "Inbox", icon = "INBOX" },
+	{ id = "Pets", text = "Pets", icon = "PETS" },
+	{ id = "Bag", text = "Bag", icon = "BAG" }, -- a window, not a screen
 	{ id = "Auction", text = "Auction", icon = "AUCTION" },
-	{ id = "CheckIn", text = "Check-in", icon = "CALENDAR" }, -- only while a gift waits; also in the Menu
 }
-local HERO_SCREENS = { "Units", "Pets" } -- behind HEROES, with a dot of their own
 
 -- What can change the small buttons, or their red dots.
 local WATCH = table.clone(Menu.WATCH)
 table.insert(WATCH, "auction")
-table.insert(WATCH, "event")
+table.insert(WATCH, "pets")
 
 local KEYS = { "One", "Two", "Three", "Four", "Five", "Six" }
 local PLAY = { x = 624, y = 440, w = 328, h = 92 }
@@ -54,32 +54,23 @@ local Hud = {}
 local function openList(list: { Destination }): { Destination }
 	local open = {}
 	for _, item in list do
-		if Screens.visible(if item.id == "Heroes" then Router.heroTab() else item.id) then
+		if item.id == "Bag" or Screens.visible(if item.id == "Heroes" then Router.heroTab() else item.id) then
 			table.insert(open, item)
 		end
 	end
 	return open
 end
 
--- Something new is behind the Menu button, HEROES or Auction, or else behind PLAY.
+-- Something new is behind the Menu button, Pets or Auction, or else behind PLAY.
 local function isNew(where: string): boolean
 	local news = Unlocks.news()
 	return news ~= nil
 		and where
 			== (if Menu.has(news.screen)
 				then "Menu"
-				elseif news.screen == "Pets" then "Heroes"
+				elseif news.screen == "Pets" then "Pets"
 				elseif news.screen == "Auction" then "Auction"
 				else "Modes")
-end
-
-local function heroesReady(): boolean
-	for _, id in HERO_SCREENS do
-		if Screens.canOpen(id) and Ready.check(id) then
-			return true
-		end
-	end
-	return false
 end
 
 local function mainButtons(root: Frame, scope: Kit.Scope)
@@ -131,18 +122,14 @@ local function mainButtons(root: Frame, scope: Kit.Scope)
 				onDenied = function()
 					Kit.toast(Screens.lockHint(screen), "info")
 				end,
-				ready = if item.id == "Heroes" then heroesReady() else Ready.check(item.id),
+				ready = Ready.check(if item.id == "Heroes" then "Units" else item.id),
 				onPress = function()
 					if item.id ~= "Heroes" then
 						Router.open(item.id)
 						return
 					end
-					local step, news = Guide.step(), Unlocks.news()
+					local step = Guide.step()
 					local target = if step then step.target else nil
-					if not step and news and isNew("Heroes") then
-						Unlocks.open(news) -- straight to what wears the tag
-						return
-					end
 					Router.open(
 						if target == "Home.Units"
 							then "Units"
@@ -152,15 +139,6 @@ local function mainButtons(root: Frame, scope: Kit.Scope)
 				end,
 			})
 			if item.id == "Heroes" then
-				if isNew("Heroes") then
-					Kit.pill(button.root, {
-						Name = "New",
-						tone = "pink",
-						text = "NEW",
-						Position = UDim2.fromOffset(26, -12),
-						ZIndex = 9,
-					})
-				end
 				Kit.anchor("Home.Team", button.root)
 				Kit.anchor("Home.Units", button.root)
 			else
@@ -170,7 +148,7 @@ local function mainButtons(root: Frame, scope: Kit.Scope)
 	end
 	scope:add(
 		Store.watch(
-			{ "story", "ftue", "wallet", "roster", "teams", "session", "arena", "codex", "event", "raid", "pets" },
+			{ "story", "ftue", "wallet", "roster", "teams", "session", "arena", "codex", "event", "raid" },
 			draw
 		)
 	)
@@ -203,15 +181,13 @@ local function tile(parent: Frame, item: Destination, x: number, y: number, prop
 	return button
 end
 
-local function waiting(root: Frame, scope: Kit.Scope)
+local function sideButtons(root: Frame, scope: Kit.Scope)
 	local panel = Kit.group(root, { Name = "Small", Size = UDim2.fromScale(1, 1), ZIndex = 6 })
 	scope:add(Store.watch(WATCH, function()
 		panel:ClearAllChildren()
 		for i, item in openList(LEFT) do
-			local unlocked = Screens.canOpen(item.id)
-			if item.id == "CheckIn" and not (unlocked and Ready.check("CheckIn")) then
-				continue
-			end
+			local isBag = item.id == "Bag"
+			local unlocked = isBag or Screens.canOpen(item.id)
 			local button = tile(panel, item, 12, 146 + (i - 1) * (TILE.Y + TILE_GAP), {
 				enabled = unlocked,
 				onDenied = function()
@@ -219,7 +195,11 @@ local function waiting(root: Frame, scope: Kit.Scope)
 				end,
 				ready = unlocked and Ready.check(item.id),
 				onPress = function()
-					Router.open(item.id)
+					if isBag then
+						Inventory.open()
+					else
+						Router.open(item.id)
+					end
 				end,
 			})
 			if not unlocked then
@@ -286,7 +266,7 @@ end
 
 -- `left` and `right` are as big as the canvas, each at its edge of the screen.
 function Hud.build(left: Frame, right: Frame, scope: Kit.Scope, say: (string) -> ())
-	waiting(left, scope)
+	sideButtons(left, scope)
 	mainButtons(right, scope)
 	menu(right, scope)
 	if not Store.flag("HUB") then

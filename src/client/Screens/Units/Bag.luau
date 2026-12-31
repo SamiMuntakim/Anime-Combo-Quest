@@ -1,6 +1,6 @@
 --!strict
--- The gear bag. For one unit's place it picks what to wear; on its own it is
--- for upgrading, and for salvaging many pieces at once.
+-- The gear bag. For one unit's place it is a window that picks what to wear; as a tab of
+-- the Bag (Inventory) it is for upgrading, and for salvaging many pieces at once.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -40,6 +40,7 @@ export type Options = { unitId: string?, slot: string? } -- both, or neither
 local SIZE = Vector2.new(900, 480)
 local LEFT = 508 -- the grid's width
 local WIDE = SIZE.X - 40 - LEFT - 12
+Bag.SIZE, Bag.LEFT, Bag.WIDE = SIZE, LEFT, WIDE -- the other tabs are laid out the same
 
 local function rank(defId: string): number
 	return table.find(GearData.QUALITIES, GearData.byId[defId].quality) :: number
@@ -113,15 +114,10 @@ local function lines(parent: Instance, y: number, rows: { GearText.Line })
 	end
 end
 
-function Bag.open(options: Options)
+-- Draws it into `body`, as big as the body of a window of Bag.SIZE.
+function Bag.fill(body: Frame, scope: Kit.Scope, close: () -> (), options: Options)
 	local unitId, slot = options.unitId, options.slot
 	local p = Store.profile
-	local window = Kit.window({
-		title = if slot == "WEAPON" then "PICK A WEAPON" elseif slot == "CHARM" then "PICK A CHARM" else "GEAR BAG",
-		tone = "teal",
-		size = SIZE,
-	})
-	local body = window.body
 	local detail = Kit.group(body, {
 		Name = "Detail",
 		Position = UDim2.fromOffset(LEFT + 12, 0),
@@ -333,7 +329,7 @@ function Bag.open(options: Options)
 					end
 					if Act.run(button, "Gear.equip", { unitId = unitId, uid = uid }).ok then
 						Kit.Sound.confirm()
-						window.close()
+						close()
 					end
 				end,
 			})
@@ -463,7 +459,7 @@ function Bag.open(options: Options)
 				Size = UDim2.fromOffset(44, 44),
 				iconSize = 24,
 				onPress = function()
-					window.close()
+					close()
 					ShopLink.open("PASS_GEAR_BAG", "gear")
 				end,
 			})
@@ -604,9 +600,19 @@ function Bag.open(options: Options)
 		end
 	end
 	draw(false)
-	window.scope:add(Store.on({ "gear", "roster", "wallet", "session" }, function()
+	scope:add(Store.on({ "gear", "roster", "wallet", "session" }, function()
 		draw(true)
 	end))
+end
+
+-- Picks what a unit wears in one place.
+function Bag.open(options: { unitId: string, slot: string })
+	local window = Kit.window({
+		title = if options.slot == "WEAPON" then "PICK A WEAPON" else "PICK A CHARM",
+		tone = "teal",
+		size = SIZE,
+	})
+	Bag.fill(window.body, window.scope, window.close, { unitId = options.unitId, slot = options.slot })
 end
 
 return Bag

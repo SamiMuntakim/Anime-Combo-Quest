@@ -776,7 +776,7 @@ function Playthrough.collect(self: Bot)
 	local errands = {
 		{ "Small.Quests", { "Tabs.daily", "Tabs.weekly", "Tabs.achievements" }, "ClaimAll" },
 		{ "Menu.CheckIn", {}, "Claim" },
-		{ "Small.Inbox", {}, "Claim" },
+		{ "Menu.Inbox", {}, "Claim" },
 	}
 	for _, errand: any in errands do
 		self:hub(errand[1])
@@ -1245,15 +1245,8 @@ function Playthrough.modes(self: Bot, fights: number?): { string }
 		end
 	end
 	for _, tile in { "Season", "Pets", "Auction" } do
-		local button = if tile == "Pets"
-			then "HeroTabs.Pets"
-			elseif tile == "Auction" then "Small.Auction"
-			else `Menu.{tile}`
-		if tile == "Pets" then
-			self:open("Main.Heroes")
-		else
-			self:hub(button)
-		end
+		local button = if tile == "Season" then "Menu.Season" else `Small.{tile}`
+		self:hub(button)
 		if self:has(button) then
 			self:tap(button)
 			went(string.upper(tile))

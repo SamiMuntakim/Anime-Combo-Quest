@@ -15,7 +15,10 @@ local Theme = Kit.Theme
 
 local ROW = 62
 
-type Item = { id: string, icon: string, name: string, text: string }
+-- `label` is short, for the tile in the Bag.
+export type Item = { id: string, icon: string, name: string, text: string, label: string }
+
+local Owned = {}
 
 local VOUCHERS = {
 	{ id = "RECOLOR", name = "Recolor voucher", text = "Good for one recolor skin, sound or aura" },
@@ -23,11 +26,11 @@ local VOUCHERS = {
 	{ id = "SHOWPIECE", name = "Showpiece voucher", text = "Good for one showpiece skin" },
 }
 
-local function list(): { Item }
+function Owned.list(): { Item }
 	local commerce, session = Store.profile.commerce, Store.session
 	local out: { Item } = {}
-	local function add(id: string, icon: string, name: string, text: string)
-		table.insert(out, { id = id, icon = icon, name = name, text = text })
+	local function add(id: string, icon: string, name: string, text: string, label: string)
+		table.insert(out, { id = id, icon = icon, name = name, text = text, label = label })
 	end
 	for _, skuId in Products.passes do
 		if session.passes[skuId] then
@@ -40,25 +43,26 @@ local function list(): { Item }
 			elseif perk then
 				text = "From a bundle, yours to keep"
 			end
-			add(skuId, Products.byId[skuId].icon, `{Products.byId[skuId].name} pass`, text)
+			add(skuId, Products.byId[skuId].icon, `{Products.byId[skuId].name} pass`, text, "PASS")
 		end
 	end
 	local wins = Boosts.helperWins(Store.profile)
 	if wins > 0 then
-		add("Helper", "XP", "Double Training XP", `For your next {Text.plural(wins, "win")}`)
+		add("Helper", "XP", "Double Training XP", `For your next {Text.plural(wins, "win")}`, `x{wins}`)
 	end
 	if commerce.revives > 0 then
 		add(
 			"Revives",
 			"HEART",
 			Text.plural(commerce.revives, "Wave Revive"),
-			"Used when you lose a wave and want to go on"
+			"Used when you lose a wave and want to go on",
+			`x{commerce.revives}`
 		)
 	end
 	for _, tier in VOUCHERS do
 		local count = commerce.vouchers[tier.id] or 0
 		if count > 0 then
-			add(tier.id, "GIFT", if count > 1 then `{count}x {tier.name}` else tier.name, tier.text)
+			add(tier.id, "GIFT", if count > 1 then `{count}x {tier.name}` else tier.name, tier.text, `x{count}`)
 		end
 	end
 	for _, id in { "FREE_GEMS", "PAID_GEMS" } do
@@ -69,15 +73,16 @@ local function list(): { Item }
 				"Owed" .. id,
 				"INFO",
 				`Refunded {name}`,
-				`The next {Text.number(owed)} {name} you get go toward a refund`
+				`The next {Text.number(owed)} {name} you get go toward a refund`,
+				"OWED"
 			)
 		end
 	end
 	return out
 end
 
-return function(parent: Frame)
-	local items = list()
+function Owned.draw(parent: Frame)
+	local items = Owned.list()
 	local size = parent.Size
 	if #items == 0 then
 		Kit.empty(parent, {
@@ -121,3 +126,5 @@ return function(parent: Frame)
 		end,
 	})
 end
+
+return Owned

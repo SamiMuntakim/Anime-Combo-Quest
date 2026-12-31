@@ -13,6 +13,7 @@ local Theme = Kit.Theme
 local Menu = {}
 
 local ITEMS = {
+	{ id = "Inbox", text = "Inbox", icon = "INBOX" },
 	{ id = "CheckIn", text = "Check-in", icon = "CALENDAR" },
 	{ id = "Season", text = "Season", icon = "SEASON" },
 	{ id = "Leaders", text = "Top Players", icon = "TROPHY" },
@@ -22,15 +23,14 @@ local ITEMS = {
 -- What can change the tiles, or their red dots.
 Menu.WATCH = { "checkIn", "commerce", "counters", "ftue", "hub", "season", "session", "story", "wallet" }
 
-local COLUMNS = 2
+local COLUMNS = 3
 local TILE = Vector2.new(132, 92)
 local GAP = 10
 
--- Is something in here waiting to be collected? A check-in gift has its own button on
--- the hub for as long as it waits.
+-- Is something in here waiting to be collected?
 function Menu.ready(): boolean
 	for _, item in ITEMS do
-		if item.id ~= "CheckIn" and Screens.canOpen(item.id) and Ready.check(item.id) then
+		if Screens.canOpen(item.id) and Ready.check(item.id) then
 			return true
 		end
 	end

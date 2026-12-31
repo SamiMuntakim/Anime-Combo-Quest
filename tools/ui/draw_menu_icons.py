@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CELL, COLUMNS = 16, 10
-ROWS = 8  # the sheet has this many from the start: add rows here when it is full
+ROWS = 9  # the sheet has this many: add rows here when it is full
 OUTLINE = (20, 16, 30)
 
 COLORS = {
@@ -1163,6 +1163,22 @@ rrrrrryyyyyyo.
 ..............
 ..............
 ..............""",
+    # The hub's Bag: a full backpack
+    "BAG": """
+.....WWWW.....
+....WW..WW....
+...rrrrrrrr...
+..rmmrrrrrrR..
+..rmrrrrrrrR..
+..rrrrrrrrrR..
+..RRRRyyRRRR..
+.nrrrryyrrrRn.
+nnrrrraarrrRnn
+nnrooooooooRnn
+nnroYooooooRnn
+nnrooooooooRnn
+.nrooooooooRn.
+..RRRRRRRRRR..""",
 }
 
 

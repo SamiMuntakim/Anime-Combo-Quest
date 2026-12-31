@@ -185,12 +185,14 @@ return function(t)
 			new:click("Corner.Menu")
 			t.expect(all:has("Main.Play")).toBe(true)
 			all:click("Corner.Menu")
-			t.expect(all:has("Menu.Pets")).toBe(false) -- behind HEROES
+			t.expect(all:has("Menu.Pets")).toBe(false)
+			t.expect(all:has("Small.Pets")).toBe(true)
+			t.expect(all:has("Small.Bag")).toBe(true)
 			t.expect(new:has("Corner.Settings")).toBe(true)
 			local canOpen = all:module("Screens").canOpen
 			t.expect(all:has("Small.Auction")).toBe(canOpen("Auction"))
 			t.expect(all:has("Menu.Auction")).toBe(false)
-			for _, id in { "CheckIn", "Season", "Leaders", "Codes" } do
+			for _, id in { "Inbox", "CheckIn", "Season", "Leaders", "Codes" } do
 				t.expect(all:has("Menu." .. id)).toBe(canOpen(id))
 			end
 			for _, id in { "Event", "Raid", "Trials", "HeroStories", "Arena" } do -- behind PLAY
@@ -229,18 +231,62 @@ return function(t)
 			t.expect(clean(page)).toBe("")
 		end)
 
-		t.it("has a Check-in button only while its gift waits", function()
+		t.it("has a red dot on the Menu while a check-in gift waits inside", function()
 			local page = Page.new({ state = "at-2-5" })
 			t.expect(page:module("App/Ready").check("CheckIn")).toBe(true)
-			page:click("Small.CheckIn")
+			t.expect(page:module("Screens/Home/Menu").ready()).toBe(true)
+			page:click("Corner.Menu")
+			page:click("Menu.CheckIn")
 			page:step(0.6)
 			t.expect(screen(page)).toBe("CheckIn")
 			page:click("ClaimGift")
 			page:step(1)
 			page:run(page:module("App/Router").home)
 			page:step(0.6)
-			t.expect(page:has("Small.CheckIn")).toBe(false)
-			t.expect(page:has("Small.Inbox")).toBe(true)
+			t.expect(page:module("App/Ready").check("CheckIn")).toBe(false)
+			t.expect(clean(page)).toBe("")
+		end)
+
+		t.it("opens the bag over the town, with a tab for everything one owns", function()
+			local page = Page.new()
+			page:click("Small.Bag")
+			page:step(0.6)
+			t.expect(screen(page)).toBe("Home")
+			t.expect(page:module("UI/Overlay").top() ~= nil).toBe(true)
+			t.expect(clean(page)).toBe("")
+			for _, state in { "new", "midgame", "everything" } do
+				for _, device in { "desktop", "phone" } do
+					local bag = Page.new({ state = state, device = device })
+					bag:click("Small.Bag")
+					for _, tab in { "items", "looks", "pets", "gear" } do
+						bag:click("BagTabs." .. tab)
+						bag:step(0.5)
+						t.expect(bag:has("Tab_" .. tab)).toBe(true)
+						t.expect(clean(bag)).toBe("")
+					end
+				end
+			end
+		end)
+
+		t.it("uses what is in the bag: more Gold, a pet, a look", function()
+			local page = Page.new({ state = "everything" })
+			page:click("Small.Bag")
+			page:click("BagTabs.items")
+			page:click("Thing_GOLD")
+			page:click("GetMore")
+			page:step(0.3)
+			t.expect(page:has("Way1")).toBe(true)
+			page:run(page:module("App/Router").back)
+			page:click("BagTabs.looks")
+			page:step(0.3)
+			page:click("TakeOff")
+			page:step(0.5)
+			t.expect(page:has("PutOn") or page:has("TakeOff")).toBe(true)
+			page:click("BagTabs.pets")
+			page:step(0.3)
+			page:click("SeePet")
+			page:step(0.6)
+			t.expect(screen(page)).toBe("Pets")
 			t.expect(clean(page)).toBe("")
 		end)
 

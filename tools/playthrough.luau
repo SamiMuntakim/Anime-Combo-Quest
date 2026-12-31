@@ -108,12 +108,14 @@ local function leaks()
 			"Main.Play",
 			"Small.Quests",
 			"Menu.CheckIn",
-			"Small.Inbox",
+			"Menu.Inbox",
 			"Menu.Leaders",
 			"Menu.Codes",
 			"Corner.Settings",
 			"Menu.Season",
-			"Menu.Auction",
+			"Small.Auction",
+			"Small.Pets",
+			"Small.Bag",
 			"Player.OpenProfile",
 		}
 	do

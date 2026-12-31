@@ -16,7 +16,7 @@
 
 ## 2. The Hub and the Screen Graph — built
 
-**The hub shows as few buttons as it can:** the big row (HEROES, SUMMON, SHOP and PLAY), what waits for the player on the left (Quests, Inbox, Auction, and Check-in while its gift waits), **Emotes** at the bottom left, **Settings** and one **Menu** at the top right (Check-in, Season, Top Players and Codes; it wears a red dot when something in it is waiting), and one line at the top left that always says what to do next and goes there. Events, raids and every other mode are behind PLAY, so the town stays visible.
+**The hub shows as few buttons as it can:** the big row (HEROES, SUMMON, SHOP and PLAY), Quests, Pets, Bag (everything the player owns: tabs GEAR, ITEMS, PETS, LOOKS) and Auction on the left, **Emotes** at the bottom left, **Settings** and one **Menu** at the top right (Inbox, Check-in, Season, Top Players and Codes; it wears a red dot when something in it is waiting), and one line at the top left that always says what to do next and goes there. Events, raids and every other mode are behind PLAY, so the town stays visible.
 
 ```text
 Hub ─┬─ PLAY ► Modes ► CONTINUE 2-6 ► Stages ─┬─ tab STORY: map ─┬─ world's name ► WORLDS (all ten: stars, locks, chests)
@@ -25,11 +25,11 @@ Hub ─┬─ PLAY ► Modes ► CONTINUE 2-6 ► Stages ─┬─ tab STORY: ma
      │                                        ├─ tab WAVES, tab EVENT (while its stages are open)
      │                                        └─ ALL MODES ► Modes
      ├─ Modes ─────► Story as a wide card on top; Events, Infinite Waves, Combo Trials, Hero Stories, Arena, Raids and The Margins as cards; the Codex as a row below
-     ├─ HEROES ► tabs TEAM, UNITS (► GEAR BAG ► SET), PETS (one step back from any of them)
+     ├─ HEROES ► tabs TEAM, UNITS (► GEAR BAG ► SET), PETS (one step back from any of them; Pets on the hub opens its tab)
      ├─ SUMMON, SHOP
-     ├─ Quests, Inbox, Check-in (while a gift waits)
+     ├─ Quests, Pets, Bag, Auction
      ├─ Settings
-     ├─ Menu ► Check-in, Season, Auction, Top Players, Codes
+     ├─ Menu ► Inbox, Check-in, Season, Top Players, Codes
      └─ the player's plate ► Profile
 Battle ► (scene ► CHAPTER COMPLETE) ► results ─┬─ NEXT STAGE (the next battle)
                                                ├─ NEXT WORLD (its map) after a chapter's last boss

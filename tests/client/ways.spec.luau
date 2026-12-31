@@ -218,7 +218,7 @@ return function(t)
 			clean(page)
 		end)
 
-		t.it("tags Pets on HEROES, which then leads straight to them", function()
+		t.it("tags PETS, which is a tab beside the team but never what HEROES opens", function()
 			local page = Page.new({
 				state = "at-2-10" :: string,
 				edit = function(state)
@@ -229,8 +229,8 @@ return function(t)
 					state.profile.ftue.step = "DONE"
 				end,
 			})
-			t.expect(page:has("Heroes.New")).toBe(true)
-			page:click("Main.Heroes")
+			t.expect(page:has("Small.Pets.New")).toBe(true)
+			page:click("Small.Pets")
 			page:step(0.6)
 			t.expect(screen(page)).toBe("Pets")
 			page:click("HeroTabs.Team")
@@ -241,7 +241,10 @@ return function(t)
 			page:click("Left.Back") -- all three are one step
 			page:step(0.6)
 			t.expect(screen(page)).toBe("Home")
-			t.expect(page:has("Heroes.New")).toBe(false)
+			t.expect(page:has("Small.Pets.New")).toBe(false)
+			page:click("Main.Heroes")
+			page:step(0.6)
+			t.expect(screen(page)).toBe("Team")
 			clean(page)
 		end)
 

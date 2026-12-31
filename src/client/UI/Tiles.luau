@@ -525,9 +525,10 @@ local RESOURCE_TONE: { [string]: string } = {
 }
 
 -- An amount of something. Options: resource, amount, have (shows "have/amount"
--- and turns red when short), done (ticked off), dim, selected, ready, onPress.
+-- and turns red when short), done (ticked off), text (instead of the
+-- amount), dim, selected, ready, onPress.
 function Tiles.item(parent: Instance, props: Props.Props): Tile
-	local text = Text.short(props.amount or 0)
+	local text = props.text or Text.short(props.amount or 0)
 	local color = Theme.TEXT
 	if props.have then
 		text = `{Text.short(props.have)}/{text}`
@@ -537,7 +538,7 @@ function Tiles.item(parent: Instance, props: Props.Props): Tile
 		"Item",
 		parent,
 		props,
-		{ "resource", "amount", "have", "done", "dim", "selected", "ready", "onPress" },
+		{ "resource", "amount", "have", "text", "done", "dim", "selected", "ready", "onPress" },
 		{
 			tone = if props.have then "raised" else RESOURCE_TONE[props.resource] or "raised",
 			icon = props.resource,

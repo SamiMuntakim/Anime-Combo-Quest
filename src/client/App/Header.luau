@@ -11,7 +11,7 @@ local Store = require("./Store")
 
 local Header = {}
 
--- Pets fight beside the team, so they are behind HEROES with it.
+-- Pets fight beside the team, so they are one tap from it. The hub has a button for them too.
 local HEROES = { { id = "Team", text = "TEAM" }, { id = "Units", text = "UNITS" }, { id = "Pets", text = "PETS" } }
 
 function Header.new(
