@@ -216,6 +216,39 @@ return function(t)
 			end
 		end)
 
+		t.it("a full chain that knocks its target out still ends with the strike, on those left", function()
+			local team = {
+				F.unit({ kit = { ATTACK = starter("HIGH_FLOAT") } }),
+				chaser("b", "HIGH_FLOAT", "KNOCKDOWN"),
+				chaser("c", "KNOCKDOWN", "KNOCKBACK"),
+				chaser("d", "KNOCKBACK", nil),
+			}
+			-- The starter and three chases of 100 each: the last one brings B2 down.
+			local function play(others: number)
+				local enemies = { F.unit({ stats = { hp = 350 } }) }
+				for i = 1, others do
+					table.insert(enemies, if i == 1 then 1 else #enemies + 1, F.unit())
+				end
+				local state = BattleSim.new(team, enemies, 1, { manual = { A = true } })
+				F.stepUntilAwaiting(state, "A1")
+				local target = if others > 0 then "B2" else "B1"
+				local events = BattleSim.step(state, { slot = "ATTACK", targetId = target })
+				t.expect(table.concat(chaseOrder(events), ",")).toBe("A2,A3,A4")
+				t.expect(state.units[target].alive).toBe(false)
+				return events
+			end
+			local events = play(2)
+			local finish = F.ofType(events, "TEAM_FINISH")
+			t.expect(#finish).toBe(1)
+			t.expect(finish[1].target).toBe("B1")
+			t.expect(finish[1].targets).toEqual({ "B1", "B3" })
+			local hits = F.ofType(events, "HIT_LANDED")
+			t.expect(hits[#hits - 1].target .. hits[#hits - 1].damage).toBe("B160")
+			t.expect(hits[#hits].target .. hits[#hits].damage).toBe("B325")
+			-- Nobody left to strike: the battle is simply won.
+			t.expect(#F.ofType(play(0), "TEAM_FINISH")).toBe(0)
+		end)
+
 		t.it("the chain stops when the target dies", function()
 			local team = {
 				F.unit({ kit = { ATTACK = starter("HIGH_FLOAT") } }),

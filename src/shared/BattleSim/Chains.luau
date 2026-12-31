@@ -271,7 +271,8 @@ function Chains.resolve(
 end
 
 -- After the last chase, if enough heroes took part: one more hit on every enemy, which counts
--- as the last chaser's.
+-- as the last chaser's. If the chain knocked its target out, the first enemy still standing
+-- takes the big hit instead.
 -- Then everybody may chase again.
 function Chains.finish(state: BattleState, caster: Unit, target: Unit, last: Unit?, ctx: Effects.Context)
 	local heroes = 1
@@ -281,12 +282,16 @@ function Chains.finish(state: BattleState, caster: Unit, target: Unit, last: Uni
 		unit.chased, unit.chases = false, 0
 	end
 	local mult = Config.TEAM_FINISH[heroes]
-	if not mult or not last or not last.alive or not target.alive then
+	local enemies = Query.living(state, target.side)
+	if not mult or not last or not last.alive or #enemies == 0 then
 		return
+	end
+	if not target.alive then
+		target = enemies[1]
 	end
 	ctx.combo += 1
 	local targets = { target.id }
-	for _, enemy in Query.living(state, target.side) do
+	for _, enemy in enemies do
 		if enemy ~= target then
 			table.insert(targets, enemy.id)
 		end

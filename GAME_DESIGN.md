@@ -219,7 +219,7 @@ A unit can chase on a state and apply the **same** state (e.g. High Float → Hi
 **Limits:**
 
 - Each unit can chase in **every chain, once per chain**, including the unit that started it: at most 4 chases per chain.
-- **Team combo:** when all 4 heroes took part in a chain, the whole team strikes every enemy: 60% of the last chaser's ATK on the target, 25% on the others. A 2-second cutscene goes with it (a tap skips it, Settings turns it off). Three get nothing extra: that is easy. Whoever launched counts. Mythics and Legendaries chase on two states, so they fit into more chains.
+- **Team combo:** when all 4 heroes took part in a chain, the whole team strikes every enemy: 60% of the last chaser's ATK on the target, 25% on the others. If the chain knocked the target out, the first enemy still standing takes the 60%. A 2-second cutscene goes with it (a tap skips it, Settings turns it off). Three get nothing extra: that is easy. Whoever launched counts. Mythics and Legendaries chase on two states, so they fit into more chains.
 - **No chain cap and no damage falloff.** Every chase does full damage. Chases come every turn, so each one is small (about 25 to 65% of ATK). Big openings are controlled through damage tuning, not by weakening chains.
 - A unit has only one combo state at a time; a new one replaces the old one.
 - A unit **clears its combo state at the start of its own turn**, so it can't be held in a chain forever.

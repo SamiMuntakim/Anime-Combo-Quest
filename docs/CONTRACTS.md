@@ -145,7 +145,7 @@ Pure ordered stream emitted by `BattleSim.run(teamA, teamB, seed, options)`:
 - `BATTLE_START`, `ROUND_START` (round)
 - `TURN_START` (unit, round, clock, bars, order), `TURN_END` (unit, bar). `order` lists who comes next, the acting unit first, with `ROUND` where a round begins
 - `BAR_CHANGED` (target, by, amount, bar, order): a boost, push or steal of a turn bar
-- `TEAM_FINISH` (unit, target, targets, heroes, moveId, comboCount): the strike on every enemy after a chain with all 4 heroes; one `HIT_LANDED` per enemy follows
+- `TEAM_FINISH` (unit, target, targets, heroes, moveId, comboCount): the strike on every enemy after a chain with all 4 heroes (`target` is always standing, so it may not be the one they chased); one `HIT_LANDED` per enemy follows
 - `STATUS_TICK`, `STATUS_EXPIRE`, `COMBO_STATE_CLEARED`
 - `ACTION_CAST` (caster, moveId, primaryTarget, affectedTargets)
 - `HIT_LANDED` (hitIndex, totalHits, damage, isCrit, isGlancing, shieldAbsorbed)
