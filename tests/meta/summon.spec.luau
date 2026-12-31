@@ -54,29 +54,29 @@ return function(t)
 		end)
 
 		t.it("give an empty tier's chance to the nearest lower tier, else the nearest higher", function()
-			t.expect(rates(plain)).toEqual({ 60, 30, 10, 0 })
+			t.expect(rates(plain)).toEqual({ 65, 30, 5, 0 })
 			local gap = banner({ "gale_ronin", "yellow_flash" })
-			t.expect(rates(gap)).toEqual({ 90, 0, 10, 0 })
+			t.expect(rates(gap)).toEqual({ 95, 0, 5, 0 })
 			t.expect(rates(gap, pity(9, 0, 0))).toEqual({ 0, 0, 100, 0 })
 		end)
 
 		t.it("move lower chances up when a guarantee is due, highest guarantee first", function()
-			t.expect(rates(plain, pity(8, 0, 0))).toEqual({ 60, 30, 10, 0 })
-			t.expect(rates(plain, pity(9, 0, 0))).toEqual({ 0, 90, 10, 0 })
-			t.expect(rates(plain, pity(9, 29, 0))).toEqual({ 0, 0, 100, 0 })
-			t.expect(rates(plain, pity(9, 29, 74))).toEqual({ 0, 0, 100, 0 })
+			t.expect(rates(plain, pity(8, 0, 0))).toEqual({ 65, 30, 5, 0 })
+			t.expect(rates(plain, pity(9, 0, 0))).toEqual({ 0, 95, 5, 0 })
+			t.expect(rates(plain, pity(9, 34, 0))).toEqual({ 0, 0, 100, 0 })
+			t.expect(rates(plain, pity(9, 34, 89))).toEqual({ 0, 0, 100, 0 })
 			t.expect(Summon.odds(full, pity(9, 0, 0)).guaranteed).toBe("EPIC")
 			t.expect(Summon.odds(full, pity(0, 0, 0)).guaranteed).toBe(nil)
 		end)
 
 		t.it("match the design doc, for every banner", function()
 			for _, from in { full, Banners.standard(false) } do
-				t.expect(rates(from)).toEqual({ 60, 30, 9, 1 })
-				t.expect(rates(from, pity(9, 0, 0))).toEqual({ 0, 90, 9, 1 })
-				t.expect(rates(from, pity(0, 29, 0))).toEqual({ 0, 0, 99, 1 })
-				t.expect(rates(from, pity(9, 29, 74))).toEqual({ 0, 0, 0, 100 })
+				t.expect(rates(from)).toEqual({ 65, 30, 4.5, 0.5 })
+				t.expect(rates(from, pity(9, 0, 0))).toEqual({ 0, 95, 4.5, 0.5 })
+				t.expect(rates(from, pity(0, 34, 0))).toEqual({ 0, 0, 99.5, 0.5 })
+				t.expect(rates(from, pity(9, 34, 89))).toEqual({ 0, 0, 0, 100 })
 			end
-			t.expect(Summon.guarantees(full, pity(0, 0, 70))[1]).toEqual({ rarity = "MYTHIC", within = 5 })
+			t.expect(Summon.guarantees(full, pity(0, 0, 85))[1]).toEqual({ rarity = "MYTHIC", within = 5 })
 			local paid = Banners.paid(false)
 			t.expect(rates(paid)).toEqual({ 0, 79, 20, 1 })
 			t.expect(rates(paid, pity(0, 9, 0))).toEqual({ 0, 0, 99, 1 })
@@ -92,17 +92,17 @@ return function(t)
 			local others = 0
 			for _, entry in Summon.odds(from).units do
 				if entry.unitId == from.featured then
-					t.expect(entry.chance).toBeCloseTo(4.5)
+					t.expect(entry.chance).toBeCloseTo(2.25)
 				elseif entry.rarity == "LEGENDARY" then
 					others += entry.chance
 				end
 			end
-			t.expect(others).toBeCloseTo(4.5)
+			t.expect(others).toBeCloseTo(2.25)
 		end)
 
 		t.it("only promise rarities that exist and mean something", function()
 			t.expect(Summon.guarantees(plain, pity(0, 12, 0))).toEqual({
-				{ rarity = "LEGENDARY", within = 18 },
+				{ rarity = "LEGENDARY", within = 23 },
 				{ rarity = "EPIC", within = 10 },
 			})
 			t.expect(#Summon.guarantees(full, pity(0, 0, 0))).toBe(3)
@@ -147,7 +147,7 @@ return function(t)
 
 		t.it("resets every counter the result satisfies", function()
 			-- Rolls land on: Rare, Epic, Legendary, Mythic.
-			local ctx = Fixtures.ctx({ previewUnits = true }, { 0, 0.7, 0.95, 0.995 })
+			local ctx = Fixtures.ctx({ previewUnits = true }, { 0, 0.7, 0.97, 0.998 })
 			local p = Fixtures.profile(ctx, { FREE_GEMS = 400 })
 			t.expect(pull(p, ctx, 1).data.pity).toEqual(pity(1, 1, 1))
 			t.expect(pull(p, ctx, 1).data.pity).toEqual(pity(0, 2, 2))
@@ -159,32 +159,32 @@ return function(t)
 
 		t.it("counts Mythic pity on its own", function()
 			local ctx = Fixtures.ctx({ previewUnits = true }, { 0 })
-			local p = Fixtures.profile(ctx, { FREE_GEMS = 8000 })
+			local p = Fixtures.profile(ctx, { FREE_GEMS = 10000 })
 			local rarities = {}
-			for _ = 1, 8 do
+			for _ = 1, 10 do
 				for _, got in pull(p, ctx, 10).data.pulls do
 					table.insert(rarities, got.rarity)
 				end
 			end
-			t.expect(rarities[30]).toBe("LEGENDARY")
-			t.expect(rarities[60]).toBe("LEGENDARY")
-			t.expect(rarities[74]).toBe("RARE")
-			t.expect(rarities[75]).toBe("MYTHIC")
-			-- The Mythic reset all three counters; five Rares since.
-			t.expect(p.pity.main).toEqual(pity(5, 5, 5))
+			t.expect(rarities[35]).toBe("LEGENDARY")
+			t.expect(rarities[70]).toBe("LEGENDARY")
+			t.expect(rarities[89]).toBe("RARE")
+			t.expect(rarities[90]).toBe("MYTHIC")
+			-- The Mythic reset all three counters; an Epic since.
+			t.expect(p.pity.main).toEqual(pity(0, 10, 10))
 		end)
 
-		t.it("keeps the 10 and 30 pull promises with the worst luck possible", function()
+		t.it("keeps the 10 and 35 pull promises with the worst luck possible", function()
 			local ctx = Fixtures.ctx({ previewUnits = true }, { 0 })
-			local p = Fixtures.profile(ctx, { FREE_GEMS = 6000 })
+			local p = Fixtures.profile(ctx, { FREE_GEMS = 7000 })
 			local rarities = {}
-			for _ = 1, 6 do
+			for _ = 1, 7 do
 				for _, got in pull(p, ctx, 10).data.pulls do
 					table.insert(rarities, got.rarity)
 				end
 			end
 			for i, rarity in rarities do
-				local expected = if i % 30 == 0 then "LEGENDARY" elseif i % 30 % 10 == 0 then "EPIC" else "RARE"
+				local expected = if i % 35 == 0 then "LEGENDARY" elseif i % 35 % 10 == 0 then "EPIC" else "RARE"
 				t.expect(rarity).toBe(expected)
 			end
 		end)

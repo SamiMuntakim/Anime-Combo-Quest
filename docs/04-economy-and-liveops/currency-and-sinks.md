@@ -52,8 +52,8 @@ What `tools/economy_sim` measures: 20 battles on day 1, then 12 a day, all quest
 | **Day 45** | 14,500 | 145 | 566,000 | 162,000 | 4,420 | 9,900 | Lv 48, 4 awakenings, nearly all Legendary +10, Chapter 10 won |
 | **Day 60** | 18,170 | 181 | 767,000 | 215,000 | 5,770 | 13,400 | Lv 54, 4 to 5 awakenings each |
 
-- The Legendary promise (30 pulls) falls in week 1, and day 7 adds a Legendary of the player's choice.
-- The Mythic promise (75 pulls) falls around day 20.
+- The Legendary promise (35 pulls) falls in week 1, and day 7 adds a Legendary of the player's choice.
+- The Mythic promise (90 pulls) falls around day 27.
 - **Where Gems come from:** prologue 1,000; check-in 100 a day; daily track 50; weekly track 600; Chapter 1 600; Chapter 2 400; Chapters 3 to 9 150 each; Chapter 10 400; every 25th wave 50. The later chapters pay few Gems so that a month stays near 10,000. A normal week is 1,650.
 - **Combo Trials** aren't in the table either. All 40 pay once: 300 Gems, 16,000 Gold, 2,000 XP, 104 Shards, 280 Ore.
 - **Hero Stories** aren't either. All 14 pay once: 280 Gems, 18,200 Gold, 2,100 XP, 70 Shards, 210 Ore. Most of it needs the hero, so it comes in slowly.

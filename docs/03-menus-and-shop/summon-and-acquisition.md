@@ -46,19 +46,21 @@ A banner owns its currency, price, odds, pity and allowed counts (`Data/Banners.
 |---|---|---|---|
 | Costs | 100 Gems a pull | 100 Gems a pull | 500 Paid Gems for 10 |
 | Pulls at once | 1 or 10 | 1 or 10 | 10 only |
-| `RARE` / `EPIC` / `LEGENDARY` / `MYTHIC` | 60 / 30 / 9 / 1% | the same; one unit takes half of its rarity | 0 / 79 / 20 / 1% |
+| `RARE` / `EPIC` / `LEGENDARY` / `MYTHIC` | 65 / 30 / 4.5 / 0.5% | the same; one unit takes half of its rarity | 0 / 79 / 20 / 1% |
 | Epic or better within | 10 | 10 | every pull |
-| Legendary or better within | 30 | 30 | 10 |
-| Mythic within | 75 | 75 | 50 |
+| Legendary or better within | 35 | 35 | 10 |
+| Mythic within | 90 | 90 | 50 |
 | Pity counters | shared with Featured, carry over | shared with Standard | its own |
 | Summon Points | 1 a pull | 1 a pull | none |
 | Restricted players | yes, with earned Gems | yes, with earned Gems | never shown, and refused by the server |
 
 **Pity.** Three counters: pulls since the last Epic+, Legendary+ and Mythic.
-1. When a promise is due, the chance of everything below it moves into that rarity. The Gem banners go to 0/90/9/1, 0/0/99/1 or 0/0/0/100.
+1. When a promise is due, the chance of everything below it moves into that rarity. The Gem banners go to 0/95/4.5/0.5, 0/0/99.5/0.5 or 0/0/0/100.
 2. If several are due, the highest counts.
 3. A result resets every counter it satisfies.
 4. Ten pulls are ten single pulls in a row.
+
+**Rarer since 2026-12-31** (Sami): before, Legendary was 9% and Mythic 1%, within 30 and 75 pulls. In `economy_sim` (8 free players, 60 days) the median first Mythic moved from day 8 to 20 and chapter 10 from day 26 to 32. The promises still fall in week 1 and month 1. The paid summon stayed as it was.
 
 **Featured** changes every four weeks: Legendary and Mythic units take turns in roster order. Switch it on with 16+ units and 2+ Mythics.
 

@@ -46,8 +46,8 @@ local Economy = {
 
 	-- Summons with Gems. Same price per pull either way.
 	PULL_COST = 100,
-	RARITY_WEIGHT = { RARE = 60, EPIC = 30, LEGENDARY = 9, MYTHIC = 1 } :: { [string]: number }, -- percent
-	PITY = { EPIC = 10, LEGENDARY = 30, MYTHIC = 75 } :: { [string]: number }, -- guaranteed within N pulls
+	RARITY_WEIGHT = { RARE = 65, EPIC = 30, LEGENDARY = 4.5, MYTHIC = 0.5 } :: { [string]: number }, -- percent
+	PITY = { EPIC = 10, LEGENDARY = 35, MYTHIC = 90 } :: { [string]: number }, -- guaranteed within N pulls
 	POINTS_PER_PULL = 1,
 	-- The paid summon: Paid Gems, ten at a time, no Rares and no points.
 	PAID_PULL_COST = 50,
