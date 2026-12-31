@@ -362,6 +362,52 @@ return function(t)
 			t.expect(#host.tickets).toBe(1)
 		end)
 
+		t.it("offers gear that just dropped if it is better, and puts it on there", function()
+			for _, better in { true, false } do
+				local page = start({
+					state = "midgame",
+					edit = function(state: any)
+						local p = state.profile
+						strong(5, 60)(state)
+						for _, unit in p.roster do
+							unit.weapon, unit.charm = nil, nil
+						end
+						if not better then
+							-- Everybody wears the best there is.
+							for i, id in p.teams.presets[1].slots do
+								for _, defId in { "weapon_astral", "charm_hp_astral" } do
+									local uid = `{defId}{i}`
+									p.gear[uid] = {
+										defId = defId,
+										level = 10,
+										secondary = "DEF",
+										origin = "story",
+										paidDerived = false,
+										bound = true,
+										favorite = false,
+										createdAt = 0,
+									}
+									p.roster[id][if defId == "weapon_astral" then "weapon" else "charm"] = uid
+								end
+							end
+						end
+					end,
+				}, "s1-06") -- its first win gives gear
+				finish(page)
+				t.expect(page:has("EQUIP")).toBe(better)
+				if better then
+					page:click("Offer.Do")
+					page:step(0.5)
+					local request = sent(page, "Gear.equip")[1]
+					local unit = page.server.state.profile.roster[request.args.unitId]
+					t.expect(unit.weapon == request.args.uid or unit.charm == request.args.uid).toBe(true)
+					t.expect(page:has("EQUIPPED!")).toBe(true)
+					t.expect(page:has("Offer.Do")).toBe(false)
+				end
+				t.expect(table.concat(page:problems(), "\n")).toBe("")
+			end
+		end)
+
 		t.it("Auto Next leaves the story's end and the last event stage alone", function()
 			local page = Page.new({ state = "rich" })
 			local Info = page:module("Screens/Stages/Info")

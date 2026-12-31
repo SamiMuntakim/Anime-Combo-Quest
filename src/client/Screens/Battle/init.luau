@@ -13,6 +13,7 @@ local Bar = require("@self/Bar")
 local BattleStats = require("../Battle/BattleStats")
 local ChapterDone = require("@self/ChapterDone")
 local Credits = require("./Stages/Credits")
+local Drop = require("@self/Drop")
 local Goals = require("@self/Goals")
 local Guide = require("./Codex/Guide")
 local Hint = require("@self/Hint")
@@ -700,6 +701,10 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				end
 			end)
 			ReviveButton.load()
+		end
+		-- Gear from this very fight that somebody on the team should wear.
+		if data.won and not run and page.free() then
+			Drop.offer(page, Teams.active(Store.profile).slots, data.granted)
 		end
 		if not data.won and stage.kind ~= "DUMMY" and stage.kind ~= "PROLOGUE" then
 			local slots = Teams.active(Store.profile).slots

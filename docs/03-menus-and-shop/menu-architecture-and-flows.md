@@ -45,6 +45,7 @@ Battle ► (scene ► CHAPTER COMPLETE) ► results ─┬─ NEXT STAGE (the ne
 - **NEW tag** = never visited (`App/Unlocks.luau`), one at a time.
 - **"2-2 is tough. Get stronger!"** on the results after a story win: only if the next stage asks for clearly more power than the team has (under 80%) and the player can level, awaken or fill a gear slot now (`Battle/Tips.beforeHardStage`). Not during a run.
 - **Locked features** on the hub have a padlock, and a tap says what opens them; a Season or Event that isn't running says SOON. Two places give one away: the Modes page shows the next mode, and the map puts a pink picture on the stage that opens something. A feature that is switched off is never shown or promised.
+- **Better gear on the results:** if a piece from this fight makes somebody on the team clearly stronger, one line says for whom and how much, with EQUIP right there (`Battle/Drop.luau`). Not during a run.
 - **The `+` next to Gold and Gems** opens a guide to earning them, never the shop.
 - **Long lists:** units have one button for filters and order, pets SHOW and SORT, looks ALL / MINE / TO GET with the player's own first, gear a kind and a set (the set window explains every bonus), the auction one Filter button.
 - **A lost answer after a battle** is asked for three times (the server pays once), with HOME as the way out. Then the player gets TRY AGAIN, which also goes on with an AUTO NEXT or REPEAT.
