@@ -30,6 +30,7 @@ One pass over the battles of all ten chapters: borrowed art moves like its owner
 - **The Duskveil mobs of chapter 2 run up to their target** and no longer strike from where they stand. The starters' Attacks do too, and their Skills, Ults and chases play their own templates instead of the Attack clip.
 - **The battle adds "!" to a name only if it doesn't end in `!`, `?` or `.`** (`Theme.shout`). The guide's examples are written without.
 - **The same word on several units of one side within 0.3 s is one callout,** "SHIELD x4", in their middle. A unit has at most three lines. A queue was rejected: it would tell things after they matter.
+- **A knockout has a word, a burst in the unit's colours and the `ko` sound** (`Player.knockOut`), gold and high for an enemy, red and low for a hero, and takes no extra time. One sound for several at once, and none right after the final blow or the team combo's blast, which play it themselves.
 - **A bar moves down instead of hiding under the buttons.** An attacker's own bar is gone while it stands at its target.
 - **Damage numbers lie in front of the health bars** (`Stage.numbers`), and start beside the HP where they would rise over it (`Player.numberSpot`), on the side away from the hit counter.
 - **The combo counter sits right under the buttons** and not over the front fighters' bars any more. Callouts go under it.

@@ -31,6 +31,10 @@ local Moves = require(ReplicatedStorage.Shared.Data.Moves)
 
 type Event = { [string]: any }
 
+-- Seconds without another knockout sound: after one, and after the hit that ends the battle.
+local KO_QUIET, FINAL_QUIET = 0.5, 2
+local KO_SECONDS = 0.9 -- how long the word stays
+
 export type Beat = {
 	kind: string,
 	caster: Actor.Actor,
@@ -85,6 +89,7 @@ export type Player = typeof(setmetatable(
 		combo: number,
 		lastCaster: Actor.Actor?,
 		hitting: Actor.Actor?, -- whom the move playing now is aimed at
+		quietUntil: number, -- a knockout makes no sound of its own before this real time
 		immuneAt: { [Actor.Actor]: number }, -- when IMMUNE was last said over a unit
 		boonAt: { [string]: number }, -- when a boon's name was last said
 		favored: string?, -- whose passive just went off in this move, for the healing that follows
@@ -140,6 +145,7 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 		combo = 0,
 		lastCaster = nil :: Actor.Actor?,
 		hitting = nil :: Actor.Actor?,
+		quietUntil = 0,
 		immuneAt = {},
 		boonAt = {},
 		favored = nil :: string?,
@@ -484,6 +490,7 @@ end
 function Player.finalBlow(self: Player, actor: Actor.Actor)
 	self.finalHit = nil
 	self.sfx:play("ko")
+	self.quietUntil = self.clock.real + FINAL_QUIET
 	self.stage:shake(14)
 	-- When the enemies win, the one who did it stays in the picture.
 	self.shot = if actor.info.side == "B" then { a = actor, b = nil, zoom = 1.7 } else nil
@@ -803,6 +810,47 @@ function Player.settle(self: Player)
 	end
 end
 
+-- A unit goes down: a word where it falls, a burst in its colours and a blow. Takes no time.
+function Player.knockOut(self: Player, actor: Actor.Actor)
+	local enemy = actor.info.side == "B"
+	local feet = Vector2.new(actor.pos.X, actor.home.Y)
+	local label = Theme.label(self.fx:numberLayer(), {
+		Name = "KO",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Size = UDim2.fromOffset(120, 34),
+		Text = "KO!",
+		TextSize = 30,
+		TextColor3 = if enemy then Theme.GOLD else Theme.HP_ENEMY,
+		ZIndex = 7,
+	})
+	local scale = Instance.new("UIScale")
+	scale.Parent = label
+	self.clock:animate(KO_SECONDS, "linear", function(a)
+		local t = a * KO_SECONDS
+		scale.Scale = 1 + math.max(0, 1 - t / 0.12) -- slams down, stands, rises away
+		label.Position = UDim2.fromOffset(feet.X, feet.Y - 28 - 24 * a * a)
+		label.TextTransparency = math.max(0, (a - 0.7) / 0.3)
+		if a >= 1 then
+			label:Destroy()
+		end
+	end)
+	self.fx:ring(feet, actor.style.main, 90, 0.35)
+	self.fx:burst(feet - Vector2.new(0, 24), actor.style.burst, {
+		count = 16,
+		speed = 420,
+		life = 0.55,
+		size = 10,
+		gravity = 900,
+		angle = -90,
+		spread = 150,
+	})
+	if self.clock.real >= self.quietUntil then
+		self.sfx:play("ko", if enemy then 1.25 else 0.85)
+		self.stage:shake(8)
+		self.quietUntil = self.clock.real + KO_QUIET
+	end
+end
+
 local STATUS_ON = { STATUS_APPLIED = true, STATUS_REFRESHED = true }
 local STATUS_OFF = { STATUS_EXPIRED = true, STATUS_CLEANSED = true, STATUS_DISPELLED = true, SHIELD_BROKEN = true }
 -- How each of these ends when a hit lands.
@@ -1074,6 +1122,7 @@ function Player.handle(self: Player, e: Event)
 		self.actors[e.unit]:kill()
 		self:dropPrey(e.unit)
 		self.hud:markDead(e.unit)
+		self:knockOut(self.actors[e.unit])
 		self:pause(0.2)
 	elseif t == "CHAIN_END" then
 		self.hud:setBanner(`{e.comboCount} HIT CHAIN!`)
@@ -1289,6 +1338,7 @@ function Player.playFinish(self: Player, beat: Beat)
 	AllOut.blast(self, beat.targets, total, function()
 		self:playHits(beat, 1, true)
 	end)
+	self.quietUntil = math.max(self.quietUntil, self.clock.real + KO_QUIET) -- the blast was loud enough
 	self:finish(beat)
 end
 
