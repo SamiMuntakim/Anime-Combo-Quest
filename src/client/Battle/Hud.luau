@@ -4,10 +4,11 @@
 -- The top left stays free: Roblox puts its own buttons there.
 
 local BattleStats = require("./BattleStats")
+local ChainEnd = require("./ChainEnd")
 local Clock = require("./Clock")
 local Icons = require("./Icons")
-local Manifests = require("./Manifests")
 local Lettering = require("./Lettering")
+local Manifests = require("./Manifests")
 local Stage = require("./Stage")
 local Theme = require("./Theme")
 
@@ -80,6 +81,7 @@ export type Hud = typeof(setmetatable(
 		comboScale: UIScale,
 		comboWord: TextLabel,
 		comboValue: number,
+		chainEnd: ChainEnd.ChainEnd, -- what the chain came to, in the counter's place
 		banner: TextLabel,
 		title: TextLabel, -- a boss phase, or the battlefield at work
 		titleScale: UIScale,
@@ -265,6 +267,8 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		TextColor3 = Theme.GOLD,
 	})
 
+	local chainEnd = ChainEnd.new(clock, words)
+
 	-- Beside the root: over the line above the move cards.
 	local chain = Theme.frame(parent, {
 		Name = "Chain",
@@ -294,6 +298,7 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		banner.Position = UDim2.fromOffset(center, top + 113)
 		combo.Position = UDim2.fromOffset(center - 14, top + 147) -- between and over the front fighters' bars
 		title.Position = UDim2.fromOffset(center, top + 136)
+		chainEnd:place(center, top)
 		chain.Position = UDim2.fromOffset(center, math.floor(safe.Max.Y / 2) * 2 - LINKS_BOTTOM)
 		-- Under the fighters' feet: anywhere else it covers somebody.
 		fieldCard.Position = UDim2.fromOffset(center, math.floor(safe.Max.Y / 2) * 2 - FIELD_BOTTOM)
@@ -347,6 +352,7 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 		comboScale = comboScale,
 		comboWord = comboWord,
 		comboValue = 0,
+		chainEnd = chainEnd,
 		banner = banner,
 		title = title,
 		titleScale = titleScale,
@@ -400,6 +406,8 @@ function Hud.floor(self: Hud, x: number, half: number, words: boolean?): number
 	local floor = safe.Min.Y
 	if self.title.Visible and math.abs(x - self.title.Position.X.Offset) - half < self.titleHalf then
 		floor = top + 154
+	elseif self.chainEnd.root.Visible and aside < self.chainEnd.half then
+		floor = top + ChainEnd.FLOOR
 	elseif words and self.combo.Visible and aside < COMBO_HALF then
 		floor = top + 170
 	elseif aside < 134 then
@@ -465,6 +473,7 @@ end
 -- they may reach to the right, where the boss they are about stands.
 function Hud.setTitle(self: Hud, text: string, color: Color3, room: number?)
 	self:setBanner("")
+	self.chainEnd:hide()
 	self.titles += 1
 	local mine = self.titles
 	self.title.Text, self.title.TextColor3 = text, color
@@ -770,6 +779,7 @@ function Hud.setCombo(self: Hud, value: number)
 		self.combo.Visible = false
 		return
 	end
+	self.chainEnd:hide()
 	self.combo.Visible = not self.title.Visible
 	self.comboNumber.Text = tostring(value)
 	local color = if value >= 20 then Theme.CRIT elseif value >= 10 then Color3.fromRGB(255, 150, 60) else Theme.TEXT
@@ -788,6 +798,15 @@ function Hud.hideCombo(self: Hud)
 	self.combo.Visible = false
 	self:setBanner("")
 	self:clearChain()
+end
+
+-- The chain is over: what it came to stands where the counter was. See ChainEnd.
+function Hud.endChain(self: Hud, hits: number, damage: number?, enemy: boolean)
+	self:setBanner("")
+	self.combo.Visible = false
+	if not self.title.Visible then
+		self.chainEnd:show(hits, damage, enemy, self.stage.calm)
+	end
 end
 
 function Hud.setBanner(self: Hud, text: string)
@@ -978,6 +997,7 @@ end
 function Hud.reset(self: Hud)
 	self.result.Visible = false
 	self.title.Visible = false
+	self.chainEnd:hide()
 	self:setField(nil)
 	self:hideCombo()
 	self.slides += 1

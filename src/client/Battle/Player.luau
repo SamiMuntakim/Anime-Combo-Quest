@@ -13,6 +13,7 @@ local Actor = require("./Actor")
 local AllOut = require("./AllOut")
 local BattleStats = require("./BattleStats")
 local Callouts = require("./Callouts")
+local ChainEnd = require("./ChainEnd")
 local Clock = require("./Clock")
 local Fx = require("./Fx")
 local Hud = require("./Hud")
@@ -97,6 +98,7 @@ export type Player = typeof(setmetatable(
 		tallies: { [Actor.Actor]: Fx.Tally }, -- damage totals for the move playing now
 		callouts: Callouts.Callouts,
 		links: number, -- chases in this chain so far
+		chainDamage: number?, -- of the chain that ends now, if nothing has told it yet
 		onEnd: ((won: boolean) -> boolean)?, -- true if it plays the closing music
 		onPassive: ((unitId: string) -> ())?,
 		onHit: ((by: Actor.Actor, target: Actor.Actor, hit: Event, combo: number) -> ())?,
@@ -155,6 +157,7 @@ function Player.new(clock: Clock.Clock, stage: Stage.Stage, hud: Hud.Hud, fx: Fx
 			return hud:floor(x, half, true)
 		end),
 		links = 0,
+		chainDamage = nil :: number?,
 		onEnd = nil :: ((boolean) -> boolean)?,
 		onPassive = nil :: ((unitId: string) -> ())?,
 		onHit = nil :: ((Actor.Actor, Actor.Actor, Event, number) -> ())?,
@@ -868,6 +871,16 @@ local STATUS_BROKEN: { [string]: string } = { FREEZE = "SHATTER!", SLEEP = "WOKE
 local STATUS_SOUND: { [string]: string } = { FREEZE = "freeze", SLEEP = "sleep", MARK = "mark" }
 local STATUS_LOST = { STATUS_CLEANSED = "CLEANSED", STATUS_DISPELLED = "STRIPPED", SHIELD_BROKEN = "SHIELD BROKEN" }
 
+-- The end of a chain: hits and damage where the counter was. Yours lands with a heavy blow, the
+-- lower the longer the chain.
+function Player.payOff(self: Player, e: Event)
+	local enemy = string.sub(e.target, 1, 1) == "A"
+	self.hud:endChain(e.comboCount, self.chainDamage, enemy)
+	if not enemy then
+		self.sfx:play("heavy", math.max(0.7, 1.2 - e.comboCount * 0.025))
+	end
+end
+
 -- Takes the chip off whoever this unit was after.
 function Player.dropPrey(self: Player, hunter: string)
 	local target = self.prey[hunter]
@@ -1134,7 +1147,7 @@ function Player.handle(self: Player, e: Event)
 		self:knockOut(self.actors[e.unit])
 		self:pause(0.2)
 	elseif t == "CHAIN_END" then
-		self.hud:setBanner(`{e.comboCount} HIT CHAIN!`)
+		self:payOff(e)
 		self:pause(0.35)
 	elseif t == "TURN_END" then
 		self.actors[e.unit]:setTurn(e.bar)
@@ -1546,6 +1559,9 @@ function Player.play(self: Player, events: { Event })
 			self:playPet(e, table.move(events, i + 1, j - 1, 1, {}))
 			i = j
 		else
+			if e.type == "CHAIN_END" then
+				self.chainDamage = ChainEnd.damageOf(events, i)
+			end
 			self:handle(e)
 			i += 1
 		end

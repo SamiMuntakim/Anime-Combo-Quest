@@ -34,6 +34,7 @@ One pass over the battles of all ten chapters: borrowed art moves like its owner
 - **A bar moves down instead of hiding under the buttons.** An attacker's own bar is gone while it stands at its target.
 - **Damage numbers lie in front of the health bars** (`Stage.numbers`), and start beside the HP where they would rise over it (`Player.numberSpot`), on the side away from the hit counter.
 - **The combo counter sits right under the buttons** and not over the front fighters' bars any more. Callouts go under it.
+- **The end of a chain takes the counter's place** ([ChainEnd.luau](../../src/client/Battle/ChainEnd.luau)): hits in gold and the damage of the whole chain, from the log. It stays 1.2 s while the battle goes on, so the pause at `CHAIN_END` is still 0.35 s. No total after a team combo, which has its own; an enemy's chain is one red line without a sound.
 - **The battlefield's rule is one line under the fighters' feet** for 4.5 s. On the right, where it was, it covered the enemies' back row.
 - **At a phase the camera puts the boss to the side** so that the title has room. The closing zoom of a battle is only for an enemy who falls; when heroes fall the whole arena stays in view, so the Editor's *The End* can be read.
 - **The Blank Page's colour is in the palette:** 10% of it in 10-1, a tenth more per stage, all of it in 10-10, the same in Hard Mode. It is mixed when the picture is decoded, so it costs no image memory. Raising `tint` was rejected, it only darkens.
