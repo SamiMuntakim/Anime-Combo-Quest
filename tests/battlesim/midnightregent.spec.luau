@@ -95,6 +95,30 @@ return function(t)
 			t.expect(a1.cooldowns.ULT).toBe(8)
 		end)
 
+		t.it("awakened, his own Charm readies his Ult 1 turn sooner, once a round", function()
+			for awakening = 0, 1 do
+				local unit = Snapshot.unit("midnight_regent", { awakening = awakening })
+				local state = start({ unit }, F.dummies(4))
+				local a1 = state.units.A1
+				a1.cooldowns.ULT = 9
+				local events = act(state, "SKILL", "B2")
+				t.expect(#F.ofType(events, "PASSIVE_TRIGGERED")).toBe(awakening)
+				t.expect(a1.cooldowns.ULT).toBe(9 - awakening)
+				-- Again in the same round, and it does nothing.
+				a1.cooldowns.SKILL, a1.bar, a1.cooldowns.ULT = 0, 1, 9
+				state.units.B4.statuses = {}
+				F.stepUntilAwaiting(state, "A1")
+				t.expect(state.round).toBe(1)
+				a1.cooldowns.SKILL, a1.cooldowns.ULT = 0, 9
+				events = act(state, "SKILL", "B4")
+				t.expect(state.units.B4.statuses.CHARM ~= nil).toBe(true)
+				t.expect(#F.ofType(events, "PASSIVE_TRIGGERED")).toBe(0)
+				t.expect(a1.cooldowns.ULT).toBe(9)
+			end
+			-- The passive everybody starts with stays as it is.
+			t.expect((Snapshot.unit("midnight_regent").passive :: any).onInflict).toBe(nil)
+		end)
+
 		t.it("Contingency ignores what wears off, other debuffs and what others gave", function()
 			local state = start({ regent(), F.unit() }, { F.unit(), cleanser(9) })
 			local a1, b2 = state.units.A1, state.units.B2

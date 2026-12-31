@@ -52,8 +52,17 @@ EXTRA.oath_keeper_passive = {
 	add = { onBattleStart = { { op = "SHIELD", scale = "MAX_HP", mult = 0.1, scope = "SELF" } } },
 }
 EXTRA.midnight_regent_passive = {
-	text = "+15% damage to Charmed and Silenced enemies.",
-	add = { damageVsStatus = { CHARM = 0.15, SILENCE = 0.15 } },
+	-- Few enemies ever cleanse, so his own Charm works for him too.
+	text = "Once per round, Charming an enemy readies his Ult 1 turn sooner. "
+		.. "+15% damage to Charmed and Silenced enemies.",
+	add = {
+		damageVsStatus = { CHARM = 0.15, SILENCE = 0.15 },
+		onInflict = {
+			status = "CHARM",
+			oncePerRound = true,
+			effects = { { op = "ULT_CHARGE", count = 1, scope = "SELF" } },
+		},
+	},
 }
 EXTRA.spiky_gold_warrior_passive = {
 	text = "Every chase also takes a turn off his Skill cooldown.",
@@ -130,6 +139,9 @@ function Awakening.passive(def: PassiveDef): PassiveDef
 	if extra then
 		if extra.add.damageVsStatus then
 			out.damageVsStatus = Table.clone(extra.add.damageVsStatus)
+		end
+		if extra.add.onInflict then
+			out.onInflict = Table.clone(extra.add.onInflict)
 		end
 		for _, key in TRIGGERS do
 			for _, effect in extra.add[key] or {} do
