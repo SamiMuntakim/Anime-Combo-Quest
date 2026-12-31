@@ -1,6 +1,6 @@
 # Open Items
 
-> **As of:** 2026-12-24, branch `main` · Everything still open, in one place. Details stay in the linked pages.
+> **As of:** 2026-12-30, branch `improvements` · Everything still open, in one place. Details stay in the linked pages.
 > **When you close one,** remove it here and in the linked page, in the same commit. A new one goes in both.
 
 **State:** ten worlds and every mode are built. All tests and a bot that plays from the prologue to the credits pass. Nothing has run in Studio, on a phone or with real players.
@@ -14,6 +14,7 @@
 | Is the order in which features open right? | [ux](./build-log/ux.md); the list is `UNLOCKS` in `src/shared/Meta/Domains/Ftue.luau`. |
 | Build the rest of the power systems (Training Camp, Supply Runs, items for chapters 4 to 10)? | Unique items for chapters 1 to 3 and raids are built. Proposal: [power systems](./01-gameplay/power-systems.md). |
 | Should the new modes be on for players from the start? | `TOWN`, `CODEX`, `MARGINS`, `COMBO_TRIALS` and `HERO_STORIES` are live in `src/shared/Meta/Flags.luau`. They sell nothing. Trials and Hero Stories pay some free Gems, the others none. |
+| Which of the nine proposals from the December review should be built? | [Improvement plan](./reviews/improvement-plan.md), "Proposals". |
 
 ## 2. Test first
 
@@ -22,6 +23,7 @@
 | All of the Studio checklist. The game has run in Studio, where the log showed an image memory problem (2026-12-23), but nobody has gone through the list, and the fix is not confirmed there. Open a file made with `rojo build -o game.rbxl`: live sync doesn't set two of the project's settings. | [Studio checklist](./06-production-and-launch/studio-checklist.md) §1 |
 | Speed, memory and joining time on a cheap phone. 60 FPS is unproven. Every client downloads all unit art: 7.8 MB of packed scripts on 2026-12-24, 6.3 of it unit sheets, against a limit of 50. If joining is slow, load unit art on demand. | Checklist §3, [performance](./build-log/performance.md) |
 | Is it fun, is the text readable, do the jokes work? Only players can say. | [playthrough](./build-log/playthrough.md) lists what the bot can't see |
+| The December improvements in Studio: speed of the KO, chain and 10/20-hit effects at 2x and 3x; the sound of stuns, blocks and the results; the Legendary moment in a ten-pull; pulling the network cable during a summon and at the end of a fight. | [Improvement plan](./reviews/improvement-plan.md) |
 
 ## 3. Needs a person, not code
 
@@ -46,6 +48,9 @@
 | The Margins: teams without tank or healer win far less on Auto; `stain_yawn` too harsh; run length only estimated | [gauntlet](./build-log/gauntlet.md) |
 | Event screens are slow to open the first time | [performance](./build-log/performance.md) |
 | A giant can't fight beside friends yet: they would hide each other, or its HP bar or the PAUSE button would get in the way | [The Last Rampart](./worlds/lastrampart.md), [world6](./build-log/world6.md) |
+| Joining and the prologue load 4.7 MB of source against our own limit of 3.5 MB (`client/performance`) | [performance](./build-log/performance.md) |
+| Ore has little use late, and salvaging upgraded gear now gives more of it. Run `economy_sim` with refunds. | [currency and sinks](./04-economy-and-liveops/currency-and-sinks.md) |
+| Raid and Arena results don't offer new gear or finished quests like the other results do | `Battle/Drop.luau`, `Battle/QuestNews.luau` |
 
 ## 5. Not built
 
