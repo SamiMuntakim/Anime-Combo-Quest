@@ -9,6 +9,7 @@ local GearText = require("./GearText")
 local Kit = require("../../UI")
 local Parts = require("./Parts")
 local Store = require("../../App/Store")
+local Waiting = require("../../App/Waiting")
 
 local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
 local GearData = require(ReplicatedStorage.Shared.Data.Gear)
@@ -40,6 +41,7 @@ function GearTab.draw(view: Parts.View)
 	end
 	local unit = p.roster[unitId]
 	local wearing: { Types.GearInstance } = {}
+	local mark: any = Waiting.all(p)[unitId] or {}
 	for i, slot in { "WEAPON", "CHARM" } do
 		local uid = if slot == "WEAPON" then unit.weapon else unit.charm
 		local item = if uid then p.gear[uid] else nil
@@ -102,6 +104,7 @@ function GearTab.draw(view: Parts.View)
 				Size = UDim2.fromOffset(92, 92),
 				kind = "quiet",
 				icon = "PLUS",
+				ready = mark[slot],
 				onPress = open,
 			})
 			add.root.Name = "Add"

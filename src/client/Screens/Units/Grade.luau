@@ -150,6 +150,7 @@ function Grade.row(parent: Instance, unitId: string, props: { [string]: any })
 	local button = Kit.button(parent, {
 		Name = "Grade",
 		kind = if usable then "primary" else "quiet",
+		ready = usable,
 		AnchorPoint = props.AnchorPoint,
 		Position = props.Position,
 		Size = props.Size,

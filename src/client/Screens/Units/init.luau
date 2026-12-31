@@ -23,6 +23,7 @@ local Screens = require("../Screens")
 local SkinsTab = require("@self/SkinsTab")
 local Store = require("../App/Store")
 local Text = require("../App/Text")
+local Waiting = require("../App/Waiting")
 
 local Banners = require(ReplicatedStorage.Shared.Data.Banners)
 local Economy = require(ReplicatedStorage.Shared.Data.Economy)
@@ -30,7 +31,6 @@ local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
 local HeroStories = require(ReplicatedStorage.Shared.Data.HeroStories)
 local Ledger = require(ReplicatedStorage.Shared.Meta.Ledger)
 local Snapshot = require(ReplicatedStorage.Shared.Content.Snapshot)
-local Teams = require(ReplicatedStorage.Shared.Meta.Domains.Teams)
 local Units = require(ReplicatedStorage.Shared.Data.Units)
 local Upgrades = require(ReplicatedStorage.Shared.Meta.Upgrades)
 
@@ -113,6 +113,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 	local figureSpot: Frame? = nil
 	local wearing: string? = nil
 	local drawAll: () -> ()
+	local waiting: { [string]: Waiting.Mark } = {}
 
 	---------------------------------------------------------------------------
 	-- The unit itself
@@ -319,13 +320,15 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		local owned = Store.profile.roster[chosen] ~= nil
 		local current = if owned or params.tab == "kit" then params.tab else "get"
 		local list = {}
+		local mark = waiting[chosen]
 		for _, tab: any in if owned then OWNED else MISSING do
 			local locked = tab.feature and not Ftue.unlocked(Store.profile, tab.feature)
 			table.insert(list, {
 				icon = if locked then "LOCK" else nil,
 				id = tab.id,
 				text = tab.text,
-				ready = tab.id == "awaken" and canAwaken(chosen),
+				ready = (tab.id == "awaken" and canAwaken(chosen))
+					or (tab.id == "gear" and mark ~= nil and (mark.WEAPON or mark.CHARM)),
 			})
 		end
 		Kit.tabs(tabRow, {
@@ -440,8 +443,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				skin = if unit then unit.skin else nil,
 				locked = unit == nil,
 				selected = unitId == chosen,
-				-- Only the team's, as on the hub: with Shards saved up it would be on all of them.
-				ready = table.find(Teams.active(Store.profile).slots, unitId) ~= nil and canAwaken(unitId),
+				ready = waiting[unitId] ~= nil,
 				onPress = function()
 					choose(unitId)
 				end,
@@ -450,6 +452,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 	})
 
 	function drawAll()
+		waiting = Waiting.all(Store.profile)
 		drawBag()
 		list(true)
 		drawTabs()

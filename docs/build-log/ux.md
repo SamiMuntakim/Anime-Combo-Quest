@@ -43,7 +43,7 @@ One pass over all menus after the game grew from two chapters to ten and got sev
 - **One NEW tag at a time**, in the order of the ladder. An old player with five unseen things sees them one after the other. Rejected: a tag on each, which is what made the hub noisy.
 - **Seven modes behind one button** instead of one tile each: the tiles covered the town and didn't fit on a phone. The price is one tap; every mode still starts within three.
 - **Only the next locked mode is shown.** A mode whose flag is off is neither shown nor promised.
-- **The red dot on Units counts the active team only.** With many units it was always on.
+- **The red dot on Units counts the active team only** for awakenings and empty gear slots. With many units it was always on. A copy to use counts for every hero: it is one tap and then gone.
 - **The chapter page comes before the results,** so its rewards are still the last thing a player taps.
 
 ## Touches

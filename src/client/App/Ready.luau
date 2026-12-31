@@ -7,20 +7,18 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Screens = require("../Screens")
 local Store = require("./Store")
+local Waiting = require("./Waiting")
 
 local Auction = require(ReplicatedStorage.Shared.Meta.Domains.Auction)
 local CheckIn = require(ReplicatedStorage.Shared.Meta.Domains.CheckIn)
 local Codex = require(ReplicatedStorage.Shared.Meta.Domains.Codex)
 local Events = require(ReplicatedStorage.Shared.Meta.Domains.Events)
-local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
 local Pets = require(ReplicatedStorage.Shared.Meta.Domains.Pets)
 local Quests = require(ReplicatedStorage.Shared.Meta.Domains.Quests)
 local Season = require(ReplicatedStorage.Shared.Meta.Domains.Season)
 local StageData = require(ReplicatedStorage.Shared.Data.Stages)
 local Stages = require(ReplicatedStorage.Shared.Meta.Domains.Stages)
-local Teams = require(ReplicatedStorage.Shared.Meta.Domains.Teams)
 local Town = require(ReplicatedStorage.Shared.Meta.Domains.Town)
-local Upgrades = require(ReplicatedStorage.Shared.Meta.Upgrades)
 
 local Ready = {}
 
@@ -102,16 +100,7 @@ local CHECKS: { [string]: (p: any, ctx: any) -> boolean } = {
 	end,
 	Pets = Pets.canHatch,
 	Units = function(p)
-		if not Ftue.unlocked(p, "AWAKEN") then
-			return false
-		end
-		-- Only the team's: with Shards saved up nearly every unit could be awakened.
-		for _, unitId in Teams.active(p).slots do
-			if p.roster[unitId] and Upgrades.canAwaken(p, unitId) then
-				return true
-			end
-		end
-		return false
+		return next(Waiting.all(p)) ~= nil
 	end,
 }
 
