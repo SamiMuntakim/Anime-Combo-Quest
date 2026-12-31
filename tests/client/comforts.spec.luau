@@ -86,6 +86,31 @@ return function(t)
 			t.expect(sent).toEqual({ key = "battleSpeed", choice = tostring(Rig.speed) })
 		end)
 
+		t.it("a win warns of a stage that is too hard, if something can be done", function()
+			local page = Page.new({ state = "new" })
+			local Tips = page:module("Screens/Battle/Tips")
+			local p = page.server.state.profile
+			local slots = p.teams.presets[1].slots
+			local stage = StageData.get("s2-02") :: StageData.StageDef
+			for i, id in StageData.chapters[1].stages do
+				p.story.stars[id] = if i <= 5 then 1 else nil
+			end
+			local function set(level: number, xp: number)
+				for _, id in slots do
+					p.roster[id].level = level
+				end
+				p.wallet.UNIT_XP, p.wallet.GOLD, p.wallet.AWAKEN_MAT = xp, xp, 0
+			end
+			set(6, 1500)
+			local tip = Tips.beforeHardStage(p, slots, stage)
+			t.expect(tip.button).toBe("LEVEL UP")
+			t.expect(tip.screen).toBe("Units")
+			set(6, 0) -- nothing to be done
+			t.expect(Tips.beforeHardStage(p, slots, stage)).toBe(nil)
+			set(30, 1000000) -- strong enough
+			t.expect(Tips.beforeHardStage(p, slots, stage)).toBe(nil)
+		end)
+
 		t.it("the ways to earn something lead there", function()
 			local page = Page.new({ state = "everything" })
 			page:open("Quests", {})

@@ -669,6 +669,26 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				end)
 			end
 		end
+		-- Before the player walks into a stage that is too hard for the team.
+		if data.won and not run and stage.kind == "STORY" and page.free() then
+			local after = Info.after(stage)
+			local ahead = if after then Info.find(after) else nil
+			local tip = if ahead
+					and ahead.kind == "STORY"
+					and not Info.cleared(ahead)
+				then Tips.beforeHardStage(Store.profile, Teams.active(Store.profile).slots, ahead)
+				else nil
+			if ahead and tip then
+				page.offer({
+					icon = "ARROW_UP",
+					title = `{ahead.chapter}-{ahead.index} IS TOUGH. GET STRONGER!`,
+					text = tip.text,
+					button = tip.button or "SHOW ME",
+				}, function()
+					go(tip.screen or "Units", tip.params)
+				end)
+			end
+		end
 		if stage.kind == "WAVE" and not data.won then
 			-- Its price may still be on the way.
 			local stop: () -> ()
