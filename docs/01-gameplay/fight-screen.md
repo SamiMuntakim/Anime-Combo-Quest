@@ -52,8 +52,8 @@ Define the exact spatial map (landscape 16:9 mobile + desktop):
 |---|---|---|
 | Chain Start (Hit 1) | Starter move impact + combo-state icon flash (`↑ HIGH FLOAT`) | `TBD ms` |
 | Each Chase Link | Brief chaser portrait flash / callout + dash/teleport + hit-sparks | `TBD ms` (scales cleanly at 2x / 3x) |
-| 10+ Hits | Combo counter color shift, screen edge speed-lines, rising pitch SFX | `TBD` |
-| 20+ Hits | Gold/fiery combo burst, camera zoom punch, finisher freeze-frame (hitstop) | `TBD` |
+| 10+ Hits | Combo counter color shift, thin speed-lines at both screen edges, a high chase note; from 16 more of them, orange (`Battle/Rush`, your chains only, no lines with reduced motion) | No extra time |
+| 20+ Hits | Gold speed-lines, gold burst behind the counter, screen shake, the note again | No extra time |
 | Super Armor Block | Metallic clang + `"SUPER ARMOR"` text pop (no launch) | `TBD` |
 
 ### 3.4 Battle Results & Retry / Next Loop *(TBD)*
