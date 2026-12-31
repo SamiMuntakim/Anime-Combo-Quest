@@ -61,7 +61,7 @@ Measured with `economy_sim 4 12 60 FREE`: four simulated free players, 12 battle
 **For the code:** level is read straight from the roster in many places. Add one function, `Upgrades.level(p, unitId)`, and use it in `Snapshot`, `ArenaTeam.pack`, awakening checks and the screens. Only the list of seated heroes is saved.
 
 ### Gear
-- **Salvaging an upgraded item gives back all its Ore**, after a confirmation. The Gold is spent. This makes upgrading on day 2 the right move.
+- **Built (2026-12-30): salvaging an upgraded item gives back all its Ore**, after a confirmation. The Gold is spent. This makes upgrading on day 2 the right move.
 
 ### Getting materials
 - Every line in the GET MORE window gets a **GO** button to that place, and the best source comes first.

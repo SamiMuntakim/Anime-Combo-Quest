@@ -219,8 +219,10 @@ function Upgrades.affordableGear(p: Profile, defId: string, level: number): numb
 	end
 end
 
-function Upgrades.salvageOre(defId: string): number
-	return (Economy.SALVAGE_ORE :: any)[Gear.byId[defId].quality]
+-- `level`: of an upgraded piece, which gives back all the Ore its upgrades took.
+function Upgrades.salvageOre(defId: string, level: number?): number
+	local spent = Upgrades.gearCost(defId, 0, level or 0)
+	return (Economy.SALVAGE_ORE :: any)[Gear.byId[defId].quality] + (if spent then spent.GEAR_ORE else 0)
 end
 
 return table.freeze(Upgrades)

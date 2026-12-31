@@ -287,7 +287,8 @@ local function upgrade(p: Profile, ctx: Ctx, args: any): Result
 	return { ok = true, data = { uid = args.uid, level = item.level } }
 end
 
--- All of the items or none: one that can't be salvaged stops the whole call.
+-- All of the items or none: one that can't be salvaged stops the whole call. An upgraded
+-- piece only goes on its own, so it can't slip along with many others.
 local function salvage(p: Profile, ctx: Ctx, args: any): Result
 	local uids: { string } = args.uids
 	if #uids == 0 then
@@ -303,10 +304,10 @@ local function salvage(p: Profile, ctx: Ctx, args: any): Result
 			return { ok = false, err = "GEAR_EQUIPPED" }
 		elseif item.favorite then
 			return { ok = false, err = "GEAR_FAVORITE" }
-		elseif item.level > 0 then
+		elseif item.level > 0 and #uids > 1 then
 			return { ok = false, err = "GEAR_UPGRADED" }
 		end
-		ore += Upgrades.salvageOre(item.defId)
+		ore += Upgrades.salvageOre(item.defId, item.level)
 		Ledger.removeGear(p, ctx, uid, "salvage")
 	end
 	Ledger.grant(p, ctx, { resources = { GEAR_ORE = ore } }, "salvage")

@@ -151,6 +151,41 @@ return function(t)
 			t.expect(GearData.bonuses("weapon_common", 10, "CRIT_RATE").ATK).toBeCloseTo(plain.ATK * 2)
 		end)
 
+		t.it("salvaging gives back exactly the ore that was put in, for every piece and level", function()
+			local start = { GEAR_ORE = 5000, GOLD = 50000 }
+			for defId in GearData.byId do
+				for level = 0, 10 do
+					local p, ctx, uids = setup({ defId }, start)
+					ctx.passes.PASS_DOUBLE_DROPS = true -- boosts must not add to it
+					if level > 0 then
+						t.expect(run(p, ctx, "Gear.upgrade", { uid = uids[1], levels = level }).ok).toBe(true)
+					end
+					local gold, ore = p.wallet.GOLD, Upgrades.salvageOre(defId, level)
+					t.expect(run(p, ctx, "Gear.salvage", { uids = uids }).data.ore).toBe(ore)
+					t.expect(p.gear[uids[1]]).toBe(nil)
+					t.expect(p.wallet.GEAR_ORE).toBe(start.GEAR_ORE + Upgrades.salvageOre(defId))
+					t.expect(p.wallet.GOLD).toBe(gold) -- stays spent
+				end
+			end
+		end)
+
+		t.it("an upgraded piece that is worn or has a heart stays safe; one from the market pays once", function()
+			local p, ctx, uids = setup({ "weapon_common", "bell_blade_epic" }, { GEAR_ORE = 25, GOLD = 125 })
+			run(p, ctx, "Gear.upgrade", { uid = uids[1], levels = 2 })
+			run(p, ctx, "Gear.equip", { unitId = "yellow_flash", uid = uids[1] })
+			fails(p, ctx, "Gear.salvage", { uids = { uids[1] } }, "GEAR_EQUIPPED")
+			run(p, ctx, "Gear.unequip", { unitId = "yellow_flash", slot = "WEAPON" })
+			run(p, ctx, "Gear.favorite", { uid = uids[1], on = true })
+			fails(p, ctx, "Gear.salvage", { uids = { uids[1] } }, "GEAR_FAVORITE")
+			run(p, ctx, "Gear.favorite", { uid = uids[1], on = false })
+			-- As the auction house moves it: out of one bag, into another.
+			local buyer = Fixtures.profile(ctx)
+			Ledger.putItem(buyer, ctx, Ledger.takeItem(p, ctx, uids[1], "auction"), "auction", false)
+			fails(p, ctx, "Gear.salvage", { uids = { uids[1] } }, "GEAR_NOT_FOUND")
+			t.expect(run(buyer, ctx, "Gear.salvage", { uids = { uids[1] } }).data.ore).toBe(5 + 25)
+			fails(buyer, ctx, "Gear.salvage", { uids = { uids[1] } }, "GEAR_NOT_FOUND")
+		end)
+
 		t.it("upgrades several levels at once for the same price, or none of them", function()
 			local p, ctx, uids = setup({ "weapon_common" }, { GEAR_ORE = 400, GOLD = 3500 })
 			for _, levels in { 0, -1, 1.5, 11 } do
@@ -213,7 +248,7 @@ return function(t)
 			fails(p, ctx, "Gear.salvage", { uids = {} }, "BAD_ARGS")
 			run(p, ctx, "Gear.favorite", { uid = uids[5], on = false })
 			run(p, ctx, "Gear.upgrade", { uid = uids[5] })
-			fails(p, ctx, "Gear.salvage", { uids = { uids[5] } }, "GEAR_UPGRADED")
+			fails(p, ctx, "Gear.salvage", { uids = { uids[1], uids[5] } }, "GEAR_UPGRADED")
 			local result = run(p, ctx, "Gear.salvage", { uids = { uids[1], uids[2], uids[3] } })
 			t.expect(result.data.ore).toBe(35)
 			t.expect(p.wallet.GEAR_ORE).toBe(35)

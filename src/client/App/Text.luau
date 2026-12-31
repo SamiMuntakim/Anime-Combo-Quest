@@ -61,7 +61,7 @@ local ERRORS: { [string]: string } = {
 	GEAR_BAG_FULL = "Your gear bag is full. Salvage some gear first.",
 	GEAR_EQUIPPED = "A unit is wearing that. Take it off first.",
 	GEAR_FAVORITE = "That's a favorite. Remove the heart first.",
-	GEAR_UPGRADED = "You upgraded that gear. Confirm that you want to salvage it.",
+	GEAR_UPGRADED = "You upgraded one of those. Salvage upgraded gear one piece at a time.",
 	BAD_STAT = "This gear can't have that stat.",
 	SAME_STAT = "It already has that stat.",
 	-- Pets

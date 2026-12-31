@@ -60,7 +60,7 @@ Five tiers, paid with shards and Gold. Never with duplicates. The last two also 
 - [x] **Quality and stats:** Common, Rare, Epic, Legendary, and Mythic on unique items only. Plain Legendary is 40% better than Epic, costs twice as much to upgrade, and comes from chapter 5 on: story bosses and waves from 110. One main stat (ATK, HP or DEF) and one secondary. The same item always has the same numbers. Each + adds 10% of the item's own bonus, so +10 doubles it.
 - [x] **Unique items:** nine, each with one small effect, dropped by the bosses of chapters 1 to 3 and by raids. List, odds and measured strength: [power systems §5](./power-systems.md). They took the place of gear sets. In the auction all unique items of one slot and quality share a shelf.
 - [x] **Upgrading:** +0 to +10, always works, nothing random. +5 costs 100 Ore and 500 Gold in all, +10 costs 400 Ore and 3,500 Gold. A main team (8 items) reaches +5 in the first week, +10 around day 21, and all Legendary +10 around day 49. No reforging.
-- [x] **Salvage:** 5, 10, 20, 40 or 80 Ore by quality. Worn, favorite and upgraded items are safe. The bag holds 150, or 400 with the pass.
+- [x] **Salvage:** 5, 10, 20, 40 or 80 Ore by quality. Worn and favorite items are safe. An upgraded item also gives back all the Ore put into it (the Gold stays spent), one piece at a time and after a question that names the Ore; SALVAGE MANY skips it. The bag holds 150, or 400 with the pass.
 
 ### 3.4 Pets System *(Update 1, flag `PETS`)*
 Built, not yet run in Studio: `Data/Pets.luau` (the pets), `Meta/Domains/Pets.luau` (rules), `BattleSim/Pets.luau` (battle), `Data/Economy.luau` (prices). Opens after stage 2-8.

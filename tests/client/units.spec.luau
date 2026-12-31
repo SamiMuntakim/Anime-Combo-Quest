@@ -240,6 +240,37 @@ return function(t)
 			t.expect(#page.world.errors).toBe(0)
 		end)
 
+		t.it("salvages an upgraded piece after naming the ore that comes back", function()
+			local page = open({
+				state = "midgame",
+				edit = function(state: any)
+					local p = state.profile
+					local piece = table.clone(p.gear[next(p.gear)])
+					piece.defId, piece.level, piece.favorite = "weapon_masterwork", 5, false
+					p.gear.old = piece
+				end,
+			})
+			local p = profile(page)
+			local ore = p.wallet.GEAR_ORE
+			page:click("Bag")
+			page:click("Many")
+			page:click("Gear_old") -- still safe here
+			page:step(0.3)
+			t.expect(page:has("SALVAGE 0")).toBe(true)
+			page:click("Many")
+			page:click("Gear_old")
+			page:click("Salvage")
+			page:step(0.4)
+			t.expect(page:has("SALVAGE THIS?")).toBe(true)
+			t.expect(string.find(table.concat(page:texts(), " "), "You get 120 Forge Ore", 1, true) ~= nil).toBe(true)
+			t.expect(p.gear.old ~= nil).toBe(true)
+			clean(page)
+			page:click("Yes")
+			page:step(1)
+			t.expect(profile(page).gear.old).toBe(nil)
+			t.expect(profile(page).wallet.GEAR_ORE).toBe(ore + 120)
+		end)
+
 		t.it("salvages many after a clear question, and never what is safe", function()
 			local page = open({ state = "rich" })
 			local p = profile(page)

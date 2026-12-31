@@ -75,7 +75,7 @@ function Bag.list(slot: string?, by: Sort?): { string }
 	return out
 end
 
--- The same rule as Gear.salvage: nothing worn, loved or worked on.
+-- The same rule as Gear.salvage for many at once: nothing worn, loved or worked on.
 local function canSalvage(uid: string, wearers: { [string]: string }): boolean
 	local item = Store.profile.gear[uid]
 	return not wearers[uid] and not item.favorite and item.level == 0
@@ -274,7 +274,7 @@ function Bag.fill(body: Frame, scope: Kit.Scope, close: () -> (), options: Optio
 		end
 		y += 112
 		local half = UDim2.new(0.5, -4, 0, 48)
-		if canSalvage(uid, wearers) then
+		if not owner and not item.favorite then
 			Kit.button(detail, {
 				Name = "Salvage",
 				Position = UDim2.fromOffset(0, y),
@@ -283,10 +283,13 @@ function Bag.fill(body: Frame, scope: Kit.Scope, close: () -> (), options: Optio
 				text = "SALVAGE",
 				textSize = Theme.SMALL,
 				onPress = function(button)
-					local ore = Upgrades.salvageOre(item.defId)
+					local ore = Upgrades.salvageOre(item.defId, item.level)
+					local back = ore - Upgrades.salvageOre(item.defId)
 					local sure = Kit.confirm({
 						title = "SALVAGE THIS?",
-						text = `{def.name} will be gone. You get {ore} Forge Ore.`,
+						text = if item.level > 0
+							then `{def.name} +{item.level} will be gone. You get {ore} Forge Ore: all {back} from its upgrades come back. The Gold doesn't.`
+							else `{def.name} will be gone. You get {ore} Forge Ore.`,
 						yes = "SALVAGE",
 						danger = true,
 						icon = "GEAR_ORE",
