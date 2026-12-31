@@ -22,6 +22,7 @@
 - **Turn track always visible** (a track: every face stands where its turn bar is, your team over the line and the enemy under it; whoever acts stands big at the end; a small bar under the round number shows how much of the round is over), and a thin gold turn bar under every HP bar.
 - **Combo states clearly animated on screen** (`High Float`, `Low Float`, `Knockdown`, `Knockback`) with chasers dashing/teleporting to the target's live position.
 - **Big escalating Combo Counter** during chains (e.g., `16 HITS!`), escalating VFX/audio intensity at **10 hits** and **20 hits**.
+- **The counter shows what the stars count**: hits left over when a target falls count too, so after each chase it moves up to the log's `comboCount`.
 - **Status icons + turn counters** displayed cleanly above each unit.
 - **Controls:** Auto toggle, Focus Target tap (during Auto), 1x / 2x speed (free!), 3x speed with a pass (PRD D-04).
 - **Monetization UX rule (from `POLICY_AND_ETHICS.md`):** **NEVER** show a purchase pop-up on defeat! Results screen on victory is a clean contextual moment for Starter Pack (after first win) or Next Stage / Replay.

@@ -584,6 +584,15 @@ function Player.applyHit(self: Player, beat: Beat?, e: Event)
 	end
 end
 
+-- Raises the counter to what the log says. Hits that were left when their target went down count
+-- for the chain, its star and the best combo, but never land on the screen.
+function Player.catchUp(self: Player, comboCount: number?)
+	if comboCount and comboCount > self.combo then
+		self.combo = comboCount
+		self.hud:setCombo(comboCount)
+	end
+end
+
 -- A hit that belongs to no move: of a passive, a boss phase or the battlefield.
 function Player.looseHit(self: Player, e: Event)
 	local actor = self.actors[e.target or e.guardian]
@@ -1523,6 +1532,7 @@ function Player.play(self: Player, events: { Event })
 			self.during, self.ahead = self.ahead, nil
 			prepared = self:prepare(events, j)
 			self:playBeat(self:buildBeat(e, table.move(events, i + 1, j - 1, 1, {})))
+			self:catchUp(e.comboCount)
 			if self.during then
 				self.during()
 				self.during = nil
