@@ -257,6 +257,51 @@ return function(t)
 			t.expect(page:has("SKIP")).toBe(false)
 		end)
 
+		t.it("says what you got when the answer is lost, and asks only once", function()
+			for _, arrived in { true, false } do
+				local page = altar(5000)
+				local owned: { [string]: boolean } = {}
+				for unitId in page.server.state.profile.roster do
+					owned[unitId] = true
+				end
+				local handle = page.server.handle
+				page.server.handle = function(self: any, world: any, name: string, args: any): any
+					if name == "Summon.pull" and not arrived then
+						error("never got there")
+					end
+					local result = handle(self, world, name, args)
+					if name == "Summon.pull" then
+						error("the answer got lost")
+					end
+					return result
+				end
+				page:click("Pull10")
+				page:step(4)
+				local words = table.concat(page:texts(), "\n")
+				t.expect(string.find(words, "try again")).toBe(nil)
+				t.expect(string.find(words, "your summon went through") ~= nil).toBe(arrived)
+				t.expect(string.find(words, "Check your gems") ~= nil).toBe(not arrived)
+				t.expect(#asked(page, "Summon.pull")).toBe(if arrived then 1 else 0)
+				t.expect(page.server.state.profile.wallet.FREE_GEMS)
+					.toBe(if arrived then 5000 - Economy.PULL_COST * 10 else 5000)
+				clean(t, page)
+				if arrived then
+					for unitId in page.server.state.profile.roster do
+						if not owned[unitId] then
+							t.expect(page:has("New! " .. require("../../src/shared/Data/Units").byId[unitId].name))
+								.toBe(true)
+						end
+					end
+					page:click("Ok")
+				end
+				-- The altar works as before.
+				page.server.handle = handle
+				page:click("Pull1")
+				page:step(0.2)
+				t.expect(page:has("SKIP")).toBe(true)
+			end
+		end)
+
 		t.it("says the odds and the rules", function()
 			local page = altar(5000)
 			page:click("Details")

@@ -17,6 +17,7 @@ local Text = require("../App/Text")
 local Altar = require("@self/Altar")
 local Details = require("@self/Details")
 local Exchange = require("@self/Exchange")
+local Lost = require("@self/Lost")
 local Reveal = require("@self/Reveal")
 
 local Banners = require(ReplicatedStorage.Shared.Data.Banners)
@@ -87,8 +88,22 @@ local function pull(button: Kit.Button?, banner: Banners.Banner, count: number, 
 		getMore(banner)
 		return
 	end
-	local result = Act.run(button, "Summon.pull", { bannerId = banner.id, count = count })
+	local lost = Lost.watch()
+	local result = Act.run(button, "Summon.pull", { bannerId = banner.id, count = count }, { quiet = true })
 	if not result.ok then
+		if result.err ~= "TIMEOUT" then
+			Kit.toast(Text.error(result.err), "bad")
+			return
+		end
+		if button and button.root.Parent then
+			button:setBusy(true)
+		end
+		if lost() and after then
+			after()
+		end
+		if button and button.root.Parent then
+			button:setBusy(false)
+		end
 		return
 	end
 	if after then

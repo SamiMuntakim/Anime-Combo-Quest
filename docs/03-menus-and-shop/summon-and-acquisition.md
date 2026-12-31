@@ -25,7 +25,7 @@
     3. Server calls `PolicyService:GetPolicyInfoForPlayerAsync()` on join (`pcall`, safe-default = restricted on error!) and enforces `ArePaidRandomItemsRestricted` **on the server** (not just hidden in UI!).
     4. Declare paid random items accurately in the Roblox Maturity Questionnaire (if declared without implementing the check, the game disappears in restricted countries; note Australia IARC ratings from Feb 2027 push paid chance to M!).
 - **Paid Summon-Skip (PRD D-04, copied from APL):** Skipping summon animations is a 99 R pass. Mythic cutscenes still play. Keep the normal reveal short so it isn't a chore without the pass.
-- **Server-First Roll (`MECHANICS_CATALOG.md` #7):** The server rolls, saves the unit/pity to ProfileStore, and THEN sends the reveal animation to the client (disconnecting mid-animation never loses a pull).
+- **Server-First Roll (`MECHANICS_CATALOG.md` #7):** The server rolls, saves the unit/pity to ProfileStore, and THEN sends the reveal animation to the client (disconnecting mid-animation never loses a pull). If the answer itself is lost, the client looks at the summon counter in the save and says whether it went through (`Screens/Summon/Lost`); it never asks again by itself.
 
 ---
 
