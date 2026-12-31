@@ -68,12 +68,12 @@ local function whatYouGet(unitId: string): string
 		return "New for you!"
 	end
 	local more = Upgrades.duplicate(Store.profile, unitId)
-	if more.grade then
-		return `You have this one. It goes up to grade {more.grade}: +{more.grade * Economy.GRADE_STATS * 100}% HP, ATK and DEF.`
-	elseif more.gold then
-		return `You have this one at the top grade. You get {more.gold} Gold.`
+	if more.gold then
+		return `You have this one and all the copies it can use. You get {more.gold} Gold.`
+	elseif Upgrades.needsCopy(Store.profile, unitId) then
+		return `You have this one. You get an extra copy: use it for +1, which is {Economy.GRADE_STATS * 100}% more HP, ATK and DEF.`
 	end
-	return "You have this one at the top grade. You get a spare copy."
+	return "You have this one and all the copies it can use. You get one more to keep."
 end
 
 local function drawFacts(parent: Frame, unitId: string)

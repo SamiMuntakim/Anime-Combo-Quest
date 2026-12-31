@@ -3,6 +3,7 @@
 
 local Auction = require("../../src/shared/Data/Auction")
 local Page = require("../../tools/ui/preview/Page")
+local Upgrades = require("../../src/shared/Meta/Upgrades")
 
 local function open(params: any?, edit: ((any) -> ())?): any
 	local page = Page.new({ stubs = true, state = "rich", edit = edit })
@@ -63,8 +64,11 @@ return function(t)
 		t.it("says what a copy does, and asks before a big buy", function()
 			local page = open({ unit = "limitless_frost" })
 			local before = page.server.state.profile
-			local gold, grade = before.wallet.GOLD, before.roster.limitless_frost.grade
-			t.expect(says(page, `grade {grade + 1}`)).toBe(true)
+			local function copies(p: any): number
+				return Upgrades.copies(p, "limitless_frost")
+			end
+			local gold, had = before.wallet.GOLD, copies(before)
+			t.expect(says(page, "extra copy")).toBe(true)
 			page:click("Buy")
 			page:step(0.5)
 			t.expect(page:has("BUY THIS?")).toBe(true)
@@ -77,7 +81,7 @@ return function(t)
 			page:click("BUY IT")
 			page:step(1)
 			local after = page.server.state.profile
-			t.expect(after.roster.limitless_frost.grade).toBe(grade + 1)
+			t.expect(copies(after)).toBe(had + 1)
 			t.expect(after.wallet.GOLD < gold).toBe(true)
 			t.expect(page:has("IT'S YOURS!")).toBe(true)
 			clean(page)

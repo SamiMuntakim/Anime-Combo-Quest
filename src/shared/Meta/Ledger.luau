@@ -17,7 +17,7 @@ type Ctx = Types.Ctx
 type Reward = Types.Reward
 
 -- What became of one more unit: new, a higher grade, a spare copy or Gold.
-export type Added = { id: string, new: boolean, grade: number?, copy: string?, gold: number? }
+export type Added = { id: string, new: boolean, copy: string?, gold: number? }
 
 -- What a grant really did, for reward popups.
 export type Granted = {
@@ -136,10 +136,10 @@ local function mayBePaid(p: Profile, source: string, purchaseId: string?): boole
 	return purchaseId ~= nil or source == "paid_summon" or (source == "summon" and p.commerce.robuxGems)
 end
 
--- Adds a unit. A duplicate raises its grade up to 5; after that a Legendary or
--- Mythic becomes a spare copy, and a Rare or Epic becomes Gold. `from` is the
--- spare copy it came as, if another player sold it: one that stays a copy keeps
--- its id and its history.
+-- Adds a unit. The first joins the roster; an extra one goes in the bag as a copy
+-- (Roster.useCopy spends it), or becomes Gold, see Upgrades.duplicate. `from` is the
+-- copy it came as, if another player sold it: one that stays a copy keeps its id and
+-- its history.
 function Ledger.addUnit(
 	p: Profile,
 	ctx: Ctx,
@@ -151,8 +151,7 @@ function Ledger.addUnit(
 	assert(Units.byId[unitId], `unknown unit {unitId}`)
 	-- The last door: a unit that isn't out yet can't be handed out by mistake, whatever asks.
 	assert(ctx.previewUnits or not Units.byId[unitId].upcoming, `{unitId} isn't out yet`)
-	local owned = p.roster[unitId]
-	if not owned then
+	if not p.roster[unitId] then
 		p.roster[unitId] = { level = 1, awakening = 0, grade = 0, obtainedAt = ctx.now }
 		local count = 0
 		for _ in p.roster do
@@ -163,14 +162,6 @@ function Ledger.addUnit(
 		return { id = unitId, new = true }
 	end
 	local got = Upgrades.duplicate(p, unitId)
-	if got.grade then
-		owned.grade = got.grade
-		table.insert(ctx.log, {
-			name = "unit_graded",
-			fields = { unit = unitId, grade = owned.grade, source = source },
-		})
-		return { id = unitId, new = false, grade = owned.grade }
-	end
 	if got.gold then
 		change(p, ctx, "GOLD", got.gold, source)
 		return { id = unitId, new = false, gold = got.gold }
@@ -231,7 +222,7 @@ end
 
 -- The other way. It may go past the room in the bag: what a player paid for or
 -- couldn't sell must always arrive. A copy going `back` to its seller stays one;
--- a bought one counts as one more of its unit.
+-- a bought one is the unit itself for someone who doesn't have it.
 function Ledger.putItem(p: Profile, ctx: Ctx, item: Auction.Item, source: string, back: boolean): Added?
 	if item.kind == "GEAR" then
 		p.gear[item.uid] = {

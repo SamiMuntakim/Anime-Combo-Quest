@@ -55,10 +55,11 @@ local Economy = {
 	PAID_PITY = { LEGENDARY = 10, MYTHIC = 50 } :: { [string]: number },
 	EXCHANGE_POINTS = { RARE = 20, EPIC = 60, LEGENDARY = 150, MYTHIC = 300 }, -- pick a missing unit
 
-	-- Duplicates (PRD D-05). Each of the first five raises the unit's grade. After
-	-- that a Legendary or Mythic is kept as a spare copy, and the rest pay Gold.
+	-- Extra copies (PRD D-05). They go in the bag, and the player spends up to five on
+	-- the unit for +1 each. A Rare or Epic that could never be used pays Gold instead.
+	-- The code calls the + a grade, as the saves do.
 	GRADE_MAX = 5,
-	GRADE_STATS = 0.02, -- HP / ATK / DEF per grade
+	GRADE_STATS = 0.02, -- HP / ATK / DEF for each +
 	DUPLICATE_GOLD = { RARE = 150, EPIC = 400 },
 
 	-- Gear.

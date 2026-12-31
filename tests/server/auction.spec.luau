@@ -294,7 +294,7 @@ return function(t)
 			end
 			t.expect(server.request(buyer, "Auction.browse", COPIES).data.total).toBe(1)
 			local bought = server.request(buyer, "Auction.buy", { listingId = id })
-			t.expect(bought.data.added.grade).toBe(1)
+			t.expect(bought.data.added.copy).toBe(uid)
 			server.close()
 		end)
 

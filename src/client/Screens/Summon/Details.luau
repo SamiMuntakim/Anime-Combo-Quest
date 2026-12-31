@@ -66,9 +66,12 @@ local function rules(banner: Banners.Banner): { string }
 	end
 	table.insert(
 		out,
-		`A unit you already have goes up a grade, {Economy.GRADE_MAX} times at most: +{Economy.GRADE_STATS * 100}% HP, ATK and DEF each.`
+		`Extra copies go in your bag. Use one on its unit for +1, up to +{Economy.GRADE_MAX}. Each + gives {Economy.GRADE_STATS * 100}% more HP, ATK and DEF.`
 	)
-	table.insert(out, "After that, Rare and Epic ones become Gold. You keep Legendary and Mythic ones as spare copies.")
+	table.insert(
+		out,
+		`Rare and Epic copies you have no more use for become Gold. You always keep Legendary and Mythic ones.`
+	)
 	table.insert(
 		out,
 		if banner.points > 0

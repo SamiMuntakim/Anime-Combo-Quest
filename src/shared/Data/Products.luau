@@ -435,7 +435,7 @@ local IF_OWNED: { [string]: string } = {
 	SEASON = VOUCHERS,
 	STARTER = " If they already have the looks in it by then, they get a skin voucher for those.",
 	BUNDLE = " If they already have a part of it by then, they get skin vouchers for that part.",
-	DIRECT_UNLOCK = " If they already have this unit by then, it counts as a duplicate.",
+	DIRECT_UNLOCK = " If they already have this unit by then, they get an extra copy.",
 }
 
 local giftFor: { [string]: string } = {}

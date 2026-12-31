@@ -87,7 +87,7 @@ function World.pick(self: World, list: { any }): any
 	return list[math.floor(self.random() * #list) + 1]
 end
 
--- A new player who may trade, with some gear and spare copies.
+-- A new player who may trade, with some gear and extra copies.
 function World.player(self: World, userId: number, gold: number, gear: number, copies: number)
 	local ctx = self:ctx()
 	local p = Fixtures.profile(ctx, { GOLD = gold })
@@ -98,7 +98,7 @@ function World.player(self: World, userId: number, gold: number, gear: number, c
 		local defId = if i % 2 == 0 then "weapon_refined" else "charm_hp_common"
 		Ledger.grant(p, ctx, { gear = { { defId = defId } } }, "waves")
 	end
-	for _ = 1, if copies > 0 then 5 + copies else 0 do
+	for _ = 1, copies do
 		Ledger.addUnit(p, ctx, "yellow_flash", "summon")
 	end
 	Meta.refresh(p, ctx)

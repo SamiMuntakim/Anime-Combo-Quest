@@ -107,7 +107,7 @@ Source of truth: `src/shared/Data/Moves.luau` and `Passives.luau`. Percentages a
 | **Blazing Fist** | 105% | 85% to all, Burn (12%) on all | 180% to all, 30% Burn (12%) on each of 6 hits | Knockdown or Knockback → 54%, 25% Burn (12%) on each of 3 hits, Low Float | **Fire Body:** 20% chance to let an enemy move pass right through him |
 
 ### 3.4 Duplicate Unit & Awakening Design
-- [x] Duplicates (PRD D-05): grade +1 each up to +5 for a small stat bonus, then a tradable copy (Legendary/Mythic) or Gold (Rare/Epic). See [CONTRACTS.md](../CONTRACTS.md) §2.1.
+- [x] Duplicates (PRD D-05): a copy in the bag, used for +1 up to +5 (a small stat bonus) or sold (Legendary/Mythic); Rare/Epic ones with no use left become Gold. See [CONTRACTS.md](../CONTRACTS.md) §2.1.
 - [ ] Define Awakening upgrade table per unit (which part upgrades: Passive + Ult, max Awakening tier, visual aura/border unlock).
 
 ### 3.5 Post-Launch Roster Expansion Cadence *(TBD)*

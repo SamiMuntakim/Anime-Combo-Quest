@@ -128,13 +128,23 @@ return function(t)
 			t.expect(p.wallet.SUMMON_POINTS).toBe(0)
 		end)
 
-		t.it("turns duplicates into five grades, then Gold or spare copies", function()
+		t.it("uses extra copies for five +, and pays Gold for a Rare or Epic with no use", function()
 			local p, ctx = setup()
+			fails(p, ctx, "Roster.useCopy", { unitId = "yellow_flash" }, "NO_COPY")
+			fails(p, ctx, "Roster.useCopy", { unitId = "limitless_frost" }, "UNIT_NOT_OWNED")
+			for _, id in { "yellow_flash", "crimson_crow" } do
+				for _ = 1, Economy.GRADE_MAX do
+					t.expect(Upgrades.duplicate(p, id)).toEqual({ copy = true })
+					Ledger.addUnit(p, ctx, id, "summon")
+				end
+			end
+			-- Five in the bag are as good as five used.
+			t.expect(Upgrades.duplicate(p, "crimson_crow")).toEqual({ gold = Economy.DUPLICATE_GOLD.EPIC })
 			for grade = 1, Economy.GRADE_MAX do
 				for _, id in { "yellow_flash", "crimson_crow" } do
-					t.expect(Upgrades.duplicate(p, id)).toEqual({ grade = grade })
-					Ledger.addUnit(p, ctx, id, "summon")
+					t.expect((Meta.run(p, ctx, "Roster.useCopy", { unitId = id }, true)).ok).toBe(true)
 					t.expect(p.roster[id].grade).toBe(grade)
+					t.expect(Upgrades.copies(p, id)).toBe(Economy.GRADE_MAX - grade)
 				end
 			end
 			t.expect(Upgrades.duplicate(p, "yellow_flash")).toEqual({ copy = true })
@@ -144,6 +154,15 @@ return function(t)
 			t.expect(#Table.sortedKeys(p.copies)).toBe(1)
 			t.expect(p.wallet.GOLD).toBe(Economy.DUPLICATE_GOLD.EPIC)
 			t.expect(p.wallet.AWAKEN_MAT).toBe(0)
+			fails(p, ctx, "Roster.useCopy", { unitId = "yellow_flash" }, "MAX_PLUS")
+		end)
+
+		t.it("uses up a paid copy before one that anybody can sell", function()
+			local p, ctx = setup()
+			local free = Ledger.addUnit(p, ctx, "yellow_flash", "summon").copy :: string
+			Ledger.addUnit(p, ctx, "yellow_flash", "paid_summon")
+			Meta.run(p, ctx, "Roster.useCopy", { unitId = "yellow_flash" }, true)
+			t.expect(Table.sortedKeys(p.copies)).toEqual({ free })
 		end)
 	end)
 

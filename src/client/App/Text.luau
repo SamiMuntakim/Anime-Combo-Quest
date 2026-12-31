@@ -48,6 +48,8 @@ local ERRORS: { [string]: string } = {
 	UNIT_NOT_OWNED = "You don't have that unit yet.",
 	MAX_LEVEL = "This is already at the top level!",
 	AWAKEN_LEVEL = "This unit needs a higher level first.",
+	MAX_PLUS = "This unit is already +5!",
+	NO_COPY = "You need an extra copy of this unit.",
 	MAX_AWAKENING = "This unit is already fully awakened!",
 	BAD_INPUTS = "That didn't work. Please try again.",
 	BAD_NAME = "Pick a name from the list.",
@@ -129,6 +131,7 @@ local ERRORS: { [string]: string } = {
 	TRADE_RESTRICTED = "Roblox doesn't let your account trade that one.",
 	ITEM_NOT_FOUND = "You don't have that anymore.",
 	ITEM_BOUND = "That one is yours to keep. Gear from Infinite Waves can be sold.",
+	COPY_NOT_SOLD = "Only Legendary and Mythic copies can be sold.",
 	BAD_PRICE = "Pick a price inside the range.",
 	LISTINGS_FULL = "All your stalls are full. Collect or take something back first.",
 	SELL_LIMIT = "You listed a lot today. You can sell more tomorrow!",
@@ -299,17 +302,15 @@ function Text.earn(id: string): { Way }
 	return EARN[id] or { story("Play Story stages and finish quests.") }
 end
 
--- What a unit the player already had turned into, short enough for a badge.
+-- What an extra one of a unit the player has turned into, short enough for a badge.
 -- `added` is Ledger's Added. nil for a new unit.
 function Text.duplicate(added: any): string?
 	if added.new then
 		return nil
-	elseif added.grade then
-		return `GRADE {added.grade}`
 	elseif added.gold then
 		return `+{added.gold} GOLD`
 	end
-	return "SPARE COPY"
+	return "COPY"
 end
 
 return Text

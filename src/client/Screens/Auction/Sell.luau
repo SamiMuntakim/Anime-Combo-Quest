@@ -124,7 +124,7 @@ function Sell.new(root: Frame, params: { [string]: any }, openSales: () -> ()): 
 			})
 		end,
 	})
-	Kit.body(shelf, "Spare unit copies and gear from Infinite Waves. Not what is worn or has a heart.", {
+	Kit.body(shelf, "Legendary and Mythic copies, and gear from Infinite Waves. Not what is worn or has a heart.", {
 		Name = "What",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 14, 1, -8),

@@ -9,6 +9,7 @@ local Bag = require("./Bag")
 local CosmeticView = require("../../UI/CosmeticView")
 local EarnGuide = require("../../App/EarnGuide")
 local Equip = require("../Shop/Equip")
+local Grade = require("./Grade")
 local Kit = require("../../UI")
 local Lead = require("../../App/Lead")
 local Owned = require("../Profile/Owned")
@@ -18,13 +19,16 @@ local Screens = require("../../Screens")
 local Store = require("../../App/Store")
 local Text = require("../../App/Text")
 
+local AuctionData = require(ReplicatedStorage.Shared.Data.Auction)
 local Cosmetics = require(ReplicatedStorage.Shared.Data.Cosmetics)
+local Economy = require(ReplicatedStorage.Shared.Data.Economy)
 local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
 local Ledger = require(ReplicatedStorage.Shared.Meta.Ledger)
 local Ownership = require(ReplicatedStorage.Shared.Meta.Ownership)
 local PetData = require(ReplicatedStorage.Shared.Data.Pets)
 local Pets = require(ReplicatedStorage.Shared.Meta.Domains.Pets)
 local Units = require(ReplicatedStorage.Shared.Data.Units)
+local Upgrades = require(ReplicatedStorage.Shared.Meta.Upgrades)
 
 local Theme = Kit.Theme
 
@@ -44,7 +48,8 @@ type Entry = {
 	key: string,
 	-- Items
 	icon: string?,
-	unitId: string?, -- a spare copy
+	unitId: string?, -- extra copies of this unit
+	useCopy: boolean?, -- the unit has room for one
 	name: string?,
 	amount: number?,
 	label: string?, -- on the tile, instead of the amount
@@ -171,7 +176,7 @@ local function action(parent: Frame, row: number, name: string, text: string, ki
 end
 
 ---------------------------------------------------------------------------
--- Items: currencies, materials, spare copies and what came from the shop
+-- Items: currencies, materials, extra copies and what came from the shop
 ---------------------------------------------------------------------------
 
 local USES: { { id: string, text: string } } = {
@@ -230,20 +235,22 @@ local function items(): { Entry }
 			about = item.text .. ".",
 		})
 	end
-	local spares: { [string]: number } = {}
-	for _, copy in p.copies do
-		spares[copy.unitId] = (spares[copy.unitId] or 0) + 1
-	end
 	for _, unitId in Units.order do
-		if spares[unitId] then
+		local copies, unit = Upgrades.copies(p, unitId), p.roster[unitId]
+		if copies > 0 and unit then
+			local room = unit.grade < Economy.GRADE_MAX
+			local sells = AuctionData.COPY_WORTH[Units.byId[unitId].rarity] ~= nil
 			table.insert(out, {
 				key = "copy_" .. unitId,
 				unitId = unitId,
-				name = `Spare {Units.byId[unitId].name}`,
-				amount = spares[unitId],
-				label = `x{spares[unitId]}`,
-				about = "An extra copy. This unit's grade is already at the top.",
-				go = { text = "GO TO AUCTION", screen = "Auction" },
+				name = Units.byId[unitId].name,
+				amount = copies,
+				label = `x{copies}`,
+				about = if room
+					then `Extra copies. Use one to make this unit +{unit.grade + 1}.`
+					else `Extra copies. This unit is already +{Economy.GRADE_MAX}.`,
+				useCopy = room,
+				go = if sells then { text = "GO TO AUCTION", screen = "Auction" } else nil,
 			})
 		end
 	end
@@ -251,7 +258,7 @@ local function items(): { Entry }
 end
 
 local ITEMS: Shelf = {
-	watch = { "wallet", "event", "pets", "counters", "commerce", "copies", "session" },
+	watch = { "roster", "wallet", "event", "pets", "counters", "commerce", "copies", "session" },
 	list = items,
 	empty = {
 		icon = "CHEST",
@@ -295,6 +302,12 @@ local ITEMS: Shelf = {
 			90
 		)
 		local earn, go = entry.earn, entry.go
+		if entry.useCopy then
+			local row = if go and Screens.canOpen(go.screen) then 2 else 1
+			action(parent, row, "UseCopy", "USE A COPY", "primary", function()
+				Grade.open(entry.unitId :: string)
+			end)
+		end
 		if earn then
 			action(parent, 1, "GetMore", "HOW TO GET MORE", "secondary", function()
 				EarnGuide.open(earn)

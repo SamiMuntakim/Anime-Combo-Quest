@@ -293,11 +293,13 @@ return function(t)
 			t.expect(profile(page).wallet.SUMMON_POINTS).toBe(50)
 		end)
 
-		t.it("shows the grade, what the next one gives, and spare copies", function()
+		t.it("shows the +, what the next one gives, and uses a copy for it", function()
 			local page = open({
 				state = "midgame",
 				edit = function(state: any)
 					state.profile.roster.yellow_flash.grade = 2
+					state.profile.copies.c1 =
+						{ unitId = "yellow_flash", paid = false, originSource = "summon", createdAt = 1 }
 				end,
 			}, { unitId = "yellow_flash" })
 			t.expect(page:find("Grade.Face.Bonus").Text).toBe("+4%")
@@ -305,19 +307,27 @@ return function(t)
 			page:step(0.4)
 			t.expect(page:find("Facts.NOW").Text).toBe("+4% HP, ATK and DEF")
 			t.expect(page:find("Facts.NEXT").Text).toBe("+6% HP, ATK and DEF")
+			page:click("UseCopy")
+			page:step(0.4)
+			t.expect(page.server.state.profile.roster.yellow_flash.grade).toBe(3)
+			t.expect(next(page.server.state.profile.copies)).toBe(nil)
+			t.expect(page:find("Facts.NOW").Text).toBe("+6% HP, ATK and DEF")
+			t.expect(page:has("NO COPIES")).toBe(true)
 			clean(page)
 
 			page = open({
 				state = "midgame",
 				edit = function(state: any)
 					state.profile.roster.yellow_flash.grade = 5
-					state.profile.copies.c1 = { unitId = "yellow_flash", paid = false, source = "summon", at = 1 }
+					state.profile.copies.c1 =
+						{ unitId = "yellow_flash", paid = false, originSource = "summon", createdAt = 1 }
 				end,
 			}, { unitId = "yellow_flash" })
-			t.expect(page:has("1 SPARE")).toBe(true)
+			t.expect(page:has("1 COPY")).toBe(true)
 			page:click("Grade")
 			page:step(0.4)
-			t.expect(page:find("Facts.SPARES").Text).toBe("1")
+			t.expect(page:find("Facts.COPIES").Text).toBe("1 in your bag")
+			t.expect(page:has("UseCopy")).toBe(false)
 			clean(page)
 		end)
 

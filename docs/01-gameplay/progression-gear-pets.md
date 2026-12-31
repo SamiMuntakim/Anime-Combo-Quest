@@ -37,7 +37,7 @@
   - Knocked out units learn too. A defeat teaches a quarter, 10 times a day. Repeats follow the daily limits of rewards: full, half, nothing.
   - These levels are free. Training only charges the XP and Gold for the part of the level that is left.
   - Story, Hard Mode, Waves and event stages, from the second story fight on. Not Arena, raids, or modes with borrowed teams.
-- [x] **Grades (PRD D-05):** getting a unit again raises its grade, up to 5. Each grade gives +2% HP, ATK and DEF. The Units screen shows them as five gems, with what the next one gives and how many spare copies there are. All content is balanced for grade 0.
+- [x] **+1 to +5 (PRD D-05):** getting a unit again puts a copy in the bag, and using it gives the unit +1. Each + gives +2% HP, ATK and DEF. The Units screen shows them as five gems; a tap says what the next one gives and has the button that uses a copy, as does the bag. All content is balanced for +0.
 
 ### 3.2 Awakening System
 

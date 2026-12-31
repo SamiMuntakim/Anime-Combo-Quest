@@ -29,7 +29,7 @@
 | Currency ID | Buyable w/ Robux? | Sources (Faucets) | Sinks | Soft Cap / Anti-Inflation Valve |
 |---|---|---|---|---|
 | `GOLD` | No | Story, Waves, Quests, Gear Salvage, extra Rare/Epic copies | Leveling, Awakening, Gear Upgrade, AH Listing/Tax | High gear levels; later a cosmetic Gold shop |
-| `FREE_GEMS` | Only inside bundles and VIP | Prologue, Check-in, Daily and Weekly tracks, Story bosses, every 25th wave, Arena, Combo Trials (300, once), Hero Stories (280, once), Codes | Summon banners only | Grades, then spare copies |
+| `FREE_GEMS` | Only inside bundles and VIP | Prologue, Check-in, Daily and Weekly tracks, Story bosses, every 25th wave, Arena, Combo Trials (300, once), Hero Stories (280, once), Codes | Summon banners only | Copies: +1 each, or Gold from the auction |
 | `PAID_GEMS` | Yes | Robux Packs, Bundles | Paid 10x summon only | Can't be earned or traded |
 | `UNIT_XP` | Indirect / 2x Boost | Story, Waves, Quests | Unit Leveling (Lv. 1–80, the cap grows with the story) | Raising multiple chase-team builds |
 | `AWAKEN_MAT` | No | Weekly Quests, Story, Star Chests, every 10th wave, Achievements | Unit Awakening tiers | Full roster awakening |

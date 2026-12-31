@@ -1,15 +1,18 @@
 --!strict
--- A unit's grade, from getting it more than once: the row on the unit's card,
--- and the window that says what it gives and what comes next.
+-- A unit's + (its `grade` in the save), from using extra copies of it: the row on the
+-- unit's card, and the window that says what it gives and spends the next copy.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Act = require("../../App/Act")
 local Kit = require("../../UI")
+local Screens = require("../../Screens")
 local Store = require("../../App/Store")
 local Text = require("../../App/Text")
 
 local Economy = require(ReplicatedStorage.Shared.Data.Economy)
 local Units = require(ReplicatedStorage.Shared.Data.Units)
+local Upgrades = require(ReplicatedStorage.Shared.Meta.Upgrades)
 
 local Theme = Kit.Theme
 
@@ -17,15 +20,6 @@ local Grade = {}
 
 function Grade.bonus(grade: number): string
 	return "+" .. Text.percent(grade * Economy.GRADE_STATS)
-end
-
--- Spare copies of this unit: what the grades had no room for.
-function Grade.spares(unitId: string): number
-	local count = 0
-	for _, copy in Store.profile.copies do
-		count += if copy.unitId == unitId then 1 else 0
-	end
-	return count
 end
 
 local function line(parent: Instance, y: number, title: string, text: string, color: Color3)
@@ -47,81 +41,121 @@ local function line(parent: Instance, y: number, title: string, text: string, co
 	})
 end
 
-function Grade.open(unitId: string)
-	local def, unit = Units.byId[unitId], Store.profile.roster[unitId]
-	local top = unit.grade >= Economy.GRADE_MAX
+-- `cheer` celebrates on the screen behind, once the window is closed.
+function Grade.open(unitId: string, cheer: ((string?) -> ())?)
+	local def = Units.byId[unitId]
 	local gold = (Economy.DUPLICATE_GOLD :: any)[def.rarity]
+	local used = false
 	local window = Kit.window({
-		title = `GRADE {unit.grade}`,
+		title = "EXTRA COPIES",
 		tone = "teal",
-		size = Vector2.new(560, 346),
+		size = Vector2.new(560, 424),
+		onClose = function()
+			if used and cheer then
+				cheer("levelup")
+			end
+		end,
 	})
 	local body = window.body
-	Kit.pips(body, {
-		grade = unit.grade,
-		size = 44,
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 2),
-	})
-	Kit.body(body, if top then `{def.name} can't go higher.` else `Get {def.name} again to raise the grade.`, {
-		Position = UDim2.fromOffset(0, 54),
-		Size = UDim2.new(1, 0, 0, 26),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		fit = true,
-	})
-	local card = Kit.panel(body, {
-		Name = "Facts",
-		tone = "raised",
-		Position = UDim2.fromOffset(0, 90),
-		Size = UDim2.new(1, 0, 0, 116),
-	})
-	local stats = "HP, ATK and DEF"
-	line(
-		card,
-		10,
-		"NOW",
-		if unit.grade == 0 then "No bonus yet" else `{Grade.bonus(unit.grade)} {stats}`,
-		if unit.grade == 0 then Theme.MUTED else Theme.TEXT
-	)
-	line(
-		card,
-		44,
-		"NEXT",
-		if top then "This is the top grade!" else `{Grade.bonus(unit.grade + 1)} {stats}`,
-		if top then Theme.GOLD else Theme.GOOD
-	)
-	if gold then
-		line(card, 78, "AFTER 5", `{Text.number(gold)} Gold each time`, Theme.TEXT)
-	else
-		line(card, 78, "SPARES", tostring(Grade.spares(unitId)), Theme.TEXT)
-	end
-	Kit.body(
-		body,
-		if gold
-			then `Grade {Economy.GRADE_MAX} is the top. After that, every new one turns into Gold.`
-			else `Grade {Economy.GRADE_MAX} is the top. After that, every new one is kept as a spare copy.`,
-		{
-			Position = UDim2.fromOffset(4, 216),
-			Size = UDim2.new(1, -8, 0, 44),
-			TextSize = Theme.NOTE,
-			TextColor3 = Theme.MUTED,
+	local function draw(fresh: boolean)
+		body:ClearAllChildren()
+		local unit = Store.profile.roster[unitId]
+		local copies = Upgrades.copies(Store.profile, unitId)
+		local top = unit.grade >= Economy.GRADE_MAX
+		Kit.pips(body, {
+			grade = unit.grade,
+			fresh = fresh,
+			size = 44,
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 2),
+		})
+		Kit.body(body, `{def.name} is +{unit.grade}{if top then ", the highest!" else ""}`, {
+			Name = "Plus",
+			Position = UDim2.fromOffset(0, 54),
+			Size = UDim2.new(1, 0, 0, 26),
 			TextXAlignment = Enum.TextXAlignment.Center,
-		}
-	)
+			fit = true,
+		})
+		local card = Kit.panel(body, {
+			Name = "Facts",
+			tone = "raised",
+			Position = UDim2.fromOffset(0, 90),
+			Size = UDim2.new(1, 0, 0, 116),
+		})
+		local stats = "HP, ATK and DEF"
+		line(
+			card,
+			10,
+			"NOW",
+			if unit.grade == 0 then "No bonus yet" else `{Grade.bonus(unit.grade)} {stats}`,
+			if unit.grade == 0 then Theme.MUTED else Theme.TEXT
+		)
+		line(
+			card,
+			44,
+			"NEXT",
+			if top then `+{Economy.GRADE_MAX} is the highest` else `{Grade.bonus(unit.grade + 1)} {stats}`,
+			if top then Theme.GOLD else Theme.GOOD
+		)
+		line(card, 78, "COPIES", if copies > 0 then `{copies} in your bag` else "None in your bag", Theme.TEXT)
+		Kit.body(
+			body,
+			if gold
+				then `Summon {def.name} again to get copies. Ones you can't use turn into {gold} Gold.`
+				elseif
+					Screens.canOpen("Auction")
+				then `Summon {def.name} again to get copies. Use them here, or sell them in the Auction. A used copy is gone.`
+				else `Summon {def.name} again to get copies. A used copy is gone.`,
+			{
+				Name = "How",
+				Position = UDim2.fromOffset(4, 214),
+				Size = UDim2.new(1, -8, 0, 44),
+				TextSize = Theme.NOTE,
+				TextColor3 = Theme.MUTED,
+				TextXAlignment = Enum.TextXAlignment.Center,
+			}
+		)
+		if top then
+			return
+		end
+		Kit.button(body, {
+			Name = "UseCopy",
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 268),
+			Size = UDim2.fromOffset(320, 60),
+			kind = "primary",
+			enabled = copies > 0,
+			onDenied = function()
+				Kit.toast(Text.error("NO_COPY"), "info")
+			end,
+			text = if copies > 0 then `USE 1 COPY FOR +{unit.grade + 1}` else "NO COPIES",
+			onPress = function(button)
+				if Act.run(button, "Roster.useCopy", { unitId = unitId }).ok then
+					used = true
+					Kit.Sound.play("levelup")
+					if body.Parent then
+						draw(true)
+					end
+				end
+			end,
+		})
+	end
+	draw(false)
 end
 
--- The row on the card. Tap it to read more.
+-- The row on the card. Tap it to read more; it lights up with a copy to use.
 function Grade.row(parent: Instance, unitId: string, props: { [string]: any })
 	local grade = Store.profile.roster[unitId].grade
+	local usable = grade < Economy.GRADE_MAX and Upgrades.copies(Store.profile, unitId) > 0
 	local button = Kit.button(parent, {
 		Name = "Grade",
-		kind = "quiet",
+		kind = if usable then "primary" else "quiet",
 		AnchorPoint = props.AnchorPoint,
 		Position = props.Position,
 		Size = props.Size,
 		ZIndex = props.ZIndex,
 		onPress = function()
-			Grade.open(unitId)
+			Grade.open(unitId, props.cheer)
 		end,
 	})
 	Kit.pips(button.face, {

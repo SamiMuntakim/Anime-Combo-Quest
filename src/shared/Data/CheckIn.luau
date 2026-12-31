@@ -4,7 +4,7 @@
 
 local Types = require("../Meta/Types")
 
--- The player picks any unit of this rarity. One they own counts as a duplicate.
+-- The player picks any unit of this rarity. One they own gives an extra copy.
 export type Choice = { id: string, rarity: Types.Rarity }
 export type Milestone = { day: number, reward: Types.Reward?, choice: Choice? }
 export type CycleMilestone = {

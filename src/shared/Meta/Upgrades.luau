@@ -118,17 +118,27 @@ function Upgrades.exchangeCost(unitId: string): Costs
 	return { SUMMON_POINTS = (Economy.EXCHANGE_POINTS :: any)[Units.byId[unitId].rarity] }
 end
 
--- What one more of a unit the player has turns into (PRD D-05): a higher grade,
--- then Gold for a Rare or Epic and a spare copy for the rest.
-export type Duplicate = { grade: number?, gold: number?, copy: boolean? }
+-- The extra copies of a unit in the bag.
+function Upgrades.copies(p: Profile, unitId: string): number
+	local count = 0
+	for _, copy in p.copies do
+		count += if copy.unitId == unitId then 1 else 0
+	end
+	return count
+end
+
+-- Whether one more copy could still be used on the unit, next to those in the bag.
+function Upgrades.needsCopy(p: Profile, unitId: string): boolean
+	return p.roster[unitId].grade + Upgrades.copies(p, unitId) < Economy.GRADE_MAX
+end
+
+-- What one more of a unit the player has turns into (PRD D-05): a copy in the bag.
+-- Only a Rare or Epic that could never be used becomes Gold, as those can't be sold.
+export type Duplicate = { gold: number?, copy: boolean? }
 
 function Upgrades.duplicate(p: Profile, unitId: string): Duplicate
-	local grade = p.roster[unitId].grade
-	if grade < Economy.GRADE_MAX then
-		return { grade = grade + 1 }
-	end
 	local gold = (Economy.DUPLICATE_GOLD :: any)[Units.byId[unitId].rarity]
-	return if gold then { gold = gold } else { copy = true }
+	return if gold and not Upgrades.needsCopy(p, unitId) then { gold = gold } else { copy = true }
 end
 
 -- For the next + of an item at `level`; nil at the cap.

@@ -95,7 +95,7 @@ Sets of things also sold one by one are in [social-commerce-and-live-offers.md](
 
 Every unit with its own art has at least a recolor and an edition. Units on borrowed art (`Data/StandInArt.luau`) get neither skins nor a direct unlock. A skin needs its unit first; the card says so and leads to the summon screen. The exception is the Starter Bundle, whose skin waits for its unit.
 
-**Units at a fixed price** (`UNLOCK_*`): Epic `149`, Legendary `399`, Mythic `799`. Restricted players always have this shelf; everyone else gets it with flag `DIRECT_UNLOCK`. The card shows the free way too. Not offered again once owned; a duplicate from a gift raises the grade like any other.
+**Units at a fixed price** (`UNLOCK_*`): Epic `149`, Legendary `399`, Mythic `799`. Restricted players always have this shelf; everyone else gets it with flag `DIRECT_UNLOCK`. The card shows the free way too. Not offered again once owned; one from a gift is an extra copy like any other.
 
 **Helpers:** `PRODUCT_XP_5` `29`, `PRODUCT_XP_15` `79`, and the revive:
 - `PRODUCT_REVIVE` `49`: go on in Infinite Waves from the wave you just lost. At most 3 in one run (`Domains/Revive.luau`).

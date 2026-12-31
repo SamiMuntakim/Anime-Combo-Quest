@@ -23,7 +23,7 @@ local Snapshot = {}
 export type UnitOptions = {
 	level: number?,
 	awakening: number?, -- 0..5
-	grade: number?, -- 0..5, from duplicates
+	grade: number?, -- 0..5, from extra copies
 	gear: { [MetaTypes.StatId]: number }?, -- summed bonuses (Data/Gear.bonuses)
 	items: { Types.ItemEffect }?, -- of the unique items it wears (Data/Gear.effect)
 }

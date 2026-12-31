@@ -216,18 +216,23 @@ return function(t)
 			t.expect(got / total).toBeCloseTo(expected / total, 2)
 		end)
 
-		t.it("shares pity between Gem banners, pays points and raises grades", function()
+		t.it("shares pity between Gem banners, pays points and keeps extra copies", function()
 			local ctx = Fixtures.ctx(nil, { 0 })
 			local p = Fixtures.profile(ctx, { FREE_GEMS = 900 })
 			local first = pull(p, ctx, 1).data.pulls[1]
 			t.expect(first).toEqual({ unitId = "gale_ronin", rarity = "RARE", new = true })
 			local second = pull(p, ctx, 1, "featured")
 			t.expect(second.data.pity).toEqual(pity(2, 2, 2))
-			t.expect(second.data.pulls[1]).toEqual({ unitId = "gale_ronin", rarity = "RARE", new = false, grade = 1 })
+			t.expect(second.data.pulls[1]).toEqual({
+				unitId = "gale_ronin",
+				rarity = "RARE",
+				new = false,
+				copy = Table.sortedKeys(p.copies)[1],
+			})
 			for _ = 1, 4 do
 				pull(p, ctx, 1)
 			end
-			t.expect(p.roster.gale_ronin.grade).toBe(Economy.GRADE_MAX)
+			t.expect(#Table.sortedKeys(p.copies)).toBe(Economy.GRADE_MAX)
 			t.expect(pull(p, ctx, 1).data.pulls[1].gold).toBe(Economy.DUPLICATE_GOLD.RARE)
 			t.expect(p.wallet.GOLD).toBe(Economy.DUPLICATE_GOLD.RARE)
 			t.expect(p.wallet.SUMMON_POINTS).toBe(7)

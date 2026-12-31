@@ -35,11 +35,10 @@ return function(t)
 	end
 
 	local function copies(p: Types.Profile, ctx: Types.Ctx, unitId: string, source: string): string
-		local uid = nil
-		for _ = 1, 7 do
-			uid = Ledger.addUnit(p, ctx, unitId, source).copy or uid
+		if not p.roster[unitId] then
+			Ledger.addUnit(p, ctx, unitId, source)
 		end
-		return uid :: any
+		return Ledger.addUnit(p, ctx, unitId, source).copy :: string
 	end
 
 	local function goods(id: string, paid: boolean?): any
@@ -269,20 +268,29 @@ return function(t)
 				local order = reserve(p, ctx, goods(unitId, true), 10000)
 				local added = run(p, ctx, "Auction.deliver", { orderId = order.data.orderId }).data.added
 				t.expect(expected.kind == "NEW").toBe(added.new)
-				t.expect(expected.grade).toBe(added.grade)
 				t.expect(expected.kind == "COPY").toBe(added.copy ~= nil)
 				return added
 			end
 			t.expect(buy("limitless_frost").new).toBe(true)
-			for grade = 1, Economy.GRADE_MAX do
-				t.expect(buy("limitless_frost").grade).toBe(grade)
-			end
+			t.expect(Auction.outcome(p, goods("limitless_frost")).useful).toBe(true)
 			local uid = buy("limitless_frost").copy
 			local copy = p.copies[uid]
 			t.expect(uid).toBe("sold-1") -- the same copy, with its history
 			t.expect(copy.paid).toBe(true)
 			t.expect(copy.originSource).toBe("paid_summon")
 			t.expect(copy.createdAt).toBe(77)
+			p.roster.limitless_frost.grade = Economy.GRADE_MAX
+			t.expect(Auction.outcome(p, goods("limitless_frost")).useful).toBe(false)
+		end)
+
+		t.it("never sells Rare or Epic copies", function()
+			local ctx = Fixtures.ctx()
+			local p = trader(ctx)
+			local epic = Ledger.addUnit(p, ctx, "crimson_crow", "summon").copy :: string
+			local legendary = Ledger.addUnit(p, ctx, "yellow_flash", "summon").copy :: string
+			t.expect(Auction.keeps(p, ctx, epic)).toBe("COPY_NOT_SOLD")
+			t.expect(Auction.keeps(p, ctx, legendary)).toBe(nil)
+			t.expect(#Auction.sellable(p, ctx)).toBe(1)
 		end)
 
 		t.it("brings gear as it was", function()

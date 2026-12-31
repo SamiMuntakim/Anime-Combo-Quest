@@ -398,8 +398,8 @@ local function newPlayer(cohort: Cohort, seed: number): ({ Row }, Row, { Day })
 		if not table.find(wanted, unitId) then
 			join(unitId)
 		end
-		if cohort.noGrades then
-			p.roster[unitId].grade = 0
+		if not cohort.noGrades and Upgrades.copies(p, unitId) > 0 and p.roster[unitId].grade < Economy.GRADE_MAX then
+			run("Roster.useCopy", { unitId = unitId })
 		end
 	end
 

@@ -187,7 +187,6 @@ local function pull(p: Profile, ctx: Ctx, args: any): Result
 			unitId = got.unitId,
 			rarity = got.rarity,
 			new = added.new,
-			grade = added.grade,
 			copy = added.copy,
 			gold = added.gold,
 		})

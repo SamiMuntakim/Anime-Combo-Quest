@@ -17,7 +17,6 @@ local Press = require("../../UI/Press")
 local Sprites = require("../../Battle/Sprites")
 local Text = require("../../App/Text")
 
-local Economy = require(ReplicatedStorage.Shared.Data.Economy)
 local Units = require(ReplicatedStorage.Shared.Data.Units)
 
 local Theme = Kit.Theme
@@ -28,8 +27,7 @@ export type Pull = {
 	unitId: string,
 	rarity: string,
 	new: boolean,
-	grade: number?, -- a duplicate raised the unit to this grade
-	copy: string?, -- it became a spare copy
+	copy: string?, -- an extra copy, now in the bag
 	gold: number?, -- it became Gold
 }
 export type Options = {
@@ -218,62 +216,13 @@ local function badge(parent: Instance, pull: Pull, props: { [string]: any })
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		text = Text.duplicate(pull) or "NEW!",
-		tone = if pull.new then "red" elseif pull.grade then "teal" elseif pull.copy then "gold" else "raised",
+		tone = if pull.new then "red" elseif pull.copy then "teal" else "raised",
 	})
 	return spot, pill
 end
 
--- The stats going up beside the unit, and its new gem dropping into place.
-local function gradeUp(parent: Frame, grade: number): { Instance }
-	local out: { Instance } = {}
-	local more = Text.percent(Economy.GRADE_STATS)
-	for i, stat in { "HP", "ATK", "DEF" } do
-		local spot = Kit.group(parent, {
-			Name = "Up_" .. stat,
-			Position = UDim2.fromOffset(CENTER.X + 120 + i * 18, 178 + i * 40),
-			Size = UDim2.fromOffset(130, 32),
-			ZIndex = 9,
-		})
-		Kit.pill(spot, { text = `{stat} +{more}`, tone = "teal", icon = "ARROW_UP" })
-		Kit.Motion.slide(spot, -20, 60 + i * 30, 0.2 + i * 0.1)
-		table.insert(out, spot)
-	end
-	local panel = Kit.panel(parent, {
-		Name = "Got",
-		tone = "teal",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromOffset(CENTER.X, 390),
-		Size = UDim2.fromOffset(440, 72),
-		ZIndex = 9,
-	})
-	Kit.heading(panel, "GRADE UP!", {
-		Position = UDim2.fromOffset(18, 8),
-		Size = UDim2.fromOffset(220, 32),
-		TextXAlignment = Enum.TextXAlignment.Left,
-	})
-	Kit.pips(panel, {
-		grade = grade,
-		fresh = true,
-		size = 28,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -18, 0, 10),
-	})
-	Kit.body(panel, `Grade {grade}: +{Text.percent(Economy.GRADE_STATS * grade)} HP, ATK and DEF in all`, {
-		Name = "Total",
-		Position = UDim2.fromOffset(18, 42),
-		Size = UDim2.new(1, -36, 0, 22),
-		TextSize = Theme.NOTE,
-		fit = true,
-	})
-	table.insert(out, panel)
-	return out
-end
-
--- The strip under the unit: new, a grade up, or what it became instead.
+-- The strip under the unit: new, or what the extra one became.
 local function gotPanel(parent: Frame, pull: Pull): { Instance }
-	if pull.grade then
-		return gradeUp(parent, pull.grade)
-	end
 	local got = Kit.panel(parent, {
 		Name = "Got",
 		tone = if pull.new then "red" else "raised",
@@ -286,8 +235,8 @@ local function gotPanel(parent: Frame, pull: Pull): { Instance }
 		Kit.heading(got, "NEW UNIT!", { Size = UDim2.fromScale(1, 1) })
 	else
 		local text = if pull.gold
-			then `Already at top grade, so you got {pull.gold} Gold`
-			else "Already at top grade, so you keep a spare copy"
+			then `You have enough copies, so you got {pull.gold} Gold`
+			else "Extra copy! It's in your bag"
 		Kit.body(got, text, {
 			Position = UDim2.fromOffset(10, 0),
 			Size = UDim2.new(1, -20, 1, 0),
@@ -335,7 +284,7 @@ end
 local GAP, ROW = 14, 184
 
 local function grid(parent: Frame, pulls: { Pull }, options: Options)
-	local count = { new = 0, grades = 0 }
+	local count = { new = 0, extra = 0 }
 	for i, pull in pulls do
 		local column, row = (i - 1) % 5, (i - 1) // 5
 		local width = Kit.UNIT_SIZE.X
@@ -362,7 +311,7 @@ local function grid(parent: Frame, pulls: { Pull }, options: Options)
 			ZIndex = 6,
 		})
 		count.new += if pull.new then 1 else 0
-		count.grades += if pull.grade then 1 else 0
+		count.extra += if pull.new then 0 else 1
 		if not Kit.Motion.reduced then
 			Kit.Motion.pop(spot, if pull.new then 0.4 else 0.7, 0.16 + i * 0.02)
 		end
@@ -371,8 +320,8 @@ local function grid(parent: Frame, pulls: { Pull }, options: Options)
 	if count.new > 0 then
 		table.insert(words, `{count.new} NEW`)
 	end
-	if count.grades > 0 then
-		table.insert(words, `{count.grades} GRADE UP`)
+	if count.extra > 0 then
+		table.insert(words, `{count.extra} EXTRA`)
 	end
 	Kit.plate(parent, {
 		Name = "Summary",

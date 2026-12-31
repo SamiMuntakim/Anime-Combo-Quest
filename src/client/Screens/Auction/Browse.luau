@@ -46,9 +46,8 @@ local function drawCard(parent: Instance, card: Card, index: number, selected: b
 	local first, second, good = "", "", false
 	if item.kind == "COPY" then
 		local outcome = Auction.outcome(p, item)
-		first = if outcome.kind == "NEW" then "NEW!" elseif outcome.grade then "GRADE" else "SPARE"
-		second = if outcome.grade then tostring(outcome.grade) else ""
-		good = outcome.kind ~= "COPY"
+		first = if outcome.kind == "NEW" then "NEW!" else "COPY"
+		good = outcome.kind == "NEW" or outcome.useful == true
 	else
 		local lines = Goods.stats(item)
 		first, second = lines[1].name, `+{item.level or 0}`

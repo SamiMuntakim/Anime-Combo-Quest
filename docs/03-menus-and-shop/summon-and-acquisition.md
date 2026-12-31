@@ -21,7 +21,7 @@
   - **Free-Only Exemption:** A banner/chest that can **ONLY** be earned and opened by playing (zero Robux path into that currency) is **NOT** a paid random item!
   - **Mandatory Requirements if Paid Random Items Exist:**
     1. Live odds shown before purchase for every outcome, summing to **exact 100.00%** (dynamically updating when pity triggers or ownership changes).
-    2. **No empty result** (duplicates raise the unit's grade, then become a tradable copy or Gold, see [CONTRACTS.md](../CONTRACTS.md) §2.1).
+    2. **No empty result** (an extra one is a copy in the bag, or Gold, see [CONTRACTS.md](../CONTRACTS.md) §2.1).
     3. Server calls `PolicyService:GetPolicyInfoForPlayerAsync()` on join (`pcall`, safe-default = restricted on error!) and enforces `ArePaidRandomItemsRestricted` **on the server** (not just hidden in UI!).
     4. Declare paid random items accurately in the Roblox Maturity Questionnaire (if declared without implementing the check, the game disappears in restricted countries; note Australia IARC ratings from Feb 2027 push paid chance to M!).
 - **Paid Summon-Skip (PRD D-04, copied from APL):** Skipping summon animations is a 99 R pass. Mythic cutscenes still play. Keep the normal reveal short so it isn't a chore without the pass.
@@ -82,7 +82,7 @@ A banner owns its currency, price, odds, pity and allowed counts (`Data/Banners.
 - [x] A single reveal takes 2 seconds, ten take under 5. Tapping hurries one along and SKIP ends it, free for everyone.
 - [x] The setting that always goes straight to the result needs the Quick Summons pass (`PASS_SKIP_SUMMON`).
 - [x] A Mythic always gets its cutscene, about 5 seconds: a close-up, the unit's own Ult, its name. A tap ends it. With less motion it is one still picture.
-- [x] A grade up shows the stats rising and the new gem dropping into place.
+- [x] An extra one just says it is in the bag. The reveal never talks about grades.
 - [x] The odds window lists every unit with its usual chance and the chance of the next pull, pity included.
 - [ ] Server-wide Hub announcement banner + Summon Altar VFX burst when any player pulls a `LEGENDARY` or `MYTHIC` (huge social proof!).
 

@@ -174,19 +174,18 @@ function Goods.meaning(p: Types.Profile, item: Item): Meaning
 	local name = Auction.itemName(item)
 	if outcome.kind == "NEW" then
 		return { icon = "SUMMON", title = "NEW UNIT!", text = `{name} joins you at level 1.`, good = true }
-	elseif outcome.kind == "GRADE" then
-		local grade = outcome.grade :: number
+	elseif outcome.useful then
 		return {
 			icon = "ARROW_UP",
-			title = `GRADE {grade}`,
-			text = `Your {name} gets +{Text.percent(grade * Economy.GRADE_STATS)} HP, ATK and DEF in all.`,
+			title = "EXTRA COPY",
+			text = `Use it on your {name} for +1: {Text.percent(Economy.GRADE_STATS)} more HP, ATK and DEF.`,
 			good = true,
 		}
 	elseif outcome.kind == "COPY" then
 		return {
 			icon = "SWAP",
-			title = "ONE MORE SPARE",
-			text = `Your {name} is at the top grade. You can only sell this copy again.`,
+			title = "ONE MORE COPY",
+			text = `Your {name} can't use any more copies. You can only sell this one again.`,
 			good = false,
 		}
 	end

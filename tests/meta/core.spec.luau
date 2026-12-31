@@ -40,16 +40,14 @@ return function(t)
 			t.expect(#ctx.log).toBe(2)
 		end)
 
-		t.it("turns duplicates into grades, then spare copies or Gold", function()
+		t.it("keeps extra ones as copies, and pays Gold for a Rare or Epic with no use", function()
 			local ctx = Fixtures.ctx()
 			local p = Fixtures.profile(ctx)
 			t.expect(Ledger.addUnit(p, ctx, "limitless_frost", "test").new).toBe(true)
 			t.expect(Counters.get(p, "life", "UNITS_OWNED")).toBe(5)
-			for grade = 1, 5 do
-				t.expect(Ledger.addUnit(p, ctx, "yellow_flash", "test").grade).toBe(grade)
-				Ledger.addUnit(p, ctx, "crimson_crow", "test")
+			for _ = 1, 5 do
+				t.expect(Ledger.addUnit(p, ctx, "crimson_crow", "test").copy ~= nil).toBe(true)
 			end
-			t.expect(next(p.copies)).toBe(nil)
 			t.expect(Ledger.addUnit(p, ctx, "crimson_crow", "test")).toEqual({
 				id = "crimson_crow",
 				new = false,
@@ -62,7 +60,7 @@ return function(t)
 			p.commerce.robuxGems = true
 			uid = Ledger.addUnit(p, ctx, "yellow_flash", "summon").copy :: string
 			t.expect(p.copies[uid].paid).toBe(true)
-			t.expect(p.roster.yellow_flash.grade).toBe(5)
+			t.expect(p.roster.yellow_flash.grade).toBe(0) -- only the player spends copies
 			t.expect(p.wallet.AWAKEN_MAT).toBe(0)
 		end)
 

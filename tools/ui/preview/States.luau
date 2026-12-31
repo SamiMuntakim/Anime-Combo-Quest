@@ -125,8 +125,11 @@ local BUILD: { [string]: (ctx: Types.Ctx) -> Types.Profile } = {
 		)
 		p.ftue.step = "DONE"
 		for i, unitId in Units.roster do
-			for _ = 0, i * 3 % 8 do -- some more than once: grades and spare copies
+			for _ = 0, i * 3 % 8 do -- some more than once
 				Ledger.addUnit(p, ctx, unitId, "preview")
+			end
+			for _ = 1, 5 do -- as many copies used as there are
+				Meta.run(p, ctx, "Roster.useCopy", { unitId = unitId })
 			end
 			p.roster[unitId].level = 30
 			p.roster[unitId].awakening = 2

@@ -99,7 +99,7 @@ local function owns(ctx: Ctx, skuId: string): boolean
 end
 
 -- Gives everything in a product. A look or a pass the player already has becomes
--- vouchers, and a unit counts as a duplicate. `receipt` is already in the
+-- vouchers, and a unit they have an extra copy. `receipt` is already in the
 -- profile; it notes what a refund needs to know. A voucher has none.
 function Purchases.deliver(
 	p: Profile,
@@ -209,8 +209,8 @@ local function removeUnit(p: Profile, unitId: string)
 	end
 end
 
--- One fewer of this unit, whichever came first: a spare copy, a grade, or the
--- unit itself. False when it can't go without taking something earned with it.
+-- One fewer of this unit, whichever came first: a copy in the bag, a used one, or
+-- the unit itself. False when it can't go without taking something earned with it.
 local function takeUnit(p: Profile, ctx: Ctx, unitId: string): boolean
 	local unit = p.roster[unitId]
 	if not unit then

@@ -1,5 +1,5 @@
 --!strict
--- A unit's grade as a row of gems: one for each duplicate so far, and empty
+-- A unit's + as a row of gems: one for each extra copy used so far, and empty
 -- places for the ones still to come.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

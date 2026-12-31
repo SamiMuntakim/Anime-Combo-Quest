@@ -276,28 +276,30 @@ return function(t)
 	end)
 
 	t.describe("Purchases: units", function()
-		local SKU = "UNLOCK_CRIMSON_CROW" -- an Epic everyone in these tests has
+		local SKU = "UNLOCK_YELLOW_FLASH" -- a unit everyone in these tests has
 
-		t.it("a duplicate raises the grade like any other", function()
+		t.it("an extra one is a copy like any other", function()
 			local p, game = setup()
 			t.expect(game.gift("a", SKU).ok).toBe(true)
-			t.expect(game.open("a").data.granted.units[1].grade).toBe(1)
+			t.expect(game.open("a").data.granted.units[1].copy ~= nil).toBe(true)
 			t.expect(p.commerce.vouchers).toEqual({})
 			game.refund("a")
-			t.expect(p.roster.crimson_crow.grade).toBe(0)
+			t.expect(p.copies).toEqual({})
+			t.expect(p.roster.yellow_flash ~= nil).toBe(true)
 		end)
 
-		t.it("a refund takes one duplicate, not the unit somebody plays", function()
+		t.it("a refund takes a copy, used or not, and not the unit somebody plays", function()
 			local p, game, ctx = setup()
 			game.buy("a", "UNLOCK_LIMITLESS_FROST")
 			p.roster.limitless_frost.level = 20
-			Ledger.addUnit(p, ctx, "limitless_frost", "summon") -- grade 1
+			Ledger.addUnit(p, ctx, "limitless_frost", "summon")
+			t.expect((Meta.run(p, ctx, "Roster.useCopy", { unitId = "limitless_frost" }, true)).ok).toBe(true)
 			t.expect(game.refund("a").data.review).toEqual({})
 			t.expect(p.roster.limitless_frost.level).toBe(20)
 			t.expect(p.roster.limitless_frost.grade).toBe(0)
 		end)
 
-		t.it("past the top grade a refund takes the spare copy, or the Gold", function()
+		t.it("past +5 a refund takes the bought copy and leaves the +", function()
 			local p, game, ctx = setup()
 			game.buy("a", "UNLOCK_LIMITLESS_FROST")
 			p.roster.limitless_frost.grade = Economy.GRADE_MAX
@@ -309,13 +311,7 @@ return function(t)
 				table.insert(left, copy.originSource)
 			end
 			t.expect(left).toEqual({ "summon" })
-
-			p.roster.crimson_crow.grade = Economy.GRADE_MAX
-			game.buy("c", SKU)
-			t.expect(p.wallet.GOLD).toBe(Economy.DUPLICATE_GOLD.EPIC)
-			game.refund("c")
-			t.expect(p.wallet.GOLD).toBe(0)
-			t.expect(p.roster.crimson_crow.grade).toBe(Economy.GRADE_MAX)
+			t.expect(p.roster.limitless_frost.grade).toBe(Economy.GRADE_MAX)
 		end)
 
 		t.it("a unit that goes leaves every team, the Arena defence too", function()

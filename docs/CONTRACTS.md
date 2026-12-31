@@ -91,13 +91,14 @@ Every domain (`01-gameplay` through `06-production-and-launch`) **must** referen
 | `ARENA_TICKET` | Arena Tickets | Optional small refill `TBD` | No | Async PvP attacks |
 | `EVENT_TOKEN` | Seasonal Event Currency | Optional event packs | No (fixed event shop) | Limited-time event store (expires/isolated per Roblox guidance) |
 
-### 2.1 Duplicate copies (Locked 2026-12-22, PRD D-05)
+### 2.1 Extra copies (Locked 2026-12-22, changed 2026-12-30, PRD D-05)
 
-- A unit has a `grade` from 0 to 5. Each of the first 5 duplicates raises it by 1.
-- Grade gives a small stat bonus only: starting value **+2% HP, ATK and DEF per grade, +10% at most**. It never changes a kit, chase, passive or awakening.
-- All content must be beatable at grade 0.
-- After grade 5, `LEGENDARY` and `MYTHIC` duplicates are kept as spare copies that can be traded or sold on the auction house. `RARE` and `EPIC` duplicates turn into `GOLD` (`TBD` amount) and can't be traded.
-- Each spare copy has its own server ID and `originSource`, so `IsPaidItemTradingAllowed` can be enforced on copies that came from paid summons.
+- The first of a unit is the unit itself. Every extra one goes in the bag as a copy.
+- A unit has a `grade` from 0 to 5, shown as `+0` to `+5`. The player spends a copy to raise it by 1 (`Roster.useCopy`); it never happens by itself. On screen, "grade" only means the S, A, B or C of a stat.
+- Each + gives a small stat bonus only: starting value **+2% HP, ATK and DEF, +10% at most**. It never changes a kit, chase, passive or awakening.
+- All content must be beatable at +0.
+- `LEGENDARY` and `MYTHIC` copies can be sold on the auction house at any time, before +5 too. `RARE` and `EPIC` copies can't be sold; once the + and the copies in the bag make 5, further ones turn into `GOLD`.
+- Each copy has its own server ID and `originSource`, so `IsPaidItemTradingAllowed` can be enforced on copies that came from paid summons.
 
 ---
 

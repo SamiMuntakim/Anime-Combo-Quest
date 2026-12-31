@@ -88,12 +88,12 @@ return function(t)
 				return Meta.run(p, ctx, "CheckIn.choose", { milestone = milestone, unitId = unitId }, true).data.granted
 			end
 			choose("day2", "crimson_crow")
-			t.expect(p.roster.crimson_crow.grade).toBe(1)
-			p.roster.yellow_flash.grade = 5
 			choose("day7", "yellow_flash")
-			local uid = Table.sortedKeys(p.copies)[1]
-			t.expect(p.copies[uid].unitId).toBe("yellow_flash")
-			t.expect(p.copies[uid].paid).toBe(false)
+			local units = {}
+			for _, copy in p.copies do
+				units[copy.unitId] = copy.paid
+			end
+			t.expect(units).toEqual({ crimson_crow = false, yellow_flash = false })
 		end)
 
 		t.it("offers engine-test units only in preview", function()

@@ -32,13 +32,13 @@ Numbers are in `src/shared/Data/Auction.luau`, player rules in `src/shared/Meta/
 
 | Item | Can be sold when |
 |---|---|
-| Spare Legendary and Mythic copies | always. Copies only exist once the owner's unit is at grade 5 |
+| Extra Legendary and Mythic copies | always, whatever + the owner's unit has |
 | Gear | it is not bound, not worn and has no heart |
 | Units in use, Rare and Epic units, pets, looks, gems | never |
 
 - **Bound gear:** gear from Infinite Waves, event battles and raids can be sold. All other gear is bound for good: story, check-in, event shop, star chests, bundles, and anything that came through the inbox. The rule is `SELLABLE` in `Meta/Ledger.luau`. Bought gear stays unbound and can be sold again.
 - **Paid items:** every copy and piece of gear keeps its paid mark (`paid`, `paidDerived`) and where it came from when it changes hands. The extra gear from the 2x Drops pass counts as paid. Gear upgraded with bought ore does not.
-- **What a bought copy does:** a new unit, one grade more, or a spare copy at grade 5. The screen says which before the player pays.
+- **What a bought copy does:** a new unit, or a copy in the bag. The screen says which before the player pays.
 
 ### 3.2 Prices, Fees & Limits
 

@@ -153,6 +153,8 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		end)
 	end
 
+	local cheer: (string?) -> ()
+
 	local function drawStand()
 		stand:ClearAllChildren()
 		local def = Units.byId[chosen]
@@ -196,9 +198,9 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			TextXAlignment = Enum.TextXAlignment.Right,
 			ZIndex = 5,
 		})
-		local spares = if unit then Grade.spares(chosen) else 0
+		local spares = if unit then Upgrades.copies(Store.profile, chosen) else 0
 		if spares > 0 then
-			Kit.heading(card, `{spares} SPARE`, {
+			Kit.heading(card, if spares == 1 then "1 COPY" else `{spares} COPIES`, {
 				Name = "Spares",
 				Position = UDim2.fromOffset(12, 70),
 				Size = UDim2.fromOffset(110, 18),
@@ -234,6 +236,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			Grade.row(card, chosen, {
 				Position = UDim2.fromOffset(8, 292),
 				Size = UDim2.fromOffset(STAND.X - 16, 42),
+				cheer = cheer,
 				ZIndex = 5,
 			})
 		end
@@ -268,7 +271,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 	end
 
 	-- A flash and a move when something got better.
-	local function cheer(cue: string?)
+	function cheer(cue: string?)
 		Kit.Sound.play(cue or "levelup")
 		local spot = figureSpot
 		if spot then

@@ -36,7 +36,7 @@ export type CosmeticKind = "SKIN" | "FRAME" | "TITLE" | "AURA" | "TRAIL" | "FINI
 export type Reward = {
 	resources: { [string]: number }?, -- ResourceId -> amount
 	gear: { { defId: string, secondary: StatId? } }?,
-	units: { string }?, -- see Ledger.addUnit for what a duplicate does
+	units: { string }?, -- see Ledger.addUnit for what an extra one does
 	pets: { string }?, -- pet ids, each a new pet at level 1
 	cosmetics: { string }?,
 	eventTokens: number?, -- ignored when no event is running
@@ -47,15 +47,15 @@ export type RosterUnit = {
 	level: number,
 	xp: number?, -- from fights, towards the next level (Meta/FightXp)
 	awakening: number, -- 0..5
-	grade: number, -- 0..5, one per duplicate; a small stat bonus
+	grade: number, -- 0..5, the "+" on screen: one per copy used; a small stat bonus
 	weapon: string?, -- gear uid
 	charm: string?,
 	skin: string?, -- cosmetic id
 	obtainedAt: number,
 }
 
--- A duplicate past grade 5 of a Legendary or Mythic. Only good for selling; the
--- unit itself never needs it.
+-- An extra copy of a unit, in the bag. The player spends it for +1 on that unit, or
+-- sells it if it is a Legendary or Mythic.
 export type CopyInstance = {
 	unitId: string,
 	originSource: string, -- ledger source that made it

@@ -24,7 +24,7 @@ type Goods = State.Goods
 type Item = State.Item
 
 -- What a bought item turns into. "GEAR" goes into the bag.
-export type Outcome = { kind: "NEW" | "GRADE" | "COPY" | "GEAR", grade: number? }
+export type Outcome = { kind: "NEW" | "COPY" | "GEAR", useful: boolean? } -- useful: a copy the unit still has room for
 
 local Auction = {}
 
@@ -96,13 +96,15 @@ function Auction.keeps(p: Profile, ctx: Ctx, uid: string): string?
 		return "GEAR_EQUIPPED"
 	elseif gear and gear.favorite then
 		return "GEAR_FAVORITE"
+	elseif copy and not Data.COPY_WORTH[Units.byId[copy.unitId].rarity] then
+		return "COPY_NOT_SOLD"
 	elseif not Auction.maySell(ctx, if gear then gear.paidDerived else copy.paid) then
 		return "TRADE_RESTRICTED"
 	end
 	return nil
 end
 
--- Everything that can be sold: spare copies first, then gear, most worth first.
+-- Everything that can be sold: extra copies first, then gear, most worth first.
 function Auction.sellable(p: Profile, ctx: Ctx): { Item }
 	local out: { Item } = {}
 	for _, bag in { p.copies :: any, p.gear :: any } do
@@ -131,8 +133,7 @@ function Auction.outcome(p: Profile, item: Goods): Outcome
 	elseif not p.roster[item.id] then
 		return { kind = "NEW" }
 	end
-	local grade = Upgrades.duplicate(p, item.id).grade
-	return if grade then { kind = "GRADE", grade = grade } else { kind = "COPY" }
+	return { kind = "COPY", useful = Upgrades.needsCopy(p, item.id) }
 end
 
 -- Is this a price to ask twice about?
