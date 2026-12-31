@@ -54,6 +54,16 @@ export type Run = {
 	tokens: number,
 }
 
+-- One thing worth doing now, in the free place under the numbers.
+export type Offer = {
+	icon: string,
+	title: string,
+	text: string,
+	button: string,
+}
+-- What became of it: other words in the same place, and no button.
+export type Offered = { done: (title: string, text: string) -> () }
+
 export type Results = {
 	root: Frame,
 	-- `data` is the settlement. Yields nothing.
@@ -65,6 +75,10 @@ export type Results = {
 	countdown: (seconds: number, done: () -> ()) -> () -> (), -- shown on the main button; returns stop
 	tip: (tip: Tips.Tip, onPress: () -> ()) -> (),
 	news: (item: Unlocks.Item, onPress: () -> ()) -> (), -- what this win opened
+	-- There is room for one of news, offer and the totals of a run. First come, first
+	-- served: ask `free` before an offer.
+	free: () -> boolean,
+	offer: (offer: Offer, onPress: (button: Kit.Button) -> ()) -> Offered,
 }
 
 local Results = {}
@@ -392,6 +406,71 @@ local function runLine(parent: Frame, run: Run, y: number)
 			fit = true,
 		})
 	end
+end
+
+-- One thing worth doing now: picture, two lines and a button.
+local function offerPanel(parent: Frame, offer: Offer, onPress: (button: Kit.Button) -> ()): Offered
+	local panel = Kit.panel(parent, {
+		Name = "Offer",
+		tone = "raised",
+		edge = Theme.GOLD,
+		Position = UDim2.fromOffset(RIGHT, 366),
+		Size = UDim2.fromOffset(WIDE, 66),
+	})
+	Kit.icon(panel, offer.icon, { Position = UDim2.fromOffset(10, 9), Size = UDim2.fromOffset(48, 48) })
+	local words: Frame? = nil
+	local function write(title: string, text: string, color: Color3)
+		if words then
+			words:Destroy()
+		end
+		local both = Kit.group(panel, {
+			Name = "Words",
+			Position = UDim2.fromOffset(68, 0),
+			Size = UDim2.new(1, -206, 1, 0),
+		})
+		words = both
+		Kit.heading(both, title, {
+			Name = "What",
+			Position = UDim2.fromOffset(0, 8),
+			Size = UDim2.new(1, 0, 0, 24),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = color,
+			fit = true,
+		})
+		Kit.body(both, text, {
+			Name = "Text",
+			Position = UDim2.fromOffset(0, 34),
+			Size = UDim2.new(1, 0, 0, 24),
+			TextSize = Theme.NOTE,
+			fit = true,
+		})
+	end
+	write(offer.title, offer.text, Theme.GOLD)
+	local button = Kit.button(panel, {
+		Name = "Do",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -10, 0.5, 0),
+		Size = UDim2.fromOffset(120, 46),
+		text = offer.button,
+		textSize = Theme.SMALL,
+		kind = "secondary",
+		onPress = onPress,
+	})
+	Kit.Motion.slide(panel, 560, 0, 0.35)
+	return {
+		done = function(newTitle, newText)
+			if not panel.Parent then
+				return
+			end
+			write(newTitle, newText, Theme.GOOD)
+			button.root:Destroy()
+			Kit.icon(panel, "CHECK", {
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -46, 0.5, 0),
+				Size = UDim2.fromOffset(48, 48),
+			})
+		end,
+	}
 end
 
 local function row(parent: Frame, y: number): Frame
@@ -736,6 +815,17 @@ function Results.open(parent: Frame, view: View): Results
 			})
 			Kit.Motion.slide(panel, 560, 0, 0.35)
 			Kit.Sound.reward()
+		end,
+		free = function()
+			for _, name in { "News", "Offer", "Run", "Tip", "Starter1" } do
+				if column:FindFirstChild(name) then
+					return false
+				end
+			end
+			return true
+		end,
+		offer = function(offer, onPress)
+			return offerPanel(column, offer, onPress)
 		end,
 		tip = function(tip, onPress)
 			local panel = Kit.panel(column, {
