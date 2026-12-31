@@ -896,6 +896,9 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		if not (run and run.wins > 0 and (not run.onward or (stage and stage.kind == "WAVE"))) then
 			if stage then
 				local boss = stage.boss
+				if boss then
+					Kit.Sound.play("phase")
+				end
 				announce(over, title, if boss then "red" else "blue", if boss then "BOSS FIGHT" else nil)
 			else
 				announce(over, title, "violet", (special :: Modes.Mode).note(answer.data))

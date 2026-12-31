@@ -215,6 +215,48 @@ return function(t)
 			end
 		end)
 
+		t.it("a boss is announced aloud, and stars, rewards and level-ups sound in turn", function()
+			local page = BattleHost.page({
+				state = "midgame",
+				edit = function(state: any)
+					state.profile.settings.storyScenes = false
+					state.profile.settings.autoBattle = true
+					for _, unit in state.profile.roster do
+						unit.level, unit.xp = 20, 0
+					end
+					state.profile.story.stars["s1-05"] = nil
+				end,
+			})
+			local heard: { string } = {}
+			local Sound = page:module("UI/Sound")
+			local play = Sound.play
+			Sound.play = function(cue: string, ...)
+				table.insert(heard, cue)
+				play(cue, ...)
+			end
+			page:open("Battle", { stageId = "s1-05" })
+			for _ = 1, 20 do
+				page:step(0.1)
+			end
+			t.expect(table.find(heard, "phase") ~= nil).toBe(true)
+			page:click("Speed")
+			for _ = 1, 600 do
+				page:step(0.1)
+				if page:has("Rewards") then
+					break
+				end
+				table.clear(heard)
+			end
+			for _ = 1, 20 do
+				page:step(0.1)
+			end
+			local first, last = table.find(heard, "coins") :: number, 0
+			for i, cue in heard do
+				last = if cue == "crit" then i else last
+			end
+			t.expect(last > 0 and first > last).toBe(true)
+		end)
+
 		t.it("asks again by itself if the server wants a moment", function()
 			local page, host = BattleHost.page({ state = "midgame" })
 			host.refuse = { "TOO_FAST", "RATE_LIMITED" }

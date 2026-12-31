@@ -89,6 +89,11 @@ local Results = {}
 
 local RIGHT, WIDE = 424, 520 -- the column with the numbers
 
+-- The stars ring first, then a coin for each reward, then the level-ups, all within a
+-- second and a half. The buttons don't wait for it.
+local STARS_TAKE = 0.95
+local COIN, COINS = 0.08, 5 -- seconds between them, and how many at most
+
 -- Feet of the team at the left; the first spot is the best fighter's.
 local SPOTS = {
 	{ x = 214, y = 420, scale = 2, z = 5 },
@@ -193,7 +198,8 @@ local function goals(parent: Frame, stage: StageData.StageDef, data: any)
 	end
 end
 
-local function rewards(parent: Frame, data: any, y: number)
+-- The coins start `at` seconds from now. Returns when they are done.
+local function rewards(parent: Frame, data: any, y: number, at: number): number
 	local entries = Kit.grantedEntries(data.granted, Store.profile.gear)
 	local panel = Kit.panel(parent, {
 		Name = "Rewards",
@@ -261,11 +267,21 @@ local function rewards(parent: Frame, data: any, y: number)
 		local tile = Kit.rewardTile(inner, { entry = entry })
 		tile.root.Size = UDim2.fromScale(1, 1)
 		Kit.Motion.pop(inner, 0.3, 0.2 + i * 0.05)
+		if i <= COINS then
+			task.delay(at + (i - 1) * COIN, function()
+				if inner.Parent then
+					Kit.Motion.pop(inner, 1.25, 0.2)
+					Kit.Sound.play("coins", 0.94 + i * 0.06)
+				end
+			end)
+		end
 	end
+	return at + math.min(#entries, COINS) * COIN
 end
 
--- What each of the team learned, in a row under their feet.
-local function learned(parent: Frame, gains: { FightXp.Gain })
+-- What each of the team learned, in a row under their feet. Level-ups are cheered `at`
+-- seconds from now.
+local function learned(parent: Frame, gains: { FightXp.Gain }, at: number)
 	local up = false
 	for i, gain in gains do
 		local cell = Kit.group(parent, {
@@ -306,11 +322,19 @@ local function learned(parent: Frame, gains: { FightXp.Gain })
 		end)
 		if gain.levels > 0 then
 			up = true
-			Kit.Motion.pop(cell, 1.4, 0.3)
+			task.delay(at, function()
+				if cell.Parent then
+					Kit.Motion.pop(cell, 1.4, 0.3)
+				end
+			end)
 		end
 	end
 	if up then
-		Kit.Sound.play("levelup")
+		task.delay(at, function()
+			if parent:FindFirstChild("Learned1") then
+				Kit.Sound.play("levelup")
+			end
+		end)
 	end
 end
 
@@ -676,7 +700,9 @@ function Results.open(parent: Frame, view: View): Results
 				starters(column, data)
 				return
 			end
+			local at = 0.3
 			if data.starsMet then
+				at = STARS_TAKE
 				goals(column, view.stage :: StageData.StageDef, data)
 				y = 176
 			end
@@ -684,11 +710,11 @@ function Results.open(parent: Frame, view: View): Results
 				y += view.extra(column, data, RIGHT, y, WIDE) + 10
 			end
 			if data.granted then
-				rewards(column, data, y)
+				at = rewards(column, data, y, at)
 				y += 156
 			end
 			if data.fightXp then
-				learned(column, data.fightXp)
+				learned(column, data.fightXp, at + 0.1)
 			end
 			if view.plain then
 				return

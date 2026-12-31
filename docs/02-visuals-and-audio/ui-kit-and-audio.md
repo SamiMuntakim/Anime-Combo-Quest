@@ -88,6 +88,7 @@ Every sound and song is synthesized by our own scripts, so all of it is ours. Sa
 - What stops somebody re-uses those (`Player.hearStop`): a low `mark` for STUN, SILENCE, CHARM and the turn a stun takes, a high `shield` for IMMUNE, `shatter` for a broken shield, a low `chase` for a counter. Buffs and landing burns stay silent.
 - Ults: `ult` when the move starts, then one blow by kind of damage: `ult_slash`, `ult_blast`, `ult_smash`, or `ult_aura` for Ults that protect. `src/client/Battle/UltSounds.luau` says whose is which. Each file has a wind-up; `lead` in `SoundIds` is how long, and the game starts it early so that the blow lands on the last hit, at any battle speed.
 - Menus: `tap`, `back`, `tab`, `confirm`, `error`, `claim`, `coins`, `purchase`, `levelup`, `upgrade`; for bigger moments `levelcap`, `breakthrough` (gear past its limit), `awaken`, `chapter` (a whole chapter done).
+- Results: the stars ring, then `coins` for each reward (five at most), then `levelup`, all within about 1.5 seconds; the buttons don't wait. The BOSS FIGHT plate comes in with `phase`.
 - Story scenes: `scene` (one opens), `page` (it turns), `talk` (a few letters).
 - Summon: `charge` (until the light breaks), then `reveal_rare`, `reveal_epic`, `reveal_legendary`, `reveal_mythic`, each longer and fuller.
 - Finishers for sale: `finisher_fanfare`, `finisher_boom`, `finisher_power`, `finisher_chimes`.
