@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Bar = require("@self/Bar")
 local BattleStats = require("../Battle/BattleStats")
+local Beaten = require("@self/Beaten")
 local ChapterDone = require("@self/ChapterDone")
 local Credits = require("./Stages/Credits")
 local Drop = require("@self/Drop")
@@ -713,6 +714,10 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			page.tip(tip, function()
 				go(tip.screen or "Stages", tip.params)
 			end)
+			local reason = Beaten.why(rig.player.stats, battle.state)
+			if reason then
+				page.reason(reason)
+			end
 		end
 		-- Quests are finished in battles, so their rewards can be collected here.
 		if data.won then

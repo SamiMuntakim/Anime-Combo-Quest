@@ -282,6 +282,38 @@ return function(t)
 			end
 		end)
 
+		t.it("a defeat says who did the most damage, and only true things about elements", function()
+			local page = Page.new({ state = "midgame" })
+			local Beaten = page:module("Screens/Battle/Beaten")
+			local BattleStats = page:module("Battle/BattleStats")
+			local function lost(foes: { string }): (any, any)
+				local team = Snapshot.team({ "iron_monk", "flame_fist" })
+				for _, unit in team do
+					unit.stats.hp = 1
+				end
+				local state: any = BattleSim.new(team, Snapshot.team(foes), 3)
+				local stats = BattleStats.new()
+				while state.phase ~= "ENDED" do
+					for _, e in BattleSim.step(state) do
+						stats:add(e)
+					end
+				end
+				return stats, state
+			end
+			local stats, state = lost({ "crimson_crow" })
+			t.expect(state.winner).toBe("B")
+			t.expect(Beaten.why(stats, state)).toEqual({
+				unitId = "crimson_crow",
+				text = "Crimson Crow did all of the damage to your team.",
+			})
+			-- Who is weak to it, but stands or fell to somebody else, isn't named.
+			local foe = state.units.B1
+			state.units.A2.element, foe.element = "WIND", "FIRE"
+			t.expect(string.find(Beaten.why(stats, state).text, "Fire is strong against", 1, true) ~= nil).toBe(true)
+			stats.lastHitBy.A2 = "B2"
+			t.expect(string.find(Beaten.why(stats, state).text, "strong", 1, true)).toBe(nil)
+		end)
+
 		t.it("back pauses; leaving asks first and drops the ticket", function()
 			local page = start({ state = "midgame" }, "s1-05")
 			page:step(2)

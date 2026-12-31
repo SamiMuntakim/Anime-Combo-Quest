@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BattleStats = require("../../Battle/BattleStats")
+local Beaten = require("./Beaten")
 local CosmeticFx = require("../../UI/CosmeticFx")
 local Kit = require("../../UI")
 local Overlay = require("../../UI/Overlay")
@@ -76,6 +77,7 @@ export type Results = {
 	trouble: (text: string, choices: { Choice }) -> (),
 	countdown: (seconds: number, done: () -> ()) -> () -> (), -- shown on the main button; returns stop
 	tip: (tip: Tips.Tip, onPress: () -> ()) -> (),
+	reason: (reason: Beaten.Reason) -> (), -- why it was lost, above the tip
 	news: (item: Unlocks.Item, onPress: () -> ()) -> (), -- what this win opened
 	-- There is room for one of news, offer and the totals of a run. First come, first
 	-- served: ask `free` before an offer.
@@ -851,6 +853,21 @@ function Results.open(parent: Frame, view: View): Results
 		end,
 		offer = function(offer, onPress)
 			return offerPanel(column, offer, onPress)
+		end,
+		reason = function(reason)
+			local panel = Kit.panel(column, {
+				Name = "Reason",
+				Position = UDim2.fromOffset(RIGHT, 242),
+				Size = UDim2.fromOffset(WIDE, 50),
+			})
+			Kit.portrait(panel, reason.unitId, { Position = UDim2.fromOffset(10, 5), Size = UDim2.fromOffset(40, 40) })
+			Kit.body(panel, reason.text, {
+				Name = "Text",
+				Position = UDim2.fromOffset(62, 4),
+				Size = UDim2.new(1, -76, 1, -8),
+				TextYAlignment = Enum.TextYAlignment.Center,
+				fit = true,
+			})
 		end,
 		tip = function(tip, onPress)
 			local panel = Kit.panel(column, {

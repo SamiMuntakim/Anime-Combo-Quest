@@ -60,6 +60,7 @@ Define the exact spatial map (landscape 16:9 mobile + desktop):
 - [ ] **Victory Screen:** Star rating (`1–3★`?), MVP / Highest Combo achieved badge (gold NEW RECORD! when it beats the player's best ever), Rewards strip (XP, Gold, Gems, Gear drops), **Next Stage** / **Replay** / **Hub** buttons (≤ 1 tap to keep session rolling!).
 - [ ] **Defeat Screen:** Zero guilt / zero purchase pop-up. Show *why* you lost + 1 actionable tip ("Level up units", "Try linking High Float → Knockdown", "Watch out for Water vs. Fire") + quick jump to Team/Upgrade screen.
 - [ ] **Infinite Waves Continue / Revive UX:** If Revive SKU (49 R, max 3/run, DOORS/APL style) is enabled in Endless/Boss Rush, specify calm non-panicked prompt (≥ 15s, no loss-screen ambush).
+- **Built, why you lost:** one line above the tip names the enemy that did the most damage, and its element if that was strong against a hero it knocked out (`Screens/Battle/Beaten.luau`).
 
 ---
 
