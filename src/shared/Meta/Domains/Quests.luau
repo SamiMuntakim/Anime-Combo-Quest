@@ -11,10 +11,12 @@ local Ftue = require("./Ftue")
 local Ledger = require("../Ledger")
 local LiveOps = require("../LiveOps")
 local Seasons = require("../../Data/Seasons")
+local Snapshot = require("../../Content/Snapshot")
 local StageData = require("../../Data/Stages")
 local Stages = require("./Stages")
 local Tasks = require("../Tasks")
 local Types = require("../Types")
+local Upgrades = require("../Upgrades")
 
 type Profile = Types.Profile
 type Ctx = Types.Ctx
@@ -222,6 +224,28 @@ local function objective(id: string, text: string, screen: string, progress: num
 	}
 end
 
+local TRAIN_LEVELS = 3 -- fewer aren't worth a trip to Training
+
+-- For a team that is weaker than the next stage asks for and could be stronger right
+-- now. Fighting levels units too, so how often they were leveled says nothing here.
+local function trainGoal(p: Profile): Objective?
+	local stageId = Stages.nextStory(p)
+	if not stageId or not Ftue.unlocked(p, "LEVELING") then
+		return nil
+	end
+	local stage = StageData.get(stageId) :: StageData.StageDef
+	local slots = p.teams.presets[p.teams.active].slots
+	if Snapshot.teamPower(p, slots) >= stage.power then
+		return nil
+	end
+	for _, unitId in slots do
+		if Upgrades.affordableLevels(p, unitId) >= TRAIN_LEVELS then
+			return objective("train", `Level up your team for Stage {stage.chapter}-{stage.index}`, "Units")
+		end
+	end
+	return nil
+end
+
 local function hasTeamGap(p: Profile): boolean
 	local team = p.teams.presets[p.teams.active]
 	local filled, owned = 0, 0
@@ -275,6 +299,10 @@ local function mainObjective(p: Profile, ctx: Ctx, daily: Track): Objective
 		and Ledger.has(p, "GOLD", Economy.LEVEL_GOLD_BASE + Economy.LEVEL_GOLD_STEP)
 	then
 		return objective("first_level", "Level up a unit", "Units")
+	end
+	local train = trainGoal(p)
+	if train then
+		return train
 	end
 	if Ftue.unlocked(p, "QUESTS") and daily.track.ready then
 		return objective("daily_track", "Collect your daily quest reward", "Quests")

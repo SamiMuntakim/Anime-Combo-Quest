@@ -79,6 +79,7 @@ All in `Data/Quests.luau`. Progress starts counting when the day or week does, w
 - **Daily:** 5 small quests, the same for everyone, from 10 sets in turn. Any 3 finish the day. Quests about waves are swapped for story quests until waves open.
 - **Weekly:** 5 longer quests from 6 sets. Any 3 finish the week. Most quest Gems are here, so a missed day costs little.
 - **Achievements:** one-time goals in steps (battles, story, bosses, flawless and quick wins, combos, chases, units, levels, stars, gear, awakenings, best wave, Arena, Raids, days, pets, Hero Stories). Star goals go up to all 600 stars of ten chapters and their Hard Mode.
+- **Training goal:** the goal line also asks to level up the team while the next story stage asks for more power than the team has and 3 levels or more can be paid for. Levels from fighting don't hide it.
 - **Town:** errands of the people on the plaza, once each: [townsfolk](./townsfolk.md).
 - **Main goal:** the guide (3.1) and the PLAY button, which always leads to the next stage: the story, then its Hard Mode. The goal line on the hub does the same and turns to the waves when Hard Mode is done.
 

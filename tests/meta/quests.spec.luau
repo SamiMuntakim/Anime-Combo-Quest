@@ -194,6 +194,25 @@ return function(t)
 		end)
 	end)
 
+	t.describe("Training goal", function()
+		t.it("asks for Training while the next stage is too strong and levels can be paid", function()
+			local p, ctx = start()
+			Counters.add(p, "SUMMONS_PERFORMED")
+			Counters.add(p, "UNITS_LEVELED", 12) -- by fighting
+			local function goal(): any
+				return Quests.view(p, ctx).main
+			end
+			t.expect(goal().id).toBe("s2-01") -- nothing to pay with
+			p.wallet.GOLD, p.wallet.UNIT_XP = 3800, 1500
+			t.expect(goal().text).toBe("Level up your team for Stage 2-1")
+			t.expect(goal().screen).toBe("Units")
+			for _, unit in p.roster do
+				unit.level = 28 -- strong enough: no need, though there is still XP
+			end
+			t.expect(goal().id).toBe("s2-01")
+		end)
+	end)
+
 	t.describe("Main objective", function()
 		local function main(p: any, ctx: any): any
 			return Quests.view(p, ctx).main
@@ -214,6 +233,7 @@ return function(t)
 			t.expect(main(p, ctx).screen).toBe("Units")
 			Counters.add(p, "UNITS_LEVELED")
 			t.expect(main(p, ctx).id).toBe("s1-02")
+			p.wallet.GOLD, p.wallet.UNIT_XP = 0, 0
 			clearChapter(p, 10)
 			t.expect(main(p, ctx).id).toBe("s2-01")
 			for _, chapter in StageData.chapters do
