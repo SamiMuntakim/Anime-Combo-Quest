@@ -94,6 +94,8 @@ Also: the two type errors on `main` in `Home/View`.
 
 ## Proposals for you to decide
 
+**Decided 2026-12-31.** Built: 4 (Light Hawk, Blazing Fist and Crimson Crow; not the Rares), 5 (point shop), 6 (crests) and 9. Fine as they are: 2 and 3. Later: 1 and 8. No: 7. Legendary and Mythic heroes also became rarer.
+
 1. **Upload the sounds and songs.** Every id in the repo is 0, so there is no music and only stand-in sounds. Probably the biggest gain left.
 2. **Story pace.** Chapter 10 falls on day 26 or so; the plan says 38 to 48. The likely cause is the stronger starter team and Fight XP. Three to six simulated players only.
 3. **First event and season** start on 2027-03-03 and 2027-03-29. A launch before that has neither.

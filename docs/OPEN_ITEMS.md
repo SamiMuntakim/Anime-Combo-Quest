@@ -14,7 +14,7 @@
 | Is the order in which features open right? | [ux](./build-log/ux.md); the list is `UNLOCKS` in `src/shared/Meta/Domains/Ftue.luau`. |
 | Build the rest of the power systems (Training Camp, Supply Runs, items for chapters 4 to 10)? | Unique items for chapters 1 to 3 and raids are built. Proposal: [power systems](./01-gameplay/power-systems.md). |
 | Should the new modes be on for players from the start? | `TOWN`, `CODEX`, `MARGINS`, `COMBO_TRIALS` and `HERO_STORIES` are live in `src/shared/Meta/Flags.luau`. They sell nothing. Trials and Hero Stories pay some free Gems, the others none. |
-| Which of the nine proposals from the December review should be built? | [Improvement plan](./reviews/improvement-plan.md), "Proposals". |
+| The three old Rares (Iron Monk, Venom Shade, Lotus Sage) still can't start chains. Worth a new round of stage tuning? | [Roster and kits](./01-gameplay/roster-and-kits.md) |
 
 ## 2. Test first
 
