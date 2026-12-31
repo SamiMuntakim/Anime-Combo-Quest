@@ -221,11 +221,30 @@ return function(t)
 					p.story.stars[stageId] = 1
 				end
 			end
+			t.expect(main(p, ctx).id).toBe("h1-01")
+			ctx.flags.HARD_MODE = false
 			t.expect(main(p, ctx).id).toBe("wave_10")
 			p.waves.best = 10
 			t.expect(main(p, ctx).target).toBe(20)
 			p.teams.presets[1].slots[3] = ""
 			t.expect(main(p, ctx).screen).toBe("Team")
+		end)
+
+		t.it("goes on with Hard Mode after the story, and with waves after that", function()
+			local p, ctx = start()
+			Counters.add(p, "SUMMONS_PERFORMED")
+			for _, chapters in { StageData.chapters, StageData.hard } do
+				for _, chapter in chapters do
+					for _, stageId in chapter.stages do
+						p.story.stars[stageId] = 1
+					end
+				end
+			end
+			t.expect(main(p, ctx).id).toBe("wave_10")
+			p.story.stars["h3-04"] = nil
+			local goal = main(p, ctx)
+			t.expect(string.match(goal.text, "^Clear Hard 3%-4: ") ~= nil).toBe(true)
+			t.expect(goal.params.stageId).toBe("h3-04")
 		end)
 	end)
 end

@@ -51,8 +51,13 @@ function Info.after(stage: StageDef): string?
 		return if Info.find(id) then id else nil
 	elseif stage.kind == "STORY" then
 		local nextId = StageData.chapterOf(stage).stages[index + 1]
-		if nextId or stage.hard then
+		if nextId then
 			return nextId
+		elseif stage.hard then
+			-- The next world's Hard Mode, if its own boss is beaten already.
+			local tougher = StageData.hard[stage.chapter :: number + 1]
+			local first = if tougher then StageData.get(tougher.stages[1]) :: StageDef else nil
+			return if first and Stages.unlocked(Store.profile, first) then first.id else nil
 		end
 		local chapter = StageData.chapters[stage.chapter :: number + 1]
 		return if chapter then chapter.stages[1] else Info.wave()

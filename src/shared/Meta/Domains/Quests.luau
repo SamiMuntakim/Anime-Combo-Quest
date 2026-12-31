@@ -26,7 +26,7 @@ export type Track = {
 	resetsAt: number,
 }
 
-export type Objective = TaskView & { screen: string } -- where the "Go" button leads
+export type Objective = TaskView & { screen: string, params: { [string]: any }? } -- where the "Go" button leads
 
 export type View = {
 	gift: Objective?, -- today's check-in, before every other goal
@@ -236,9 +236,26 @@ local function hasTeamGap(p: Profile): boolean
 	return filled < math.min(owned, #team.slots)
 end
 
+-- After the story its Hard Mode is next, stage by stage; nil once that is done too.
+local function hardGoal(p: Profile, ctx: Ctx): Objective?
+	if not ctx.flags.HARD_MODE then
+		return nil
+	end
+	for _, chapter in StageData.hard do
+		local stageId = Stages.nextIn(p, chapter)
+		if stageId then
+			local stage = StageData.get(stageId) :: StageData.StageDef
+			local goal = objective(stageId, `Clear Hard {stage.chapter}-{stage.index}: {stage.name}`, "Stages")
+			goal.params = { stageId = stageId }
+			return goal
+		end
+	end
+	return nil
+end
+
 -- The one next step. First match wins, and every step checks that the screen it
 -- points at is open.
-local function mainObjective(p: Profile, daily: Track): Objective
+local function mainObjective(p: Profile, ctx: Ctx, daily: Track): Objective
 	local life = function(id: Counters.CounterId): number
 		return Counters.get(p, "life", id)
 	end
@@ -275,6 +292,10 @@ local function mainObjective(p: Profile, daily: Track): Objective
 	if nextStory then
 		local stage = StageData.get(nextStory) :: StageData.StageDef
 		return objective(nextStory, `Clear Stage {stage.chapter}-{stage.index}: {stage.name}`, "Stages")
+	end
+	local hard = hardGoal(p, ctx)
+	if hard then
+		return hard
 	end
 	local best = p.waves.best
 	local goal = (best // 10 + 1) * 10
@@ -322,7 +343,7 @@ function Quests.view(p: Profile, ctx: Ctx): View
 		daily = daily,
 		weekly = weeklyTrack(p, ctx, buckets),
 		achievements = rows,
-		main = mainObjective(p, daily),
+		main = mainObjective(p, ctx, daily),
 	}
 end
 

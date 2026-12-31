@@ -128,7 +128,10 @@ local function objective(root: Frame, scope: Kit.Scope)
 			kind = "quiet",
 			enabled = open,
 			onPress = function()
-				Router.open(screen, if screen == "Battle" then { stageId = "prologue" } else nil)
+				Router.open(
+					screen,
+					if screen == "Battle" then { stageId = "prologue" } elseif step then nil else view.params
+				)
 			end,
 		})
 		Kit.icon(button.face, if quests.gift then "GIFT" else "STORY", { Position = UDim2.fromOffset(10, 5) })

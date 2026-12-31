@@ -80,7 +80,7 @@ All in `Data/Quests.luau`. Progress starts counting when the day or week does, w
 - **Weekly:** 5 longer quests from 6 sets. Any 3 finish the week. Most quest Gems are here, so a missed day costs little.
 - **Achievements:** one-time goals in steps (battles, story, bosses, flawless and quick wins, combos, chases, units, levels, stars, gear, awakenings, best wave, Arena, Raids, days, pets, Hero Stories). Star goals go up to all 600 stars of ten chapters and their Hard Mode.
 - **Town:** errands of the people on the plaza, once each: [townsfolk](./townsfolk.md).
-- **Main goal:** the guide (3.1) and the PLAY button, which always leads to the next stage.
+- **Main goal:** the guide (3.1) and the PLAY button, which always leads to the next stage: the story, then its Hard Mode. The goal line on the hub does the same and turns to the waves when Hard Mode is done.
 
 ### 3.4 What Quests Can Count — built
 `Meta/Counters.luau` is the only list. Every counter exists for the day, week, event, season and lifetime, so a new quest is one line of data: `BATTLES_WON`, `MARGINS_WON`, `CHASES_TRIGGERED`, `MAX_COMBO_REACHED`, `NON_CHAIN_WINS`, `UNITS_LEVELED`, `UNITS_AWAKENED`, `GEAR_UPGRADED`, `UPGRADES_DONE`, `SUMMONS_PERFORMED`, `UNITS_OWNED`, `STORY_CLEARED`, `STARS_EARNED`, `WAVES_CLEARED`, `BEST_WAVE`, `TEAM_TESTED`, `DAYS_PLAYED`, `GOLD_SPENT`, `PETS_FOUND`, `ARENA_WON`, `REPEAT_WINS`, `RAIDS_WON`, `RAIDS_TOGETHER`, `TRIALS_SOLVED` (different ones), `TRIAL_WINS`, `HERO_STORIES` (won to the end), and for wins in Story, Waves and events `FLAWLESS_WINS`, `QUICK_WINS` (5 rounds), `BIG_COMBO_WINS` (10 hits), `BOSS_WINS` and `EVENT_WINS`.

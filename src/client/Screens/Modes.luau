@@ -38,16 +38,28 @@ local CARD = 146 -- how high the others are
 local STRIP = 48 -- the Codex below the cards
 local GAP = 10
 
+-- What the banner continues: the story, then its Hard Mode; nil when both are done.
+local function nextStage(): string?
+	local stageId = Stages.nextStory(Store.profile)
+	if stageId or not Unlocks.isOpen("HARD_MODE") then
+		return stageId
+	end
+	local tough = Unlocks.hardStage()
+	return if Stages.stars(Store.profile, tough) == 0 then tough else nil
+end
+
 -- After the last win, let players revisit Story instead of sending them to Waves.
 local function story(): Unlocks.Item
 	local final = StageData.chapters[#StageData.chapters]
-	local stageId = Stages.nextStory(Store.profile) or final.stages[#final.stages]
+	local stageId = nextStage() or final.stages[#final.stages]
 	local stage = StageData.get(stageId) :: StageData.StageDef
 	local chapter = StageData.chapterOf(stage)
 	return {
 		id = "STORY",
 		name = "Story",
-		text = `Chapter {chapter.id} • {chapter.name}`,
+		text = if stage.hard
+			then `Story complete! Next: Hard Mode of {chapter.name}`
+			else `Chapter {chapter.id} • {chapter.name}`,
 		icon = "STORY",
 		tone = "gold",
 		screen = "Stages",
@@ -94,7 +106,7 @@ end
 -- What most players came for: one tap to where they left off.
 local function banner(parent: Frame): Kit.Button
 	local item = story()
-	local nextId = Stages.nextStory(Store.profile)
+	local nextId = nextStage()
 	local button = Kit.hero(parent, {
 		Name = "STORY",
 		Size = UDim2.fromOffset(WIDE, BANNER),

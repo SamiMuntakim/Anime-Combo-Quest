@@ -141,6 +141,37 @@ return function(t)
 			clean(page)
 		end)
 
+		t.it("goes on with Hard Mode once the story is done, on the hub and behind PLAY", function()
+			local function done(state: any)
+				before("none")(state)
+				state.profile.checkIn.lastDay = state.now // 86400
+				for i, stageId in StageData.hard[1].stages do
+					state.profile.story.stars[stageId] = if i < 4 then 1 else nil
+				end
+			end
+			local page = Page.new({ state = "at-10-10", edit = done })
+			t.expect(string.find(page:find("Go.Face.Text").Text, "Clear Hard 1-4", 1, true)).toBeTruthy()
+			page:click("Objective.Go")
+			page:step(0.5)
+			local _, params = page:module("App/Router").current()
+			t.expect(params.stageId).toBe("h1-04")
+			page:open("Modes")
+			t.expect(string.find(page:find("Face.ModeName").Text, "Continue Hard 1-4", 1, true)).toBeTruthy()
+			clean(page)
+			page:click("Modes.STORY")
+			page:step(0.5)
+			_, params = page:module("App/Router").current()
+			t.expect(params.stageId).toBe("h1-04")
+		end)
+
+		t.it("offers the next Hard world after a Hard boss, if it is open", function()
+			local page = Page.new({ state = "at-2-10" })
+			local Info = page:module("Screens/Stages/Info")
+			t.expect(Info.after(Info.find("h1-10"))).toBe("h2-01")
+			t.expect(Info.after(Info.find("h2-10"))).toBe(nil)
+			t.expect(Info.after(Info.find("h10-10"))).toBe(nil)
+		end)
+
 		t.it("shows every later mode locked from the start, including a live event", function()
 			local page = Page.new({ state = "at-1-1", now = Events.list[1].startsAt + 60 })
 			page:click("Main.Play")

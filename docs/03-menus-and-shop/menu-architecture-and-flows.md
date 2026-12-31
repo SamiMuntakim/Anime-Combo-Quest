@@ -39,7 +39,7 @@ Battle ► (scene ► CHAPTER COMPLETE) ► results ─┬─ NEXT STAGE (the ne
 
 - **Back is one tap everywhere:** the arrow at the top left, B or Backspace. It closes the top window first. The history never holds the same screen twice in a row (`Router.replace`).
 - **AUTO NEXT** (stage card and results; story, Hard Mode, waves, events) plays itself and starts the next stage 3 seconds after each win, until a defeat, STOP, or the last stage. It crosses into the next world, but not from the story into the waves. New scenes still play. **REPEAT** stays on one stage.
-- **PLAY** and the town's Battle gate open Modes. Its Story card names the next stage and opens the map there.
+- **PLAY** and the town's Battle gate open Modes. Its Story card names the next stage and opens the map there; once the story is done, the next Hard Mode stage. After a Hard boss, NEXT WORLD leads to the next Hard world if that is open.
 - **Quests** opens on the first tab with something to claim, **Profile** on STATS.
 - **Red dot** = something can be collected or done now (`App/Ready.luau`). Heroes shows it for a copy to use (any hero below +5), and for the active team also for an awakening or an empty gear slot with free gear for it (`App/Waiting.luau`); the same dot is on the hero's card and on the tab or button inside. Never for a level up. Modes wears the dots of Event, Arena and Raid. Being able to afford something is no reason for a dot, and neither is a party that is open. The signs in town have none.
 - **NEW tag** = never visited (`App/Unlocks.luau`), one at a time.
@@ -84,7 +84,8 @@ Since Auto handles execution, **Team Builder is where players make meaningful de
 | Hero Story | `Modes` → `Hero Stories` → `Next: ...` | **3** |
 | Arena | `Modes` → `Arena` → `Fight` | **3** |
 | Raid | `Modes` → `Raids` → `Open` or `Join` | **3** |
-| Hard Mode | `Modes` → `Hard Mode` → `Fight` | **3** |
+| Hard Mode, after the story | `Play` → `Continue Hard 3-4` → `Fight` | **3** |
+| Hard Mode, before that | `Play` → `Continue 2-6` → `Hard` → `Fight` | **4** |
 | Event stage | `Event` → `Fight` | **2** |
 | Edit Formation | `Team` → `Select Unit` → `Select Slot` | **3** |
 | Summon | `Summon` → `Pull` | **2** |

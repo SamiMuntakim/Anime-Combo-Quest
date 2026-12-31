@@ -84,7 +84,7 @@ local function drawGoal(parent: Frame, view: Quests.View, primary: boolean)
 				if collects then
 					claim(button, main.id)
 				else
-					Router.open(main.screen)
+					Router.open(main.screen, main.params)
 				end
 			end,
 		})
