@@ -207,6 +207,25 @@ return function(t)
 			t.expect(page:has("Unit_limitless_frost")).toBe(true)
 		end)
 
+		t.it("finds a healer by role, and names the role of the hero in hand", function()
+			local page = open({ state = "rich" })
+			page:click("Filter")
+			page:click("role_HEALER")
+			t.expect(table.concat(page:problems(), "\n")).toBe("")
+			page:click("Done")
+			local Units = require("../../src/shared/Data/Units")
+			local shown = 0
+			for unitId in page.server.state.profile.roster do
+				if page:has("Unit_" .. unitId) then
+					shown += 1
+					t.expect(Units.byId[unitId].role).toBe("HEALER")
+				end
+			end
+			t.expect(shown > 0).toBe(true)
+			page:click("Unit_cherry_blossom_medic")
+			t.expect(string.find(string.lower(page:find("HeldPower").Text), "healer") ~= nil).toBe(true)
+		end)
+
 		t.it("TEST TEAM fights the training dummy with what is on screen", function()
 			local page, host = BattleHost.page({ state = "midgame" })
 			page:open("Team")

@@ -10,9 +10,12 @@ local Filters = {}
 
 type Group = { key: string, title: string, options: { string }, words: { [string]: string }?, icons: boolean? }
 
+local PITCH, TALL = 48, 42 -- a row, and its buttons: seven rows on a phone
+
 local GROUPS: { Group } = {
 	{ key = "starts", title = "STARTS WITH", options = Lineup.STATES, icons = true },
 	{ key = "chases", title = "CHASES ON", options = Lineup.STATES, icons = true },
+	{ key = "role", title = "ROLE", options = Lineup.ROLES },
 	{ key = "element", title = "ELEMENT", options = Lineup.ELEMENTS, icons = true },
 	{ key = "rarity", title = "RARITY", options = Lineup.RARITIES },
 	{ key = "grade", title = "BEST GRADE", options = Lineup.GRADES, icons = true },
@@ -31,7 +34,7 @@ local function open(state: State, onChange: () -> ())
 		local function title(text: string, y: number)
 			Kit.heading(list, text, {
 				Position = UDim2.fromOffset(0, y),
-				Size = UDim2.fromOffset(136, 46),
+				Size = UDim2.fromOffset(136, TALL),
 				TextSize = Theme.SMALL,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				TextColor3 = Theme.GOLD,
@@ -42,7 +45,7 @@ local function open(state: State, onChange: () -> ())
 			Kit.button(list, {
 				Name = "Sort_" .. sort,
 				Position = UDim2.fromOffset(142 + (i - 1) * 114, 0),
-				Size = UDim2.fromOffset(108, 48),
+				Size = UDim2.fromOffset(108, TALL),
 				kind = if sort == state.sort then "picked" else "quiet",
 				text = sort,
 				textSize = Theme.SMALL,
@@ -54,7 +57,7 @@ local function open(state: State, onChange: () -> ())
 			})
 		end
 		for row, group in GROUPS do
-			local y = row * 54
+			local y = row * PITCH
 			title(group.title, y)
 			local wide = if group.icons then 58 else 108
 			for i, option in group.options do
@@ -62,7 +65,7 @@ local function open(state: State, onChange: () -> ())
 				Kit.button(list, {
 					Name = `{group.key}_{option}`,
 					Position = UDim2.fromOffset(142 + (i - 1) * (wide + 6), y),
-					Size = UDim2.fromOffset(wide, 48),
+					Size = UDim2.fromOffset(wide, TALL),
 					kind = if on then "picked" else "quiet",
 					icon = if group.icons then (if group.key == "grade" then "GRADE_" .. option else option) else nil,
 					text = if group.icons then nil else option,

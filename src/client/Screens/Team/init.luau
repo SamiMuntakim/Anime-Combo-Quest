@@ -240,10 +240,10 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			TextYAlignment = Enum.TextYAlignment.Center,
 			fit = true,
 		})
-		Kit.heading(card, `POWER {Text.number(Snapshot.unitPower(Store.profile, unitId))}`, {
+		Kit.heading(card, `{def.role} • POWER {Text.number(Snapshot.unitPower(Store.profile, unitId))}`, {
 			Name = "HeldPower",
 			Position = UDim2.fromOffset(14, 42),
-			Size = UDim2.fromOffset(120, 20),
+			Size = UDim2.fromOffset(130, 20), -- the chase icons may begin at 144
 			TextSize = Theme.SMALL,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			fit = true,

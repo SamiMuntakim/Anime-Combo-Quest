@@ -16,6 +16,7 @@ local Lineup = {}
 export type Filter = {
 	starts: string?, -- the combo state one of its own moves applies
 	chases: string?, -- a combo state its chase waits for
+	role: string?,
 	element: string?,
 	rarity: string?,
 	grade: string?, -- its best one
@@ -23,6 +24,7 @@ export type Filter = {
 export type Sort = "POWER" | "LEVEL" | "RARITY" | "NAME"
 
 Lineup.STATES = { "HIGH_FLOAT", "LOW_FLOAT", "KNOCKDOWN", "KNOCKBACK" }
+Lineup.ROLES = { "DPS", "TANK", "HEALER", "SUPPORT" }
 Lineup.ELEMENTS = { "FIRE", "WIND", "WATER", "LIGHT", "DARK" }
 Lineup.RARITIES = { "RARE", "EPIC", "LEGENDARY", "MYTHIC" }
 Lineup.GRADES = { "S", "A", "B" }
@@ -57,6 +59,7 @@ function Lineup.matches(unitId: string, filter: Filter): boolean
 		return false
 	end
 	return (not filter.element or def.element == filter.element)
+		and (not filter.role or def.role == filter.role)
 		and (not filter.rarity or def.rarity == filter.rarity)
 		and (not filter.grade or Lineup.bestGrade(unitId) == filter.grade)
 		and (not filter.starts or table.find(Lineup.starts(unitId), filter.starts) ~= nil)
