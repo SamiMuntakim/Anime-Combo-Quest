@@ -198,8 +198,9 @@ return function(t)
 			local page, host = open()
 			page:click("Rival1.Fight")
 			page:step(1)
-			host.refuse = { "TIMEOUT" }
+			host.refuse = { "TIMEOUT", "TIMEOUT", "TIMEOUT" } -- it asks three times by itself
 			finish(page, "Results")
+			page:step(5)
 			t.expect(page:has("Trouble")).toBe(true)
 			back(page)
 			t.expect(count(page, "Battle.abandon")).toBe(0)

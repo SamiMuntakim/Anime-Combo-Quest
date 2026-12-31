@@ -204,11 +204,25 @@ return function(t)
 			t.expect(page:has("Rewards")).toBe(true)
 		end)
 
-		t.it("a lost answer can be sent again, and pays once", function()
-			local page, host = BattleHost.page({ state = "midgame" })
-			host.drop = 1
-			page:open("Battle", { stageId = "s1-02" })
+		t.it("two lost answers don't end a run, and it pays once", function()
+			local page, host = start({ state = "rich" }, "s1-03", { repeating = true })
+			host.drop = 2
 			finish(page)
+			t.expect(page:has("Counting")).toBe(true)
+			t.expect(page:has("Home")).toBe(true) -- a way out while it asks again
+			page:step(3)
+			t.expect(page:has("Rewards")).toBe(true)
+			t.expect(page:has("StopRun")).toBe(true)
+			t.expect(#host.replays).toBe(1)
+			page:step(5)
+			t.expect(#host.tickets).toBe(2)
+		end)
+
+		t.it("a lost answer can be sent again, pays once and goes on with the run", function()
+			local page, host = start({ state = "midgame" }, "s1-02", { repeating = true })
+			host.drop = 3 -- it asks three times by itself
+			finish(page)
+			page:step(5)
 			t.expect(page:has("Trouble")).toBe(true)
 			local gold = page.server.state.profile.wallet.GOLD
 			page:click("Retry")
@@ -216,6 +230,7 @@ return function(t)
 			t.expect(page:has("Rewards")).toBe(true)
 			t.expect(page.server.state.profile.wallet.GOLD).toBe(gold)
 			t.expect(#host.replays).toBe(1)
+			t.expect(page:has("StopRun")).toBe(true)
 		end)
 
 		t.it("a defeat gives one tip and no word about the shop", function()

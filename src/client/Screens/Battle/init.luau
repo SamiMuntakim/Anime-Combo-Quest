@@ -46,6 +46,8 @@ local RETRIES = 5
 local WAIT_FOR: { [string]: number } = { TOO_FAST = 1.5, RATE_LIMITED = 1.2, BUSY = 0.6 }
 -- The battle itself is fine; only the answer got lost.
 local LOST = { TIMEOUT = true, NOT_READY = true, TRY_AGAIN = true, INTERNAL = true }
+local SEND_TRIES = 3 -- for a finished battle whose answer got lost, before the player is asked
+local SEND_PAUSE = 2 -- seconds between them
 local RUN_PAUSE = 3 -- seconds to look at the rewards
 local DECIDED_PAUSE = 0.7 -- seconds to take in the hit that decided a mode's battle
 
@@ -551,13 +553,30 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		ReviveButton.load()
 	end
 
-	-- Tells the server how it went, not sooner than it could have.
+	-- Tells the server how it went, not sooner than it could have. It remembers what it
+	-- answered and pays once, so a lost answer can be asked for again.
 	local function send(battle: Recorder.Recorder, startedAt: number): any
 		local early = battle:minSeconds() + SLACK - (os.clock() - startedAt)
 		if early > 0 then
 			task.wait(early)
 		end
-		return ask("Battle.finish", { battleId = battle.battleId, inputs = battle.inputs })
+		local mine = generation
+		local result
+		for try = 1, SEND_TRIES do
+			result = ask("Battle.finish", { battleId = battle.battleId, inputs = battle.inputs })
+			if generation ~= mine or result.ok or not LOST[result.err] or try == SEND_TRIES then
+				break
+			end
+			local page = results
+			if page and live then
+				page.setChoices({ HOME }) -- nobody is stuck here meanwhile
+			end
+			task.wait(SEND_PAUSE)
+			if generation ~= mine then
+				break
+			end
+		end
+		return result
 	end
 
 	-- `stage` is nil in a mode's battle. `sent` is the answer to come, if it was
@@ -580,9 +599,9 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			return
 		end
 		if not result.ok then
-			endRun()
 			local lost = LOST[result.err] == true
 			if not lost then
+				endRun() -- TRY AGAIN goes on with it otherwise
 				live = nil
 			end
 			page.trouble(

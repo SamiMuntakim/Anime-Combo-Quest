@@ -46,6 +46,7 @@ Battle ► (scene ► CHAPTER COMPLETE) ► results ─┬─ NEXT STAGE (the ne
 - **Locked features** on the hub have a padlock, and a tap says what opens them; a Season or Event that isn't running says SOON. Two places give one away: the Modes page shows the next mode, and the map puts a pink picture on the stage that opens something. A feature that is switched off is never shown or promised.
 - **The `+` next to Gold and Gems** opens a guide to earning them, never the shop.
 - **Long lists:** units have one button for filters and order, pets SHOW and SORT, looks ALL / MINE / TO GET with the player's own first, gear a kind and a set (the set window explains every bonus), the auction one Filter button.
+- **A lost answer after a battle** is asked for three times (the server pays once), with HOME as the way out. Then the player gets TRY AGAIN, which also goes on with an AUTO NEXT or REPEAT.
 
 ---
 
