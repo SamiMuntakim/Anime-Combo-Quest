@@ -64,7 +64,7 @@ return function(t)
 			local ctx = open()
 			local p = player(ctx, OPENS)
 			local ticket = begin(p, ctx, "trial-t1-01-21").data
-			t.expect(ticket.teamA[1].defId).toBe("tidebreaker")
+			t.expect(ticket.teamA[1].defId).toBe("gale_ronin")
 			t.expect(ticket.battleId).toBe("b1")
 			t.expect(ticket.mode.kind).toBe("TRIAL")
 			for _, bad in
@@ -106,8 +106,7 @@ return function(t)
 
 			-- In a trial about the order, the team's moves aren't the player's to make.
 			local other = table.clone(wrong)
-			other[1] = { slot = "ATTACK", targetId = "B1" }
-			t.expect(wrong[1].slot).toBe("ATTACK") -- the Medic heals nobody, so Auto attacks
+			t.expect(wrong[2].slot).toBe("SKILL")
 			other[2] = { slot = "ATTACK", targetId = "B1" }
 			result = Meta.run(p, ctx, "Trials.settle", { stageId = "trial-t1-01-12", inputs = other })
 			t.expect(result.err).toBe("ILLEGAL_INPUT")

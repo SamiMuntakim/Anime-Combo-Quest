@@ -81,6 +81,7 @@ Don't add a ninth trial to an old set: the set bonus is paid when the last unsol
 
 ## Checked
 - `lune run tools/trial_check solve` after the rebalance of Gale Ronin, Tidebreaker, Limitless Frost and Shrine Tyrant and the new battle rules: all 40 solvable, the same solutions as before, Auto fails in all of sets 2–5.
+- Since Tidebreaker also chases from Low Float, `t1-01` is about who stands first (Gale Ronin instead of the Medic), `t4-03` has Light Hawk instead of the Fox, and `t2-01` and `t5-06` start in another order.
 - `lune run tests/run trials`: 32 passed.
 - Renders of the page, hero window, battle and result on phone and desktop, the page on tablet.
 - **Nobody has checked** it in Studio, on a real phone, or with players: whether the difficulty and hints feel right is a guess from the `share` numbers.

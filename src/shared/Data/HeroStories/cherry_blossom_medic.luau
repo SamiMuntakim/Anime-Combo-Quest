@@ -95,8 +95,8 @@ local story: Types.Draft = {
 				},
 				"duskveil_twin",
 			},
-			hp = 1.368,
-			atk = 1.229,
+			hp = 1.3,
+			atk = 1.168,
 			before = {
 				{ who = "duskveil_trainee", text = "My bird fell out of her nest. Can you fix her? She's so small." },
 				{ who = "cherry_blossom_medic", text = "Of course. I need light, quiet and very steady hands." },

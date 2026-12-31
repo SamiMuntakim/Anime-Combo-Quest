@@ -91,13 +91,13 @@ local FIRST_LINKS: { Draft } = {
 	{
 		name = "Two in Line",
 		pick = "ORDER",
-		team = { "cherry_blossom_medic", "tidebreaker" },
+		team = { "tidebreaker", "gale_ronin" },
 		enemies = { dummy("redwake_deckhand") },
 		rounds = 1,
-		goal = { text = "Land a 7-hit chain", combo = 7 },
+		goal = { text = "Land a 9-hit chain", combo = 9 },
 		hints = {
-			"One of them launches low. The other one waits for exactly that.",
-			"Tidebreaker goes first. The Medic jumps in on his Low Float.",
+			"Both of them jump in at a Low Float. Whoever stands first gets it.",
+			"Gale Ronin goes first. He takes Tidebreaker's Low Float, and Tidebreaker jumps in after him.",
 		},
 	},
 	{
@@ -207,7 +207,7 @@ local MIND_THE_ORDER: { Draft } = {
 	{
 		name = "Sweet Sixteen",
 		pick = "ORDER",
-		team = { "tidebreaker", "yellow_flash", "gale_ronin", "orange_fox_ninja" },
+		team = { "yellow_flash", "tidebreaker", "gale_ronin", "orange_fox_ninja" },
 		enemies = { dummy("redwake_brute") },
 		rounds = 1,
 		goal = { text = "Land a 16-hit chain", combo = 16 },
@@ -448,7 +448,7 @@ local TRICKY_COMPANY: { Draft } = {
 	{
 		name = "The One Who Won't Fly",
 		pick = "BOTH",
-		team = { "tidebreaker", "lightning_avenger", "orange_fox_ninja" },
+		team = { "tidebreaker", "lightning_avenger", "light_hawk" },
 		enemies = { { id = "limitless_frost", hp = 5, atk = 0.3 }, { id = "redwake_guard", hp = 5, atk = 0.3 } },
 		rounds = 1,
 		goal = { text = "Get all 3 units into one chain", members = 3 },
@@ -593,14 +593,14 @@ local MASTER_LINKS: { Draft } = {
 	{
 		name = "Glass House",
 		pick = "BOTH",
-		team = { "venom_shade", "tidebreaker", "shrine_tyrant" },
+		team = { "tidebreaker", "venom_shade", "shrine_tyrant" },
 		enemies = { { id = "duskveil_boulder", hp = 0.6 }, { id = "duskveil_smoke", hp = 0.6 } },
 		shield = 0.45,
 		rounds = 1,
 		goal = { text = "Break a Shield and beat that enemy in the same chain", shatter = true },
 		hints = {
 			"Haze is the softer one. Break and finish it in one go, starting with a Skill.",
-			"Shrine Tyrant second. Needle on Haze, then Infernal Arrow on Haze.",
+			"Venom Shade first, Shrine Tyrant second. Needle on Haze, then Infernal Arrow on Haze.",
 		},
 	},
 	{

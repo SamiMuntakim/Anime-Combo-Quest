@@ -16,7 +16,7 @@ local story: Types.Draft = {
 			team = { "tidebreaker", "yellow_flash", "gale_ronin", "venom_shade" },
 			enemies = { "redwake_guard", "redwake_deckhand", "redwake_marksman" },
 			hp = 2.639,
-			atk = 1.409,
+			atk = 1.479,
 			before = {
 				{ who = "tidebreaker", text = "Boat nineteen! Nobody touch her. Not even me!" },
 				{ who = "yellow_flash", text = "You're holding a hammer." },

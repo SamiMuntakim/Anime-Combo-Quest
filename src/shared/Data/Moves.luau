@@ -673,7 +673,7 @@ local list: { MoveDef } = {
 		name = "Keelhaul Uppercut",
 		slot = "CHASE",
 		hits = 2,
-		triggers = { "HIGH_FLOAT" },
+		triggers = { "HIGH_FLOAT", "LOW_FLOAT" },
 		template = "AIR_INTERCEPT_JUGGLE",
 		effects = {
 			{ op = "DAMAGE", mult = 0.54 },

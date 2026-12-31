@@ -11,7 +11,7 @@ return {
 	["t1-06"] = { order = "2413", line = "" },
 	["t1-07"] = { order = "312", line = "" },
 	["t1-08"] = { order = "12", line = "UB1UB1" },
-	["t2-01"] = { order = "1324", line = "" },
+	["t2-01"] = { order = "2134", line = "" },
 	["t2-02"] = { order = "2314", line = "" },
 	["t2-03"] = { order = "3421", line = "" },
 	["t2-04"] = { order = "4132", line = "" },
@@ -40,7 +40,7 @@ return {
 	["t5-03"] = { order = "2341", line = "AB1AB1AB1SB1" },
 	["t5-04"] = { order = "12", line = "AB1SB2AB3UB2AB3" },
 	["t5-05"] = { order = "123", line = "AB1AB2AB3UB1UB2" },
-	["t5-06"] = { order = "132", line = "AB2SB2" },
+	["t5-06"] = { order = "231", line = "AB2SB2" },
 	["t5-07"] = { order = "123", line = "AB1AB1SB2UB2S--UB2SB1" },
 	["t5-08"] = { order = "4123", line = "AB1AB1SB1SB1" },
 } :: { [string]: { order: string, line: string } }
