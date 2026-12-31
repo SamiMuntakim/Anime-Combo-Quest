@@ -363,6 +363,18 @@ return function(t)
 			t.expect(host.tickets[2].stageId).toBe("s1-03")
 		end)
 
+		t.it("the next fight of a run waits while Battle Stats is open", function()
+			local page, host = start({ state = "rich" }, "s1-03", { repeating = true })
+			finish(page)
+			page:click("Stats")
+			page:step(8)
+			t.expect(page:has("BATTLE STATS")).toBe(true)
+			t.expect(#host.tickets).toBe(1)
+			page:click("Close")
+			page:step(5)
+			t.expect(#host.tickets).toBe(2)
+		end)
+
 		-- A weak team in the middle of a run that is about to end.
 		local function lostWave(more: ((any) -> ())?): (Page.Page, BattleHost.Host)
 			local page, host = start({

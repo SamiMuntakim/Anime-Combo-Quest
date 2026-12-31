@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BattleStats = require("../../Battle/BattleStats")
 local CosmeticFx = require("../../UI/CosmeticFx")
 local Kit = require("../../UI")
+local Overlay = require("../../UI/Overlay")
 local Store = require("../../App/Store")
 local Text = require("../../App/Text")
 local Tips = require("./Tips")
@@ -673,15 +674,22 @@ function Results.open(parent: Frame, view: View): Results
 				return function() end
 			end
 			local stopped = false
+			-- Holds while a window is open (Battle Stats), so no fight starts behind it.
+			local function goesOn(): boolean
+				while Overlay.top() and not stopped and button.root.Parent do
+					task.wait(0.1)
+				end
+				return not stopped and button.root.Parent ~= nil
+			end
 			task.spawn(function()
 				for left = seconds, 1, -1 do
-					if stopped or not button.root.Parent then
+					if not goesOn() then
 						return
 					end
 					button:setNote(`Starts in {left}...`)
 					task.wait(1)
 				end
-				if not stopped and button.root.Parent then
+				if goesOn() then
 					done()
 				end
 			end)
