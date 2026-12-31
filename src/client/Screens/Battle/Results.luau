@@ -70,6 +70,7 @@ export type Results = {
 	fill: (data: any, choices: { Choice }, run: Run?) -> (),
 	setChoices: (choices: { Choice }) -> (),
 	wait: () -> (), -- back to "counting"
+	note: (text: string) -> (), -- one more pill beside the best combo
 	-- The result didn't arrive; the buttons say what can be done.
 	trouble: (text: string, choices: { Choice }) -> (),
 	countdown: (seconds: number, done: () -> ()) -> () -> (), -- shown on the main button; returns stop
@@ -746,6 +747,12 @@ function Results.open(parent: Frame, view: View): Results
 				TextSize = 20,
 				TextYAlignment = Enum.TextYAlignment.Top,
 			})
+		end,
+		note = function(text)
+			local facts = column:FindFirstChild("Facts")
+			if facts then
+				Kit.pill(facts, { Name = "Note", icon = "QUESTS", tone = "green", text = text, LayoutOrder = 9 })
+			end
 		end,
 		countdown = function(seconds, done)
 			local button = main

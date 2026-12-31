@@ -509,6 +509,34 @@ return function(t)
 			end
 		end)
 
+		t.it("finished quests can be collected on the results, but don't stop a run", function()
+			for _, onward in { false, true } do
+				local page, host = start({
+					state = "midgame",
+					edit = function(state: any)
+						strong(7, 60)(state)
+						for _, bucket in { "day", "week", "life" } do
+							state.profile.counters[bucket].claimed = {}
+						end
+					end,
+				}, "s1-08", { autoNext = onward })
+				finish(page)
+				t.expect(table.concat(page:problems(), "\n")).toBe("")
+				t.expect(page:has("COLLECT")).toBe(not onward)
+				t.expect(page:has("Facts.Note")).toBe(onward)
+				if onward then
+					page:step(5)
+					t.expect(host.tickets[2].stageId).toBe("s1-09")
+				else
+					page:click("Offer.Do")
+					page:step(1)
+					t.expect(sent(page, "Quests.claimAll")[1].result.ok).toBe(true)
+					t.expect(page:has("COLLECTED!")).toBe(true)
+					t.expect(page:has("Offer.Do")).toBe(false)
+				end
+			end
+		end)
+
 		t.it("keeps a revive that arrives after the player moved on", function()
 			local page, host = lostWave()
 			page.server.prompt = function(_, args)

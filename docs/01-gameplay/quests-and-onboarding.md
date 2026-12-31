@@ -70,6 +70,8 @@ From `Ftue.UNLOCKS` (`Meta/Domains/Ftue.luau`); the trial sets' stages are in `D
 | 6-6 | Combo Trials set 5 | yes |
 | Each chapter's last boss | The next world, a higher level cap, Hard Mode of that chapter (2–10). With the cap of chapter 2 the fourth awakening, of chapter 4 the fifth | yes |
 
+**Finished quests** can be collected on the results after a win, all at once (`client/Screens/Battle/QuestNews.luau`). A run only shows how many there are.
+
 **One introduction each.** What the guide (3.1) doesn't cover is introduced by one sentence, in `client/App/Unlocks.luau`: on the results of the win that opened it, with SHOW ME, or on the page that ends a chapter. After that a NEW tag leads there from the hub until it is visited (`ftue.seen` in the save, action `Ftue.visit`). There is never more than one NEW tag, also for someone who comes back to five new things.
 
 **What someone has, they keep.** A feature that was visited or used stays open when a release moves its stage further back (`ftue.seen`, and `keepOpen` in `Meta/Profile` for saves from before that).

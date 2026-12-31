@@ -22,6 +22,7 @@ local Kit = require("../UI")
 local Modes = require("@self/Modes")
 local Net = require("../App/Net")
 local Prices = require("../App/Prices")
+local QuestNews = require("@self/QuestNews")
 local Recorder = require("@self/Recorder")
 local Results = require("@self/Results")
 local ReviveButton = require("@self/ReviveButton")
@@ -712,6 +713,10 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			page.tip(tip, function()
 				go(tip.screen or "Stages", tip.params)
 			end)
+		end
+		-- Quests are finished in battles, so their rewards can be collected here.
+		if data.won then
+			QuestNews.show(page, run ~= nil)
 		end
 		if nextId then
 			stopCountdown = page.countdown(RUN_PAUSE, function()
