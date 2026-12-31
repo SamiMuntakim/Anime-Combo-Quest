@@ -81,7 +81,7 @@ Small edits outside live content:
 | [Domains/Loadout.luau](../../src/shared/Meta/Domains/Loadout.luau) | Chapter looks are obtainable only when a chest holds them |
 | [Domains/Store.luau](../../src/shared/Meta/Domains/Store.luau) | STYLE is titled "Sounds, auras and trails" |
 | [Products.luau](../../src/shared/Data/Products.luau) | `aura_blossom_rain` and `trail_bubbles` at 49 Robux; 8 new skins follow from `Shop.luau`. All need Roblox ids |
-| [Season screen](../../src/client/Screens/Season/init.luau), [TaskRow.luau](../../src/client/Screens/Quests/TaskRow.luau) | Focus line; icons and GO for the new counters and `REPEAT_WINS` |
+| [Season screen](../../src/client/Screens/Season/init.luau), [TaskRow.luau](../../src/client/Screens/Quests/TaskRow.luau) | Focus line; icons and GO for the new counters and `REPEAT_WINS`; `stage` in `PLACES` says which stage GO opens |
 | [WayTo.luau](../../src/client/Screens/Profile/WayTo.luau) | "Chapter N star chest" leads to `sN-10` for every N |
 | [stages.spec](../../tests/meta/stages.spec.luau), [loadout.spec](../../tests/meta/loadout.spec.luau) | Test of the counters; dates |
 | [quests-and-onboarding](../01-gameplay/quests-and-onboarding.md), [progression-gear-pets](../01-gameplay/progression-gear-pets.md), [shop-catalog](../03-menus-and-shop/shop-catalog-and-pricing.md) | Set counts, counters, event pets, the 49 Robux row |

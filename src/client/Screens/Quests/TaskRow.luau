@@ -10,13 +10,45 @@ local Screens = require("../../Screens")
 local Store = require("../../App/Store")
 local Text = require("../../App/Text")
 
+local StageData = require(ReplicatedStorage.Shared.Data.Stages)
 local Stages = require(ReplicatedStorage.Shared.Meta.Domains.Stages)
 
 local Theme = Kit.Theme
 
 local TaskRow = {}
 
-export type Place = { screen: string, icon: string }
+-- `stage` picks the one to open; without it, or if it finds none, Stages opens the next.
+export type Place = { screen: string, icon: string, stage: (() -> string?)? }
+
+-- The last story stage the player has won, or the last boss: it pays best.
+local function lastWon(boss: boolean): string?
+	local found: string? = nil
+	for _, chapter in StageData.chapters do
+		for _, stageId in chapter.stages do
+			local fits = not boss or (StageData.get(stageId) :: StageData.StageDef).boss
+			if fits and Stages.stars(Store.profile, stageId) > 0 then
+				found = stageId
+			end
+		end
+	end
+	return found
+end
+
+-- The first stage won without all its stars: that one is easy by now. Hard Mode
+-- comes after the story.
+local function missingStars(): string?
+	for _, chapters in { StageData.chapters, if Store.flag("HARD_MODE") then StageData.hard else {} } do
+		for _, chapter in chapters do
+			for _, stageId in chapter.stages do
+				local stars = Stages.stars(Store.profile, stageId)
+				if stars > 0 and stars < 3 then
+					return stageId
+				end
+			end
+		end
+	end
+	return nil
+end
 
 -- Where each counter goes up, by Counters.CounterId.
 local PLACES: { [string]: Place } = {
@@ -32,7 +64,7 @@ local PLACES: { [string]: Place } = {
 	GEAR_UPGRADED = { screen = "Units", icon = "WEAPON" },
 	TEAM_TESTED = { screen = "Team", icon = "TEAM" },
 	STORY_CLEARED = { screen = "Stages", icon = "STORY" },
-	STARS_EARNED = { screen = "Stages", icon = "STAR" },
+	STARS_EARNED = { screen = "Stages", icon = "STAR", stage = missingStars },
 	UNITS_OWNED = { screen = "Summon", icon = "TEAM" },
 	NON_CHAIN_WINS = { screen = "Team", icon = "SWORD" },
 	DAYS_PLAYED = { screen = "CheckIn", icon = "CALENDAR" },
@@ -40,9 +72,21 @@ local PLACES: { [string]: Place } = {
 	FLAWLESS_WINS = { screen = "Stages", icon = "TEAM" },
 	QUICK_WINS = { screen = "Stages", icon = "BOLT" },
 	BIG_COMBO_WINS = { screen = "Stages", icon = "FIST" },
-	BOSS_WINS = { screen = "Stages", icon = "SWORD" },
+	BOSS_WINS = {
+		screen = "Stages",
+		icon = "SWORD",
+		stage = function()
+			return lastWon(true)
+		end,
+	},
 	EVENT_WINS = { screen = "Event", icon = "PLAY" },
-	REPEAT_WINS = { screen = "Stages", icon = "PLAY" },
+	REPEAT_WINS = {
+		screen = "Stages",
+		icon = "PLAY",
+		stage = function()
+			return lastWon(false)
+		end,
+	},
 	HERO_STORIES = { screen = "HeroStories", icon = "HERO_STORIES" },
 	TRIAL_WINS = { screen = "Trials", icon = "TRIALS" },
 }
@@ -101,6 +145,8 @@ function TaskRow.go(place: Place)
 	if place.icon == "WAVES" and Stages.wavesOpen(Store.profile) then
 		local starts = Stages.waveStarts(Store.profile)
 		params = { stageId = `wave-{starts[#starts]}` }
+	elseif place.stage then
+		params = { stageId = place.stage() }
 	end
 	Router.open(place.screen, params)
 end

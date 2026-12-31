@@ -89,6 +89,34 @@ return function(t)
 			t.expect(string.match(wave, "^wave%-%d+$") ~= nil).toBe(true)
 		end)
 
+		t.it("opens a stage that counts for the quest", function()
+			local function go(page: any, counter: string): string?
+				page:run(function()
+					local TaskRow = page:module("Screens/Quests/TaskRow")
+					TaskRow.go(TaskRow.place(counter))
+				end)
+				page:step(0.6)
+				local id, params = page:module("App/Router").current()
+				t.expect(id).toBe("Stages")
+				return params.stageId
+			end
+			local page = Page.new({ state = "at-2-2" })
+			t.expect(go(page, "REPEAT_WINS")).toBe("s2-02")
+			t.expect(go(page, "BOSS_WINS")).toBe("s1-10")
+			t.expect(go(page, "STARS_EARNED")).toBe("s1-03")
+			t.expect(go(page, "STORY_CLEARED")).toBe("s2-03")
+			-- Every star won: the next stage has new ones.
+			page = Page.new({
+				state = "at-2-2",
+				edit = function(state)
+					for id in state.profile.story.stars do
+						state.profile.story.stars[id] = 3
+					end
+				end,
+			})
+			t.expect(go(page, "STARS_EARNED")).toBe("s2-03")
+		end)
+
 		t.it("says so when a claim fails and keeps the button", function()
 			local page = open()
 			page.server.failWith = "NOT_FINISHED"
