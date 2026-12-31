@@ -155,6 +155,29 @@ return function(t)
 			t.expect(table.find(ids(Quests.view(fresh, freshCtx).daily.tasks), "d_waves_3")).toBeTruthy()
 		end)
 
+		t.it("asks for a mode only where it is open, and keeps what was finished before", function()
+			local p, ctx = start()
+			ctx.now += 2 * Calendar.DAY -- the set with a Combo Trial
+			local function has(id: string): boolean
+				return table.find(ids(Quests.view(p, ctx).daily.tasks), id) ~= nil
+			end
+			Meta.refresh(p, ctx)
+			t.expect(has("d_test_1") and not has("d_trial_1")).toBe(true)
+			p.story.stars["s2-01"], p.story.stars["s2-02"] = 1, 1
+			t.expect(has("d_trial_1") and not has("d_test_1")).toBe(true)
+			ctx.flags.COMBO_TRIALS = false
+			t.expect(has("d_test_1")).toBe(true)
+			ctx.flags.COMBO_TRIALS = true
+			Counters.add(p, "TEAM_TESTED")
+			t.expect(Meta.run(p, ctx, "Quests.claim", { questId = "d_test_1" }, true).ok).toBe(true)
+			Counters.add(p, "TRIAL_WINS")
+			t.expect(has("d_test_1") and not has("d_trial_1")).toBe(true)
+			ctx.now += #Data.DAILY_SETS * Calendar.DAY
+			Meta.refresh(p, ctx)
+			Counters.add(p, "TRIAL_WINS")
+			t.expect(Meta.run(p, ctx, "Quests.claim", { questId = "d_trial_1" }, true).ok).toBe(true)
+		end)
+
 		t.it("pays gems for the two tracks and nothing else", function()
 			local p, ctx = start()
 			for _, id in { "BATTLES_WON", "CHASES_TRIGGERED", "UPGRADES_DONE", "SUMMONS_PERFORMED", "GOLD_SPENT" } do

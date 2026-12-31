@@ -17,7 +17,12 @@ export type TaskDef = {
 	target: number,
 	reward: Types.Reward,
 	beforeWaves: string?, -- quest shown instead until Infinite Waves opens
+	mode: ModeRule?,
 }
+
+-- For a quest about one mode: `instead` is shown until its feature (Domains/Ftue) opens,
+-- and on servers where its flag is off.
+export type ModeRule = { feature: string, flag: string, instead: string }
 
 export type Tier = { target: number, reward: Types.Reward }
 export type AchievementDef = {
@@ -82,9 +87,31 @@ daily("d_quick_2", "Win 2 battles within 5 rounds", "QUICK_WINS", 2)
 daily("d_big_2", "Win 2 battles with a 10-hit combo", "BIG_COMBO_WINS", 2)
 daily("d_boss_1", "Beat a stage with a boss", "BOSS_WINS", 1)
 daily("d_repeat_3", "Win 3 battles you have won before", "REPEAT_WINS", 3)
+-- In no set any more: a quest shouldn't ask to take the team's chain apart.
 daily("d_no_chain_1", "Win a battle without a single chase", "NON_CHAIN_WINS", 1)
 daily("d_story_2", "Win 2 story battles", "STORY_CLEARED", 2)
 daily("d_story_3", "Win 3 story battles", "STORY_CLEARED", 3)
+
+-- One win each, which a day's tickets allow from the day the mode opens.
+local function modeDaily(id: string, text: string, counter: Counters.CounterId, mode: ModeRule)
+	daily(id, text, counter, 1)
+	tasks[id].mode = mode
+end
+modeDaily("d_trial_1", "Win a Combo Trial", "TRIAL_WINS", {
+	feature = "TRIALS",
+	flag = "COMBO_TRIALS",
+	instead = "d_test_1",
+})
+modeDaily("d_arena_1", "Win an Arena battle", "ARENA_WON", {
+	feature = "ARENA",
+	flag = "ARENA",
+	instead = "d_combo_10",
+})
+modeDaily("d_raid_1", "Beat a raid boss", "RAIDS_WON", {
+	feature = "RAIDS",
+	flag = "RAIDS",
+	instead = "d_test_1",
+})
 
 weekly("w_win_20", "Win 20 battles", "BATTLES_WON", 20)
 weekly("w_win_30", "Win 30 battles", "BATTLES_WON", 30)
@@ -369,14 +396,14 @@ return table.freeze({
 	DAILY_SETS = {
 		{ "d_win_3", "d_chase_10", "d_upgrade_1", "d_test_1", "d_waves_3" },
 		{ "d_win_3", "d_combo_10", "d_summon_1", "d_gold_500", "d_waves_3" },
-		{ "d_win_5", "d_chase_20", "d_level_2", "d_test_1", "d_waves_5" },
+		{ "d_win_5", "d_chase_20", "d_level_2", "d_trial_1", "d_waves_5" },
 		{ "d_win_3", "d_combo_10", "d_upgrade_1", "d_gold_500", "d_waves_3" },
 		{ "d_win_3", "d_chase_10", "d_summon_1", "d_test_1", "d_waves_5" },
 		{ "d_win_3", "d_flawless_2", "d_level_2", "d_gold_500", "d_waves_3" },
-		{ "d_win_5", "d_quick_2", "d_no_chain_1", "d_summon_1", "d_waves_5" },
+		{ "d_win_5", "d_quick_2", "d_arena_1", "d_summon_1", "d_waves_5" },
 		{ "d_win_3", "d_big_2", "d_upgrade_1", "d_repeat_3", "d_waves_3" },
 		{ "d_win_3", "d_boss_1", "d_chase_20", "d_quick_2", "d_story_3" },
-		{ "d_win_5", "d_combo_10", "d_flawless_2", "d_test_1", "d_waves_5" },
+		{ "d_win_5", "d_combo_10", "d_flawless_2", "d_raid_1", "d_waves_5" },
 	},
 	WEEKLY_SETS = {
 		{ "w_win_20", "w_chase_60", "w_combo_12", "w_upgrade_10", "w_waves_15" },

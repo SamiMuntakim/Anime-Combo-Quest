@@ -66,6 +66,22 @@ local function taskView(def: Data.TaskDef, bucket: Types.Bucket, ctx: Ctx): Task
 	)
 end
 
+-- The ordinary quest in place of one about a mode that is closed or switched off.
+-- Finished on the day the mode opens, it stays put too.
+local function beforeMode(
+	p: Profile,
+	bucket: Types.Bucket,
+	mode: Data.ModeRule,
+	new: Counters.CounterId,
+	ctx: Ctx
+): TaskView?
+	local plain = taskView(Data.tasks[mode.instead], bucket, ctx)
+	if not Ftue.unlocked(p, mode.feature) or not ctx.flags[mode.flag] or plain.claimed then
+		return plain
+	end
+	return if plain.ready and Counters.get(p, "life", new) == 0 then plain else nil
+end
+
 -- Players without Infinite Waves get a story quest in place of a wave quest.
 -- On the day waves open, a story quest they already finished stays put.
 local function pick(p: Profile, bucket: Types.Bucket, id: string, ctx: Ctx): TaskView
@@ -77,7 +93,8 @@ local function pick(p: Profile, bucket: Types.Bucket, id: string, ctx: Ctx): Tas
 			return story
 		end
 	end
-	return taskView(def, bucket, ctx)
+	local plain = if def.mode then beforeMode(p, bucket, def.mode, def.counter, ctx) else nil
+	return plain or taskView(def, bucket, ctx)
 end
 
 local function track(

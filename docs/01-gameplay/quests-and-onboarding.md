@@ -76,7 +76,7 @@ From `Ftue.UNLOCKS` (`Meta/Domains/Ftue.luau`); the trial sets' stages are in `D
 
 ### 3.3 Quests — built
 All in `Data/Quests.luau`. Progress starts counting when the day or week does, whether or not the screen was opened.
-- **Daily:** 5 small quests, the same for everyone, from 10 sets in turn. Any 3 finish the day. Quests about waves are swapped for story quests until waves open.
+- **Daily:** 5 small quests, the same for everyone, from 10 sets in turn. Any 3 finish the day. Quests about waves are swapped for story quests until waves open. Three sets send players to a Combo Trial, the Arena or a raid for one win, with an ordinary quest instead until that mode opens. No daily asks for a win without chases: that would mean taking the team apart.
 - **Weekly:** 5 longer quests from 6 sets. Any 3 finish the week. Most quest Gems are here, so a missed day costs little.
 - **Achievements:** one-time goals in steps (battles, story, bosses, flawless and quick wins, combos, chases, units, levels, stars, gear, awakenings, best wave, Arena, Raids, days, pets, Hero Stories). Star goals go up to all 600 stars of ten chapters and their Hard Mode.
 - **Training goal:** the goal line also asks to level up the team while the next story stage asks for more power than the team has and 3 levels or more can be paid for. Levels from fighting don't hide it.

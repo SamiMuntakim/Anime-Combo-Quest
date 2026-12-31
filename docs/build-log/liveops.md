@@ -34,7 +34,7 @@ lune run tools/ui/preview/render Event everything date=2027-05-01 params=tab:sho
 
 **Quest**
 1. Add `daily(...)` or `weekly(...)` in `Quests.luau` with a new id, a counter from [Counters.luau](../../src/shared/Meta/Counters.luau) and a target.
-2. Put it in a set: 5 different counters each. Wave quests need `beforeWaves`.
+2. Put it in a set: 5 different counters each. Wave quests need `beforeWaves`, quests about another mode a `mode` rule (`modeDaily`).
 3. A new counter also needs a `Counters.add` where it happens and a row in `PLACES` in [TaskRow.luau](../../src/client/Screens/Quests/TaskRow.luau) (icon and GO button).
 4. `lune run tests/run meta/quests`, then `lune run tests/run meta/season` (days to finish a season).
 

@@ -184,6 +184,26 @@ return function(t)
 			t.expect(#Quests.WEEKLY_SETS).toBe(6)
 		end)
 
+		t.it("has an ordinary quest for a closed mode that no other quest of the set repeats", function()
+			local count = 0
+			for i, set in Quests.DAILY_SETS do
+				for _, id in set do
+					local mode = Quests.tasks[id].mode
+					if not mode then
+						assert(id ~= "d_no_chain_1", `set {i} asks for a win without chases`)
+						continue
+					end
+					count += 1
+					local plain = Quests.tasks[mode.instead]
+					assert(not plain.mode and not plain.beforeWaves, id)
+					for _, other in set do
+						assert(Quests.tasks[other].counter ~= plain.counter, `set {i}: {plain.counter} twice`)
+					end
+				end
+			end
+			t.expect(count).toBe(3)
+		end)
+
 		t.it("never opens a code after its last day", function()
 			for _, code in Codes.list do
 				if code.firstDay then
