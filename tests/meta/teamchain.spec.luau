@@ -81,6 +81,12 @@ return function(t)
 			t.expect(play.slot).toBe(1)
 		end)
 
+		t.it("counts no hits when nobody jumps in", function()
+			t.expect(TeamChain.hits({})).toBe(0)
+			local team = Snapshot.team(STARTERS)
+			t.expect(TeamChain.hits(team)).toBe((TeamChain.best(team) :: any).hits)
+		end)
+
 		t.it("builds the longest chain the starters have", function()
 			local p = roster(STARTERS)
 			local built: any = TeamChain.build(p)

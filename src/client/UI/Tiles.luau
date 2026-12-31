@@ -10,6 +10,7 @@ local Button = require("./Button")
 local CosmeticArt = require("./CosmeticArt")
 local Icon = require("./Icon")
 local Label = require("./Label")
+local Motion = require("./Motion")
 local MoveText = require("../Battle/MoveText")
 local Overlay = require("./Overlay")
 local PetFigure = require("./PetFigure")
@@ -349,6 +350,33 @@ function Tiles.unit(parent: Instance, props: Props.Props): Tile
 			card.ImageContent = shown.content
 		end
 	end)
+end
+
+-- Over the rarity word of a unit card, or on an empty place: how many hits the team
+-- would chain with this swap. `better` is green, the rest stays quiet. A second call replaces the first.
+function Tiles.hits(card: GuiObject, hits: number, better: boolean)
+	local old = card:FindFirstChild("SwapHits")
+	if old then
+		old:Destroy()
+	end
+	local plate = Instance.new("Frame")
+	plate.Name = "SwapHits"
+	plate.AnchorPoint = Vector2.new(0.5, 0.5)
+	plate.BackgroundTransparency = 1
+	plate.Position = UDim2.fromOffset(UNIT.X / 2, 114)
+	plate.Size = UDim2.fromOffset(100, 24)
+	plate.ZIndex = 5
+	plate.Parent = card
+	Shapes.box(plate, { tone = if better then "green" else "panel" })
+	Label.heading(plate, if hits > 0 then `{hits} HITS` else "NO CHAIN", {
+		Name = "Text",
+		Size = UDim2.fromScale(1, 1),
+		TextSize = Theme.SMALL,
+		TextColor3 = if better then Theme.TEXT else Theme.MUTED,
+	})
+	if better and not old then
+		Motion.pop(plate, 1.3, 0.18)
+	end
 end
 
 local TILE = Vector2.new(92, 92)

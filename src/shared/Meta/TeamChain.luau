@@ -75,6 +75,12 @@ function TeamChain.best(team: BattleSim.TeamSnapshot): Play?
 	return best
 end
 
+-- The hits of that chain, 0 when nobody jumps in: the number the chain strip shows.
+function TeamChain.hits(team: BattleSim.TeamSnapshot): number
+	local best = TeamChain.best(team)
+	return if best and #best.links > 0 then best.hits else 0
+end
+
 ---------------------------------------------------------------------------
 -- Build a chain
 ---------------------------------------------------------------------------

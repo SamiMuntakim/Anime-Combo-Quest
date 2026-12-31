@@ -14,7 +14,9 @@ local Presets = require("@self/Presets")
 local Router = require("../App/Router")
 local Screens = require("../Screens")
 local Store = require("../App/Store")
+local Swaps = require("@self/Swaps")
 local Text = require("../App/Text")
+local Tiles = require("../UI/Tiles")
 
 local Snapshot = require(ReplicatedStorage.Shared.Content.Snapshot)
 local TeamChain = require(ReplicatedStorage.Shared.Meta.TeamChain)
@@ -53,11 +55,53 @@ local function build(ctx: Screens.Ctx): Screens.Built
 	local drawPlaces: () -> ()
 	local drawBar: () -> ()
 
+	-- With a place or a hero picked up, every card says what the swap does to the chain.
+	local swaps = Swaps.new()
+	local now = 0 -- hits of the team on screen
+	local listed: { string } = {} -- the units in the grid
+	local cards: { [string]: GuiObject } = {}
+	local function badge(card: GuiObject?, hits: number)
+		if card and card.Parent then
+			Tiles.hits(card, hits, hits > now)
+		end
+	end
+	local function drawHits()
+		local teams: { { string } }, targets: { number | string } = {}, {}
+		local function add(slots: { string }?, target: number | string)
+			if slots then
+				table.insert(teams, slots)
+				table.insert(targets, target)
+			end
+		end
+		local slot = held.slot
+		local mover = if slot then draft.slots[slot] else held.unitId
+		if mover and mover ~= "" then
+			for i = 1, Teams.SIZE do
+				add(Swaps.after(draft.slots, mover, i), i)
+			end
+		end
+		if slot then
+			for _, unitId in listed do
+				add(Swaps.after(draft.slots, unitId, slot), unitId)
+			end
+		end
+		swaps.look(teams, function(i, hits)
+			local target = targets[i]
+			badge(
+				if type(target) == "number"
+					then places:FindFirstChild("Place" .. target) :: GuiObject?
+					else cards[target],
+				hits
+			)
+		end)
+	end
+
 	local function hold(next: Held)
 		held = next
 		drawPlaces()
 		drawBar()
 		grid.refresh()
+		drawHits()
 	end
 
 	-- The unit that is held, in the team or not.
@@ -209,7 +253,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			Position = UDim2.fromOffset(234, 40),
 			explain = true,
 		})
-		Kit.body(card, if held.slot then "Tap a unit to swap it in." else "Now tap a place.", {
+		Kit.body(card, if held.slot then "Tap a unit. Green: longer chain!" else "Tap a place. Green: longer chain!", {
 			Name = "Hint",
 			Position = UDim2.fromOffset(14, 66),
 			Size = UDim2.fromOffset(220, 24),
@@ -375,7 +419,9 @@ local function build(ctx: Screens.Ctx): Screens.Built
 	})
 	local function list(keepPlace: boolean)
 		local owned = Lineup.owned(view.filter, view.sort)
+		listed = owned
 		grid.set(owned, keepPlace)
+		drawHits()
 		none:ClearAllChildren()
 		none.Visible = #owned == 0
 		if #owned == 0 then
@@ -403,7 +449,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		columns = 3,
 		render = function(parent: Instance, unitId: string)
 			local unit = Store.profile.roster[unitId]
-			return Kit.unitTile(parent, {
+			local card = Kit.unitTile(parent, {
 				Name = "Unit_" .. unitId,
 				unitId = unitId,
 				level = unit.level,
@@ -415,13 +461,21 @@ local function build(ctx: Screens.Ctx): Screens.Built
 					tapUnit(unitId)
 				end,
 			}).root
+			cards[unitId] = card
+			-- Scrolled into view after its swap was played.
+			local after = if held.slot then Swaps.after(draft.slots, unitId, held.slot) else nil
+			local hits = if after then swaps.known(after) else nil
+			if hits then
+				Tiles.hits(card, hits, hits > now)
+			end
+			return card
 		end,
 	})
 
 	draft = Draft.new(function()
 		Presets.draw(presets, draft)
 		drawPlaces()
-		ChainStrip.draw(chain, draft.slots, function(state)
+		now = ChainStrip.draw(chain, draft.slots, function(state)
 			table.clear(view.filter :: any)
 			view.filter.chases = state
 			filters.refresh()
@@ -429,11 +483,13 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		end)
 		drawBar()
 		grid.refresh()
+		drawHits()
 	end)
 	list(false)
 	local first = true
 	ctx.scope:add(Store.watch({ "teams", "roster", "gear", "session" }, function()
 		if not first then
+			swaps.forget()
 			list(true)
 		end
 		first = false
@@ -447,6 +503,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 	return {
 		root = root,
 		destroy = function()
+			swaps.stop()
 			root:Destroy()
 		end,
 	}

@@ -71,6 +71,58 @@ return function(t)
 			t.expect(page:find("Hits").Text).toBe(tostring(play.hits))
 		end)
 
+		t.it("shows on every card and place the chain a swap would make", function()
+			-- Five units, so that all of them are on screen.
+			local page = open({
+				state = "rich",
+				edit = function(state)
+					local p = state.profile
+					local slots = { "orange_fox_ninja", "crimson_crow", "tidebreaker", "lightning_avenger" }
+					local keep = { yellow_flash = p.roster.yellow_flash }
+					for _, unitId in slots do
+						keep[unitId] = p.roster[unitId]
+					end
+					p.roster = keep
+					p.teams.presets[1].slots = slots
+				end,
+			})
+			local function said(query: string): string?
+				local text = page:find(query .. ".SwapHits.Text")
+				return if text then string.lower(text.Text) else nil
+			end
+			local base = tonumber(page:find("ChainArea.Chain.Hits").Text) :: number
+			t.expect(page:has("SwapHits")).toBe(false)
+			page:click("Unit_yellow_flash")
+			page:step(1)
+			local seen: { [string]: boolean } = {}
+			local promised: { string } = {}
+			for i = 1, 4 do
+				promised[i] = said("Place" .. i) :: string
+				seen[promised[i]] = true
+				local hits = tonumber(string.match(promised[i], "%d+")) or 0
+				local plate = page:find("Place" .. i .. ".SwapHits.Text")
+				t.expect(plate.TextColor3 == page:module("UI").Theme.TEXT).toBe(hits > base)
+			end
+			local kinds = 0
+			for _ in seen do
+				kinds += 1
+			end
+			t.expect(kinds > 1).toBe(true) -- the place matters
+			page:click("Unit_yellow_flash") -- put down again
+			t.expect(page:has("SwapHits")).toBe(false)
+			-- The card in the grid promises the same, and the chain strip then shows it.
+			page:click("Place2")
+			page:step(1)
+			t.expect(said("Unit_yellow_flash")).toBe(promised[2])
+			t.expect(said("Unit_crimson_crow")).toBe(nil) -- it stands there already
+			page:click("Unit_yellow_flash")
+			page:step(0.5)
+			local strip = page:find("ChainArea.Chain.Hits")
+			t.expect(if strip then strip.Text .. " hits" else "no chain").toBe(promised[2])
+			t.expect(page:has("SwapHits")).toBe(false)
+			t.expect(table.concat(page:problems(), "\n")).toBe("")
+		end)
+
 		t.it("BUILD A CHAIN makes it longer and can be undone", function()
 			local page = open({
 				state = "rich",

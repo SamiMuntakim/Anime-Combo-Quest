@@ -54,6 +54,7 @@ Battle ► (scene ► CHAPTER COMPLETE) ► results ─┬─ NEXT STAGE (the ne
 Since Auto handles execution, **Team Builder is where players make meaningful decisions every session**:
 - **4 Numbered Slots (`1 → 2 → 3 → 4`):** **Tap-to-swap** as primary phone interaction (drag optional).
 - **Live Shared-Logic Chase Visualizer Strip:** Calls the exact same pure `previewChain()` engine function as `BattleSim` / Auto AI—showing the team's expected Auto opening action, glowing chase arrows, and hit count!
+- **Swap Preview:** With a place or a hero picked up, every card says how many hits the team would chain after that swap ("25 Hits"). Green is longer than now. Each number is a round played by `TeamChain`, a few milliseconds per frame (`Screens/Team/Swaps`).
 - **One-Tap `"Test Team"` Button:** Launches the authoritative Combo Training Dummy right from Team Builder for instant feedback.
 - **`"Build a Chain"` Helper:** Suggests a compatible chain formation from owned units while preserving sustain where possible (helps casuals without solving every strategic nuance).
 - **Saved Loadouts:** **6 free presets.** Never sell extra active combat slots!
