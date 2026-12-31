@@ -96,6 +96,7 @@ export type ApplyOptions = {
 	stacks: number?,
 	adds: boolean?,
 	extends: boolean?,
+	mend: Types.Mend?,
 }
 
 -- Applies (or refreshes) a status. Returns false if it didn't land.
@@ -141,6 +142,16 @@ function Statuses.apply(state: BattleState, target: Unit, id: StatusId, opts: Ap
 		value = existing.value
 	end
 
+	-- More Shield on top of one that mends goes on mending.
+	local mend, size, sourceId = opts.mend, nil :: number?, opts.sourceId
+	if id == "SHIELD" and existing and opts.adds and existing.mend then
+		mend = existing.mend
+		size = (existing.size or existing.value) + value - existing.value
+		sourceId = existing.sourceId
+	elseif mend then
+		size = value
+	end
+
 	local stacks = opts.stacks or 1
 	if id == "POISON" then
 		local maxStacks = opts.maxStacks or Config.POISON_MAX_STACKS
@@ -152,8 +163,10 @@ function Statuses.apply(state: BattleState, target: Unit, id: StatusId, opts: Ap
 		duration = duration,
 		stacks = stacks,
 		value = value,
-		sourceId = opts.sourceId,
+		sourceId = sourceId,
 		allyId = opts.allyId,
+		mend = mend,
+		size = size,
 	}
 	Log.emit(state, if existing then "STATUS_REFRESHED" else "STATUS_APPLIED", {
 		target = target.id,
@@ -272,6 +285,11 @@ function Statuses.decrementDurations(state: BattleState, unit: Unit)
 		if status and not SKIPS_TURN[id] and id ~= "LIFELINE" then
 			status.duration -= 1
 			if status.duration <= 0 then
+				local mend, size = status.mend, status.size
+				if mend and size then
+					local amount = size * mend.expired + (size - status.value) * mend.absorbed
+					unit.mending = { amount = amount, sourceId = status.sourceId, how = "EXPIRED" }
+				end
 				Statuses.remove(state, unit, id, "STATUS_EXPIRED")
 			end
 		end

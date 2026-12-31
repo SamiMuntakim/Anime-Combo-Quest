@@ -1014,7 +1014,13 @@ function Player.handle(self: Player, e: Event)
 		local actor = self.actors[e.target]
 		actor:setHp(e.hp)
 		local healer = if self.favored == e.source then self.actors[e.source or ""] else nil
-		if healer and healer.sprite and healer.sprite.effects.renew then
+		local warden = if e.mend then self.actors[e.source or ""] else nil
+		if warden and warden.sprite and warden.sprite.effects.expiry then
+			-- His Shield ended: it sinks away if it lasted its time, and heals either way.
+			self.fx:once(warden, if e.mend == "EXPIRED" then "expiry" else "heal", actor.pos - Vector2.new(0, 62))
+		elseif healer and healer.sprite and healer.sprite.effects.expiry then
+			self.fx:once(healer, "heal", actor.pos - Vector2.new(0, 62))
+		elseif healer and healer.sprite and healer.sprite.effects.renew then
 			self.fx:once(healer, "renew", actor.pos) -- healing from a passive has no move to show it
 		elseif healer and healer.sprite and healer.sprite.effects.stitch then
 			self.fx:once(healer, "stitch", actor.pos - Vector2.new(0, 56), 0.46)

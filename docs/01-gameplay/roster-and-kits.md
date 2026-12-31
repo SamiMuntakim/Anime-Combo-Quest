@@ -55,6 +55,8 @@ Midnight Regent (Legendary Support, Dark) is the 18th. His rarity and stat grade
 
 Blazing Fist (Mythic DPS, Fire) is the 19th. His rarity and stat grades are starting values; what his moves do and their numbers come from his move cards. Different from the cards: his Ult launches and does less than the 260% on the card, which won too often, and Fire Body lets a whole enemy move pass, not one hit of it, because hits only split a move's damage. His Burn (12% of his ATK) is weaker than the usual 30%, but every new one adds a turn, and it never weakens a stronger Burn that is already there.
 
+Venom Sage (Epic Support, Water) is the 20th. His rarity, element and stat grades are starting values; what his moves do comes from his move cards. The cards' damage and healing (30% Attack, 60% Shield, 25% and 55% Ult, 30% chase, 5% passive) won only 27% of battles, so they are about 2 to 6 times bigger here. Weaken is Attack Down at 15%, and the shares his Shield heals are the cards'. Different from the cards: nothing stops a second Ivory Ward while one is up, but its cooldown is longer than it lasts; and the coil shows as he casts it, not for as long as the Shield is up.
+
 Element balance check (`FIRE`, `WIND`, `WATER`, `LIGHT`, `DARK`):
 - [x] Launch 12: Fire 2, Wind 2, Water 2, Light 3, Dark 3.
 - [x] With the twelve upcoming units (§3.7): Fire 5, Wind 6, Water 5, Light 5, Dark 5, and 4 Tanks, 6 Supports, 5 Healers, 11 DPS.
@@ -64,11 +66,11 @@ Element balance check (`FIRE`, `WIND`, `WATER`, `LIGHT`, `DARK`):
 | State | Who starts it | Who chases it, and what comes next |
 |---|---|---|
 | **High Float** | Gale Ronin, Yellow Flash, Limitless Frost, Shrine Tyrant, Cherry Blossom Medic, Black Wolf, Oath Keeper (with the Bride), Blazing Fist (Ult) | Yellow Flash, Crimson Crow and Oath Keeper → Knockdown · Limitless Frost, Shrine Tyrant and Black Wolf → Knockback · Tidebreaker → High Float again |
-| **Low Float** | Orange Fox Ninja, Limitless Frost, Tidebreaker, Oath Keeper, Blazing Fist | Gale Ronin, Cherry Blossom Medic and Tidebreaker → High Float · Crimson Crow and Midnight Regent → Knockdown · Black Wolf → Knockback |
-| **Knockdown** | Light Hawk, Crimson Crow, Yellow Flash, Lightning Avenger, Limitless Frost, Shrine Tyrant, Cherry Blossom Medic, Black Wolf, Midnight Regent | Iron Monk, Lightning Avenger and Shrine Tyrant → Knockback · Blazing Fist → Low Float · Lotus Sage → ends it with a heal |
+| **Low Float** | Orange Fox Ninja, Limitless Frost, Tidebreaker, Oath Keeper, Blazing Fist | Gale Ronin, Cherry Blossom Medic and Tidebreaker → High Float · Crimson Crow, Midnight Regent and Venom Sage → Knockdown · Black Wolf → Knockback |
+| **Knockdown** | Light Hawk, Crimson Crow, Yellow Flash, Lightning Avenger, Limitless Frost, Shrine Tyrant, Cherry Blossom Medic, Black Wolf, Midnight Regent, Venom Sage | Iron Monk, Lightning Avenger and Shrine Tyrant → Knockback · Blazing Fist → Low Float · Lotus Sage → ends it with a heal |
 | **Knockback** | Gale Ronin, Lightning Avenger, Orange Fox Ninja, Tidebreaker, Light Hawk (Ult, and Attack under the helm) | Venom Shade, Orange Fox Ninja, Jade Empress and Tide Surgeon → Low Float · Light Hawk → Knockdown |
 
-**Who can't start a chain (2026-12-31):** Iron Monk, Venom Shade, Lotus Sage, Jade Empress, Tide Surgeon and Midnight Regent. The three Rares are the crew every stage is measured with (`tests/lib/Ladder`): letting even one of them start chains makes 18 to 118 stages too easy, so it needs a new round of stage tuning.
+**Who can't start a chain (2026-12-31):** Iron Monk, Venom Shade, Lotus Sage, Jade Empress, Tide Surgeon, Midnight Regent and Venom Sage. The three Rares are the crew every stage is measured with (`tests/lib/Ladder`): letting even one of them start chains makes 18 to 118 stages too easy, so it needs a new round of stage tuning.
 
 **The free starter team** is Orange Fox Ninja, Crimson Crow, Tidebreaker and Lightning Avenger (`Profile.STARTERS`). Each of Tidebreaker's moves starts a chain with all four and the Team Combo, in any order of slots: at least 12 hits with his Attack or Ult, 17 with his Skill (4, Low Float) → Crimson Crow (1, Knockdown) → Lightning Avenger (4, Knockback) → Orange Fox Ninja (5, Low Float) → Tidebreaker himself (2, High Float) → Team Combo (1). The Fox's Skill does it too (21 hits) as they stand. They have no tank and no healer; that is what summons add.
 
@@ -107,6 +109,7 @@ Source of truth: `src/shared/Data/Moves.luau` and `Passives.luau`. Percentages a
 | **Oath Keeper** | 110%; with the Bride 165% | 80% to all, Low Float; with the Bride 135% to the main target and High Float | Calls the Bride for 3 turns, 300%, 60% to the others, Shield of 20% of his max HP, Defense Up (20%). Doesn't recharge faster while she is out | High or Low Float → 27%, Knockdown | **Echo Bell:** every 3rd Attack, Skill or Ult is followed by a free Attack; every 20% of max HP lost readies his Ult 1 turn sooner, unless the Bride is out |
 | **Midnight Regent** | 70%, Attack Down for 2 turns | Charm on one enemy, Silence for the next turn on the enemies beside it; no damage | Steals 50% of one enemy's turn bar for the allies who act soonest; no damage | Low or High Float → strips 1 buff, 30%, Knockdown | **Contingency:** once per round, when an enemy cleanses his Charm or Silence, his Ult is ready 1 turn sooner. From the first awakening on, so does Charming an enemy |
 | **Blazing Fist** | 105% | 85% to all, Burn (12%) on all | 160% to all, 30% Burn (12%) on each of 6 hits, High Float | Knockdown or Knockback → 54%, 25% Burn (12%) on each of 3 hits, Low Float | **Fire Body:** 20% chance to let an enemy move pass right through him |
+| **Venom Sage** | 120%, Attack Down (15%) | Shield of 240% on an ally for 2 turns. If hits break it, it heals 30% of its size; if it runs out, 5% of its size and 15% of what it stopped | 140% to all, Attack Down (15%) on all, heals all allies 150% | Low Float → 60%, Attack Down (15%), Knockdown | **Venom Feast:** allies who hit an enemy with Attack Down heal for 30% of his ATK, once a turn each |
 
 ### 3.4 Duplicate Unit & Awakening Design
 - [x] Duplicates (PRD D-05): a copy in the bag, used for +1 up to +5 (a small stat bonus) or sold (Legendary/Mythic); Rare/Epic ones with no use left become Gold. See [CONTRACTS.md](../CONTRACTS.md) §2.1.

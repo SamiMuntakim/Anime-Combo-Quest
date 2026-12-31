@@ -318,6 +318,7 @@ local function startTurn(state: BattleState, unit: Unit): boolean
 	unit.cooldowns.SKILL = math.max(0, unit.cooldowns.SKILL - 1)
 	unit.cooldowns.ULT = math.max(0, unit.cooldowns.ULT - 1)
 	Statuses.decrementDurations(state, unit)
+	Effects.mend(state, unit) -- of a Shield that just ran out
 
 	-- Several at once still cost only one turn.
 	local lost = false

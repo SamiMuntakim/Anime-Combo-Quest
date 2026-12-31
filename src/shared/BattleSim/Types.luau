@@ -87,6 +87,11 @@ export type EffectOp =
 	| "BAR_STEAL"
 	| "TRANSFORM"
 
+-- What a Shield heals when it ends, in shares: `broken` of its full size if hits use it up, or
+-- `expired` of its full size and `absorbed` of what it stopped if it lasts its time. Nothing if it
+-- is stripped or replaced.
+export type Mend = { broken: number, expired: number, absorbed: number }
+
 export type Effect = {
 	op: EffectOp,
 	scope: Scope?,
@@ -108,6 +113,7 @@ export type Effect = {
 	onDispel: boolean?, -- happens only if this move has just dispelled a buff
 	duration: number?, -- STATUS / TAUNT / GUARD; TRANSFORM: turns spent in the other form, after this one
 	adds: boolean?, -- SHIELD: goes on top of a shield that is already up
+	mend: Mend?, -- SHIELD: heals whoever has it when it ends
 	chance: number?, -- STATUS: fixed chance written on the skill (default 1)
 	count: number?, -- CLEANSE / DISPEL: debuffs / buffs removed per target; *_CHARGE: turns off that cooldown (default 1)
 	sureVs: StatusId?, -- against a target with this status, DAMAGE always crits and STATUS always lands
@@ -178,6 +184,9 @@ export type PassiveDef = {
 	-- After every chase of its side, its own included, while it has the status `spends`: uses up
 	-- one stack of it and runs these. Not while the whole side is at full HP.
 	onAllyChase: { spends: StatusId, effects: { Effect } }?,
+	-- A move of its side, its own included, hurt an enemy that already had `status`. TARGETS is
+	-- whoever used the move. Once per ally per turn, and not while that ally is at full HP.
+	onAllyStrike: { status: StatusId, effects: { Effect } }?,
 	-- One of its moves landed `status` on an enemy: once per move, or once per round.
 	onInflict: { status: StatusId, effects: { Effect }, oncePerRound: boolean? }?,
 	-- An enemy cleansed one of these that this unit had put there. Once per round, when the move and
@@ -375,6 +384,8 @@ export type StatusInstance = {
 	value: number,
 	sourceId: string?,
 	allyId: string?, -- GUARD: the ally being guarded
+	mend: Mend?, -- SHIELD: what it heals when it ends
+	size: number?, -- SHIELD with `mend`: how much it could absorb at first
 }
 
 export type Unit = {
@@ -406,6 +417,8 @@ export type Unit = {
 	chases: number, -- in that chain
 	bar: number, -- turn bar, 0 to 1 (Bars)
 	barResist: number?,
+	mending: { amount: number, sourceId: string?, how: "BROKEN" | "EXPIRED" }?, -- a Shield with `mend` ended
+	strikeTurns: { [string]: number }?, -- for `onAllyStrike`: state.turnCount when each ally last set it off
 	inflictRound: number?, -- round in which a once-per-round `onInflict` last ran
 	preyId: string?, -- the enemy it hunts, for a passive with `prey`
 	preyStacks: number?,

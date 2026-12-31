@@ -166,6 +166,14 @@ local list: { PassiveDef } = {
 		evade = 0.2,
 	},
 
+	-- Everyone on his side feeds on the enemies he has weakened.
+	{
+		id = "venom_sage_passive",
+		name = "Venom Feast",
+		text = "Allies who hit an enemy with Attack Down heal for 30% of his ATK, once a turn each.",
+		onAllyStrike = { status = "ATTACK_DOWN", effects = { { op = "HEAL", mult = 0.3 } } },
+	},
+
 	-- Units still to be drawn (Units.luau, `later`).
 
 	-- Joining in is his warm-up: the longer the team's chains, the harder he hits.

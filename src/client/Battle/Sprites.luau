@@ -242,7 +242,7 @@ end
 -- Brighter than this is skin. On these sheets the outlines of skin and leather are darker
 -- still; recoloured, they became green, blue and red specks.
 local SKIN_FROM = 0.45
-local SKIN_FROM_ON: { [string]: number } = { black_wolf = 0.2, awakened_wolf = 0.2 }
+local SKIN_FROM_ON: { [string]: number } = { black_wolf = 0.2, awakened_wolf = 0.2, venom_sage = 0.3 }
 -- Light pixels in these hues are skin or bandages here, not clothes.
 local PALE_ON: { [string]: boolean } = {
 	black_wolf = true,
@@ -254,8 +254,8 @@ local PALE_ON: { [string]: boolean } = {
 	oathbound_keeper = true,
 }
 
--- Gold trim on these sheets keeps its color along with the skin.
-local GOLD_ON: { [string]: boolean } = { midnight_regent = true }
+-- Gold trim (or eyes) on these sheets keeps its color along with the skin.
+local GOLD_ON: { [string]: boolean } = { midnight_regent = true, venom_sage = true }
 
 -- Peach to brown, plus the rosy shade some units have on the dark side of a face
 -- or arm. Hair and clothes in these hues are more saturated.

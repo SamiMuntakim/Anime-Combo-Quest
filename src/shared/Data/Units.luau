@@ -274,6 +274,17 @@ local list: { UnitDef } = {
 		passive = "blazing_fist_passive",
 		visualManifestId = "blazing_fist",
 	},
+	{
+		id = "venom_sage",
+		name = "Venom Sage",
+		rarity = "EPIC",
+		element = "WATER",
+		role = "SUPPORT",
+		grades = { hp = "B", atk = "A", def = "B", crit = "D", spd = "A" },
+		kit = kit("venom_sage"),
+		passive = "venom_sage_passive",
+		visualManifestId = "venom_sage",
+	},
 }
 
 -- Units whose art is still being drawn. Their cards for the artist are in

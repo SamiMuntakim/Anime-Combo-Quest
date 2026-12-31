@@ -163,6 +163,7 @@ return {
 		oathbound_keeper = { x = 88, y = 40, size = 90, faceX = 119, faceY = 53, faceSize = 42 },
 		midnight_regent = { x = 67, y = 40, size = 90, faceX = 94, faceY = 58, faceSize = 43 },
 		blazing_fist = { x = 86, y = 40, size = 90, faceX = 113, faceY = 60, faceSize = 43 },
+		venom_sage = { x = 53, y = 40, size = 90, faceX = 82, faceY = 58, faceSize = 43 },
 		redwake_deckhand = { x = 63, y = 40, size = 90, faceX = 89, faceY = 60, faceSize = 43 },
 		redwake_corsair = { x = 72, y = 40, size = 90, faceX = 94, faceY = 58, faceSize = 43 },
 		redwake_viper = { x = 72, y = 40, size = 90, faceX = 101, faceY = 63, faceSize = 43 },
