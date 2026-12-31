@@ -3,6 +3,7 @@
 -- Progress lives in Counters; only claims are saved here.
 
 local Calendar = require("../Calendar")
+local CheckIn = require("./CheckIn")
 local Counters = require("../Counters")
 local Data = require("../../Data/Quests")
 local Economy = require("../../Data/Economy")
@@ -28,6 +29,7 @@ export type Track = {
 export type Objective = TaskView & { screen: string } -- where the "Go" button leads
 
 export type View = {
+	gift: Objective?, -- today's check-in, before every other goal
 	daily: Track,
 	weekly: Track,
 	achievements: { TaskView }, -- one row per achievement: its next unclaimed tier
@@ -279,6 +281,27 @@ local function mainObjective(p: Profile, daily: Track): Objective
 	return objective(`wave_{goal}`, `Reach wave {goal}`, "Stages", best, goal)
 end
 
+-- Only from the first real win on: nobody is sent to a calendar before that.
+local function giftGoal(p: Profile, ctx: Ctx): Objective?
+	if not Ftue.unlocked(p, "CHECK_IN") or Stages.stars(p, StageData.chapters[1].stages[1]) == 0 then
+		return nil
+	end
+	local function hero(rarity: string): string
+		return `free {string.sub(rarity, 1, 1)}{string.lower(string.sub(rarity, 2))} hero`
+	end
+	local view = CheckIn.view(p, ctx)
+	if view.canClaim then
+		for _, day in view.calendar do
+			if day.next and day.choice then
+				return objective("check_in", `Today's gift: a {hero(day.choice.rarity)}!`, "CheckIn")
+			end
+		end
+		return objective("check_in", "Open today's free gift!", "CheckIn")
+	end
+	local waiting = view.pending[1]
+	return if waiting then objective("pick_hero", `Pick your {hero(waiting.rarity)}!`, "CheckIn") else nil
+end
+
 -- Everything the quest screen and the objective pill draw. Pure.
 function Quests.view(p: Profile, ctx: Ctx): View
 	local buckets = Tasks.buckets(p, ctx)
@@ -295,6 +318,7 @@ function Quests.view(p: Profile, ctx: Ctx): View
 		table.insert(rows, row)
 	end
 	return {
+		gift = giftGoal(p, ctx),
 		daily = daily,
 		weekly = weeklyTrack(p, ctx, buckets),
 		achievements = rows,

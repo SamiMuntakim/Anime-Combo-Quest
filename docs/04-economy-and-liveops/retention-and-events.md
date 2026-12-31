@@ -36,6 +36,7 @@
 | **Day 7** | **Guaranteed Legendary Selector** (any Legendary; the ones they don't have come first) |
 
 - **Veteran Cycle (Post-Day 7):** Repeating **28-active-day** cumulative cycle (never resets on missed days!) keeping the steady `100` Gems/active-day check-in plus a cosmetic every 7th active day. Three cycles have looks of their own (`VETERAN` in `Data/CheckIn.luau`); after that the third repeats and pays gold, XP, ore and shards instead.
+- **Where it is announced:** from the win of 1-1 on, a gift or a hero of choice that waits is the goal on the hub and on Quests, before every other one, until it is taken (`View.gift` in `Meta/Domains/Quests.luau`). The guide's arrow points at it too. Nothing opens by itself.
 
 ---
 

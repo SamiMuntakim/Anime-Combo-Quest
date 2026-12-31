@@ -6,6 +6,7 @@ local CheckIn = require("../../src/shared/Meta/Domains/CheckIn")
 local Counters = require("../../src/shared/Meta/Counters")
 local Fixtures = require("../lib/MetaFixtures")
 local Meta = require("../../src/shared/Meta")
+local Quests = require("../../src/shared/Meta/Domains/Quests")
 local Table = require("../../src/shared/Meta/Table")
 local Units = require("../../src/shared/Data/Units")
 
@@ -34,6 +35,27 @@ return function(t)
 			t.expect(Counters.get(p, "life", "DAYS_PLAYED")).toBe(2)
 			ctx.now -= 3 * Calendar.DAY -- a clock that runs backwards pays nothing
 			t.expect(claim(p, ctx).err).toBe("ALREADY_CLAIMED")
+		end)
+
+		t.it("is the first goal until it is taken, from the first stage on", function()
+			local ctx = Fixtures.ctx()
+			local p = Fixtures.profile(ctx)
+			p.ftue.step = "DONE"
+			local function goal(): any
+				return Quests.view(p, ctx).gift
+			end
+			t.expect(goal()).toBe(nil) -- fight first
+			p.story.stars["s1-01"] = 1
+			t.expect(goal().screen).toBe("CheckIn")
+			claim(p, ctx)
+			t.expect(goal()).toBe(nil)
+			ctx.now += Calendar.DAY
+			t.expect(goal().text).toBe("Today's gift: a free Epic hero!")
+			claim(p, ctx)
+			t.expect(goal().text).toBe("Pick your free Epic hero!")
+			local id = CheckIn.view(p, ctx).pending[1].options[1]
+			Meta.run(p, ctx, "CheckIn.choose", { milestone = "day2", unitId = id }, true)
+			t.expect(goal()).toBe(nil)
 		end)
 
 		t.it("never resets after missed days", function()

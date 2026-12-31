@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Anchors = require("../UI/Anchors")
 local CosmeticArt = require("../UI/CosmeticArt")
 local CosmeticFx = require("../UI/CosmeticFx")
 local EarnGuide = require("../App/EarnGuide")
@@ -111,8 +112,10 @@ local function objective(root: Frame, scope: Kit.Scope)
 	})
 	local function draw()
 		pill:ClearAllChildren()
-		local step = Guide.step()
-		local view = Quests.view(Store.profile, Store.ctx()).main
+		local quests = Quests.view(Store.profile, Store.ctx())
+		local guided = Guide.step()
+		local step = if quests.gift then nil else guided -- the guide waits until it is taken
+		local view = quests.gift or quests.main
 		local text, screen = view.text, view.screen
 		if step then
 			text = step.text
@@ -128,7 +131,7 @@ local function objective(root: Frame, scope: Kit.Scope)
 				Router.open(screen, if screen == "Battle" then { stageId = "prologue" } else nil)
 			end,
 		})
-		Kit.icon(button.face, "STORY", { Position = UDim2.fromOffset(10, 5) })
+		Kit.icon(button.face, if quests.gift then "GIFT" else "STORY", { Position = UDim2.fromOffset(10, 5) })
 		local counted = not step and view.target > 1
 		Kit.body(button.face, text, {
 			Name = "Text",
@@ -153,8 +156,16 @@ local function objective(root: Frame, scope: Kit.Scope)
 			Position = UDim2.new(1, -10, 0.5, 0),
 			Size = UDim2.fromOffset(24, 24),
 		})
+		if quests.gift and guided and guided.target ~= "" then
+			-- The guide's arrow points here too, also after the other buttons were drawn again.
+			Kit.Motion.loop(button.root, function()
+				if Anchors.get(guided.target) ~= button.root then
+					Kit.anchor(guided.target, button.root)
+				end
+			end, true)
+		end
 	end
-	scope:add(Store.watch({ "ftue", "story", "counters", "roster", "wallet", "waves" }, draw))
+	scope:add(Store.watch({ "ftue", "story", "counters", "roster", "wallet", "waves", "checkIn" }, draw))
 end
 
 local function currencies(root: Frame, scope: Kit.Scope)

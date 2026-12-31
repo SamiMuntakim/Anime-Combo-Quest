@@ -40,7 +40,7 @@ end
 
 -- The strip that says what to do next.
 local function drawGoal(parent: Frame, view: Quests.View, primary: boolean)
-	local main = view.main
+	local main = view.gift or view.main
 	local collects = main.screen == "Quests" -- the next step is a reward on this very screen
 	local row = Kit.panel(parent, {
 		Name = "Goal",
