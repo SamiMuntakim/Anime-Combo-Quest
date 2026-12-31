@@ -18,6 +18,7 @@ local KitTab = require("@self/KitTab")
 local LevelTab = require("@self/LevelTab")
 local Lineup = require("./Team/Lineup")
 local Parts = require("@self/Parts")
+local Rematch = require("../App/Rematch")
 local Router = require("../App/Router")
 local Screens = require("../Screens")
 local SkinsTab = require("@self/SkinsTab")
@@ -424,9 +425,10 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			})
 		end
 	end
-	filters = Filters.bar(left, { Size = UDim2.fromOffset(364, 44) }, view, function()
+	filters = Filters.bar(left, { Size = UDim2.fromOffset(364 - Rematch.room(), 44) }, view, function()
 		list(false)
 	end)
+	Rematch.button(left, 364)
 	grid = Kit.grid(left, {
 		Position = UDim2.fromOffset(0, 50),
 		Size = UDim2.new(1, 0, 1, -108),

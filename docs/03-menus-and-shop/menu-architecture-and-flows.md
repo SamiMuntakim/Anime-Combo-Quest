@@ -37,7 +37,7 @@ Battle ► (scene ► CHAPTER COMPLETE) ► results ─┬─ NEXT STAGE (the ne
                                                └─ AGAIN, AUTO NEXT (a first win) or REPEAT (a replay), TEAM, and MAP after a story win or else HOME
 ```
 
-- **Back is one tap everywhere:** the arrow at the top left, B or Backspace. It closes the top window first. The history never holds the same screen twice in a row (`Router.replace`).
+- **Back is one tap everywhere:** the arrow at the top left, B or Backspace. It closes the top window first. The history never holds the same screen twice in a row (`Router.replace`). From the results of a story fight (Normal or Hard) to Team or Units, those screens show a gold **FIGHT 2-4** beside the filter until it is used or the player goes elsewhere, and Back leads to that stage on the map (`App/Rematch.luau`). After a win it is the next stage, if that is still to be won.
 - **AUTO NEXT** (stage card and results; story, Hard Mode, waves, events) plays itself and starts the next stage 3 seconds after each win, until a defeat, STOP, or the last stage. It crosses into the next world, but not from the story into the waves. New scenes still play. **REPEAT** stays on one stage.
 - **PLAY** and the town's Battle gate open Modes. Its Story card names the next stage and opens the map there; once the story is done, the next Hard Mode stage. After a Hard boss, NEXT WORLD leads to the next Hard world if that is open.
 - **Quests** opens on the first tab with something to claim, **Profile** on STATS.

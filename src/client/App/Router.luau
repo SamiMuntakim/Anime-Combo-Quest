@@ -162,6 +162,30 @@ function Router.replace(id: string, params: { [string]: any }?): boolean
 	return Router.open(id, params)
 end
 
+-- Like replace, and back() then leads to `under`, wherever the player came from.
+function Router.replaceOver(
+	id: string,
+	params: { [string]: any }?,
+	under: string,
+	underParams: { [string]: any }?
+): boolean
+	if not Screens.canOpen(id) or not Screens.canOpen(under) then
+		return Router.replace(id, params)
+	end
+	table.remove(history)
+	-- It may be there already: not twice, or going round would make the way back longer.
+	for i = #history, 1, -1 do
+		if history[i].id == under then
+			for _ = i, #history do
+				table.remove(history)
+			end
+			break
+		end
+	end
+	table.insert(history, { id = under, params = underParams or {} })
+	return Router.open(id, params)
+end
+
 -- Closes the top window if there is one, else goes one screen back.
 function Router.back()
 	if Overlay.back() then

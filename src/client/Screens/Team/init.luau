@@ -11,6 +11,7 @@ local Filters = require("@self/Filters")
 local Kit = require("../UI")
 local Lineup = require("@self/Lineup")
 local Presets = require("@self/Presets")
+local Rematch = require("../App/Rematch")
 local Router = require("../App/Router")
 local Screens = require("../Screens")
 local Store = require("../App/Store")
@@ -438,8 +439,11 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			})
 		end
 	end
-	filters = Filters.bar(right, { Size = UDim2.fromOffset(364, 44) }, view, function()
+	filters = Filters.bar(right, { Size = UDim2.fromOffset(364 - Rematch.room(), 44) }, view, function()
 		list(false)
+	end)
+	Rematch.button(right, 364, function()
+		draft.settle()
 	end)
 	grid = Kit.grid(right, {
 		Position = UDim2.fromOffset(0, 50),

@@ -25,6 +25,7 @@ local Net = require("../App/Net")
 local Prices = require("../App/Prices")
 local QuestNews = require("@self/QuestNews")
 local Recorder = require("@self/Recorder")
+local Rematch = require("../App/Rematch")
 local Results = require("@self/Results")
 local ReviveButton = require("@self/ReviveButton")
 local Rig = require("@self/Rig")
@@ -350,7 +351,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 
 	local function go(id: string, params: { [string]: any }?)
 		endRun()
-		if not Router.replace(id, params) then
+		if not Rematch.leave(id, params) then
 			Router.home()
 		end
 	end
@@ -644,6 +645,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			page.fill(data, (mode :: Modes.Mode).choices(ticket :: Protocol.BattleTicket, data, start))
 			return
 		end
+		Rematch.ended(stage, data.won, Info.after(stage))
 		local held = run
 		if held and data.won then
 			held.wins += 1
