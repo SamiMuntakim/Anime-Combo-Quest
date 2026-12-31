@@ -250,13 +250,17 @@ end
 
 -- Where to get more of something: by playing, except for Paid Gems.
 -- A way to earn something, and the screen where it is done, if that is one place.
-export type Way = { text: string, screen: string?, params: { [string]: any }?, waves: boolean? }
+export type Way = { text: string, screen: string?, params: { [string]: any }?, waves: boolean?, hard: boolean? }
 
 local function story(text: string): Way
 	return { text = text, screen = "Stages" }
 end
 local function waves(text: string): Way
 	return { text = text, screen = "Stages", params = { tab = "waves" }, waves = true }
+end
+-- Leads to the furthest open Hard chapter; not in the list before Hard Mode opens.
+local function hard(text: string): Way
+	return { text = text, screen = "Stages", hard = true }
 end
 local function quests(text: string, tab: string?): Way
 	return { text = text, screen = "Quests", params = { tab = tab } }
@@ -281,7 +285,14 @@ local EARN: { [string]: { Way } } = {
 		{ text = "The shop sells them for Robux." }, -- never leads there
 		{ text = "They only work for the Paid Summon." },
 	},
+	UNIT_XP = {
+		story("Win the furthest Story stage you can. Later ones pay more."),
+		quests("Finish daily and weekly quests."),
+		waves("Clear Infinite Waves. Boss waves pay the most."),
+		{ text = "Your team also learns by fighting. That is free!" },
+	},
 	AWAKEN_MAT = {
+		hard("Win Hard Mode stages. Replays pay too."),
 		quests("Finish weekly quests. The weekly track pays the most.", "weekly"),
 		waves("Reach new best waves in Infinite Waves."),
 		story("Beat chapter bosses and collect stars."),

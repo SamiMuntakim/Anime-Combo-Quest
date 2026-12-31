@@ -10,6 +10,8 @@ local Screens = require("../Screens")
 local Store = require("./Store")
 local Text = require("./Text")
 
+local Ftue = require(ReplicatedStorage.Shared.Meta.Domains.Ftue)
+local StageData = require(ReplicatedStorage.Shared.Data.Stages)
 local Stages = require(ReplicatedStorage.Shared.Meta.Domains.Stages)
 
 type Router = {
@@ -31,8 +33,33 @@ local function leads(way: Text.Way): boolean
 	return not way.waves or Stages.wavesOpen(Store.profile)
 end
 
+-- The ways this player has already: nobody is sent after something that is still closed.
+local function open(resource: string): { Text.Way }
+	local p, out = Store.profile, {}
+	for _, way in Text.earn(resource) do
+		local closed = (way.waves and not Stages.wavesOpen(p))
+			or (way.hard and not (Store.flag("HARD_MODE") and Ftue.unlocked(p, "HARD_MODE")))
+			or (way.screen and not Screens.canOpen(way.screen))
+		if not closed then
+			table.insert(out, way)
+		end
+	end
+	return if #out > 0 then out else Text.earn(resource)
+end
+
+-- The next stage of the furthest open Hard chapter, or its boss: later ones pay more.
+local function hardStage(): string?
+	for i = #StageData.hard, 1, -1 do
+		local chapter = StageData.hard[i]
+		if Stages.unlocked(Store.profile, StageData.get(chapter.stages[1]) :: StageData.StageDef) then
+			return Stages.nextIn(Store.profile, chapter) or chapter.stages[#chapter.stages]
+		end
+	end
+	return nil
+end
+
 function EarnGuide.open(resource: string)
-	local ways = Text.earn(resource)
+	local ways = open(resource)
 	local name = Text.resource(resource)
 	local window = Kit.window({
 		title = `GET {string.upper(name)}`,
@@ -66,7 +93,11 @@ function EarnGuide.open(resource: string)
 				onPress = function()
 					window.close()
 					-- A copy: screens keep notes in their params.
-					EarnGuide.router.open(way.screen :: string, table.clone(way.params or {}))
+					local params: { [string]: any } = table.clone(way.params or {})
+					if way.hard then
+						params.stageId = hardStage()
+					end
+					EarnGuide.router.open(way.screen :: string, params)
 				end,
 			})
 		end

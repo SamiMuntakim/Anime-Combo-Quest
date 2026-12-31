@@ -5,6 +5,7 @@
 local BattleHost = require("../lib/BattleHost")
 local Instances = require("../../tools/ui/preview/Instances")
 local Page = require("../../tools/ui/preview/Page")
+local StageData = require("../../src/shared/Data/Stages")
 
 return function(t)
 	local function clean(page: Page.Page)
@@ -100,6 +101,44 @@ return function(t)
 			page:module("App/EarnGuide").open("PAID_GEMS")
 			page:step(0.5)
 			t.expect(page:has("Go")).toBe(false)
+		end)
+
+		t.it("names the best way to Shards and Training XP, and only ways that are open", function()
+			for _, chapter in StageData.hard do
+				for _, id in chapter.stages do
+					local stage: any = StageData.get(id)
+					t.expect((stage.reward.resources.AWAKEN_MAT or 0) > 0).toBe(true) -- what the text promises
+				end
+			end
+			local page = Page.new({ state = "everything" })
+			page:open("Quests", {})
+			page:module("App/EarnGuide").open("AWAKEN_MAT")
+			page:step(0.5)
+			clean(page)
+			t.expect(page:has("Win Hard Mode stages. Replays pay too.")).toBe(true)
+			page:click("Way1.Go")
+			page:step(1)
+			local id, params = page:module("App/Router").current()
+			t.expect(id).toBe("Stages")
+			t.expect((StageData.get((params :: any).stageId) :: any).hard).toBe(true)
+
+			-- Right after the first levels: no Hard Mode, no waves.
+			page = Page.new({
+				state = "midgame",
+				edit = function(state: any)
+					state.profile.story.stars = { ["s1-01"] = 3, ["s1-02"] = 3 }
+				end,
+			})
+			for _, resource in { "AWAKEN_MAT", "UNIT_XP" } do
+				page:module("App/EarnGuide").open(resource)
+				page:step(0.5)
+				clean(page)
+				local words = table.concat(page:texts(), " ")
+				t.expect(string.find(words, "Hard Mode", 1, true)).toBe(nil)
+				t.expect(string.find(words, "Infinite Waves", 1, true)).toBe(nil)
+				t.expect(page:has("Way1")).toBe(true)
+				page:run(page:module("App/Router").back)
+			end
 		end)
 
 		t.it("the arrows on a card say what they mean under the mouse", function()

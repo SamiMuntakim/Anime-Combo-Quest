@@ -64,7 +64,7 @@ Measured with `economy_sim 4 12 60 FREE`: four simulated free players, 12 battle
 - **Built (2026-12-30): salvaging an upgraded item gives back all its Ore**, after a confirmation. The Gold is spent. This makes upgrading on day 2 the right move.
 
 ### Getting materials
-- Every line in the GET MORE window gets a **GO** button to that place, and the best source comes first.
+- **Built:** every line in the GET MORE window that is one place has a **GO** button to it, the best source comes first (Hard Mode for Shards, the furthest story stage for Training XP), and what isn't open yet is left out.
 
 ## 5. Step 2: Unique items (built)
 
