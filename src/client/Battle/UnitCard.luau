@@ -6,9 +6,9 @@
 local Actor = require("./Actor")
 local Icons = require("./Icons")
 local KeywordSpots = require("./KeywordSpots")
+local Lettering = require("./Lettering")
 local Manifests = require("./Manifests")
 local MoveText = require("./MoveText")
-local Lettering = require("./Lettering")
 local Stage = require("./Stage")
 local Theme = require("./Theme")
 

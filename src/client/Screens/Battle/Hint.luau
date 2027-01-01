@@ -25,7 +25,11 @@ function Hint.arrow(parent: Frame, rig: Rig.Rig, stageId: string)
 	end
 	local root = Kit.group(parent, { Name = "Hint", Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 4 })
 	local pill = Kit.panel(root, { tone = "gold", AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(150, 40) })
-	local word = Kit.heading(pill, "TAP HERE", { Size = UDim2.fromScale(1, 1), TextColor3 = Kit.Theme.INK, TextSize = Kit.Theme.SMALL })
+	local word = Kit.heading(
+		pill,
+		"TAP HERE",
+		{ Size = UDim2.fromScale(1, 1), TextColor3 = Kit.Theme.INK, TextSize = Kit.Theme.SMALL }
+	)
 	local arrow = Kit.icon(root, "ARROW_DOWN", { AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(48, 48) })
 	local waitingFor: any, since = nil, 0
 	local suggestion: any = nil

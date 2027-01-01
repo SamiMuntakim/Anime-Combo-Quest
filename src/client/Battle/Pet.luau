@@ -3,9 +3,9 @@
 -- and has a small plate at the top that says how it helps.
 
 local Clock = require("./Clock")
+local Lettering = require("./Lettering")
 local PetFigure = require("../UI/PetFigure")
 local PetText = require("./PetText")
-local Lettering = require("./Lettering")
 local Stage = require("./Stage")
 local Theme = require("./Theme")
 

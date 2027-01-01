@@ -213,10 +213,7 @@ end
 function Folk.signX(self: Folk): number
 	local x = self.x
 	return math.round(
-		if x < self.from
-			then math.min(self.from, x + SLIP)
-			elseif x > self.to then math.max(self.to, x - SLIP)
-			else x
+		if x < self.from then math.min(self.from, x + SLIP) elseif x > self.to then math.max(self.to, x - SLIP) else x
 	)
 end
 
