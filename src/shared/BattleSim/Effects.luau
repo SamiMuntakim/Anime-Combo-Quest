@@ -82,6 +82,10 @@ local function applyDamage(state: BattleState, unit: Unit, amount: number): numb
 		absorbed = math.min(shield.value, amount)
 		shield.value -= absorbed
 		if shield.value <= 0 then
+			local mend, size = shield.mend, shield.size
+			if mend and size then
+				unit.mending = { amount = size * mend.broken, sourceId = shield.sourceId, how = "BROKEN" }
+			end
 			Statuses.remove(state, unit, "SHIELD", "SHIELD_BROKEN")
 		end
 	end
@@ -108,6 +112,15 @@ local function applyDamage(state: BattleState, unit: Unit, amount: number): numb
 	return absorbed
 end
 
+-- A Shield with `mend` has ended: heals whoever had it.
+function Effects.mend(state: BattleState, unit: Unit)
+	local mending = unit.mending
+	if mending then
+		unit.mending = nil
+		Effects.heal(state, unit, mending.amount, mending.sourceId, mending.how)
+	end
+end
+
 function Effects.checkDefeat(state: BattleState, unit: Unit)
 	if unit.alive and unit.hp <= 0 then
 		unit.alive = false
@@ -116,6 +129,7 @@ function Effects.checkDefeat(state: BattleState, unit: Unit)
 		unit.fell = true
 		unit.afflictedBy = nil
 		unit.undone = nil
+		unit.mending = nil
 		table.clear(unit.statuses)
 		Log.emit(state, "UNIT_DEFEATED", { unit = unit.id })
 		Statuses.cutLifelines(state, unit.side, unit.id)
@@ -124,6 +138,7 @@ function Effects.checkDefeat(state: BattleState, unit: Unit)
 		local passive = unit.passive :: Types.PassiveDef
 		Effects.runPassive(state, unit, passive.lastStand :: { Effect }, unit)
 	end
+	Effects.mend(state, unit)
 end
 
 -- Takes the unit's other form until the end of its `turns`-th turn after this one.
@@ -170,6 +185,25 @@ function Effects.allyChased(state: BattleState, side: Types.Side)
 	end
 end
 
+-- One of `striker`'s moves hurt enemies that had these statuses: `onAllyStrike` passives.
+local function allyStruck(state: BattleState, striker: Unit, had: { [Types.StatusId]: boolean })
+	if next(had) == nil then
+		return
+	end
+	for _, unit in Query.living(state, striker.side) do
+		local passive = unit.passive
+		local hook = if passive then passive.onAllyStrike else nil
+		if hook and had[hook.status] and striker.alive and striker.hp < striker.maxHp then
+			local turns = unit.strikeTurns or {}
+			unit.strikeTurns = turns
+			if turns[striker.id] ~= state.turnCount then
+				turns[striker.id] = state.turnCount
+				Effects.runPassive(state, unit, hook.effects, striker)
+			end
+		end
+	end
+end
+
 -- The same for an item it wears.
 function Effects.runItem(state: BattleState, unit: Unit, item: Types.ItemEffect, effects: { Effect }, other: Unit)
 	Log.emit(state, "ITEM_TRIGGERED", { unit = unit.id, item = item.id, name = item.name })
@@ -206,8 +240,8 @@ function Effects.applyTickDamage(state: BattleState, unit: Unit, amount: number,
 	Effects.checkDefeat(state, unit)
 end
 
--- Returns how much of the healing went past full HP.
-function Effects.heal(state: BattleState, unit: Unit, amount: number, source: string?): number
+-- Returns how much of the healing went past full HP. `mend`: how the Shield that heals ended.
+function Effects.heal(state: BattleState, unit: Unit, amount: number, source: string?, mend: string?): number
 	if not unit.alive then
 		return 0
 	end
@@ -220,7 +254,7 @@ function Effects.heal(state: BattleState, unit: Unit, amount: number, source: st
 	local total = math.floor(amount * (1 + (unit.healing or 0)) * (1 + (if field then field.healing or 0 else 0)))
 	local healed = math.min(total, unit.maxHp - unit.hp)
 	unit.hp += healed
-	Log.emit(state, "HEAL_APPLIED", { target = unit.id, amount = healed, hp = unit.hp, source = source })
+	Log.emit(state, "HEAL_APPLIED", { target = unit.id, amount = healed, hp = unit.hp, source = source, mend = mend })
 	return total - healed
 end
 
@@ -587,6 +621,7 @@ function Effects.executeMove(
 	local blocked = false
 	local dispelled = false
 	local inflicted: { [Types.StatusId]: boolean } = {} -- landed on enemies
+	local struckWith: { [Types.StatusId]: boolean } = {} -- what the enemies it hurt had before
 
 	-- Dodge uses itself up to avoid one whole enemy move: damage, statuses and combo state.
 	-- A passive with `evade` may do the same at any time.
@@ -634,6 +669,11 @@ function Effects.executeMove(
 					end
 					local cap = if target.passive then target.passive.damageCap else nil
 					local most = if cap then math.max(1, math.floor(target.maxHp * cap)) else math.huge
+					if target.side ~= caster.side then
+						for id in target.statuses do
+							struckWith[id] = true
+						end
+					end
 					breakStatuses(state, caster, target, ctx)
 					dealHits(
 						state,
@@ -690,6 +730,7 @@ function Effects.executeMove(
 							value = math.floor(amount),
 							sourceId = caster.id,
 							adds = effect.adds,
+							mend = effect.mend,
 						})
 					end
 				end
@@ -814,6 +855,7 @@ function Effects.executeMove(
 			end
 		end
 	end
+	allyStruck(state, caster, struckWith)
 	for _, target in targets do
 		local theirs = target.passive
 		if dodged[target] and theirs and theirs.onDodge then

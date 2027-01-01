@@ -501,6 +501,46 @@ local MoveStaging: { [string]: Staging } = {
 		},
 	},
 
+	-- Steps in and lets three snakes out of his sleeve; the middle one bites first.
+	venom_sage_attack = {
+		travel = { 1, 2 },
+		distance = 188,
+		effects = { weaken = { at = "AFFECTED", by = "ATTACK_DOWN", offset = Vector2.new(0, -135) } },
+	},
+	-- A snake slips out of his cuff and coils round the ally.
+	venom_sage_skill = {
+		dim = 0.35,
+		effects = { ward = { at = "AFFECTED", by = "SHIELD", offset = Vector2.new(0, -64) } },
+	},
+	-- Leaps up beside the floating target, binds it and slams it down with him.
+	venom_sage_chase = {
+		dim = 0.3,
+		sink = { frame = 1, height = 48 },
+		glides = {
+			{ first = 1, last = 3, distance = 96, height = 48, easing = "outQuad" },
+			{ first = 4, last = 5, distance = 78, height = 58 },
+		},
+		dive = 6,
+		clear = { 2, 6 },
+		effects = {
+			crush = { at = "TARGETS", offset = Vector2.new(0, -20) },
+			weaken = { at = "AFFECTED", by = "ATTACK_DOWN", offset = Vector2.new(0, -90) },
+		},
+	},
+	-- Hides his face, then a flood of snakes pours over the whole team and carries what it drank home.
+	venom_sage_ult = {
+		dim = 0.65,
+		glides = { { first = 5, last = 7, distance = 245, height = 0, easing = "inQuad" } },
+		effects = {
+			closeup = { at = "SCREEN", offset = Vector2.new(426, 190), scale = 1.6 },
+			flood = { scale = 1.3 },
+			drain = { at = "TARGETS", offset = Vector2.new(0, -62) },
+			weaken = { at = "AFFECTED", by = "ATTACK_DOWN", offset = Vector2.new(0, -135) },
+			recall = { behind = true },
+			heal = { at = "AFFECTED", by = "HEAL", offset = Vector2.new(0, -62) },
+		},
+	},
+
 	-- One long thrust. The shell only appears if the cut strips a buff during his Tide.
 	tide_surgeon_attack = {
 		dashIn = true,

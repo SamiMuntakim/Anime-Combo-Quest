@@ -132,6 +132,9 @@ function Awakening.passive(def: PassiveDef): PassiveDef
 	if out.onAllyChase then
 		strengthen(out.onAllyChase.effects, PASSIVE)
 	end
+	if out.onAllyStrike then
+		strengthen(out.onAllyStrike.effects, PASSIVE)
+	end
 	if out.onInflict then
 		strengthen(out.onInflict.effects, PASSIVE)
 	end

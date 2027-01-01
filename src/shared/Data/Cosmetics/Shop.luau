@@ -427,6 +427,26 @@ skin(
 	{ 255, 214, 92 }
 )
 
+-- Venom Sage
+skin(
+	"venom_sage",
+	"jade_scale",
+	"Jade Scale Sage",
+	"Robes trimmed and sashed in deep green.",
+	"RECOLOR",
+	{ -150, 1.3, 1.1 }
+)
+skin(
+	"venom_sage",
+	"blood_moon",
+	"Blood Moon Sage",
+	"Robes trimmed and sashed in dark red. Crimson glow, bone-white finishing hits.",
+	"EDITION",
+	{ 65, 1.6, 1.15 },
+	{ 235, 50, 70 },
+	{ 245, 235, 215 }
+)
+
 -- Units that were released since. Their skins wait in Upcoming.luau until then.
 for _, looks in Upcoming do
 	if not Units.byId[looks.unit].upcoming then

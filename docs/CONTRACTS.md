@@ -152,6 +152,7 @@ Pure ordered stream emitted by `BattleSim.run(teamA, teamB, seed, options)`:
 - `COMBO_STATE_APPLIED` (target, state)
 - `CHASE_TRIGGERED` (chaser, triggerState, moveId, resultingState, runningComboCount)
 - `STATUS_APPLIED`, `STATUS_REFRESHED`, `STATUS_CLEANSED`, `STATUS_DISPELLED` (a buff was stripped), `HEAL_APPLIED`, `SHIELD_APPLIED`, `SHIELD_BROKEN`
+- A Shield with `mend` (Venom Sage) heals its owner when it ends: a `HEAL_APPLIED` with `mend` = `BROKEN` or `EXPIRED` follows. None if it is stripped or replaced
 - `COUNTERATTACK_TRIGGERED` (unit, attacker — resolves after the enemy's action + chain), `STUN_SKIPPED_TURN`, `CHARM_SKIPPED_TURN`, `FREEZE_SKIPPED_TURN`, `SLEEP_SKIPPED_TURN` (unit, turns — still to lose, if any)
 - `STATUS_BROKEN` (target, status, by): a hit ended Freeze or Sleep, or a chase used a Mark up; comes just before that hit
 - `STATUS_SPENT` (target, status, stacks — left): a chase used up a stitch of `TIDE`
@@ -159,6 +160,7 @@ Pure ordered stream emitted by `BattleSim.run(teamA, teamB, seed, options)`:
 - `PHASE_STARTED` (unit, phase, name), `UNIT_REVIVED` (unit, by, hp), `DAMAGE_BLOCKED` (target, attacker, by — the ally that keeps it safe): enemy tricks, see [enemy-toolbox.md](./01-gameplay/enemy-toolbox.md)
 - `FIELD_TRIGGERED` (field, name, targets — its effects follow as normal events, with `field` as their source); `BATTLE_START` carries `field` (id, name, text) if the stage has one
 - `PASSIVE_TRIGGERED` (unit, passiveId, name — its effects follow as normal events). `onCleansed` (Midnight Regent) sets it off once per round, after the move and its chain, when an enemy cleanses a listed status that the unit gave
+- `onAllyStrike` (Venom Sage) sets `PASSIVE_TRIGGERED` off after a move of an ally that hurt an enemy with the listed status: once per ally per turn, not at full HP
 - `ITEM_TRIGGERED` (unit, item, name): the effect of a unique item goes off; what it does follows as normal events
 - `BOON_TRIGGERED` (boon, name, unit): a boon of [The Margins](./01-gameplay/margins.md) acts; its effects follow as normal events. Only with `options.boons`.
 - `PET_TRIGGERED` (side, petId, name — once per pet as the battle starts; its effects follow as normal events, with `petA` or `petB` as their source)

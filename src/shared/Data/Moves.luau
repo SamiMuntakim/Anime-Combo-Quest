@@ -1067,6 +1067,58 @@ local list: { MoveDef } = {
 		},
 	},
 
+	---------------------------------------------------------------- Venom Sage
+	-- Weakens everybody he touches, and his team feeds on the weak (his passive).
+	{
+		id = "venom_sage_attack",
+		name = "Threefold Fang",
+		slot = "ATTACK",
+		target = "SINGLE_ENEMY",
+		hits = 3,
+		template = "PROJECTILE_VOLLEY",
+		effects = {
+			{ op = "DAMAGE", mult = 1.2 },
+			{ op = "STATUS", status = "ATTACK_DOWN", amount = 0.15 },
+		},
+	},
+	{
+		id = "venom_sage_skill",
+		name = "Ivory Ward",
+		slot = "SKILL",
+		target = "SINGLE_ALLY",
+		hits = 0,
+		template = "SUPPORT_AURA_PULSE",
+		effects = {
+			{ op = "SHIELD", mult = 2.4, duration = 2, mend = { broken = 0.3, expired = 0.05, absorbed = 0.15 } },
+		},
+	},
+	{
+		id = "venom_sage_ult",
+		name = "Pale Deluge",
+		slot = "ULT",
+		target = "AOE_ENEMY",
+		hits = 1,
+		template = "BEAM_WAVE_FINISHER",
+		effects = {
+			{ op = "DAMAGE", mult = 1.4 },
+			{ op = "STATUS", status = "ATTACK_DOWN", amount = 0.15 },
+			{ op = "HEAL", mult = 1.5, scope = "ALLIES" },
+		},
+	},
+	{
+		id = "venom_sage_chase",
+		name = "Undertow",
+		slot = "CHASE",
+		hits = 1,
+		triggers = { "LOW_FLOAT" },
+		template = "MELEE_DASH_STRIKE",
+		effects = {
+			{ op = "DAMAGE", mult = 0.6 },
+			{ op = "STATUS", status = "ATTACK_DOWN", amount = 0.15 },
+			{ op = "COMBO", state = "KNOCKDOWN" },
+		},
+	},
+
 	---------------------------------------------------------------- Tide Surgeon
 	{
 		id = "tide_surgeon_attack",

@@ -150,6 +150,11 @@ local STYLES: { [string]: Style } = {
 		dark = Color3.fromRGB(121, 8, 27),
 		burst = { Color3.fromRGB(255, 216, 32), Color3.fromRGB(255, 65, 0), Color3.fromRGB(255, 255, 135) },
 	},
+	venom_sage = {
+		main = Color3.fromRGB(165, 70, 235),
+		dark = Color3.fromRGB(44, 22, 66),
+		burst = { Color3.fromRGB(245, 239, 243), Color3.fromRGB(205, 130, 255), Color3.fromRGB(150, 240, 190) },
+	},
 	tide_surgeon = {
 		main = Color3.fromRGB(45, 220, 225),
 		dark = Color3.fromRGB(12, 70, 92),

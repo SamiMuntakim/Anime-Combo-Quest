@@ -832,6 +832,10 @@ MOVES = {
         "ATTACK": ("cinder", 1, None), "SKILL": ("ignition", 1, None), "ULT": ("closeup", 3, None),
         "CHASE": ("upburst", 1, None), "PASSIVE": ("reform", 2, None),
     },
+    "venom_sage": {
+        "ATTACK": ("fan", 2, None), "SKILL": ("ward", 2, None), "ULT": ("closeup", 3, None),
+        "CHASE": ("bind", 3, None), "PASSIVE": ("weaken", 3, None),
+    },
     "tide_surgeon": {
         "ATTACK": ("incision", 2, None), "SKILL": ("tide", 4, None), "ULT": ("lifeline", 2, None),
         "CHASE": ("exchange", 2, None), "PASSIVE": ("stitch", 3, None),
@@ -850,6 +854,7 @@ HEADS = {
     "tide_surgeon": (66, 68, 20),
     "oath_keeper": (66, 69, 11), "oathbound_keeper": (66, 69, 11),
     "midnight_regent": (63, 64, 13), "blazing_fist": (65, 66, 14),
+    "venom_sage": (67, 69, 13),
     "redwake_deckhand": (68, 69, 14), "redwake_corsair": (67, 66, 13),
     "redwake_viper": (66, 68, 15), "redwake_marksman": (66, 66, 14),
     "redwake_tempest": (66, 68, 19), "redwake_surgeon": (67, 68, 15),

@@ -118,6 +118,14 @@ function MoveText.describe(move: any): string
 			table.insert(parts, "Heals" .. amountText(e, where))
 		elseif e.op == "SHIELD" then
 			table.insert(parts, "Shields" .. amountText(e, where))
+			if e.mend then
+				table.insert(
+					parts,
+					`When it breaks, heals {percent(e.mend.broken)} of its size. If it lasts, {percent(e.mend.expired)} and {percent(
+						e.mend.absorbed
+					)} of what it stopped`
+				)
+			end
 		elseif e.op == "STATUS" then
 			table.insert(parts, statusText(e, move.target))
 		elseif e.op == "CLEANSE" then
