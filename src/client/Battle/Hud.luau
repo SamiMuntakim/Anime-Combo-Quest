@@ -50,7 +50,7 @@ local LINKS_HEIGHT, LINKS_BOTTOM = 50, 88 -- to its lower edge, from the bottom 
 local LINKS_PAD = 12
 local LINKS_MOST = 8 -- faces; a longer chain starts the strip over
 
-local CHAIN_SKIN = Theme.panelSkin(Theme.SKIN.PURPLE.light)
+local CHAIN_SKIN = Theme.panelSkin(Theme.SKIN.FROST.light)
 
 local COMBO_HALF = 70 -- "12 HITS!"
 
@@ -197,11 +197,11 @@ function Hud.new(clock: Clock.Clock, stage: Stage.Stage): Hud
 	local backButton = Theme.button(corner, "<", {
 		Position = UDim2.fromOffset(0, 72),
 		Size = UDim2.fromOffset(40, 32),
-	}, Theme.SKIN.PURPLE, 8)
+	}, Theme.SKIN.FROST, 8)
 	local nextButton = Theme.button(corner, ">", {
 		Position = UDim2.fromOffset(112, 72),
 		Size = UDim2.fromOffset(40, 32),
-	}, Theme.SKIN.PURPLE, 8)
+	}, Theme.SKIN.FROST, 8)
 	local stageLabel = Theme.label(corner, {
 		Position = UDim2.fromOffset(42, 80),
 		Size = UDim2.fromOffset(68, 14),

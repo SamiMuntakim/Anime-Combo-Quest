@@ -90,7 +90,7 @@ local function drawStage(parent: Frame, stage: StageData.StageDef, chosen: boole
 			Size = UDim2.fromOffset(60, 60),
 		})
 		if not open then
-			face.ImageColor3 = Color3.fromRGB(58, 50, 82)
+			face.ImageColor3 = Color3.fromRGB(44, 72, 102)
 		end
 		Kit.icon(button, "CROWN", {
 			AnchorPoint = Vector2.new(0.5, 0.5),

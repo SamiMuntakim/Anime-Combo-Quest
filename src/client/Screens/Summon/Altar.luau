@@ -24,7 +24,7 @@ local TURN = 6 -- seconds in the middle
 local rgb = Color3.fromRGB
 local pack = Paint.pack
 
--- The gate's colours: pink for summons with Gems, gold for the paid one.
+-- The gate's colours: ice for summons with Gems, gold for the paid one.
 type Look = {
 	rim: { Color3 }, -- middle, light, dark
 	light: { Color3 }, -- the swirl, from deep to its core
@@ -33,14 +33,14 @@ type Look = {
 }
 local LOOKS: { [string]: Look } = {
 	FREE_GEMS = {
-		rim = { rgb(214, 74, 190), rgb(255, 176, 240), rgb(110, 26, 128) },
-		light = { rgb(34, 10, 66), rgb(92, 26, 142), rgb(196, 72, 214), rgb(255, 190, 246) },
-		crystal = { rgb(150, 44, 170), rgb(232, 96, 210), rgb(255, 214, 250) },
-		sparks = { rgb(255, 214, 110), rgb(255, 226, 250) },
+		rim = { rgb(79, 157, 208), rgb(196, 236, 255), rgb(28, 74, 128) },
+		light = { rgb(12, 32, 70), rgb(31, 84, 150), rgb(88, 176, 234), rgb(230, 248, 255) },
+		crystal = { rgb(36, 104, 168), rgb(102, 188, 240), rgb(238, 250, 255) },
+		sparks = { rgb(255, 214, 110), rgb(226, 246, 255) },
 	},
 	PAID_GEMS = {
 		rim = { rgb(255, 176, 44), rgb(255, 240, 160), rgb(160, 74, 18) },
-		light = { rgb(48, 12, 40), rgb(136, 40, 48), rgb(240, 132, 40), rgb(255, 244, 180) },
+		light = { rgb(32, 28, 52), rgb(122, 52, 48), rgb(240, 132, 40), rgb(255, 244, 180) },
 		crystal = { rgb(190, 92, 20), rgb(255, 190, 60), rgb(255, 250, 206) },
 		sparks = { rgb(255, 250, 206), rgb(255, 196, 70) },
 	},
@@ -109,14 +109,14 @@ local function paint(canvas: Paint.Canvas, look: Look)
 	local y = FLOOR - 6
 	for i, step in { { 104, 14 }, { 132, 12 }, { 160, 12 } } do
 		local half, tall = step[1], step[2]
-		local top, face = rgb(124, 74, 158), rgb(74, 40, 108)
+		local top, face = rgb(164, 191, 214), rgb(66, 100, 140)
 		Paint.rect(canvas, cx - half, y, half * 2, tall, pack(face))
 		Paint.rect(canvas, cx - half, y, half * 2, 2, rimLight)
 		Paint.rect(canvas, cx - half, y + 2, half * 2, if i == 1 then 5 else 3, pack(top))
 		for block = -6, 6 do
 			local x = cx + math.floor((block + (i % 2) * 0.5) * 30)
 			if math.abs(x - cx) < half - 3 then
-				Paint.rect(canvas, x, y + 6, 1, tall - 6, pack(rgb(48, 24, 78)))
+				Paint.rect(canvas, x, y + 6, 1, tall - 6, pack(rgb(46, 74, 112)))
 			end
 		end
 		Paint.rect(canvas, cx - half - 1, y - 1, half * 2 + 2, 1, ink)
@@ -130,10 +130,10 @@ local function paint(canvas: Paint.Canvas, look: Look)
 	for side = -1, 1, 2 do
 		local x = cx + side * 146
 		Paint.rect(canvas, x - 10, 96, 20, 60, ink)
-		Paint.rect(canvas, x - 9, 97, 18, 58, pack(rgb(86, 48, 120)))
-		Paint.rect(canvas, x - 9, 97, 5, 58, pack(rgb(140, 88, 176)))
+		Paint.rect(canvas, x - 9, 97, 18, 58, pack(rgb(72, 112, 156)))
+		Paint.rect(canvas, x - 9, 97, 5, 58, pack(rgb(134, 172, 208)))
 		Paint.rect(canvas, x - 13, 90, 26, 7, ink)
-		Paint.rect(canvas, x - 12, 91, 24, 5, pack(rgb(160, 104, 196)))
+		Paint.rect(canvas, x - 12, 91, 24, 5, pack(rgb(214, 232, 244)))
 		crystal(canvas, x, 70, 16, look)
 		crystal(canvas, x - side * 8, 82, 7, look)
 	end

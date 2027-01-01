@@ -81,6 +81,7 @@ local function tabs(root: Frame, chosen: string, choose: (id: string) -> ())
 		})
 		Kit.heading(button.face, string.upper(boss.name), {
 			Name = "Who",
+			TextColor3 = Theme.inkOn(if on then "snow" else "quiet"),
 			Position = UDim2.fromOffset(50, 12),
 			Size = UDim2.new(1, -56, 0, 20),
 			TextSize = Theme.SMALL,
@@ -98,7 +99,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		chosen = Raids.BOSSES[1].id
 	end
 	Grounds.new(root, Raids.bosses[chosen].tint, ctx.scope, "raid")
-	Header.new(root, { title = "RAID", tone = "red", wallet = {} }, ctx.scope, Router.back)
+	Header.new(root, { title = "RAID", wallet = {} }, ctx.scope, Router.back)
 	Kit.iconButton(root, "INFO", {
 		Name = "Rules",
 		AnchorPoint = Vector2.new(1, 0),
@@ -176,7 +177,6 @@ end
 
 return {
 	title = "RAID",
-	tone = "red",
 	backdrop = "FESTIVAL",
 	header = false, -- it shows the boss there instead of a wallet
 	build = build,

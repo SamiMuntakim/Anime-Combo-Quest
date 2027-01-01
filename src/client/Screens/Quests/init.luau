@@ -105,7 +105,7 @@ local function drawTrack(parent: Frame, track: Quests.Track, what: string)
 		Position = UDim2.fromOffset(12, 10),
 		width = CARD.X - 24,
 		height = 38,
-		tone = if what == "weekly" then "violet" else "teal",
+		tone = "snow",
 		text = `ANY {bonus.target} OF {#track.tasks}`,
 	})
 
@@ -325,7 +325,6 @@ end
 
 return {
 	title = "QUESTS",
-	tone = "teal",
 	backdrop = "STUDY",
 	build = function(ctx: Screens.Ctx): Screens.Built
 		local root = Kit.group(nil :: any, { Name = "Quests", Size = UDim2.fromScale(1, 1) })
@@ -390,7 +389,7 @@ return {
 					Size = UDim2.fromScale(1, 1),
 					text = "CLAIM ALL",
 					icon = "GIFT",
-					kind = "primary",
+					kind = "good",
 					onPress = function(button)
 						Act.claim(button, "Quests.claimAll")
 					end,

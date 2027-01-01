@@ -73,16 +73,19 @@ local function open(draft: Draft.Draft)
 		})
 		Kit.heading(card.face, tostring(i), {
 			Name = "Number",
+			TextColor3 = Theme.inkOn(if on then "snow" else "quiet"),
 			Position = UDim2.fromOffset(10, 0),
 			Size = UDim2.new(0, 28, 1, 0),
 		})
 		Kit.heading(card.face, string.upper(name), {
 			Name = "TeamName",
+			TextColor3 = Theme.inkOn(if on then "snow" else "quiet"),
 			Position = UDim2.fromOffset(46, 4),
 			Size = UDim2.new(1, -54, 0, 20),
 			TextSize = Theme.SMALL,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			fit = true,
+			title = true,
 		})
 		local x = 46
 		for _, unitId in slots do

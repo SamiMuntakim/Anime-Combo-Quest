@@ -32,7 +32,7 @@ local LINES: { { icon: string, text: string } } = {
 }
 
 function Rules.open()
-	local window = Kit.window({ title = "HOW RAIDS WORK", tone = "red", size = Vector2.new(680, 460) })
+	local window = Kit.window({ title = "HOW RAIDS WORK", size = Vector2.new(680, 460) })
 	local pitch = 66
 	for i, line in LINES do
 		local y = (i - 1) * pitch

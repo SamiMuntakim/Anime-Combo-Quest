@@ -20,7 +20,6 @@ local SHOWN = 6 -- used codes listed
 
 return {
 	title = "CODES",
-	tone = "violet",
 	backdrop = "FESTIVAL",
 	build = function(ctx: Screens.Ctx): Screens.Built
 		local root = Kit.group(nil :: any, { Name = "Codes", Size = UDim2.fromScale(1, 1) })

@@ -89,7 +89,6 @@ end
 
 return {
 	title = "TOP PLAYERS",
-	tone = "gold",
 	backdrop = "CROWN",
 	wallet = {},
 	build = function(ctx: Screens.Ctx): Screens.Built

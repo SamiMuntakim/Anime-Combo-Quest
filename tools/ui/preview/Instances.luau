@@ -298,6 +298,9 @@ local function assign(node: any, key: string, value: any)
 		return
 	end
 	s.props[key] = if value == nil then NIL else value
+	if key == "Font" then
+		s.props.FontFace = nil -- in Roblox the two are one setting
+	end
 	hostOf(node).dirty = true
 	fireChanged(node, key)
 end

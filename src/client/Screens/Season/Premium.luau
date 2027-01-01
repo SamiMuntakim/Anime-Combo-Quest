@@ -33,7 +33,6 @@ function Premium.open(view: Season.View)
 	end
 	local window = Kit.window({
 		title = `{string.upper(view.name)} PREMIUM`,
-		tone = "gold",
 		size = Vector2.new(784, 480),
 	})
 	local body = window.body

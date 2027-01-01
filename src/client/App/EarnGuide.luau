@@ -63,7 +63,6 @@ function EarnGuide.open(resource: string)
 	local name = Text.resource(resource)
 	local window = Kit.window({
 		title = `GET {string.upper(name)}`,
-		tone = if resource == "GOLD" then "gold" else "blue",
 		size = Vector2.new(520, 128 + #ways * 56),
 	})
 	for i, way in ways do

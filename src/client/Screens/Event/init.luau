@@ -34,7 +34,6 @@ end
 
 return {
 	title = "EVENT",
-	tone = "pink",
 	backdrop = "FESTIVAL",
 	header = false, -- it wears the event's own name
 	build = function(ctx: Screens.Ctx): Screens.Built
@@ -47,7 +46,7 @@ return {
 		}
 		local first = Events.view(Store.profile, Store.ctx())
 		if not first then
-			Header.new(root, { title = "EVENT", tone = "pink", wallet = {} }, ctx.scope, Router.back)
+			Header.new(root, { title = "EVENT", wallet = {} }, ctx.scope, Router.back)
 			Kit.empty(root, {
 				icon = "EVENT",
 				title = "NO EVENT RIGHT NOW",

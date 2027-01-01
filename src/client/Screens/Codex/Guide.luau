@@ -384,7 +384,6 @@ end
 function Guide.window(topic: string?, onClose: (() -> ())?)
 	local window = Kit.window({
 		title = "HOW FIGHTS WORK",
-		tone = "teal",
 		size = Vector2.new(880, 510),
 		onClose = onClose,
 	})

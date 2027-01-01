@@ -70,7 +70,7 @@ function Errand.open(neighbor: Town.Neighbor)
 		return
 	end
 	local person, errand, task = neighbor.person, view.errand, view.task
-	local window = Kit.window({ title = "ERRAND", tone = "teal", size = SIZE })
+	local window = Kit.window({ title = "ERRAND", size = SIZE })
 	local body = window.body
 
 	local stage = Kit.panel(body, { Name = "Stage", tone = "raised", Size = UDim2.fromOffset(LEFT, 218) })

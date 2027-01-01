@@ -24,7 +24,6 @@ local Screens = require("../Screens")
 
 return {
 	title = "CODES",
-	tone = "violet",
 	backdrop = "FESTIVAL",
 	build = function(ctx: Screens.Ctx): Screens.Built
 		local root = Kit.group(nil :: any, { Name = "Codes", Size = UDim2.fromScale(1, 1) })
@@ -70,7 +69,7 @@ return {
 | `scope` | `ctx.scope:add(x)`: a function, connection, instance or thread to undo when the screen closes. |
 | `size` | Room for `root`: 960×476 under the header, 960×540 with `header = false`. |
 
-Screen fields: `title`, `tone`, `backdrop` (`PLAZA DUSK DOJO ALTAR MARKET STUDY ROAD FESTIVAL
+Screen fields: `title`, `backdrop` (`PLAZA DUSK DOJO ALTAR MARKET STUDY ROAD FESTIVAL
 CROWN QUIET`), `header`, `wallet` (currencies in the header; `{}` for none), `build`. `Built` may
 also have `onOpen` and `onClose`. Flags and unlocks per screen are in `GATES` in `Screens/init.luau`.
 
@@ -93,11 +92,14 @@ also have `onOpen` and `onClose`. Flags and unlocks per screen are in `GATES` in
 
 ## Clean and simple
 
-- One `primary` (gold) button on a screen: what most players came for. The rest is `quiet`, or
+- One `primary` (red, with snow on it while snow lies in town) button on a screen: what most players came for. The rest is `quiet`, or
   `secondary` where it needs to be found. What is chosen (tabs, filters, one of several) is `picked`
-  (teal), never gold.
+  (snow white), never red. Claiming is `good` (green), "Claim All" too.
+- Gold is for rewards, Legendary and highlights. Purple is for Epic. Neither is a colour for panels or buttons.
+- What can't be undone is `danger`: dark with a red edge, so nobody takes it for the main button.
+- Titles are `snow`. A window takes another `tone` only for a rarity or danger.
 - More than four choices, or two rows of controls: one `picker`, or one button with a window.
-- Buttons and titles are flat, with no dots behind the words. Words on gold are dark (`Theme.inkOn`), light on everything else.
+- Buttons and titles are flat, with no dots behind the words. Words on snow and gold are dark (`Theme.inkOn`), light on everything else.
 - No words in all capitals. `heading` shows "PICK A TEAM" as "Pick a Team" by itself (`UI/Casing`); abbreviations such as HP and ATK stay. In tests, ask for such words in capitals.
 - No box around something that is already in a box, and none around a single number.
 
@@ -111,7 +113,7 @@ one is an error. Windows, toasts, tips and rewards take no parent.
 
 | Piece | Options and result |
 |---|---|
-| `heading(parent, text, props)` | Slim font (Oswald), centred. `TextSize`: `SMALL` 20, `LABEL` 26, `HEADING` 34, `TITLE` 50, `HUGE` 68, and never more than the height of its box. `outline` (only over pictures), `fit` (shrink to fit), `raw` (a player's name: leave its capitals) |
+| `heading(parent, text, props)` | Centred. Words get the pixel font (Silkscreen, `UI/TitleFont`), text with a number in it and the whole battle screen the slim one (Oswald). Pixel words shrink rather than spill. `TextSize`: `SMALL` 20, `LABEL` 26, `HEADING` 34, `TITLE` 50, `HUGE` 68, and never more than the height of its box. `outline` (only over pictures), `fit` (shrink to fit), `raw` (a player's name: slim font, leave its capitals), `title` (pixel font even with a number behind the words, as in "SUMMON 10"; buttons, tabs and plates have it) |
 | `body(parent, text, props)` | Sentences. `BODY` 18, `NOTE` 16. Left aligned, wraps. `fit` |
 | `explained(parent, text, props)` | `body` for text about a move, passive or item: keywords such as Burn or Lifeline are coloured, underlined and explained on a hover or tap. `ink` on paper. Needs a `Size` that is known at once. New keywords go in `Battle/Keywords.luau`; the data writes them with a capital. For a tip about a move, pass `true` as the last value of `tip` |
 | `icon(parent, name, props)`, `setIcon` | 16×16 art: use 32 or 48. Names are in `tools/ui/draw_menu_icons.py`; resource, element and combo state ids work too |

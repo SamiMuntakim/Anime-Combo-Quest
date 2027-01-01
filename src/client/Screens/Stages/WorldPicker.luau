@@ -55,7 +55,6 @@ function WorldPicker.open(here: StageData.Chapter, onPick: (chapter: StageData.C
 	local rows = math.ceil(#StageData.chapters / COLUMNS)
 	local window = Kit.window({
 		title = "WORLDS",
-		tone = "violet",
 		size = Vector2.new(COLUMNS * (CARD.X + GAP) - GAP + 40, rows * (CARD.Y + GAP) - GAP + 84),
 	})
 	local nextId = Stages.nextStory(p)
@@ -86,7 +85,7 @@ function WorldPicker.open(here: StageData.Chapter, onPick: (chapter: StageData.C
 			Size = UDim2.fromOffset(72, 72),
 		})
 		if not open then
-			face.ImageColor3 = Color3.fromRGB(48, 42, 70)
+			face.ImageColor3 = Color3.fromRGB(36, 60, 88)
 			Kit.icon(card.face, "LOCK", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.new(0.5, 0, 0, 44),

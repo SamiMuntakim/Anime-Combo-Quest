@@ -232,7 +232,6 @@ end
 
 return {
 	title = "PROFILE",
-	tone = "blue",
 	backdrop = "ROAD",
 	wallet = {},
 	build = function(ctx: Screens.Ctx): Screens.Built

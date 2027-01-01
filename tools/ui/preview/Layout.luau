@@ -87,7 +87,7 @@ local function padding(node: any, w: number, h: number, scale: number): (number,
 end
 
 local function layText(node: any, box: Box, w: number, h: number, scale: number)
-	local font = TextLayout.fontName(node.Font)
+	local font = TextLayout.fontOf(node)
 	local text, rich, lineHeight = Layout.textOf(node), node.RichText, node.LineHeight
 	local wrapped = node.TextWrapped or node.TextScaled
 	local size = node.TextSize * scale

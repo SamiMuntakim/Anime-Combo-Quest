@@ -130,7 +130,7 @@ local function links(parent: Frame, chapter: number)
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromOffset(WIDE / 2 + (i - (#LINKS + 1) / 2) * 41, 50),
 			Size = UDim2.fromOffset(32, 32),
-			ImageColor3 = if i <= held then Color3.new(1, 1, 1) else Color3.fromRGB(60, 52, 88),
+			ImageColor3 = if i <= held then Color3.new(1, 1, 1) else Color3.fromRGB(44, 72, 102),
 		})
 		if i <= held and i > before then
 			task.delay(0.8 + (i - before) * 0.15, function()
@@ -152,7 +152,7 @@ function ChapterDone.play(parent: Frame, stage: StageData.StageDef)
 	shade.Name = "Shade"
 	shade.Active = true
 	shade.AnchorPoint = Vector2.new(0.5, 0.5)
-	shade.BackgroundColor3 = Color3.fromRGB(24, 16, 52)
+	shade.BackgroundColor3 = Color3.fromRGB(14, 27, 48)
 	shade.BackgroundTransparency = 0.45
 	shade.BorderSizePixel = 0
 	shade.Position = UDim2.fromScale(0.5, 0.5)

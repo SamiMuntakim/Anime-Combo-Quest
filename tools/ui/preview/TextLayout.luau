@@ -14,6 +14,16 @@ local TextLayout = {}
 
 local FALLBACK: { [string]: string } = { SourceSans = "BuilderSans", SourceSansBold = "BuilderSansBold" }
 
+-- The font of a label: its FontFace if that is a font of the Creator Store, else its Font.
+function TextLayout.fontOf(node: any): string
+	for name, metrics in FontMetrics do
+		if metrics.asset and node.FontFace.Family == metrics.asset then
+			return name
+		end
+	end
+	return TextLayout.fontName(node.Font)
+end
+
 -- `font` is an Enum.Font item.
 function TextLayout.fontName(font: any): string
 	local name = string.match(tostring(font), "(%w+)$") or "BuilderSans"

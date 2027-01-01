@@ -96,7 +96,7 @@ function PetFigure.new(parent: Instance, props: Props.Props): PetFigure
 		ZIndex = 2,
 	})
 	if props.locked then
-		image.ImageColor3 = Color3.fromRGB(44, 36, 74)
+		image.ImageColor3 = Color3.fromRGB(36, 64, 95)
 	end
 	local self: PetFigure = setmetatable({
 		root = root,

@@ -34,7 +34,7 @@ function Inputs.toggle(parent: Instance, props: Props.Props): Toggle
 
 	local function draw()
 		Shapes.setBox(track, { tone = if on then "green" else "panel" })
-		Shapes.setBox(face, { tone = if on then "gold" else "quiet", lip = 2 })
+		Shapes.setBox(face, { tone = if on then "snow" else "quiet", lip = 2 })
 		word.Text = if on then "ON" else "OFF"
 		word.Position = UDim2.fromOffset(if on then 6 else 40, 0)
 		word.TextColor3 = if on then Theme.TEXT else Theme.MUTED
@@ -83,7 +83,7 @@ function Inputs.slider(parent: Instance, props: Props.Props): Slider
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
 	fill.BorderSizePixel = 0
-	fill.BackgroundColor3 = Theme.tone("gold").base
+	fill.BackgroundColor3 = Theme.tone("blue").base
 	fill.Position = UDim2.fromOffset(4, 4)
 	fill.Parent = track
 	local knob = Instance.new("Frame")
@@ -93,7 +93,7 @@ function Inputs.slider(parent: Instance, props: Props.Props): Slider
 	knob.Size = UDim2.fromOffset(28, 42)
 	knob.ZIndex = 2
 	knob.Parent = root
-	Shapes.box(knob, { tone = "gold", lip = 2 })
+	Shapes.box(knob, { tone = "snow", lip = 2 })
 
 	local function draw()
 		knob.Position = UDim2.new(value, 14 - 28 * value, 0.5, 0)

@@ -11,6 +11,7 @@ local Scope = require("../UI/Scope")
 local Screens = require("../Screens")
 local Signal = require("./Signal")
 local Sprites = require("../Battle/Sprites")
+local TitleFont = require("../UI/TitleFont")
 
 local Router = {}
 
@@ -61,7 +62,7 @@ local function wipe(parent: Frame, forward: boolean)
 		return
 	end
 	local root = Kit.group(parent, { Name = "Wipe", Size = UDim2.fromScale(1, 1), ZIndex = 90 })
-	for i, tone in { "gold", "violet" } do
+	for i, tone in { "snow", "blue" } do
 		local bar = Instance.new("Frame")
 		bar.AnchorPoint = Vector2.new(0.5, 0.5)
 		bar.BackgroundColor3 = Kit.Theme.tone(tone).base
@@ -87,6 +88,7 @@ local function show(entry: Entry, forward: boolean, switchingTab: boolean?)
 	local hadScreen = live ~= nil
 	close()
 	local screen = Screens.get(entry.id)
+	TitleFont.on = entry.id ~= "Battle" -- fights keep the slim font
 	local scope = Scope.new()
 	local frame = Kit.group(parent, { Name = entry.id, Size = UDim2.fromScale(1, 1) })
 	if screen.backdrop ~= "NONE" then
@@ -232,7 +234,6 @@ function Router.modal(id: string, params: { [string]: any }?, size: Vector2?): b
 	local built = nil :: Screens.Built?
 	local window = Kit.window({
 		title = screen.title,
-		tone = screen.tone,
 		size = size or Vector2.new(720, 460),
 		onClose = function()
 			local done = built

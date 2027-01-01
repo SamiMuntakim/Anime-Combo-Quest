@@ -55,7 +55,7 @@ local function pickUnit(params: { [string]: any }, onChange: () -> ())
 			table.insert(ids, unitId)
 		end
 	end
-	local window = Kit.window({ title = "WHICH UNIT?", tone = "teal", size = Vector2.new(680, 460) })
+	local window = Kit.window({ title = "WHICH UNIT?", size = Vector2.new(680, 460) })
 	Kit.grid(window.body, {
 		Name = "Units",
 		Size = UDim2.new(1, 0, 1, -60),
@@ -96,7 +96,7 @@ local ROOM = 600 - LABEL
 local ROW = 58
 
 local function open(params: { [string]: any }, onChange: () -> ())
-	local window = Kit.window({ title = "FILTER & SORT", tone = "teal", size = Vector2.new(640, 382) })
+	local window = Kit.window({ title = "FILTER & SORT", size = Vector2.new(640, 382) })
 	local list = Kit.group(window.body, { Name = "Rows", Size = UDim2.new(1, 0, 1, -62) })
 	local draw: () -> ()
 	local function changed()

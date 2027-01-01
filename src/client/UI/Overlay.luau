@@ -46,7 +46,7 @@ end
 
 export type WindowOptions = {
 	title: string?,
-	tone: string?, -- colour of the title plate; default blue
+	tone: string?, -- colour of the title plate, for a rarity or danger; default snow
 	size: Vector2,
 	sticky: boolean?, -- tapping outside or going back doesn't close it
 	onClose: (() -> ())?,
@@ -67,7 +67,7 @@ function Overlay.window(options: WindowOptions): Window
 	shade.AnchorPoint = Vector2.new(0.5, 0.5)
 	shade.Position = UDim2.fromScale(0.5, 0.5)
 	shade.Size = UDim2.fromScale(3, 3)
-	shade.BackgroundColor3 = Color3.fromRGB(10, 7, 20)
+	shade.BackgroundColor3 = Color3.fromRGB(6, 12, 24)
 	shade.BackgroundTransparency = 0.3
 	shade.Selectable = false
 	shade.Parent = root
@@ -118,9 +118,10 @@ function Overlay.window(options: WindowOptions): Window
 		end,
 	}
 	if options.title then
+		local tone = options.tone or "snow"
 		local width = math.min(size.X - 100, #options.title * 17 + 90)
 		local plate = Shapes.slant(box, {
-			tone = options.tone or "blue",
+			tone = tone,
 			width = width,
 			height = 44,
 			lip = 2,
@@ -130,7 +131,9 @@ function Overlay.window(options: WindowOptions): Window
 			Size = UDim2.new(1, -56, 1, -4),
 			Position = UDim2.fromOffset(28, 0),
 			TextSize = Theme.HEADING,
+			TextColor3 = Theme.inkOn(tone),
 			fit = true,
+			title = true,
 		})
 	end
 	if not options.sticky then
@@ -197,7 +200,7 @@ function Overlay.confirm(question: Question): boolean
 	local answer = false
 	local window = Overlay.window({
 		title = question.title,
-		tone = if question.danger then "red" else "blue",
+		tone = if question.danger then "danger" else nil,
 		size = Vector2.new(460, 250),
 		onClose = function()
 			task.defer(thread, answer)

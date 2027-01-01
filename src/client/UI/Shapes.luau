@@ -2,11 +2,16 @@
 -- The kit's painted shapes: bevelled boxes that stretch, slanted plates and
 -- rarity card frames.
 
+local Moods = require("./Scenes/Plaza/Moods")
 local Paint = require("./Paint")
 local Theme = require("./Theme")
 
 local pack = Paint.pack
 local INK = pack(Theme.INK)
+-- Main buttons wear snow while it lies in town.
+local SNOW: { light: number, shade: number }? = if Moods.now.snow
+	then { light = pack(Color3.fromRGB(246, 251, 255)), shade = pack(Color3.fromRGB(176, 208, 230)) }
+	else nil
 
 local Shapes = {}
 
@@ -25,6 +30,7 @@ local function paintBox(canvas: Paint.Canvas, name: string, lip: number, drop: n
 	local w, h = canvas.width, canvas.height
 	local base, light, deep = pack(tone.base), pack(edge or tone.light), pack(tone.deep)
 	local shine = pack(tone.shine)
+	local snow = if name == "main" and lip > 0 then SNOW else nil
 	for y = drop, h - 1 do
 		local row, tall = y - drop, h - drop
 		local from = inset(row, tall)
@@ -42,6 +48,9 @@ local function paintBox(canvas: Paint.Canvas, name: string, lip: number, drop: n
 			-- One bright pixel in the top left catches the light.
 			if row == 1 and x - from >= 2 and x - from <= 3 then
 				color = shine
+			end
+			if snow and side > 0 and row > 0 and row <= 3 then
+				color = if row == 3 then snow.shade else snow.light
 			end
 			Paint.set(canvas, x, y, color)
 		end
@@ -144,6 +153,19 @@ function Shapes.slantPicture(style: SlantStyle): Paint.Picture
 					color = steps[math.min(index, 5)]
 				end
 				Paint.set(canvas, x, row + drop, color)
+			end
+		end
+		local snow = if style.tone == "main" and lip > 0 and not style.flat then SNOW else nil
+		if snow then
+			-- It lies on the top edge, uneven underneath.
+			for x = 0, w - 1 do
+				local thick = 3 + math.floor(1.4 + 1.6 * math.sin(x / 5) + 1.2 * math.sin(x / 2.3 + 2))
+				for row = 1, math.min(thick, face - 4) do
+					local shift = (tall - 1 - row) // 2
+					if x > shift and x < w - 1 - (lean - shift) then
+						Paint.set(canvas, x, row + drop, if row == thick then snow.shade else snow.light)
+					end
+				end
 			end
 		end
 	end)

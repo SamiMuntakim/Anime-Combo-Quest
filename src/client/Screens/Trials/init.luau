@@ -362,7 +362,6 @@ end
 
 return {
 	title = "COMBO TRIALS",
-	tone = "teal",
 	backdrop = "STUDY",
 	build = build,
 } :: Screens.Screen

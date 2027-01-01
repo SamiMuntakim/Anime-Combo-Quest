@@ -12,6 +12,7 @@ local Shapes = require("./Shapes")
 local Sound = require("./Sound")
 local Text = require("../App/Text")
 local Theme = require("./Theme")
+local TitleFont = require("./TitleFont")
 
 local Widgets = {}
 
@@ -100,6 +101,7 @@ function Widgets.plate(parent: Instance, props: Props.Props): ImageLabel
 		TextColor3 = Theme.inkOn(props.tone or "blue"),
 		TextXAlignment = if props.icon then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center,
 		fit = true,
+		title = true,
 	})
 	return plate
 end
@@ -232,7 +234,7 @@ function Widgets.tabs(parent: Instance, props: Props.Props): Tabs
 	local function look(id: string): Shapes.SlantStyle
 		local on = id == selected
 		return {
-			tone = if on then "teal" else "quiet",
+			tone = if on then "snow" else "quiet",
 			width = widths[id],
 			height = height,
 			lip = 2,
@@ -245,10 +247,19 @@ function Widgets.tabs(parent: Instance, props: Props.Props): Tabs
 			if picture.content then
 				tab.plate.ImageContent = picture.content
 			end
-			tab.label.TextColor3 = if id == selected then Theme.TEXT else Theme.MUTED
+			tab.label.TextColor3 = if id == selected then Theme.inkOn("snow") else Theme.MUTED
 			tab.button.ZIndex = if id == selected then 2 else 1
 		end
 	end
+	-- All tabs of a row are as small as the tightest one needs.
+	local textSize = Theme.LABEL
+	for _, tab in list do
+		if TitleFont.suits(tab.text, true) then
+			local room = widths[tab.id] - 2 * lean - (if tab.icon then 28 else 0)
+			textSize = math.min(textSize, math.floor(textSize * room / TitleFont.width(tab.text, textSize)))
+		end
+	end
+	textSize = math.max(textSize, 12)
 	local x = 0
 	for i, tab in list do
 		local button = Press.button(tab.id)
@@ -271,8 +282,9 @@ function Widgets.tabs(parent: Instance, props: Props.Props): Tabs
 		local label = Label.heading(button, tab.text, {
 			Position = UDim2.fromOffset(left, 0),
 			Size = UDim2.new(1, -left - lean, 1, -4),
-			TextSize = Theme.LABEL,
+			TextSize = textSize,
 			fit = true,
+			title = true,
 		})
 		buttons[tab.id] = { button = button, plate = plate, label = label }
 		Press.bind(button, {

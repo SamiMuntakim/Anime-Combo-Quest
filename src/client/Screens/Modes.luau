@@ -116,7 +116,7 @@ local function banner(parent: Frame): Kit.Button
 			Unlocks.open(item)
 		end,
 	})
-	local ink = Theme.inkOn("gold")
+	local ink = Theme.inkOn("main")
 	Kit.icon(button.face, item.icon, {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 62, 0.5, 0),
@@ -340,7 +340,6 @@ end
 
 return {
 	title = "PLAY",
-	tone = "gold",
 	backdrop = "FESTIVAL",
 	build = build,
 } :: Screens.Screen

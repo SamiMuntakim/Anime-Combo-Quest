@@ -508,7 +508,7 @@ function Inventory.open(tab: string?)
 	if selected == "pets" and not Screens.visible("Pets") then
 		selected = "items"
 	end
-	local window = Kit.window({ title = "BAG", tone = "teal", size = Bag.SIZE })
+	local window = Kit.window({ title = "BAG", size = Bag.SIZE })
 	local area: Frame? = nil
 	local scope = Kit.Scope.new()
 	window.scope:add(function()

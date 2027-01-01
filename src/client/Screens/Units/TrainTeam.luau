@@ -45,7 +45,7 @@ end
 
 -- `cheer` celebrates on the screen behind, once the window is closed.
 local function open(cheer: (cue: string?) -> ())
-	local window = Kit.window({ title = "TRAIN THE TEAM", tone = "teal", size = Vector2.new(560, 424) })
+	local window = Kit.window({ title = "TRAIN THE TEAM", size = Vector2.new(560, 424) })
 	local body = window.body
 	local busy = false
 	local function draw()

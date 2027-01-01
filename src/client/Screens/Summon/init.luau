@@ -246,7 +246,7 @@ local function pullButtons(root: Frame, current: () -> Banners.Banner): () -> ()
 				note = if have >= cost
 					then `{Text.number(cost)} {name}`
 					else `You have {Text.number(have)} of {Text.number(cost)} {name}`,
-				tone = if have < cost then "quiet" elseif main then "gold" else "blue",
+				tone = if have < cost then "quiet" elseif main then "main" else "blue",
 				onPress = function(pressed)
 					pull(pressed, banner, count)
 				end,
@@ -264,7 +264,7 @@ local function pullButtons(root: Frame, current: () -> Banners.Banner): () -> ()
 				textSize = Theme.LABEL,
 				icon = "SHOP",
 				iconSize = 40,
-				tone = if most > 0 then "blue" else "gold",
+				tone = if most > 0 then "blue" else "main",
 				onPress = function()
 					getMore(banner)
 				end,
@@ -275,7 +275,6 @@ end
 
 return {
 	title = "SUMMON",
-	tone = "pink",
 	backdrop = "ALTAR",
 	wallet = { "SUMMON_POINTS", "FREE_GEMS" },
 	build = function(ctx: Screens.Ctx): Screens.Built

@@ -108,7 +108,6 @@ end
 
 return {
 	title = "CODEX",
-	tone = "teal",
 	backdrop = "STUDY",
 	build = build,
 } :: Screens.Screen

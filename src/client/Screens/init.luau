@@ -27,7 +27,6 @@ export type Built = {
 
 export type Screen = {
 	title: string,
-	tone: string?, -- of the title plate; default blue
 	backdrop: string?, -- see UI/Backdrop; default QUIET. NONE for a screen that covers everything itself
 	header: boolean?, -- false: the screen gets the whole canvas and draws its own
 	wallet: { string }?, -- currencies in the header; default Gold and Gems, {} for none

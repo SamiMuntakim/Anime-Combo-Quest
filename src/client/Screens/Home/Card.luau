@@ -47,7 +47,7 @@ end
 local Card = {}
 
 function Card.open(look: Protocol.PlazaLook)
-	local window = Kit.window({ title = "PLAYER", tone = "violet", size = Vector2.new(560, 380) })
+	local window = Kit.window({ title = "PLAYER", size = Vector2.new(560, 380) })
 	local body = window.body
 	local stage = Kit.panel(body, { Name = "Stage", tone = "raised", Size = UDim2.fromOffset(LEFT, 224) })
 	local unit = Units.byId[look.unit]

@@ -26,10 +26,32 @@ local Units = require(ReplicatedStorage.Shared.Data.Units)
 
 local Theme = Kit.Theme
 local LEFT = 556
-local PITCH = 148
+local INSET = 9 -- between the tray edge and the first place
+local PITCH = 142
 
 -- What the last tap picked up: a place in the team, or a unit from the grid.
 type Held = { slot: number?, unitId: string? }
+
+-- Dims a roster card whose unit is already in the team. The place number stays bright.
+local function takenShade(card: GuiObject)
+	local shade = Instance.new("Frame")
+	shade.Name = "Taken"
+	shade.BackgroundColor3 = Theme.INK
+	shade.BackgroundTransparency = 0.4
+	shade.BorderSizePixel = 0
+	shade.Position = UDim2.fromOffset(4, 10)
+	shade.Size = UDim2.new(1, -8, 1, -14)
+	shade.ZIndex = 4
+	shade.Parent = card
+	Kit.heading(shade, "IN TEAM", {
+		Name = "InTeam",
+		Position = UDim2.fromOffset(0, 44),
+		Size = UDim2.new(1, 0, 0, 24),
+		TextSize = Theme.SMALL,
+		TextColor3 = Theme.GOLD,
+		outline = 1,
+	})
+end
 
 local function build(ctx: Screens.Ctx): Screens.Built
 	local root = Kit.group(nil :: any, { Name = "Team", Size = UDim2.fromScale(1, 1) })
@@ -41,6 +63,23 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		})
 	end
 	local presets = area("Presets", 12, 4, LEFT, 44)
+	-- The team in use lies on a gold tray of its own, so it never reads as more of the roster.
+	Kit.panel(root, {
+		Name = "Tray",
+		tone = "raised",
+		edge = Theme.GOLD,
+		Position = UDim2.fromOffset(12, 50),
+		Size = UDim2.fromOffset(LEFT, 194),
+	})
+	Kit.plate(root, {
+		Name = "TrayTitle",
+		tone = "gold",
+		text = "YOUR TEAM",
+		textSize = Theme.SMALL,
+		width = 180,
+		height = 32,
+		Position = UDim2.fromOffset(12 + LEFT - 190, 16),
+	})
 	local places = area("Places", 12, 62, LEFT, 180)
 	local chain = area("ChainArea", 12, 246, ChainStrip.SIZE.X, ChainStrip.SIZE.Y)
 	local bar = area("Bar", 12, 370, LEFT, 100)
@@ -162,7 +201,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		local lit = heldUnit()
 		for i = 1, Teams.SIZE do
 			local unitId = draft.slots[i]
-			local at = UDim2.fromOffset((i - 1) * PITCH, 0)
+			local at = UDim2.fromOffset(INSET + (i - 1) * PITCH, 0)
 			local place: GuiObject
 			if unitId ~= "" then
 				local unit = Store.profile.roster[unitId]
@@ -181,8 +220,8 @@ local function build(ctx: Screens.Ctx): Screens.Built
 				}).root
 				Kit.body(places, Units.byId[unitId].name, {
 					Name = "Name" .. i,
-					Position = at + UDim2.fromOffset(-14, 157),
-					Size = UDim2.fromOffset(140, 20),
+					Position = at + UDim2.fromOffset(-11, 157),
+					Size = UDim2.fromOffset(134, 20),
 					TextSize = Theme.NOTE,
 					TextXAlignment = Enum.TextXAlignment.Center,
 					fit = true,
@@ -202,7 +241,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 					Name = "Number",
 					Position = UDim2.fromOffset(0, 8),
 					Size = UDim2.new(1, 0, 0, 24),
-					TextColor3 = Theme.MUTED,
+					TextColor3 = if held.slot == i then Theme.inkOn("snow") else Theme.MUTED,
 				})
 				place = empty.root
 			end
@@ -213,7 +252,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			if i < Teams.SIZE then
 				Kit.icon(places, "ARROW_RIGHT", {
 					Name = "Then" .. i,
-					Position = at + UDim2.fromOffset(Kit.UNIT_SIZE.X + 6, 66),
+					Position = at + UDim2.fromOffset(Kit.UNIT_SIZE.X + 3, 66),
 					Size = UDim2.fromOffset(24, 24),
 				})
 			end
@@ -453,19 +492,24 @@ local function build(ctx: Screens.Ctx): Screens.Built
 		columns = 3,
 		render = function(parent: Instance, unitId: string)
 			local unit = Store.profile.roster[unitId]
+			local slot = table.find(draft.slots, unitId)
+			local lit = heldUnit() == unitId
 			local card = Kit.unitTile(parent, {
 				Name = "Unit_" .. unitId,
 				unitId = unitId,
 				level = unit.level,
 				awakening = unit.awakening,
 				skin = unit.skin,
-				slot = table.find(draft.slots, unitId),
-				selected = heldUnit() == unitId,
+				slot = slot,
+				selected = lit,
 				onPress = function()
 					tapUnit(unitId)
 				end,
 			}).root
 			cards[unitId] = card
+			if slot and not lit then
+				takenShade(card)
+			end
 			-- Scrolled into view after its swap was played.
 			local after = if held.slot then Swaps.after(draft.slots, unitId, held.slot) else nil
 			local hits = if after then swaps.known(after) else nil

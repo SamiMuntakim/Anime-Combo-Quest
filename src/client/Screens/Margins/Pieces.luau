@@ -86,7 +86,6 @@ end
 function Pieces.openBoons(boons: { State.Boon })
 	local window = Kit.window({
 		title = "YOUR BOONS",
-		tone = "pink",
 		size = Vector2.new(760, 430),
 	})
 	if #boons == 0 then

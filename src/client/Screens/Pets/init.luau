@@ -86,7 +86,6 @@ end
 
 return {
 	title = "PETS",
-	tone = "pink",
 	backdrop = "STUDY",
 	wallet = { "GOLD" },
 	build = function(ctx: Screens.Ctx): Screens.Built

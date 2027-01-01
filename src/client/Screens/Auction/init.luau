@@ -31,7 +31,6 @@ end
 
 return {
 	title = "AUCTION",
-	tone = "teal",
 	backdrop = "MARKET",
 	wallet = { "GOLD" },
 	build = function(ctx: Screens.Ctx): Screens.Built

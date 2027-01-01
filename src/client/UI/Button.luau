@@ -9,6 +9,7 @@ local Press = require("./Press")
 local Props = require("./Props")
 local Shapes = require("./Shapes")
 local Theme = require("./Theme")
+local TitleFont = require("./TitleFont")
 
 local Button = {}
 Button.__index = Button
@@ -16,7 +17,7 @@ Button.__index = Button
 local LIP = 3 -- art pixels
 local FACE_TOP = 2 -- below the outline, so words sit in the middle of what shows
 local TONE: { [string]: string } =
-	{ primary = "gold", secondary = "blue", quiet = "quiet", picked = "teal", danger = "red", good = "green" }
+	{ primary = "main", secondary = "blue", quiet = "quiet", picked = "snow", danger = "danger", good = "green" }
 local OPTIONS = {
 	"text",
 	"icon",
@@ -44,6 +45,8 @@ export type Button = typeof(setmetatable(
 		hero: boolean,
 		tone: string,
 		text: string,
+		textSize: number,
+		room: number?, -- for the words, side to side
 		down: boolean,
 		enabled: boolean,
 		busy: boolean,
@@ -82,6 +85,32 @@ local function draw(self: Button)
 	if self.note then
 		self.note.TextTransparency, self.note.TextColor3 = if self.busy then 1 else fade, ink
 	end
+end
+
+-- Width of `gui` on the canvas, or nil if something above it grows with its content.
+local function widthOf(gui: Instance?): number?
+	if not gui or not gui:IsA("GuiObject") then
+		return nil
+	end
+	local size = gui.Size.X
+	if size.Scale == 0 then
+		return if size.Offset > 0 then size.Offset else nil
+	end
+	local outer = widthOf(gui.Parent)
+	return if outer then outer * size.Scale + size.Offset else nil
+end
+
+-- Words in the wide pixel font get smaller until they fit between the edges of the button.
+local function refit(self: Button)
+	local size = self.textSize
+	local room = self.room
+	if room and TitleFont.suits(self.text, true) then
+		local need = TitleFont.width(self.text, size)
+		if need > room then
+			size = math.max(12, math.floor(size * room / need))
+		end
+	end
+	self.label.TextSize = size
 end
 
 local function create(parent: Instance, props: Props.Props, hero: boolean): Button
@@ -145,6 +174,7 @@ local function create(parent: Instance, props: Props.Props, hero: boolean): Butt
 		TextSize = textSize,
 		TextColor3 = Theme.inkOn(kind),
 		LayoutOrder = 1,
+		title = true,
 	})
 	local note: TextLabel? = nil
 	if props.note then
@@ -170,11 +200,21 @@ local function create(parent: Instance, props: Props.Props, hero: boolean): Butt
 		hero = hero,
 		tone = kind,
 		text = props.text or "",
+		textSize = textSize,
+		room = nil :: number?,
 		down = false,
 		enabled = props.enabled ~= false,
 		busy = false,
 		stopSpin = nil :: (() -> ())?,
 	}, Button)
+	root.Parent = parent
+	local width = widthOf(root)
+	if width then
+		-- A slanted one loses half its height to the lean.
+		local edges = if hero then root.Size.Y.Offset / 2 + 28 else 16
+		self.room = width - edges - (if props.icon then (props.iconSize or 32) + 8 else 0)
+		refit(self)
+	end
 	if props.ready then
 		self:setReady(true)
 	end
@@ -203,7 +243,6 @@ local function create(parent: Instance, props: Props.Props, hero: boolean): Butt
 		quiet = props.quietPress,
 	})
 	plate.ImageColor3 = Color3.fromRGB(238, 238, 242)
-	root.Parent = parent
 	return self
 end
 
@@ -230,7 +269,8 @@ end
 
 function Button.setText(self: Button, text: string)
 	self.text = text
-	self.label.Text = text;
+	self.label.Text = text
+	refit(self);
 	(self.label.Parent :: Frame).Visible = text ~= ""
 end
 

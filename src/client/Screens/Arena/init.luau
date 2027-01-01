@@ -61,7 +61,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 	local root = Kit.group(nil :: any, { Name = "Arena", Size = UDim2.fromScale(1, 1) })
 	local season = Data.season(Store.now())
 	Grounds.new(root, season.tint, ctx.scope)
-	Header.new(root, { title = "ARENA", tone = "red", wallet = {} }, ctx.scope, Router.back)
+	Header.new(root, { title = "ARENA", wallet = {} }, ctx.scope, Router.back)
 	seasonPlate(root, season, Scenes.tone(season.tint))
 	Kit.iconButton(root, "INFO", {
 		Name = "Rules",
@@ -196,7 +196,6 @@ end
 
 return {
 	title = "ARENA",
-	tone = "red",
 	backdrop = "FESTIVAL",
 	header = false, -- it shows the season there instead of a wallet
 	build = build,

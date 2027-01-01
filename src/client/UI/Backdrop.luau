@@ -2,9 +2,8 @@
 -- Painted scenes behind the menus, 1280×720 canvas pixels, so wide phones and
 -- square tablets never see an edge; ultrawide screens see it mirrored at both sides. "PLAZA" is the town with a floor to stand
 -- on, "DUSK" only its sky (the hub puts its own town in front), both in the colours of
--- Scenes/Plaza/Moods; the others
--- share one bold look (slashed colour, manga dots, speed lines, a skyline) in the
--- colours of their screen, dark enough to read on.
+-- Scenes/Plaza/Moods; the others share one night sky over the same town, each with
+-- a little of its own colour, dark enough to read on.
 
 local Moods = require("./Scenes/Plaza/Moods")
 local Motion = require("./Motion")
@@ -194,67 +193,65 @@ local function plaza(canvas: Paint.Canvas)
 	end
 end
 
-export type Look = { deep: Color3, base: Color3, glow: Color3 }
-local LOOKS: { [string]: Look } = {
-	DOJO = { deep = rgb(20, 16, 40), base = rgb(44, 34, 84), glow = rgb(96, 72, 170) }, -- team, gear
-	ALTAR = { deep = rgb(28, 10, 48), base = rgb(78, 22, 104), glow = rgb(190, 62, 170) }, -- summon
-	MARKET = { deep = rgb(34, 14, 34), base = rgb(104, 34, 50), glow = rgb(232, 118, 48) }, -- shop
-	STUDY = { deep = rgb(10, 24, 44), base = rgb(18, 62, 88), glow = rgb(44, 152, 160) }, -- quests, check-in, inbox
-	ROAD = { deep = rgb(12, 20, 54), base = rgb(28, 58, 136), glow = rgb(74, 138, 232) }, -- story, waves
-	FESTIVAL = { deep = rgb(44, 8, 36), base = rgb(138, 24, 70), glow = rgb(255, 120, 90) }, -- event
-	CROWN = { deep = rgb(30, 18, 30), base = rgb(108, 62, 24), glow = rgb(240, 176, 52) }, -- season
-	QUIET = { deep = rgb(16, 14, 30), base = rgb(34, 30, 60), glow = rgb(66, 58, 108) }, -- settings
+-- A breath of each screen's own colour, low in the sky.
+local TINTS: { [string]: Color3 } = {
+	DOJO = rgb(96, 150, 200), -- team, gear
+	ALTAR = rgb(110, 200, 240), -- summon
+	MARKET = rgb(232, 150, 90), -- shop
+	STUDY = rgb(60, 170, 170), -- quests, check-in, inbox
+	ROAD = rgb(74, 138, 232), -- story, waves
+	FESTIVAL = rgb(230, 110, 90), -- event
+	CROWN = rgb(240, 176, 52), -- season
+	QUIET = rgb(80, 120, 160), -- settings
 }
+local NIGHT = { rgb(11, 26, 54), rgb(20, 48, 90), rgb(36, 80, 127) } -- top to bottom
+local FLAKE = rgb(225, 240, 250)
 
-local function slashed(canvas: Paint.Canvas, look: Look)
-	local deep, base, glow = look.deep, look.base, look.glow
-	bands(canvas, 0, H, { deep, deep:Lerp(base, 0.55), base:Lerp(deep, 0.25) })
-	local band, bright, thin = pack(base), pack(base:Lerp(glow, 0.45)), pack(base:Lerp(glow, 0.75))
-	-- One wide slash with dotted edges, a bright one inside it and a few speed
-	-- lines, all leaning the way every plate in the kit leans.
-	local data = canvas.data
-	for y = 0, H - 1 do
-		local lean = (H - y) // 2
-		local from, to = 250 + lean, 470 + lean
-		-- Paint.halftone with cells of 8, written out: this runs for 160,000 pixels.
-		local shift = y // 8 % 2 * 4
-		local down = (y % 8 - 4 + 0.5) ^ 2
-		local function dots(first: number, last: number, color: number, start: number, step: number)
-			for x = math.max(first, 0), math.min(last, W) - 1 do
-				local side = (x + shift) % 8 - 4 + 0.5
-				local reach = (start + (x - first) * step) * 5.92
-				if side * side + down < reach * reach then
-					buffer.writeu32(data, (y * W + x) * 4, color)
-				end
-			end
-		end
-		dots(from - 120, from, band, 0, 0.95 / 120)
-		Paint.rect(canvas, from, y, to - from, 1, band)
-		dots(from, to, bright, -0.1, 0.75 / 220)
-		Paint.rect(canvas, from + 150, y, 36, 1, bright)
-		Paint.rect(canvas, from + 192, y, 4, 1, thin)
-		dots(to, to + 110, band, 1, -1 / 110)
+-- The town by night, far off and dark enough to read on.
+local function night(canvas: Paint.Canvas, tint: Color3)
+	local top, mid, low = NIGHT[1], NIGHT[2], NIGHT[3]
+	bands(canvas, 0, H, { top, mid, low:Lerp(tint, 0.15) })
+	local star = pack(low:Lerp(Color3.new(1, 1, 1), 0.45))
+	for i = 0, 50 do
+		Paint.set(canvas, (i * 137 + 31) % W, (i * 53 + 11) % 190, star)
 	end
-	for _, line in { { 60, 210, 90 }, { 92, 60, 130 }, { 552, 250, 90 }, { 590, 120, 150 }, { 20, 330, 60 } } do
-		for i = 0, line[3] do
-			Paint.rect(canvas, line[1] + i // 2, line[2] - i, 2, 1, bright)
-		end
+	local light, shade = pack(mid:Lerp(low, 0.7)), pack(mid:Lerp(low, 0.35))
+	for _, it in { { 420, 96, 150 }, { 60, 130, 120 }, { 250, 60, 90 }, { 540, 170, 90 } } do
+		cloud(canvas, it[1], it[2], it[3], light, shade)
 	end
-	-- A skyline along the bottom, so it is still the same town.
-	local dark = pack(deep:Lerp(Theme.INK, 0.5))
+	ridge(canvas, H, pack(mid:Lerp(top, 0.3)), function(x)
+		return 92 + 24 * math.sin(x / 52) + 12 * math.sin(x / 21 + 1)
+	end)
+	local dark, lamp = pack(top:Lerp(Theme.INK, 0.45)), pack(rgb(214, 150, 78))
 	ridge(canvas, H, dark, function(x)
 		return 34 + 12 * math.sin(x / 41 + 2) + 6 * math.sin(x / 15)
 	end)
-	tower(canvas, 90, H - 22, 90, 3, dark)
-	tower(canvas, 220, H - 30, 60, 2, dark)
-	tower(canvas, 560, H - 18, 100, 3, dark)
+	tower(canvas, 90, H - 22, 90, 3, dark, lamp)
+	tower(canvas, 220, H - 30, 60, 2, dark, lamp)
+	tower(canvas, 560, H - 18, 100, 3, dark, lamp)
 	gate(canvas, 452, H - 24, 26, dark)
+	if not MOOD.snow then
+		return
+	end
+	-- Snow on everything dark that has sky above it. From the bottom up, so it never lands on itself.
+	local snow = pack(low:Lerp(Color3.new(1, 1, 1), 0.5))
+	local data = canvas.data
+	for y = H - 1, H - 150, -1 do
+		for x = 0, W - 1 do
+			if buffer.readu32(data, (y * W + x) * 4) == dark then
+				local above = buffer.readu32(data, ((y - 1) * W + x) * 4)
+				if above ~= dark and above ~= lamp then
+					Paint.rect(canvas, x, y - 1, 1, 2, snow)
+				end
+			end
+		end
+	end
 end
 
 -- Fills `parent` (the canvas, or anything centred on it) with a scene.
 function Backdrop.new(parent: Instance, name: string): Frame
-	local look = LOOKS[name]
-	assert(look or name == "PLAZA" or name == "DUSK", `no backdrop called {name}`)
+	local tint = TINTS[name]
+	assert(tint or name == "PLAZA" or name == "DUSK", `no backdrop called {name}`)
 	local root = Instance.new("Frame")
 	root.Name = "Backdrop"
 	root.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -266,14 +263,14 @@ function Backdrop.new(parent: Instance, name: string): Frame
 	root.BackgroundColor3 = Color3.new(1, 1, 1)
 	local fade = Instance.new("UIGradient")
 	fade.Rotation = 90
-	fade.Color = if look
-		then ColorSequence.new(look.deep, look.base)
+	fade.Color = if tint
+		then ColorSequence.new(NIGHT[1], NIGHT[3])
 		else ColorSequence.new(MOOD.sky[1], MOOD.sky[#MOOD.sky])
 	fade.Parent = root
 
 	local picture = Paint.picture("backdrop:" .. name, W, H, function(canvas)
-		if look then
-			slashed(canvas, look)
+		if tint then
+			night(canvas, tint)
 		elseif name == "DUSK" then
 			dusk(canvas)
 		else
@@ -301,9 +298,9 @@ function Backdrop.new(parent: Instance, name: string): Frame
 		end
 	end
 
-	-- Sparks drift up across every scene.
+	-- Snow falls across every scene, or sparks drift up when there is none.
 	local sparks = {}
-	local color = if look then look.glow else rgb(255, 220, 150)
+	local color = if MOOD.snow then FLAKE else tint or rgb(255, 220, 150)
 	for i = 1, 14 do
 		local spark = Instance.new("Frame")
 		spark.Name = "Spark" .. i
@@ -316,7 +313,10 @@ function Backdrop.new(parent: Instance, name: string): Frame
 	Motion.loop(root, function(t)
 		for i, spark in sparks do
 			local speed = 16 + i * 5 % 22
-			local y = 720 - (t * speed + i * 97) % 720
+			local y = (t * speed + i * 97) % 720
+			if not MOOD.snow then
+				y = 720 - y
+			end
 			local x = (i * 211 + math.sin(t * 0.7 + i) * 18) % 1280
 			spark.Position = UDim2.fromOffset(math.floor(x / 2) * 2, math.floor(y / 2) * 2)
 			spark.BackgroundTransparency = 0.25 + 0.5 * math.abs(math.sin(t * 1.3 + i))

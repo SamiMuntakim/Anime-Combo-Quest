@@ -97,7 +97,7 @@ end
 function Details.open(banner: Banners.Banner)
 	local usual = Summon.odds(banner)
 	local now = Summon.odds(banner, Summon.pity(Store.profile, banner))
-	local window = Kit.window({ title = "ODDS AND RULES", tone = "pink", size = Vector2.new(800, 480) })
+	local window = Kit.window({ title = "ODDS AND RULES", size = Vector2.new(800, 480) })
 	local body = window.body
 
 	-- Left: every rarity and every unit.

@@ -358,7 +358,7 @@ function Reveal.play(pulls: { Pull }, options: Options): Handle
 	});
 	(window.body.Parent :: Frame).Visible = false
 	local root = window.root
-	local dark = box(root, "Dark", Color3.fromRGB(16, 8, 34), 1)
+	local dark = box(root, "Dark", Color3.fromRGB(8, 16, 34), 1)
 	dark.Position = UDim2.fromScale(0.5, 0.5)
 	dark.Size = UDim2.fromScale(3, 3)
 	dark.Active = true

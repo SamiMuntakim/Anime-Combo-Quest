@@ -247,10 +247,10 @@ for _, world in Worlds do
 end
 
 Theme.TEXT = rgb(255, 255, 255)
-Theme.OUTLINE = rgb(21, 10, 30)
+Theme.OUTLINE = rgb(10, 20, 38)
 Theme.DAMAGE = rgb(255, 255, 255)
 Theme.CRIT = rgb(255, 216, 79)
-Theme.GLANCE = rgb(183, 166, 200)
+Theme.GLANCE = rgb(169, 188, 205)
 Theme.HEAL = rgb(127, 240, 140)
 Theme.BURN = rgb(255, 150, 70)
 Theme.POISON = rgb(200, 130, 250)
@@ -259,12 +259,12 @@ Theme.HP_ENEMY = rgb(238, 74, 85)
 Theme.HP_MID = rgb(240, 180, 60)
 Theme.HP_LOW = rgb(255, 80, 70)
 Theme.SHIELD = rgb(86, 182, 255)
-Theme.EMPTY = rgb(58, 20, 40)
+Theme.EMPTY = rgb(58, 26, 40)
 Theme.TURN = rgb(240, 180, 70) -- turn bars, and a full one
 Theme.TURN_FULL = rgb(255, 246, 170)
-Theme.PANEL = rgb(47, 39, 88)
-Theme.PANEL_LOW = rgb(37, 30, 72)
-Theme.EDGE = rgb(138, 98, 216)
+Theme.PANEL = rgb(27, 48, 80)
+Theme.PANEL_LOW = rgb(21, 38, 63)
+Theme.EDGE = rgb(95, 147, 189)
 Theme.GOLD = rgb(255, 216, 79)
 Theme.BUFF = rgb(22, 98, 104)
 Theme.DEBUFF = rgb(130, 28, 58)
@@ -280,13 +280,13 @@ local function skin(rim: Color3, light: Color3, fill: Color3, low: Color3): Skin
 end
 
 Theme.SKIN = {
-	GOLD = skin(rgb(232, 168, 60), rgb(255, 228, 154), rgb(47, 42, 102), rgb(38, 33, 84)),
-	PURPLE = skin(rgb(138, 98, 216), rgb(201, 173, 255), rgb(106, 69, 184), rgb(86, 54, 156)),
+	GOLD = skin(rgb(232, 168, 60), rgb(255, 228, 154), rgb(27, 48, 80), rgb(21, 38, 63)),
+	FROST = skin(rgb(95, 147, 189), rgb(185, 220, 240), rgb(47, 80, 119), rgb(39, 69, 107)),
 	BLUE = skin(rgb(74, 155, 232), rgb(168, 220, 255), rgb(53, 120, 196), rgb(42, 98, 166)),
 	GREEN = skin(rgb(79, 192, 106), rgb(164, 242, 154), rgb(54, 154, 82), rgb(42, 126, 68)),
 	ORANGE = skin(rgb(216, 118, 60), rgb(255, 192, 138), rgb(184, 90, 42), rgb(154, 70, 34)),
 	RED = skin(rgb(216, 74, 82), rgb(255, 159, 149), rgb(176, 50, 63), rgb(142, 38, 54)),
-	OFF = skin(rgb(104, 94, 130), rgb(160, 150, 188), rgb(70, 62, 96), rgb(56, 49, 80)),
+	OFF = skin(rgb(86, 112, 138), rgb(147, 169, 189), rgb(51, 71, 94), rgb(42, 59, 80)),
 }
 
 -- A dark panel with a coloured rim, for move cards and tooltips.
@@ -295,7 +295,7 @@ function Theme.panelSkin(color: Color3): Skin
 end
 
 function Theme.selectedSkin(color: Color3): Skin
-	return skin(color:Lerp(Color3.new(), 0.15), color, rgb(90, 36, 80), rgb(70, 28, 66))
+	return skin(color:Lerp(Color3.new(), 0.15), color, rgb(44, 86, 130), rgb(35, 70, 110))
 end
 
 -- The colour of each part of a kit.

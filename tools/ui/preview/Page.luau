@@ -13,6 +13,7 @@ local Layout = require("./Layout")
 local Server = require("./Server")
 local Shoot = require("./Shoot")
 local States = require("./States")
+local TextLayout = require("./TextLayout")
 local World = require("./World")
 
 local Page = {}
@@ -191,6 +192,11 @@ end
 -- Everything on screen with this name ("Play"), path end ("Left.Back") or exact text, from the
 -- bottom up. The kit shows words in capitals as "Normal Words" (UI/Casing), so ask for those in
 -- capitals: "PLAY" is the word, and "Play" the button with that name.
+local function isHeading(node: any): boolean
+	local font = TextLayout.fontOf(node)
+	return font == "Oswald" or font == "Silkscreen"
+end
+
 local function matches(self: Page, query: string): { any }
 	local found = {}
 	local words = string.gsub(query, "%s+", " ")
@@ -204,7 +210,7 @@ local function matches(self: Page, query: string): { any }
 				local text = string.gsub(wordsOf(node), "%s+", " ")
 				byText = if shouted
 					then string.upper(text) == words
-					elseif isName then text == words and not string.find(tostring(node.Font), "Oswald")
+					elseif isName then text == words and not isHeading(node)
 					else string.lower(text) == string.lower(words)
 			end
 			if byText or string.sub(path, -#query - 1) == "." .. query then

@@ -130,7 +130,7 @@ end
 
 function Fuse.open(uid: string)
 	local def = Data.byId[Store.profile.pets.owned[uid].petId]
-	local window = Kit.window({ title = `GROW {string.upper(def.name)}`, tone = "pink", size = SIZE })
+	local window = Kit.window({ title = `GROW {string.upper(def.name)}`, size = SIZE })
 	local picked: { string } = {}
 	local left = Kit.group(window.body, { Name = "Spares", Size = UDim2.new(0, LEFT, 1, 0) })
 	local right = Kit.group(window.body, {

@@ -238,7 +238,7 @@ end
 -- `onGot(unitId)` runs after an exchange. `onChange` when another unit is picked, or
 -- points were spent.
 function Exchange.open(onGot: (unitId: string) -> (), onChange: () -> ())
-	local window = Kit.window({ title = "POINT SHOP", tone = "violet", size = Vector2.new(800, 470) })
+	local window = Kit.window({ title = "POINT SHOP", size = Vector2.new(800, 470) })
 	local body = window.body
 	local area = Kit.group(body, { Name = "Area", Size = UDim2.fromScale(1, 1) })
 	local tab = if #Exchange.missing() > 0 then "heroes" else "copies"

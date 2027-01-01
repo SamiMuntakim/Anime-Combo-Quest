@@ -12,7 +12,7 @@ local TextService = game:GetService("TextService")
 local Casing = require("../UI/Casing")
 
 local FONT = Enum.Font.Oswald
-local INK = Color3.fromRGB(21, 10, 30)
+local INK = Color3.fromRGB(10, 20, 38)
 local CAPITAL = 14
 local LINE = 18
 local FONT_SIZE = 22 -- per step

@@ -76,7 +76,6 @@ end
 
 return {
 	title = "SETTINGS",
-	tone = "violet",
 	backdrop = "QUIET",
 	wallet = {},
 	build = function(ctx: Screens.Ctx): Screens.Built

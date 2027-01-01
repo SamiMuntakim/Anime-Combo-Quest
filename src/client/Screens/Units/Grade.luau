@@ -48,7 +48,6 @@ function Grade.open(unitId: string, cheer: ((string?) -> ())?)
 	local used = false
 	local window = Kit.window({
 		title = "EXTRA COPIES",
-		tone = "teal",
 		size = Vector2.new(560, 424),
 		onClose = function()
 			if used and cheer then

@@ -40,7 +40,6 @@ end
 
 return {
 	title = "THE MARGINS",
-	tone = "pink",
 	backdrop = "STUDY",
 	wallet = {},
 	build = build,

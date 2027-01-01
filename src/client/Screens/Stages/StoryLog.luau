@@ -38,7 +38,6 @@ local function open(map: Frame, chapter: StageData.Chapter)
 	local rows = math.ceil(#list / COLUMNS)
 	local window = Kit.window({
 		title = "STORY SO FAR",
-		tone = "violet",
 		size = Vector2.new(CARD.X * COLUMNS + GAP + 40, 84 + rows * (CARD.Y + GAP) - GAP),
 	})
 	for i, entry in list do

@@ -198,7 +198,7 @@ local function textHtml(node: any, box: Instances.Box, out: { string })
 	if text == "" or (alpha <= 0 and node.TextStrokeTransparency >= 1) then
 		return
 	end
-	local font = TextLayout.fontName(node.Font)
+	local font = TextLayout.fontOf(node)
 	local size = box.textSize :: number
 	local lines = box.lines :: { TextLayout.Line }
 	local pitch = (box.textH :: number) / #lines
@@ -367,10 +367,9 @@ end
 function Html.page(gui: any, device: Layout.Device): string
 	local faces = {}
 	for name, metrics in FontMetrics do
-		table.insert(
-			faces,
-			`@font-face\{font-family:'{name}';src:url('file://{SLASH}{FONTS}{metrics.file}'),local('Arial');}`
-		)
+		-- Studio has no file of a Creator Store font, so that comes from the web.
+		local url = if metrics.asset then metrics.file else `file://{SLASH}{FONTS}{metrics.file}`
+		table.insert(faces, `@font-face\{font-family:'{name}';src:url('{url}'),local('Arial');}`)
 	end
 	local out = {
 		`<!doctype html><meta charset="utf-8"><style>{table.concat(faces)}html,body\{margin:0;background:#000;overflow:hidden}div\{position:absolute;box-sizing:border-box}</style>`,

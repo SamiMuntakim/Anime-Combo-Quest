@@ -612,7 +612,6 @@ end
 function Bag.open(options: { unitId: string, slot: string })
 	local window = Kit.window({
 		title = if options.slot == "WEAPON" then "PICK A WEAPON" else "PICK A CHARM",
-		tone = "teal",
 		size = SIZE,
 	})
 	Bag.fill(window.body, window.scope, window.close, { unitId = options.unitId, slot = options.slot })

@@ -126,7 +126,7 @@ local function drawProgress(parent: Frame, view: Season.View, tone: string)
 			Size = UDim2.fromOffset(244, 52),
 			text = "CLAIM ALL",
 			icon = "GIFT",
-			kind = "primary",
+			kind = "good",
 			onPress = function(button)
 				Act.claim(button, "Season.claimAll")
 			end,
@@ -322,7 +322,6 @@ end
 
 return {
 	title = "SEASON",
-	tone = "violet",
 	backdrop = "CROWN",
 	header = false, -- it wears the season's own name
 	build = function(ctx: Screens.Ctx): Screens.Built
@@ -335,7 +334,7 @@ return {
 		}
 		local first = Season.view(Store.profile, Store.ctx())
 		if not first then
-			Header.new(root, { title = "SEASON", tone = "violet", wallet = {} }, ctx.scope, Router.back)
+			Header.new(root, { title = "SEASON", wallet = {} }, ctx.scope, Router.back)
 			Kit.empty(root, {
 				icon = "SEASON",
 				title = "NO SEASON RIGHT NOW",

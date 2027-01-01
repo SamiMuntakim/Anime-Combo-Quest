@@ -228,7 +228,6 @@ end
 
 return {
 	title = "CHECK-IN",
-	tone = "pink",
 	backdrop = "STUDY",
 	build = function(ctx: Screens.Ctx): Screens.Built
 		local root = Kit.group(nil :: any, { Name = "CheckIn", Size = UDim2.fromScale(1, 1) })

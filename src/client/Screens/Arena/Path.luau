@@ -50,7 +50,7 @@ function Path.draw(parent: Frame)
 			Position = UDim2.new(0.5, 0, 0, 41),
 		})
 		if not reached then
-			badge.ImageColor3 = Color3.fromRGB(150, 142, 176)
+			badge.ImageColor3 = Color3.fromRGB(143, 166, 188)
 		end
 		Kit.heading(column, string.upper(tier.name), {
 			Name = "TierName",

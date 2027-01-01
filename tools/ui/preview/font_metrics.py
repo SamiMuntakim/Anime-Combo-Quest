@@ -1,13 +1,16 @@
 """Writes FontMetrics.luau: letter widths of the fonts the client uses, so the
 preview wraps and measures text like Roblox does. Needs fontTools and an
-installed Roblox Studio (the fonts themselves are not copied).
+installed Roblox Studio (the fonts themselves are not copied), and the web for
+fonts of the Creator Store.
 
     python tools/ui/preview/font_metrics.py
 
 Outside a Mac, set FONTS to the content/fonts folder of Roblox.
 """
 
+import io
 import os
+import urllib.request
 from pathlib import Path
 
 from fontTools.ttLib import TTFont
@@ -20,6 +23,13 @@ FILES = {
     "BuilderSansBold": "BuilderSans-Bold.otf",
     "BuilderSansExtraBold": "BuilderSans-ExtraBold.otf",
 }
+# Creator Store fonts: where the file is, and the asset id the game uses.
+STORE = {
+    "Silkscreen": (
+        "https://fonts.gstatic.com/s/silkscreen/v6/m8JXjfVPf62XiF7kO-i9ULQ.ttf",
+        "rbxassetid://12187371840",
+    ),
+}
 CODES = [*range(32, 127), *range(160, 256), 0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2026, 0x2192, 0x25B2, 0x25BC]
 
 out = [
@@ -29,13 +39,13 @@ out = [
     "",
     "return {",
 ]
-for name, file in FILES.items():
-    font = TTFont(FONTS / file)
+for name, file in [*FILES.items(), *((name, url) for name, (url, _) in STORE.items())]:
+    font = TTFont(io.BytesIO(urllib.request.urlopen(file).read()) if name in STORE else FONTS / file)
     em, cmap, hmtx, hhea = font["head"].unitsPerEm, font.getBestCmap(), font["hmtx"], font["hhea"]
     line = (hhea.ascent - hhea.descent + hhea.lineGap) / em
-    out += [f"\t{name} = {{", f'\t\tfile = "{file}",', f"\t\tline = {line:.4f},", "\t\twidths = {"]
+    out += [f"\t{name} = {{", f'\t\tfile = "{file}",', *([f'\t\tasset = "{STORE[name][1]}",'] if name in STORE else []), f"\t\tline = {line:.4f},", "\t\twidths = {"]
     row = [f"[{c}] = {hmtx[cmap[c]][0] / em:.3f}," for c in CODES if c in cmap]
     out += ["\t\t\t" + " ".join(row[i : i + 6]) for i in range(0, len(row), 6)]
     out += ["\t\t},", "\t},"]
-out += ["} :: { [string]: { file: string, line: number, widths: { [number]: number } } }", ""]
+out += ["} :: { [string]: { file: string, asset: string?, line: number, widths: { [number]: number } } }", ""]
 Path(__file__).with_name("FontMetrics.luau").write_text("\n".join(out), encoding="utf-8")

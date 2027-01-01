@@ -175,7 +175,6 @@ end
 
 return {
 	title = "INBOX",
-	tone = "pink",
 	backdrop = "PLAZA",
 	wallet = {},
 	build = function(ctx: Screens.Ctx): Screens.Built
@@ -233,7 +232,7 @@ return {
 					Size = UDim2.fromOffset(240, 50),
 					text = "CLAIM ALL",
 					icon = "CHEST",
-					kind = "primary",
+					kind = "good",
 					onPress = function(button)
 						claimAll(button)
 						if content.Parent then

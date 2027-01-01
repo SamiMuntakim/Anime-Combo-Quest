@@ -131,6 +131,7 @@ local function rail(root: Frame, sections: { Section }, selected: Group, onSelec
 			Size = UDim2.fromOffset(32, 32),
 		})
 		Kit.heading(tab.face, group.id, {
+			TextColor3 = Theme.inkOn(if on then "snow" else "quiet"),
 			Position = UDim2.fromOffset(54, 0),
 			Size = UDim2.new(1, -62, 1, 0),
 			TextSize = Theme.SMALL,
@@ -213,7 +214,6 @@ end
 
 return {
 	title = "SHOP",
-	tone = "teal",
 	backdrop = "MARKET",
 	wallet = {},
 	build = function(ctx: Screens.Ctx): Screens.Built

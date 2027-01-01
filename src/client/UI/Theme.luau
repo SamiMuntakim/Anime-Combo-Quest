@@ -10,6 +10,9 @@ export type ToneName =
 	"panel"
 	| "raised"
 	| "quiet"
+	| "main"
+	| "snow"
+	| "danger"
 	| "gold"
 	| "blue"
 	| "red"
@@ -25,7 +28,7 @@ export type ToneName =
 local rgb = Color3.fromRGB
 local WHITE = Color3.new(1, 1, 1)
 local INK = Battle.OUTLINE
-local PANEL_LIGHT = rgb(66, 56, 118)
+local PANEL_LIGHT = rgb(39, 69, 107)
 
 local function tone(deep: Color3, base: Color3, light: Color3, shine: Color3, text: Color3?): Tone
 	return { deep = deep, base = base, light = light, shine = shine, text = text or WHITE }
@@ -51,7 +54,7 @@ Theme.NOTE = 16
 
 Theme.INK = INK
 Theme.TEXT = WHITE
-Theme.MUTED = rgb(178, 170, 208)
+Theme.MUTED = rgb(169, 195, 218)
 Theme.GOLD = Battle.GOLD
 Theme.GOOD = rgb(120, 235, 130)
 Theme.BAD = rgb(255, 120, 110)
@@ -61,15 +64,21 @@ Theme.PANEL_LIGHT = PANEL_LIGHT
 Theme.EDGE = Battle.EDGE
 
 local TONES: { [string]: Tone } = {
-	panel = tone(rgb(20, 17, 34), Battle.PANEL, Battle.EDGE, rgb(142, 128, 190)),
-	raised = tone(rgb(34, 29, 54), PANEL_LIGHT, rgb(112, 100, 158), rgb(160, 146, 208)),
-	quiet = tone(rgb(40, 34, 64), rgb(76, 67, 112), rgb(120, 108, 166), rgb(176, 162, 220)),
+	panel = tone(rgb(14, 27, 48), Battle.PANEL, Battle.EDGE, rgb(169, 212, 238)),
+	raised = tone(rgb(20, 37, 64), PANEL_LIGHT, rgb(93, 138, 176), rgb(165, 203, 228)),
+	quiet = tone(rgb(22, 40, 63), rgb(47, 80, 119), rgb(109, 155, 192), rgb(185, 220, 240)),
+	-- The one main action of a screen: the red of the gate in town.
+	main = tone(rgb(110, 20, 32), rgb(204, 51, 64), rgb(242, 114, 106), rgb(255, 208, 192)),
+	-- Titles, and what is chosen.
+	snow = tone(rgb(91, 143, 180), rgb(207, 232, 244), rgb(242, 251, 255), rgb(255, 255, 255)),
+	-- What can't be undone: dark with a red edge, so it is never taken for the main action.
+	danger = tone(rgb(36, 12, 22), rgb(84, 32, 44), rgb(242, 114, 106), rgb(255, 196, 180)),
 	gold = tone(rgb(176, 72, 20), rgb(255, 158, 36), rgb(255, 214, 70), rgb(255, 246, 170)),
-	blue = tone(rgb(24, 50, 140), rgb(48, 108, 224), rgb(110, 182, 255), rgb(196, 230, 255)),
+	blue = tone(rgb(20, 56, 110), rgb(43, 108, 184), rgb(114, 182, 236), rgb(205, 234, 255)),
 	red = tone(rgb(110, 18, 44), rgb(214, 48, 66), rgb(255, 118, 110), rgb(255, 196, 180)),
 	green = tone(rgb(16, 88, 64), rgb(36, 162, 98), rgb(112, 228, 128), rgb(206, 255, 200)),
-	pink = tone(rgb(110, 20, 92), rgb(214, 56, 146), rgb(255, 130, 190), rgb(255, 208, 230)),
-	violet = tone(rgb(62, 26, 124), rgb(124, 62, 214), rgb(186, 130, 255), rgb(226, 200, 255)),
+	pink = tone(rgb(20, 80, 110), rgb(42, 134, 172), rgb(127, 208, 234), rgb(210, 244, 255)),
+	violet = tone(rgb(28, 52, 104), rgb(58, 92, 174), rgb(138, 170, 240), rgb(208, 220, 255)),
 	teal = tone(rgb(14, 74, 92), rgb(24, 142, 158), rgb(93, 226, 207), rgb(200, 255, 244)),
 	RARE = tone(rgb(26, 58, 128), rgb(52, 112, 206), rgb(96, 165, 250), rgb(196, 224, 255)),
 	EPIC = tone(rgb(74, 28, 128), rgb(134, 68, 204), rgb(192, 132, 252), rgb(232, 208, 255)),
@@ -81,9 +90,9 @@ function Theme.tone(name: string?): Tone
 	return TONES[name or "panel"] or error(`no tone called {name}`)
 end
 
--- The colour of words on a tone: dark on the bright golds, light on everything else.
+-- The colour of words on a tone: dark on snow and the bright golds, light on everything else.
 function Theme.inkOn(name: string): Color3
-	return if name == "gold" or name == "LEGENDARY" then Theme.INK else Theme.TEXT
+	return if name == "snow" or name == "gold" or name == "LEGENDARY" then Theme.INK else Theme.TEXT
 end
 
 Theme.RARITIES = { "RARE", "EPIC", "LEGENDARY", "MYTHIC" }

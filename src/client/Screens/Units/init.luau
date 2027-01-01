@@ -140,7 +140,7 @@ local function build(ctx: Screens.Ctx): Screens.Built
 			ZIndex = 3,
 		})
 		if not owned and new.image then
-			new.image.ImageColor3 = Color3.fromRGB(38, 32, 62)
+			new.image.ImageColor3 = Color3.fromRGB(26, 46, 72)
 		end
 		figure = new
 		local tap = Instance.new("TextButton")

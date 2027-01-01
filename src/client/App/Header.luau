@@ -73,7 +73,7 @@ function Header.new(
 			Name = "TitlePlate",
 			Position = UDim2.fromOffset(56, 8), -- clear of the back button
 			text = string.upper(screen.title),
-			tone = screen.tone or "blue",
+			tone = "snow",
 			width = math.clamp(#screen.title * 18 + 80, 200, 400),
 			height = 48,
 			textSize = Kit.Theme.HEADING,

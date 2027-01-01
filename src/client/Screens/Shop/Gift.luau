@@ -42,7 +42,7 @@ end
 
 function Gift.open(card: Shelf.Card)
 	Prices.load({ card.giftSkuId :: string })
-	local window = Kit.window({ title = "WHO IS IT FOR?", tone = "pink", size = Vector2.new(560, 440) })
+	local window = Kit.window({ title = "WHO IS IT FOR?", size = Vector2.new(560, 440) })
 	local spot = Kit.group(window.body, { Size = UDim2.fromScale(1, 1) })
 	Kit.loading(spot, { text = "LOOKING AROUND" })
 
