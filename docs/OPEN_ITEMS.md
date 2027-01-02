@@ -22,6 +22,7 @@
 |---|---|
 | All of the Studio checklist. The game has run in Studio, where the log showed an image memory problem (2026-12-23), but nobody has gone through the list, and the fix is not confirmed there. Open a file made with `rojo build -o game.rbxl`: live sync doesn't set two of the project's settings. | [Studio checklist](./06-production-and-launch/studio-checklist.md) §1 |
 | Speed, memory and joining time on a cheap phone. 60 FPS is unproven. Every client downloads all unit art: 7.8 MB of packed scripts on 2026-12-24, 6.3 of it unit sheets, against a limit of 50. If joining is slow, load unit art on demand. | Checklist §3, [performance](./build-log/performance.md) |
+| Guilds on real servers: saving, the name filter, two servers sharing one guild. Only tested with a fake Roblox. | Checklist §1, guild rows; [build log](./build-log/guilds.md) |
 | Is it fun, is the text readable, do the jokes work? Only players can say. | [playthrough](./build-log/playthrough.md) lists what the bot can't see |
 | The December improvements in Studio: speed of the KO, chain and 10/20-hit effects at 2x and 3x; the sound of stuns, blocks and the results; the Legendary moment in a ten-pull; pulling the network cable during a summon and at the end of a fight. | [Improvement plan](./reviews/improvement-plan.md) |
 
@@ -53,4 +54,4 @@
 
 ## 5. Not built
 
-VIP lounge ([plaza](./build-log/plaza.md)) · direct trading between players ([auction house](./04-economy-and-liveops/auction-house-and-trading.md)) · rewarded video ([live offers](./03-menus-and-shop/social-commerce-and-live-offers.md)) · guilds and real-time PvP (PRD §5, last phase)
+VIP lounge ([plaza](./build-log/plaza.md)) · direct trading between players ([auction house](./04-economy-and-liveops/auction-house-and-trading.md)) · rewarded video ([live offers](./03-menus-and-shop/social-commerce-and-live-offers.md)) · real-time PvP (PRD §5, last phase)

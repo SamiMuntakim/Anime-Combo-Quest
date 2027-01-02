@@ -165,6 +165,9 @@ return function(t)
 				RAIDS = function(p)
 					p.counters.life.values.RAIDS_WON = 1
 				end,
+				GUILDS = function(p)
+					p.guild.id = "g1"
+				end,
 				AUCTION = function(p)
 					p.auction.today.listed = 1
 				end,

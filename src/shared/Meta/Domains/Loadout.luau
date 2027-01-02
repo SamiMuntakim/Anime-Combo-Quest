@@ -7,6 +7,7 @@ local CodexData = require("../../Data/Codex")
 local Cosmetics = require("../../Data/Cosmetics")
 local Events = require("../../Data/Events")
 local Flags = require("../Flags")
+local Guilds = require("../../Data/Guilds")
 local HeroStories = require("../../Data/HeroStories")
 local LiveOps = require("../LiveOps")
 local Margins = require("../../Data/Margins")
@@ -80,6 +81,10 @@ end
 for _, difficulty in Raids.DIFFICULTIES do
 	came(difficulty.kill.cosmetics, "flags", "RAIDS")
 end
+for _, tier in Guilds.BOSS do
+	came(tier.reward.cosmetics, "flags", "GUILD_BOSS")
+end
+came({ Guilds.TOP_FRAME }, "flags", "GUILDS")
 for _, set in Trials.sets do
 	came(set.all.cosmetics, "flags", "COMBO_TRIALS")
 end

@@ -83,6 +83,8 @@ function BattleHost.install(server: any): Host
 				rounds = replay.rounds,
 				hp = replay.hp,
 			}, false)
+		elseif mode.kind == "GUILD" then
+			result = server.guilds:settle(world, live.ticket, math.floor(replay.damage), replay)
 		elseif mode.kind == "RAID" then
 			settle.damage = replay.damage
 			result = server.party:settle(world, live.ticket, settle)
@@ -119,6 +121,12 @@ function BattleHost.install(server: any): Host
 					args.stageId,
 					battleId,
 					host.seed
+				)
+				elseif string.find(args.stageId, "^guild%-") then self:run(
+					world,
+					"Guild.begin",
+					{ battleId = battleId, seed = host.seed },
+					false
 				)
 				elseif string.find(args.stageId, "^trial%-") then self:run(
 					world,
@@ -159,6 +167,8 @@ function BattleHost.install(server: any): Host
 			BattleTickets.abandon(tickets, PLAYER, args.battleId)
 			if left and left.ticket.mode and left.ticket.mode.kind == "RAID" then
 				self.party:abandon(world, args.battleId)
+			elseif left and left.ticket.mode and left.ticket.mode.kind == "GUILD" then
+				self:run(world, "Guild.giveUp", { battleId = args.battleId }, false)
 			elseif left and left.ticket.mode and left.ticket.mode.kind == "MARGIN" then
 				self:run(world, "Margins.leave", { battleId = args.battleId }, false)
 			elseif left and left.ticket.mode and not LENT[left.ticket.mode.kind] then

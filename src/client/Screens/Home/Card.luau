@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Act = require("../../App/Act")
 local CosmeticArt = require("../../UI/CosmeticArt")
+local Emblem = require("../Guild/Emblem")
 local Kit = require("../../UI")
 local Router = require("../../App/Router")
 local Screens = require("../../Screens")
@@ -91,6 +92,22 @@ function Card.open(look: Protocol.PlazaLook)
 	end
 	row(body, "WAVES", "Best wave", Text.number(look.best), 84)
 	row(body, "STAR", "Story stars", Text.number(look.stars), 134)
+	if look.guild then
+		local line = Kit.panel(body, {
+			Name = "Guild",
+			tone = "raised",
+			Position = UDim2.fromOffset(LEFT + 16, 184),
+			Size = UDim2.new(1, -LEFT + 16, 0, 40),
+		})
+		Emblem.new(line, look.guild.emblem, 32, { Position = UDim2.fromOffset(8, 4) })
+		Kit.body(line, look.guild.name, {
+			Name = "GuildName",
+			Position = UDim2.fromOffset(48, 0),
+			Size = UDim2.new(1, -56, 1, 0),
+			TextYAlignment = Enum.TextYAlignment.Center,
+			fit = true,
+		})
+	end
 
 	local actions = Kit.stack(body, {
 		Name = "Actions",

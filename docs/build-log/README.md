@@ -11,6 +11,7 @@ Everything still open, across all entries: [OPEN_ITEMS](../OPEN_ITEMS.md).
 | Entry | What | State |
 |---|---|---|
 | [progression](./progression.md) | Level cap to 80, awakening 4 and 5, Astral gear, pacing over ten chapters | Built headlessly |
+| [guilds](./guilds.md) | Guilds, the weekly chest and the guild boss | Built headlessly |
 | [scenes](./scenes.md) | Story scenes, replay log, texts of chapters 1 and 2 | Built headlessly |
 | [mechanics](./mechanics.md) | Boss phases, battlefield rules, enemy hooks, Freeze, Sleep, Mark | Built headlessly |
 | [liveops](./liveops.md) | Events, seasons, cosmetics, quests, check-in, codes | Built headlessly |

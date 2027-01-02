@@ -38,6 +38,7 @@ export type Sync = {
 	session: Session?,
 	notice: { kind: string, text: string }?, -- e.g. MYTHIC_PULL, CELEBRATION
 	raid: RaidLive?, -- the raids of this server, all of it every time
+	guild: GuildLive?, -- the player's guild, all of it every time
 }
 
 export type RaidLobby = {
@@ -83,6 +84,39 @@ export type RaidView = {
 }
 export type RaidLive = { lobbies: { RaidLobby }, room: RaidView? }
 
+-- A guild in a list.
+export type GuildCard = {
+	id: string,
+	name: string,
+	emblem: string, -- Data/Guilds.emblems
+	door: string, -- "OPEN", or "ASK": the leader lets people in
+	members: number,
+	level: number,
+	points: number, -- this week
+}
+export type GuildMember = {
+	userId: number,
+	name: string,
+	unitId: string,
+	skin: string?,
+	role: "LEADER" | "OFFICER" | "MEMBER",
+	points: number, -- these three: this week
+	damage: number,
+	attacks: number,
+	seenAt: number, -- to the hour
+}
+export type GuildRequest = { userId: number, name: string, unitId: string, skin: string?, at: number }
+export type GuildView = {
+	id: string,
+	name: string,
+	emblem: string,
+	door: string,
+	members: { GuildMember }, -- the leader first, then by points
+	requests: { GuildRequest }, -- for the leader and officers
+	progress: { weeks: { { week: number, points: number, damage: number } }, total: number }, -- this week first
+}
+export type GuildLive = { guild: GuildView? }
+
 -- What everyone on the plaza may see of a player. Made by the server.
 export type PlazaLook = {
 	userId: number,
@@ -97,6 +131,7 @@ export type PlazaLook = {
 	stars: number,
 	best: number, -- best wave
 	gifts: boolean, -- takes gifts
+	guild: { name: string, emblem: string }?,
 }
 
 -- `slot` stands for the player in every later message.
@@ -191,6 +226,20 @@ local Protocol = {
 		["Raid.start"] = {}, -- the host only
 		["Raid.done"] = {}, -- no more battles from this player
 		["Raid.cheer"] = { emote = "string" }, -- one of Data/Plaza.EMOTES
+		-- Guilds. What changes comes in Sync.guild and profile.guild.
+		["Guild.sync"] = {}, -- a fresh look at the player's guild
+		["Guild.browse"] = { query = "string" }, -- "" or a whole name -> { cards = { GuildCard } }
+		["Guild.top"] = {}, -- -> { cards }, the most points of this week first
+		["Guild.create"] = { name = "string", emblem = "string", door = "string" },
+		["Guild.join"] = { guildId = "string" }, -- -> { joined }; false: the leader was asked
+		["Guild.cancel"] = {}, -- takes that back
+		["Guild.leave"] = {}, -- -> { granted? }
+		["Guild.answer"] = { userId = "number", answer = "string" }, -- "YES" or "NO"; leader and officers
+		["Guild.remove"] = { userId = "number" }, -- leader and officers
+		["Guild.officer"] = { userId = "number" }, -- on and off; this and the next two: the leader only
+		["Guild.lead"] = { userId = "number" }, -- hands the guild over
+		["Guild.edit"] = { emblem = "string", door = "string" },
+		["Guild.collect"] = {}, -- -> { granted }: the chest and the boss
 		["Leaders.top"] = { board = "string" }, -- -> { rows = { { userId, name, score } } }, best first
 	} :: { [string]: { [string]: string } },
 }

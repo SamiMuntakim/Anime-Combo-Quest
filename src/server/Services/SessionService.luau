@@ -430,6 +430,16 @@ function SessionService.sendRaid(player: Player, raid: Protocol.RaidLive): boole
 	return true
 end
 
+-- The same for guilds, from GuildService.
+function SessionService.sendGuild(player: Player, guild: Protocol.GuildLive): boolean
+	local record = records[player]
+	if not record or not record.greeted then
+		return false
+	end
+	send(record, { guild = guild })
+	return true
+end
+
 -- The client is ready. Waits for the save, then sends everything.
 function SessionService.hello(player: Player): Result
 	while not records[player] do

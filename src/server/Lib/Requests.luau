@@ -32,6 +32,19 @@ local LIMITS: { [string]: RateLimiter.Rule } = {
 	["Raid.join"] = { rate = 1, burst = 4 },
 	["Raid.ready"] = { rate = 2, burst = 6 },
 	["Raid.cheer"] = { rate = 0.5, burst = 3 }, -- everyone in the raid sees it
+	["Guild.sync"] = { rate = 0.2, burst = 3 }, -- these read or write a DataStore
+	["Guild.browse"] = { rate = 0.5, burst = 5 },
+	["Guild.top"] = { rate = 0.5, burst = 4 },
+	["Guild.create"] = { rate = 0.1, burst = 4 },
+	["Guild.join"] = { rate = 0.2, burst = 4 },
+	["Guild.cancel"] = { rate = 0.2, burst = 3 },
+	["Guild.leave"] = { rate = 0.1, burst = 2 },
+	["Guild.answer"] = { rate = 0.5, burst = 6 },
+	["Guild.remove"] = { rate = 0.5, burst = 4 },
+	["Guild.officer"] = { rate = 0.5, burst = 4 },
+	["Guild.lead"] = { rate = 0.2, burst = 2 },
+	["Guild.edit"] = { rate = 0.2, burst = 4 },
+	["Guild.collect"] = { rate = 1, burst = 3 },
 }
 
 -- Two requests with the same lock never run at once for one player. Anything
@@ -52,6 +65,19 @@ local LOCKS: { [string]: string } = {
 	["Auction.takeBack"] = "auction",
 	["Auction.collect"] = "auction",
 	["Auction.buy"] = "auction",
+	["Guild.browse"] = "",
+	["Guild.top"] = "",
+	["Guild.create"] = "guild",
+	["Guild.join"] = "guild",
+	["Guild.cancel"] = "guild",
+	["Guild.leave"] = "guild",
+	["Guild.answer"] = "guild",
+	["Guild.remove"] = "guild",
+	["Guild.officer"] = "guild",
+	["Guild.lead"] = "guild",
+	["Guild.edit"] = "guild",
+	["Guild.collect"] = "guild",
+	["Guild.sync"] = "guild",
 }
 
 local MAX_STRING = 64

@@ -70,6 +70,7 @@ end
 local function myLook(): Protocol.PlazaLook
 	local profile = Store.profile
 	local unitId, skin = Lead.get()
+	local guild = Store.guild.guild
 	local player = Players.LocalPlayer :: Player
 	return {
 		userId = player.UserId,
@@ -84,6 +85,7 @@ local function myLook(): Protocol.PlazaLook
 		stars = starsOf(profile.story.stars),
 		best = profile.waves.best,
 		gifts = not profile.settings.refuseGifts,
+		guild = if guild then { name = guild.name, emblem = guild.emblem } else nil,
 	}
 end
 

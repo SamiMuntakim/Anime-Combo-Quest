@@ -36,6 +36,7 @@ local MORE = {
 	"Script",
 	"StarterPlayer",
 	"StarterPlayerScripts",
+	"TextFilterResult",
 	"TextService",
 	"ChatWindowConfiguration",
 	"Workspace",

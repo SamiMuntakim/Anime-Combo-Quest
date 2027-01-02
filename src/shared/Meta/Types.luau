@@ -10,6 +10,7 @@
 local Arena = require("./State/Arena")
 local Auction = require("./State/Auction")
 local Codex = require("./State/Codex")
+local Guild = require("./State/Guild")
 local HeroStories = require("./State/HeroStories")
 local Hub = require("./State/Hub")
 local Margins = require("./State/Margins")
@@ -186,6 +187,7 @@ export type Profile = {
 	pets: Pets.State,
 	arena: Arena.State,
 	raid: Raid.State,
+	guild: Guild.State,
 	auction: Auction.State,
 	hub: Hub.State,
 	trials: Trials.State,

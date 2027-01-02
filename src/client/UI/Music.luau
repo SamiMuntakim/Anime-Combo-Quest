@@ -17,7 +17,7 @@ local Music = {}
 Music.SCREENS = { Home = "plaza", Summon = "summon" } :: { [string]: string }
 -- By the first part of the stage id, like Battle/Arenas. Anything not here that
 -- isn't a story stage has the general song, or the first boss song.
-Music.BATTLES = { arena = "pvp", raid = "raid" } :: { [string]: string }
+Music.BATTLES = { arena = "pvp", raid = "raid", guild = "raid" } :: { [string]: string }
 Music.PLACES = { event = "event" } :: { [string]: string } -- these have the boss song for their bosses
 -- By chapter: "s3-07" and "h3-07" are in the third.
 Music.WORLDS = { "harbor", "village", "court", "railway", "academy", "rampart", "city", "tournament", "keep", "blank" }

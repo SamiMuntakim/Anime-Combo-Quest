@@ -470,6 +470,7 @@ CosmeticLooks.FRAMES = {
 	frame_arena_master = { top = "crown", corner = "stud" },
 	frame_skybreaker = { top = "star", corner = "star", line = "dash" },
 	frame_molten_crown = { top = "crown", corner = "bolt", line = "dash" },
+	frame_guild_banner = { top = "crown", corner = "stud", line = "dash" },
 	-- Events
 	frame_kite_tail = { top = "kite", line = "candy" },
 	frame_pillow_fort = { corner = "pillow", line = "check" },

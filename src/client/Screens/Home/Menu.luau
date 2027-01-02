@@ -16,12 +16,14 @@ local ITEMS = {
 	{ id = "Inbox", text = "Inbox", icon = "INBOX" },
 	{ id = "CheckIn", text = "Check-in", icon = "CALENDAR" },
 	{ id = "Season", text = "Season", icon = "SEASON" },
+	{ id = "Guild", text = "Guild", icon = "GUILD" },
 	{ id = "Leaders", text = "Top Players", icon = "TROPHY" },
 	{ id = "Codes", text = "Codes", icon = "CODES" },
 }
 
 -- What can change the tiles, or their red dots.
-Menu.WATCH = { "checkIn", "commerce", "counters", "ftue", "hub", "season", "session", "story", "wallet" }
+Menu.WATCH =
+	{ "checkIn", "commerce", "counters", "ftue", "guild", "guildLive", "hub", "season", "session", "story", "wallet" }
 
 local COLUMNS = 3
 local TILE = Vector2.new(132, 92)

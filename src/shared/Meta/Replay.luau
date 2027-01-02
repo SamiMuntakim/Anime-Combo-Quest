@@ -72,7 +72,7 @@ local function play(ticket: Protocol.BattleTicket, inputs: { any }): Outcome | F
 	local maxCombo, chases, used = 0, 0, 0
 	local links: { string } = {}
 	local last = "" -- the unit whose hit is chased next
-	local raid = ticket.mode ~= nil and ticket.mode.kind == "RAID"
+	local raid = ticket.mode ~= nil and (ticket.mode.kind == "RAID" or ticket.mode.kind == "GUILD")
 	local before = enemyHp(state, raid)
 	local awaiting: BattleSim.Awaiting? = nil
 	-- Always ends: the sim stops at its round limit, and a waiting turn either

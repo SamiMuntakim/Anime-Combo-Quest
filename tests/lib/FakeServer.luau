@@ -292,6 +292,17 @@ function FakeServer.new(cloud: Cloud, options: Options?): any
 				return out
 			end,
 		},
+		-- Turns "badword" into hashes, as Roblox does.
+		TextService = {
+			FilterStringAsync = function(_, text: string, _userId: number)
+				assert(not cloud.failing, "502: API Services rejected request")
+				return {
+					GetNonChatStringForBroadcastAsync = function()
+						return (string.gsub(text, "[Bb]adword", "#######"))
+					end,
+				}
+			end,
+		},
 		RunService = {
 			Heartbeat = heartbeat,
 			IsStudio = function()

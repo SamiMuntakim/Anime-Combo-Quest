@@ -8,6 +8,7 @@ local Counters = require("../Counters")
 local Data = require("../../Data/Quests")
 local Economy = require("../../Data/Economy")
 local Ftue = require("./Ftue")
+local GuildPoints = require("../GuildPoints")
 local Ledger = require("../Ledger")
 local LiveOps = require("../LiveOps")
 local Seasons = require("../../Data/Seasons")
@@ -412,11 +413,25 @@ function Quests.nextLook(p: Profile, ctx: Ctx): NextLook?
 	return best
 end
 
+-- Collected dailies give points to the player's guild.
+local function paid(p: Profile, ctx: Ctx, result: Types.Result): Types.Result
+	if result.ok then
+		for _, id in result.data.claimed do
+			if id == Data.DAILY_TRACK.id then
+				GuildPoints.earn(p, ctx, "TRACK")
+			elseif string.sub(id, 1, 2) == "d_" then
+				GuildPoints.earn(p, ctx, "QUEST")
+			end
+		end
+	end
+	return result
+end
+
 Quests.actions = {
 	claim = {
 		args = { questId = "string" },
 		run = function(p: Profile, ctx: Ctx, args: any): Types.Result
-			return Tasks.claimOne(p, ctx, claims(p, ctx), args.questId, "quest")
+			return paid(p, ctx, Tasks.claimOne(p, ctx, claims(p, ctx), args.questId, "quest"))
 		end,
 	},
 	claimAll = {
@@ -431,7 +446,7 @@ Quests.actions = {
 			if #ready == 0 then
 				return { ok = false, err = "NOTHING_TO_CLAIM" }
 			end
-			return Tasks.claim(p, ctx, ready, "quest")
+			return paid(p, ctx, Tasks.claim(p, ctx, ready, "quest"))
 		end,
 	},
 } :: { [string]: Types.Action }

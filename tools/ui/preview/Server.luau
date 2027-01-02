@@ -5,6 +5,7 @@
 
 local Arena = require("../../../src/shared/Meta/Domains/Arena")
 local Crowd = require("./Crowd")
+local Guildhall = require("./Guildhall")
 local Market = require("./Market")
 local Meta = require("../../../src/shared/Meta")
 local MetaFixtures = require("../../../tests/lib/MetaFixtures")
@@ -29,6 +30,7 @@ export type Server = typeof(setmetatable(
 		battle: any,
 		market: { any }, -- other players' stalls
 		party: Party.Party, -- the raids
+		guilds: Guildhall.Guildhall,
 		-- Answers Shop.prompt and Gift.prompt instead, to act out a real prompt.
 		prompt: ((name: string, args: any) -> Types.Result)?,
 	},
@@ -53,9 +55,11 @@ function Server.new(state: States.State): Server
 		battle = nil :: any,
 		market = Market.cards(state.now),
 		party = nil :: any,
+		guilds = nil :: any,
 		prompt = nil :: any,
 	}, Server)
 	self.party = Party.new(self)
+	self.guilds = Guildhall.new(self)
 	return self
 end
 
@@ -105,6 +109,7 @@ local HANDLERS: { [string]: (self: Server, world: any, args: any) -> Types.Resul
 	["Session.hello"] = function(self, world)
 		world:sync(self:fullSync(world:now()))
 		self.party:start(world)
+		self.guilds:publish(world)
 		return { ok = true, data = {} }
 	end,
 	["Shop.prices"] = function()
@@ -187,6 +192,10 @@ local HANDLERS: { [string]: (self: Server, world: any, args: any) -> Types.Resul
 			local result = self.party:begin(world, args.stageId, "preview-battle", 7)
 			self.battle = if result.ok then result.data else nil
 			return result
+		elseif string.find(args.stageId, "^guild%-") then
+			local result = self:run(world, "Guild.begin", { battleId = "preview-battle", seed = 7 }, false)
+			self.battle = if result.ok then result.data else nil
+			return result
 		elseif string.find(args.stageId, "^trial%-") then
 			local result =
 				self:run(world, "Trials.begin", { stageId = args.stageId, battleId = "preview-battle" }, false)
@@ -233,6 +242,8 @@ local HANDLERS: { [string]: (self: Server, world: any, args: any) -> Types.Resul
 		elseif mode.kind == "RAID" then
 			args.damage = mode.hp // 3
 			result = self.party:settle(world, self.battle, args)
+		elseif mode.kind == "GUILD" then
+			result = self.guilds:settle(world, self.battle, 24680, outcome)
 		elseif mode.kind == "SPAR" then
 			result = { ok = true, data = { stageId = self.battle.stageId } }
 		elseif mode.kind == "HERO_STORY" then
@@ -310,6 +321,8 @@ function Server.handle(self: Server, world: any, name: string, args: any): Types
 		end)
 	elseif Protocol.SERVER_REQUESTS[name] and string.find(name, "^Raid%.") and not self.failWith then
 		result = self.party:answer(world, name, args)
+	elseif Protocol.SERVER_REQUESTS[name] and string.find(name, "^Guild%.") and not self.failWith then
+		result = self.guilds:answer(world, name, args)
 	elseif self.failWith then
 		result = { ok = false, err = self.failWith }
 	else

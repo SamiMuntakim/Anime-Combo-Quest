@@ -191,7 +191,10 @@ Flag `CODEX`, on live; opens after Stage 3-1. Crease's book of everybody the pla
 ### 3.9 The Margins — built
 Flag `MARGINS`, on live; opens after Stage 4-2. A run of ten steps where every fight won offers a boon that changes how chains work, with odd events, rests and one of six bosses at the end. HP carries over, and ten smudges make it harder. It pays Gold and materials for 30 pages a week, titles, a trail and a frame. No Gems, and nothing in it is sold. Rules, numbers and how to add things: [margins.md](./margins.md).
 
-### 3.10 Post-MVP Modes *(High-Level Hooks Only)*
+### 3.10 Guilds — built
+Flags `GUILDS` and `GUILD_BOSS`, on live; open after Stage 2-10. Up to 20 players fill a weekly chest by playing as usual, and hit a weekly boss with one HP bar, one attack a day each. Gold, Ore, Shards and 50 Gems a week at most; nothing is sold. Rules and numbers: [guilds.md](./guilds.md).
+
+### 3.11 Post-MVP Modes *(High-Level Hooks Only)*
 - [ ] **Real-Time Draft PvP (Update 2+):** Pick/ban draft, 15s turn timer, coin flip for draft vs. opener, identical `BattleSim` rules.
 
 ---

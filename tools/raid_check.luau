@@ -3,15 +3,18 @@
 -- battle does to each boss, and how much of a boss's HP a party of four gets
 -- through when everyone uses the best teams they have.
 --   lune run tools/raid_check [battles=40] [boss id]
+--   lune run tools/raid_check [battles=40] guild   the weekly boss of guilds instead
 
 local process = require("@lune/process")
 
 local BattleSim = require("../src/shared/BattleSim")
+local Guilds = require("../src/shared/Data/Guilds")
 local Ladder = require("../tests/lib/Ladder")
 local Moves = require("../src/shared/Data/Moves")
 local Raids = require("../src/shared/Data/Raids")
 
 local battles = tonumber(process.args[1]) or 40
+local forGuilds = process.args[2] == "guild"
 
 local TEAMS = {
 	{ "gale_ronin", "flame_fist", "venom_shade", "lotus_sage" },
@@ -34,6 +37,9 @@ local PLAYERS = {
 local function damage(units: { string }, step: number, boss: Raids.BossDef, difficulty: Raids.DifficultyDef): number
 	local max = Raids.pool(boss, difficulty, Raids.SIZE)
 	local hp, total = math.floor(max * 0.7), 0
+	if forGuilds then
+		max, hp = Guilds.BOSS_HP, Guilds.BOSS_HP
+	end
 	for seed = 1, battles do
 		local enemies = Raids.team(boss, difficulty, Moves, hp, max)
 		local options: BattleSim.BattleOptions = { opener = "A", maxRounds = Raids.ROUNDS }
@@ -53,6 +59,19 @@ local function overlap(units: { string }, used: { [string]: boolean }): boolean
 end
 
 for _, boss in Raids.BOSSES do
+	if forGuilds then
+		print(`\n{boss.name}, one attack for a guild`)
+		for _, player in PLAYERS do
+			local best, sum = 0, 0
+			for _, units in TEAMS do
+				local dealt = damage(units, player.steps[1], boss, Raids.difficulties[Guilds.DIFFICULTY])
+				best = math.max(best, dealt)
+				sum += dealt / #TEAMS
+			end
+			print(string.format("  %-12s best team %5.1fk, all teams %5.1fk", player.name, best / 1000, sum / 1000))
+		end
+		continue
+	end
 	if process.args[2] and boss.id ~= process.args[2] then
 		continue
 	end

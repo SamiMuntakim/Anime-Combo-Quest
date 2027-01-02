@@ -310,6 +310,7 @@ local WORDS: { [string]: { string } } = {
 	EVENTS = { "event" },
 	ARENA = { "arena" },
 	RAIDS = { "raid" },
+	GUILDS = { "guild", "guilds" },
 	PETS = { "pet", "pets", "den" },
 	AUCTION = { "auction" },
 	SEASON_PASS = { "season", "premium" },

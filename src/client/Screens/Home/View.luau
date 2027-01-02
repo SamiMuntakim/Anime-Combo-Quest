@@ -338,6 +338,7 @@ function View.new(parent: Frame, scope: Kit.Scope): View
 				or a.trail ~= b.trail
 				or a.pet ~= b.pet
 				or a.vip ~= b.vip
+				or (a.guild and a.guild.name) ~= (b.guild and b.guild.name)
 			then
 				shownLook = b
 				walker:dress()

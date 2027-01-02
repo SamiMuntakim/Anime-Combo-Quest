@@ -17,6 +17,7 @@ local Snapshot = require(ReplicatedStorage.Shared.Content.Snapshot)
 local Table = require(ReplicatedStorage.Shared.Meta.Table)
 local Units = require(ReplicatedStorage.Shared.Data.Units)
 
+local GuildService = require("./GuildService")
 local HubState = require("../Lib/HubState")
 local LeaderboardService = require("./LeaderboardService")
 local LiveConfig = require("./LiveConfig")
@@ -78,6 +79,7 @@ local function lookOf(player: Player): Protocol.PlazaLook?
 		stars = stars,
 		best = p.waves.best,
 		gifts = not p.settings.refuseGifts,
+		guild = GuildService.tag(player),
 	}
 end
 

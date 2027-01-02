@@ -13,6 +13,7 @@ local Auction = require(ReplicatedStorage.Shared.Meta.Domains.Auction)
 local CheckIn = require(ReplicatedStorage.Shared.Meta.Domains.CheckIn)
 local Codex = require(ReplicatedStorage.Shared.Meta.Domains.Codex)
 local Events = require(ReplicatedStorage.Shared.Meta.Domains.Events)
+local Guild = require(ReplicatedStorage.Shared.Meta.Domains.Guild)
 local Pets = require(ReplicatedStorage.Shared.Meta.Domains.Pets)
 local Quests = require(ReplicatedStorage.Shared.Meta.Domains.Quests)
 local Season = require(ReplicatedStorage.Shared.Meta.Domains.Season)
@@ -70,6 +71,10 @@ local CHECKS: { [string]: (p: any, ctx: any) -> boolean } = {
 	Raid = function()
 		local room = Store.raid.room
 		return room ~= nil and room.phase ~= "LOBBY" -- the player's own party is fighting
+	end,
+	Guild = function(p, ctx)
+		local guild = Store.guild.guild
+		return guild ~= nil and (#guild.requests > 0 or Guild.ready(p, ctx.now, guild.progress))
 	end,
 	Auction = function(p, ctx)
 		return Auction.waiting(p, ctx.now)

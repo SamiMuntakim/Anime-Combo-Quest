@@ -18,6 +18,10 @@ Store.ready = false
 -- The raids of this server: Protocol.RaidLive. Changes with the "raid" section.
 Store.raid = { lobbies = {} } :: Protocol.RaidLive
 
+-- The player's guild: Protocol.GuildLive. Changes with "guildLive"; "guild" is the
+-- player's own part, in the profile.
+Store.guild = {} :: Protocol.GuildLive
+
 local clockOffset = 0 -- server time minus os.clock()
 local changed: { [string]: Signal.Signal } = {}
 local becameReady = Signal.new()
@@ -55,6 +59,10 @@ function Store.apply(message: Protocol.Sync)
 	if message.raid then
 		Store.raid = message.raid
 		table.insert(touched, "raid")
+	end
+	if message.guild then
+		Store.guild = message.guild
+		table.insert(touched, "guildLive")
 	end
 	local wasReady = Store.ready
 	Store.ready = Store.profile ~= nil and Store.session ~= nil

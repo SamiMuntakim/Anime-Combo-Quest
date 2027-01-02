@@ -24,6 +24,16 @@ local LONG: { [string]: number } = {
 	["Auction.sell"] = 45, -- these wait for the save, and longer when Roblox is slow
 	["Auction.buy"] = 45,
 	["Auction.takeBack"] = 20,
+	["Guild.create"] = 20, -- these write a DataStore
+	["Guild.join"] = 20,
+	["Guild.cancel"] = 20,
+	["Guild.leave"] = 20,
+	["Guild.answer"] = 20,
+	["Guild.remove"] = 20,
+	["Guild.officer"] = 20,
+	["Guild.lead"] = 20,
+	["Guild.edit"] = 20,
+	["Guild.browse"] = 20,
 }
 
 local SYNC_WAIT = 3 -- seconds an answer is held back for the Sync it belongs to

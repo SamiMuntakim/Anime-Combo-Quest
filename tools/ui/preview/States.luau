@@ -6,11 +6,13 @@ local Arena = require("../../../src/shared/Meta/Domains/Arena")
 local ArenaTeam = require("../../../src/shared/Content/ArenaTeam")
 local Auction = require("../../../src/shared/Meta/Domains/Auction")
 local AuctionData = require("../../../src/shared/Data/Auction")
+local Calendar = require("../../../src/shared/Meta/Calendar")
 local Economy = require("../../../src/shared/Data/Economy")
 local Events = require("../../../src/shared/Meta/Domains/Events")
 local Flags = require("../../../src/shared/Meta/Flags")
 local Ftue = require("../../../src/shared/Meta/Domains/Ftue")
 local GearData = require("../../../src/shared/Data/Gear")
+local GuildPoints = require("../../../src/shared/Meta/GuildPoints")
 local Ledger = require("../../../src/shared/Meta/Ledger")
 local Meta = require("../../../src/shared/Meta")
 local MetaFixtures = require("../../../tests/lib/MetaFixtures")
@@ -144,6 +146,11 @@ local BUILD: { [string]: (ctx: Types.Ctx) -> Types.Profile } = {
 		life.CHASES_TRIGGERED, life.WAVES_CLEARED, life.MAX_COMBO_REACHED = 2400, 410, 24
 		life.DAYS_PLAYED, life.BATTLES_WON = 41, 730
 		givePets(p, ctx)
+		-- In a guild, with a share of this week's chest and boss (see Guildhall).
+		p.guild.id = "guild1"
+		GuildPoints.work(p, Calendar.week(ctx.now)).points = 160
+		GuildPoints.work(p, Calendar.week(ctx.now)).attacks = 1
+		GuildPoints.work(p, Calendar.week(ctx.now)).damage = 31400
 		table.insert(
 			p.commerce.inbox,
 			{

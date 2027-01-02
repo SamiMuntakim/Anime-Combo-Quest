@@ -47,6 +47,7 @@ local FIELDS: { [string]: { string } } = {
 	arena_result = { "tier", "won", "rival" },
 	raid_start = { "boss", "difficulty", "party" },
 	raid_result = { "difficulty", "won", "party" },
+	guild_result = { "boss" }, -- value: the damage
 	hero_story_result = { "hero", "episode", "won" },
 	margin_start = { "heat" },
 	margin_fight = { "foes", "won", "heat" },

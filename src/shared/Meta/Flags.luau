@@ -34,6 +34,8 @@ local LIST: { [string]: Flag } = {
 	ARENA = { enabled = true, milestone = "M4", note = "Async PvP with weekly seasons" },
 	PETS = { enabled = true, milestone = "M4", note = "Update 1" },
 	RAIDS = { enabled = true, milestone = "M3", note = "Co-op bosses, alone or with up to three others" },
+	GUILDS = { enabled = true, milestone = "M4", note = "Groups of up to 20 with a weekly chest" },
+	GUILD_BOSS = { enabled = true, milestone = "M4", note = "The weekly boss of a guild; needs GUILDS" },
 	AUCTION = {
 		enabled = true,
 		milestone = "M6",

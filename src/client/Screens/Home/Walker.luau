@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CosmeticArt = require("../../UI/CosmeticArt")
 local CosmeticFx = require("../../UI/CosmeticFx")
+local Emblem = require("../Guild/Emblem")
 local Kit = require("../../UI")
 local PetFigure = require("../../UI/PetFigure")
 local Plaza = require("../../App/Plaza")
@@ -159,6 +160,9 @@ function Walker.setNamed(self: Walker, on: boolean, force: boolean?)
 	})
 	if look.vip then
 		Kit.icon(row, "CROWN", { Name = "Vip", Size = UDim2.fromOffset(20, 20), LayoutOrder = 1 })
+	end
+	if look.guild then
+		Emblem.new(row, look.guild.emblem, 22, { LayoutOrder = 1 })
 	end
 	word(row, look.name, {
 		Name = "PlayerName",

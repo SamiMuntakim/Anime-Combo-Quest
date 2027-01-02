@@ -92,6 +92,12 @@ local GATES: { [string]: Gate } = {
 			return Store.flag("RAIDS")
 		end,
 	},
+	Guild = {
+		feature = "GUILDS",
+		open = function()
+			return Store.flag("GUILDS")
+		end,
+	},
 	Auction = {
 		feature = "AUCTION",
 		open = function()

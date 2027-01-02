@@ -119,6 +119,15 @@ local ITEMS: { [string]: Item } = {
 			return { tab = "den" }
 		end,
 	},
+	GUILDS = {
+		id = "GUILDS",
+		name = "Guilds",
+		text = "Fill a chest together and beat a boss every week!",
+		icon = "GUILD",
+		tone = "blue",
+		flag = "GUILDS",
+		screen = "Guild",
+	},
 	SEASON = {
 		id = "SEASON",
 		name = "Season",

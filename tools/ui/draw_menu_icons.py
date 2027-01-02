@@ -1179,6 +1179,21 @@ nnroYooooooRnn
 nnrooooooooRnn
 .nrooooooooRn.
 ..RRRRRRRRRR..""",
+    "GUILD": """
+nnnnnnnnnnnnnn
+.brrrrrrrrrrb.
+.BrrrryyrrrRB.
+..rrrryyrrrR..
+..rryyyyyyrR..
+..rrryyyyrrR..
+..rrryyyyrrR..
+..rryyrryyrR..
+..rrrrrrrrrR..
+..rrrrrrrrrR..
+..rrrRrrRrrR..
+..rrR.rR.rRR..
+..rR..RR..RR..
+..R........R..""",
 }
 
 

@@ -10,6 +10,7 @@ local Counters = require("../Counters")
 local Data = require("../../Data/Arena")
 local Economy = require("../../Data/Economy")
 local Ftue = require("./Ftue")
+local GuildPoints = require("../GuildPoints")
 local Ledger = require("../Ledger")
 local Replay = require("../Replay")
 local State = require("../State/Arena")
@@ -366,6 +367,7 @@ local function begin(p: Profile, ctx: Ctx, args: any): Result
 		return fail("EMPTY_TEAM")
 	end
 	arena.tickets -= 1
+	GuildPoints.earn(p, ctx, "ARENA")
 	local battle: State.Battle = {
 		id = args.battleId,
 		stageId = args.stageId,

@@ -62,6 +62,7 @@ From `Ftue.UNLOCKS` (`Meta/Domains/Ftue.luau`); the trial sets' stages are in `D
 | 3-2 | Season Pass | no |
 | 3-4 | Arena | no |
 | 3-6 | Combo Trials set 2 | yes |
+| 2-10 | Guilds | no |
 | 3-8 | Raids | no |
 | 4-2 | The Margins | yes |
 | 4-4 | Auction House | no |

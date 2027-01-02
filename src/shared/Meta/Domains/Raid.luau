@@ -9,6 +9,7 @@ local Counters = require("../Counters")
 local Drops = require("../../Data/Drops")
 local Ftue = require("./Ftue")
 local Gear = require("../../Data/Gear")
+local GuildPoints = require("../GuildPoints")
 local Ledger = require("../Ledger")
 local Moves = require("../../Data/Moves")
 local Pets = require("./Pets")
@@ -232,6 +233,7 @@ local function settle(p: Profile, ctx: Ctx, args: any): Result
 	if data.rewarded then
 		local payout = Raid.payout(p, ctx, boss, difficulty, tier, args.won)
 		raid.done += 1
+		GuildPoints.earn(p, ctx, "RAID")
 		if payout.weekly then
 			raid.gems[difficulty.id] = true
 		end

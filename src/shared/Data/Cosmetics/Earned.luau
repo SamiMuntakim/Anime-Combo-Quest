@@ -434,6 +434,28 @@ add(
 )
 
 ---------------------------------------------------------------------------
+-- Guilds (Data/Guilds)
+---------------------------------------------------------------------------
+
+add(
+	"TITLE",
+	"title_guild_breaker",
+	"Bar Breaker",
+	"A lantern-red nameplate. Your guild emptied all five bars.",
+	"Guild boss",
+	{ 235, 95, 75 }
+)
+add(
+	"FRAME",
+	"frame_guild_banner",
+	"Guild Banner",
+	"A navy frame with a crown on top, for a guild that has been through a lot.",
+	"Guild level 5",
+	{ 36, 72, 128 },
+	{ 207, 232, 244 }
+)
+
+---------------------------------------------------------------------------
 -- Combo Trials, one for each set from the second on (Data/Trials)
 ---------------------------------------------------------------------------
 

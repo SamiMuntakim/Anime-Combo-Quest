@@ -14,6 +14,7 @@ local Economy = require("../../src/shared/Data/Economy")
 local Events = require("../../src/shared/Data/Events")
 local Festivals = require("../../src/shared/Data/Cosmetics/Festivals")
 local Gear = require("../../src/shared/Data/Gear")
+local Guilds = require("../../src/shared/Data/Guilds")
 local HeroStories = require("../../src/shared/Data/HeroStories")
 local HeroTitles = require("../../src/shared/Data/Cosmetics/HeroTitles")
 local Ladder = require("../lib/Ladder")
@@ -71,6 +72,10 @@ local function rewards(): { { where: string, reward: any } }
 			add(`{season.id} paid {i}`, tier.paid)
 		end
 	end
+	for level, def in Guilds.BOSS do
+		add(`guild boss {level}`, def.reward)
+	end
+	add("guild at the last level", { cosmetics = { Guilds.TOP_FRAME } })
 	for _, code in Codes.list do
 		add(`code {code.id}`, code.reward)
 	end

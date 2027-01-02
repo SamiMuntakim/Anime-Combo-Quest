@@ -5,6 +5,7 @@ local Arena = require("./State/Arena")
 local Auction = require("./State/Auction")
 local Codex = require("./State/Codex")
 local Counters = require("./Counters")
+local Guild = require("./State/Guild")
 local HeroStories = require("./State/HeroStories")
 local Hub = require("./State/Hub")
 local Margins = require("./State/Margins")
@@ -88,6 +89,7 @@ function ProfileModule.new(now: number): Profile
 		pets = Pets.new(),
 		arena = Arena.new(),
 		raid = Raid.new(),
+		guild = Guild.new(),
 		auction = Auction.new(),
 		hub = Hub.new(),
 		trials = Trials.new(),
@@ -182,6 +184,7 @@ local function keepOpen(p: Profile)
 		ARENA = p.arena.season > 0,
 		PETS = p.pets.den.since >= 0,
 		RAIDS = #p.raid.paid > 0 or (p.counters.life.values.RAIDS_WON or 0) > 0,
+		GUILDS = p.guild.id ~= "",
 		SEASON = p.season.premium or next(p.season.free) ~= nil or next(p.season.paid) ~= nil,
 		AUCTION = next(auction.escrow) ~= nil
 			or auction.order ~= nil

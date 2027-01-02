@@ -12,6 +12,7 @@ local ArenaService = require("./ArenaService")
 local AuctionService = require("./AuctionService")
 local BattleService = require("./BattleService")
 local CommerceService = require("./CommerceService")
+local GuildService = require("./GuildService")
 local LeaderboardService = require("./LeaderboardService")
 local PullNotices = require("./PullNotices")
 local RaidService = require("./RaidService")
@@ -107,6 +108,45 @@ local HANDLERS: { [string]: (player: Player, args: any) -> Result } = {
 	end,
 	["Raid.cheer"] = function(player, args)
 		return RaidService.cheer(player, args.emote)
+	end,
+	["Guild.sync"] = function(player)
+		return GuildService.sync(player)
+	end,
+	["Guild.browse"] = function(player, args)
+		return GuildService.browse(player, args.query)
+	end,
+	["Guild.top"] = function(player)
+		return GuildService.top(player)
+	end,
+	["Guild.create"] = function(player, args)
+		return GuildService.create(player, args.name, args.emblem, args.door)
+	end,
+	["Guild.join"] = function(player, args)
+		return GuildService.join(player, args.guildId)
+	end,
+	["Guild.cancel"] = function(player)
+		return GuildService.cancel(player)
+	end,
+	["Guild.leave"] = function(player)
+		return GuildService.leave(player)
+	end,
+	["Guild.answer"] = function(player, args)
+		return GuildService.answer(player, args.userId, args.answer == "YES")
+	end,
+	["Guild.remove"] = function(player, args)
+		return GuildService.remove(player, args.userId)
+	end,
+	["Guild.officer"] = function(player, args)
+		return GuildService.officer(player, args.userId)
+	end,
+	["Guild.lead"] = function(player, args)
+		return GuildService.lead(player, args.userId)
+	end,
+	["Guild.edit"] = function(player, args)
+		return GuildService.edit(player, args.emblem, args.door)
+	end,
+	["Guild.collect"] = function(player)
+		return GuildService.collect(player)
 	end,
 	["Leaders.top"] = function(_, args)
 		return LeaderboardService.request(args.board)

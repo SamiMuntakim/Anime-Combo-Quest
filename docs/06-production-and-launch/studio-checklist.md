@@ -22,6 +22,9 @@ Run `rojo build default.project.json -o game.rbxl`, open that file, then `rojo s
 | 10 | Emulate a phone with a notch, then a tablet | Nothing under the notch or the Roblox buttons; all text readable |
 | 11 | Set a policy-restricted region in *Test → Player Emulator* | Screens that policy forbids are gone |
 | 12 | A real phone, 2× speed, full chain | Smooth, no long pauses |
+| 13 | *Test → 2 Players*, both past Stage 2-10, API access on: make a guild with one, join with the other, attack the boss, press Stop, then Play | Both are still in it, points and damage are there |
+| 14 | In the published game, on two servers: play in the same guild from both for a few minutes | Each sees the other's points within about three minutes, and nothing is lost |
+| 15 | In the published game: a rude guild name, then a normal one | The first is refused, the second works |
 
 Before a session, `lune run tools/playthrough` goes through most of rows 1 to 8 with a bot, from a new save to the credits ([build log](../build-log/playthrough.md)). It can't replace them, and says nothing about rows 9 to 12.
 
